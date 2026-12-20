@@ -72,9 +72,19 @@ struct AtlasCoachMessage: Codable, Identifiable {
 struct GlassSurface: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: .rect(cornerRadius: 28))
+            content.glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
         } else {
             content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+    }
+}
+
+struct SheetChrome: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content.presentationBackground(.clear)
+        } else {
+            content
         }
     }
 }
@@ -87,7 +97,24 @@ struct AtlasCoachSheet: View {
     @State private var input: String = ""
     @State private var busy = false
     @State private var errorText: String?
+    @State private var dragOffset: CGFloat = 0
+    @State private var appeared = false
     @Environment(\.dismiss) private var dismiss
+
+    private var dismissDrag: some Gesture {
+        DragGesture(minimumDistance: 4)
+            .onChanged { value in
+                if value.translation.height > 0 { dragOffset = value.translation.height }
+            }
+            .onEnded { value in
+                if value.translation.height > 120 {
+                    onClose(messages)
+                    dismiss()
+                } else {
+                    withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) { dragOffset = 0 }
+                }
+            }
+    }
 
     init(snapshot: String, initial: [AtlasCoachMessage], onClose: @escaping ([AtlasCoachMessage]) -> Void) {
         self.snapshot = snapshot
@@ -112,6 +139,8 @@ struct AtlasCoachSheet: View {
             }
             .padding(.horizontal, 18)
             .padding(.top, 18)
+            .contentShape(Rectangle())
+            .gesture(dismissDrag)
 
             ScrollViewReader { proxy in
                 ScrollView {
@@ -134,6 +163,8 @@ struct AtlasCoachSheet: View {
                                 if message.role != "user" { Spacer(minLength: 30) }
                             }
                             .id(message.id)
+                            .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
+                                                    removal: .opacity))
                         }
                         if busy {
                             HStack {
@@ -173,7 +204,20 @@ struct AtlasCoachSheet: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .modifier(GlassSurface())
+        .modifier(SheetChrome())
         .preferredColorScheme(.dark)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.hidden)
+        .interactiveDismissDisabled(true)
+        .offset(y: dragOffset)
+        .scaleEffect(appeared ? (dragOffset > 0 ? 1 - min(0.05, dragOffset / 2400) : 1) : 0.97)
+        .opacity(appeared ? 1 : 0)
+        .blur(radius: min(8, max(0, dragOffset) / 22))
+        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: messages.count)
+        .animation(.spring(response: 0.34, dampingFraction: 0.85), value: busy)
+        .onAppear {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.85)) { appeared = true }
+        }
     }
 
     private func send() async {
@@ -367,7 +411,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         host.modalPresentationStyle = .pageSheet
         if let presentation = host.sheetPresentationController {
             presentation.detents = [.medium(), .large()]
-            presentation.prefersGrabberVisible = true
+            presentation.prefersGrabberVisible = false
             presentation.preferredCornerRadius = 28
         }
         DispatchQueue.main.async { [weak self] in
