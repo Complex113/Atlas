@@ -42,7 +42,7 @@ jobs:
       - name: Prepare web assets
         run: |
           set -euo pipefail
-          EXPECTED=cc88a5ce3de162ae542d6836edce055883409a2940219c55ba63e41e304e041e
+          EXPECTED=7d1bcd4b2885e11b3076dda85ba2ca834624d7c38ff02667fafc3d2c2f3cecd6
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
@@ -90,9 +90,10 @@ jobs:
           }
           JSON
           PLIST=ios/App/App/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName PPL Recomp" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'PPL Recomp'" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.0" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.0.0" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 1" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Atlas" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleName string Atlas" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.1.0" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.1.0" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 2" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 2" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
           plutil -p "$PLIST"
 
@@ -153,17 +154,17 @@ jobs:
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/App.app
           cd out
-          zip -qry PPLRecomp.ipa Payload
-          ls -l PPLRecomp.ipa
-          shasum -a 256 PPLRecomp.ipa
+          zip -qry Atlas.ipa Payload
+          ls -l Atlas.ipa
+          shasum -a 256 Atlas.ipa
 
       - name: Verify IPA contents
         run: |
           set -euo pipefail
           cd out
-          unzip -l PPLRecomp.ipa | head -40
+          unzip -l Atlas.ipa | head -40
           rm -rf /tmp/ipa-check && mkdir -p /tmp/ipa-check
-          unzip -q PPLRecomp.ipa -d /tmp/ipa-check
+          unzip -q Atlas.ipa -d /tmp/ipa-check
           echo "--- Info.plist ---"
           plutil -p /tmp/ipa-check/Payload/App.app/Info.plist
           echo "--- executable ---"
@@ -176,8 +177,8 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PPLRecomp-unsigned-ipa
-          path: out/PPLRecomp.ipa
+          name: Atlas-unsigned-ipa
+          path: out/Atlas.ipa
           if-no-files-found: error
 
       - name: Publish release asset
@@ -185,11 +186,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=v1.0.0
+          TAG=v1.1.0
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" out/PPLRecomp.ipa --clobber
+            gh release upload "$TAG" out/Atlas.ipa --clobber
           else
-            gh release create "$TAG" out/PPLRecomp.ipa --title "PPL Recomp 1.0.0 (unsigned IPA)" --notes "Unsigned iOS build of the PPL A/B Recomp dashboard. Sign it yourself (SideStore/AltStore) before installing."
+            gh release create "$TAG" out/Atlas.ipa --title "Atlas 1.1.0 (unsigned IPA)" --notes "Unsigned iOS build of the Atlas gym dashboard. Sign it yourself (SideStore/AltStore) before installing."
           fi
 
       - name: Simulator smoke test
