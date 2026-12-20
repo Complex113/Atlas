@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.1" />
+  <meta id="meta-app-version" name="app-version" content="1.4.2" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -220,7 +220,7 @@
       pointer-events: none !important;
     }
 
-    /* ================= Native Launch Welcome Screen (Never blocks taps, self-clears) ================= */
+    /* ================= Native Launch Welcome Screen (4.0s Choreographed Naked Mark, Non-Blocking) ================= */
     #welcome-splash {
       position: fixed;
       inset: 0;
@@ -229,12 +229,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
-      background:
-        radial-gradient(85% 50% at 50% 42%, rgba(var(--accent-rgb), 0.16) 0%, rgba(5, 9, 18, 0.94) 62%, var(--bg-base) 100%);
-      -webkit-backdrop-filter: blur(22px) saturate(185%);
-      backdrop-filter: blur(22px) saturate(185%);
-      animation: welcomeAutoClear 2.0s var(--spring-fluid) forwards;
+      padding: 28px;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(75% 48% at 50% 44%, rgba(var(--accent-rgb), 0.14) 0%, rgba(var(--accent-2-rgb), 0.05) 42%, transparent 74%);
+      animation: welcomeAutoClear 4.0s var(--spring-fluid) forwards;
     }
     #welcome-splash * {
       pointer-events: none !important;
@@ -247,72 +246,157 @@
     #welcome-splash.is-gone {
       display: none !important;
     }
+    .welcome-aura {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.24) 0%, rgba(var(--accent-rgb), 0.06) 46%, transparent 72%);
+      filter: blur(26px);
+      opacity: 0;
+      transform: translate3d(0, -18px, 0) scale(0.72);
+      animation: welcomeAuraBloom 2.8s var(--spring-fluid) 0.05s forwards;
+    }
     .welcome-inner {
+      position: relative;
+      z-index: 2;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 12px;
+      gap: 0;
+      animation: welcomeStageLift 4.0s var(--spring-fluid) forwards;
     }
-    .welcome-logo-wrap {
-      width: 78px;
-      height: 78px;
-      border-radius: 20px;
-      overflow: hidden;
+    .welcome-mark-stage {
+      width: 108px;
+      height: 108px;
+      background: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      overflow: visible;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow:
-        0 18px 40px -10px rgba(0, 0, 0, 0.78),
-        0 0 28px -8px rgba(var(--accent-rgb), 0.36),
-        0 0 0 1px rgba(255, 255, 255, 0.22);
+      margin-bottom: 14px;
+    }
+    .welcome-bare-svg {
+      overflow: visible;
+      display: block;
+      filter: drop-shadow(0 10px 26px rgba(var(--accent-rgb), 0.26));
+    }
+    .welcome-arc-path {
+      stroke-dasharray: 246;
+      stroke-dashoffset: 246;
       opacity: 0;
-      transform: translate3d(0, 12px, 0) scale(0.88);
-      animation: welcomeLogoSettle 0.58s var(--spring-fluid) 0.04s forwards;
+      animation: welcomeArcDraw 1.18s var(--spring-fluid) 0.14s forwards;
+    }
+    .welcome-arc-filament {
+      stroke-dasharray: 232;
+      stroke-dashoffset: 232;
+      opacity: 0;
+      animation: welcomeFilamentDraw 1.05s var(--spring-fluid) 0.42s forwards;
+    }
+    .welcome-a-glyph {
+      opacity: 0;
+      transform-origin: 90px 102px;
+      transform: translate3d(0, 14px, 0) scale(0.90);
+      animation: welcomeMonogramRise 0.94s var(--spring-fluid) 0.80s forwards;
     }
     .welcome-wordmark {
-      font-size: 22px;
+      font-size: 26px;
       font-weight: 800;
-      letter-spacing: -0.03em;
+      letter-spacing: 0.08em;
       color: #ffffff;
-      margin-top: 2px;
+      margin: 0;
       opacity: 0;
-      transform: translate3d(0, 8px, 0);
-      animation: welcomeTextSettle 0.52s var(--spring-fluid) 0.16s forwards;
+      transform: translate3d(0, 10px, 0);
+      animation: welcomeWordmarkSettle 0.76s var(--spring-fluid) 1.56s forwards;
+    }
+    .welcome-horizon {
+      width: 40px;
+      height: 1.5px;
+      border-radius: 999px;
+      margin: 11px 0 11px;
+      background: linear-gradient(90deg, transparent 0%, var(--accent-hex) 50%, transparent 100%);
+      opacity: 0;
+      transform: scaleX(0.15);
+      animation: welcomeHorizonExpand 0.68s var(--spring-fluid) 1.94s forwards;
     }
     .welcome-tagline {
-      margin: -4px 0 0;
-      font-size: 13.5px;
+      margin: 0;
+      font-size: 14px;
       font-weight: 600;
-      letter-spacing: -0.005em;
-      color: rgba(226, 232, 240, 0.82);
+      letter-spacing: 0.01em;
+      color: rgba(226, 232, 240, 0.84);
       opacity: 0;
-      transform: translate3d(0, 7px, 0);
-      animation: welcomeTextSettle 0.52s var(--spring-fluid) 0.28s forwards;
+      transform: translate3d(0, 8px, 0);
+      animation: welcomeTaglineReveal 0.72s var(--spring-fluid) 2.22s forwards;
     }
-    @keyframes welcomeLogoSettle {
-      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    @keyframes welcomeAuraBloom {
+      0% { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.72); }
+      55% { opacity: 1; transform: translate3d(0, -18px, 0) scale(1.06); }
+      100% { opacity: 0.82; transform: translate3d(0, -18px, 0) scale(1); }
     }
-    @keyframes welcomeTextSettle {
-      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    @keyframes welcomeArcDraw {
+      0% { stroke-dashoffset: 246; opacity: 0; }
+      14% { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.98; }
+    }
+    @keyframes welcomeFilamentDraw {
+      0% { stroke-dashoffset: 232; opacity: 0; }
+      20% { opacity: 0.62; }
+      100% { stroke-dashoffset: 0; opacity: 0.48; }
+    }
+    @keyframes welcomeMonogramRise {
+      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.90); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes welcomeWordmarkSettle {
+      0% { opacity: 0; transform: translate3d(0, 10px, 0); letter-spacing: 0.08em; }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); letter-spacing: -0.03em; }
+    }
+    @keyframes welcomeHorizonExpand {
+      0% { opacity: 0; transform: scaleX(0.15); }
+      100% { opacity: 0.85; transform: scaleX(1); }
+    }
+    @keyframes welcomeTaglineReveal {
+      0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes welcomeStageLift {
+      0%, 84% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(0, -4px, 0) scale(1.025); }
     }
     @keyframes welcomeAutoClear {
-      0%, 78% { opacity: 1; visibility: visible; }
+      0%, 85% { opacity: 1; visibility: visible; }
       100% { opacity: 0; visibility: hidden; }
     }
     @media (prefers-reduced-motion: reduce) {
       #welcome-splash {
-        animation: welcomeReducedClear 0.85s ease forwards;
+        animation: welcomeReducedClear 1.4s ease forwards;
       }
-      .welcome-logo-wrap,
-      .welcome-wordmark,
-      .welcome-tagline {
-        opacity: 1 !important;
-        transform: none !important;
+      .welcome-aura {
+        opacity: 0.55 !important;
+        transform: translate3d(0, -18px, 0) scale(1) !important;
         animation: none !important;
       }
+      .welcome-inner,
+      .welcome-arc-path,
+      .welcome-arc-filament,
+      .welcome-a-glyph,
+      .welcome-wordmark,
+      .welcome-horizon,
+      .welcome-tagline {
+        opacity: 1 !important;
+        stroke-dashoffset: 0 !important;
+        transform: none !important;
+        letter-spacing: normal !important;
+        animation: none !important;
+      }
+      .welcome-wordmark { letter-spacing: -0.03em !important; }
       @keyframes welcomeReducedClear {
-        0%, 72% { opacity: 1; visibility: visible; }
+        0%, 76% { opacity: 1; visibility: visible; }
         100% { opacity: 0; visibility: hidden; }
       }
     }
@@ -1031,13 +1115,51 @@
     .liss-title { font-size: 15px; font-weight: 800; color: #ffffff; margin: 6px 0 2px; }
     .liss-sub { font-size: 11.5px; color: rgba(203, 213, 225, 0.80); margin: 0; }
     .liss-timer-box {
-      padding: 11px 13px;
+      padding: 12px 13px;
       border-radius: 18px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .liss-timer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
     .liss-clock-group { display: flex; align-items: center; gap: 10px; }
-    .liss-clock { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #ffffff; }
+    .liss-clock { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; color: #ffffff; }
     .liss-actions { display: flex; align-items: center; gap: 7px; }
+    .liss-custom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 2px;
+    }
+    .liss-custom-lbl {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(203, 213, 225, 0.84);
+    }
+    .liss-custom-field {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .liss-custom-inp {
+      width: 76px;
+      height: 34px;
+      border-radius: 11px;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 0 8px;
+    }
+    .liss-custom-unit {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-hex);
+    }
 
     .finish-footer {
       padding-top: 12px;
@@ -1386,14 +1508,27 @@
       filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.45));
     }
 
-    /* ================= Floating Dynamic Island Rest Timer Dock (Above Bottom Bar) ================= */
+    /* ================= Floating Dynamic Island Rest Timer Dock (Consistent Capsule Outline, Pure Size Transition) ================= */
     #rest-dock {
       position: fixed;
-      right: 14px;
+      right: max(14px, calc((100vw - 512px) / 2));
       bottom: calc(max(var(--safe-bottom), 10px) + 76px);
       z-index: 66;
+      width: 134px;
+      height: 42px;
       border-radius: 999px;
-      transition: width 0.34s var(--spring-bounce), border-radius 0.34s var(--spring-bounce), transform 0.28s var(--spring-fluid), opacity 0.22s ease;
+      overflow: hidden;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition:
+        width 0.32s var(--spring-fluid),
+        height 0.32s var(--spring-fluid),
+        padding 0.32s var(--spring-fluid),
+        transform 0.28s var(--spring-fluid),
+        opacity 0.22s ease;
+      will-change: width, height;
     }
     #rest-dock.is-hidden-dock {
       opacity: 0;
@@ -1401,18 +1536,20 @@
       transform: translate3d(0, 10px, 0) scale(0.94);
     }
     #rest-dock.is-compact {
-      width: auto;
-      padding: 7px 9px 7px 13px;
-      display: flex; align-items: center; gap: 8px;
+      width: 134px;
+      height: 42px;
+      padding: 0 9px 0 13px;
+      gap: 8px;
+    }
+    #rest-dock.is-compact.is-running-pill {
+      width: 148px;
+      padding: 0 13px;
     }
     #rest-dock.is-expanded {
-      left: 14px;
-      right: 14px;
-      max-width: 512px;
-      margin: 0 auto;
-      border-radius: 24px;
-      padding: 11px 13px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      width: min(512px, calc(100vw - 28px));
+      height: 64px;
+      padding: 0 13px 0 11px;
+      gap: 10px;
     }
     .idle-dot {
       width: 8px; height: 8px; border-radius: 50%;
@@ -1664,8 +1801,12 @@
       border-radius: 28px 28px 0 0;
       display: flex; flex-direction: column;
       height: min(64vh, 500px);
+      max-height: calc(100vh - max(var(--safe-top), 14px) - 18px);
       padding: 8px 14px calc(max(var(--safe-bottom), 12px) + 8px);
       overflow: hidden;
+    }
+    #coach-drawer.is-kb-open #coach-panel {
+      padding-bottom: 10px;
     }
     .coach-grip { width: 38px; height: 4.5px; border-radius: 999px; background: rgba(255, 255, 255, 0.26); margin: 2px auto 8px; }
     .coach-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.10); }
@@ -1748,21 +1889,29 @@
 
   <!-- Native Launch Welcome Screen (Pointer-events: none so first tap is never delayed or blocked) -->
   <div id="welcome-splash" aria-hidden="true">
+    <div class="welcome-aura"></div>
     <div class="welcome-inner">
-      <div id="welcome-logo" class="welcome-logo-wrap">
-        <svg xmlns="http://www.w3.org/2000/svg" width="78" height="78" viewBox="0 0 180 180">
+      <div id="welcome-logo" class="welcome-mark-stage">
+        <svg class="welcome-bare-svg" xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="28 32 124 120">
           <defs>
-            <linearGradient id="w_bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1c2029"/><stop offset="100%" stop-color="#06080c"/></linearGradient>
-            <linearGradient id="w_arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="50%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>
+            <linearGradient id="w_bare_arc" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#6ee7b7"/>
+              <stop offset="50%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+            <linearGradient id="w_bare_a" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#dbeafe"/>
+            </linearGradient>
           </defs>
-          <rect width="180" height="180" rx="42" fill="url(#w_bg)"/>
-          <rect x="3" y="3" width="174" height="174" rx="40" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2"/>
-          <path d="M 45 104 A 51 51 0 1 1 135 104" fill="none" stroke="url(#w_arc)" stroke-width="10.5" stroke-linecap="round"/>
-          <path d="M 90 55 L 134 140 H 113.5 L 103.5 119.5 H 76.5 L 66.5 140 H 46 Z M 90 80 L 81.5 103.5 H 98.5 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" stroke-linejoin="round"/>
+          <path class="welcome-arc-path" d="M 45 104 A 51 51 0 1 1 135 104" fill="none" stroke="url(#w_bare_arc)" stroke-width="10.5" stroke-linecap="round"/>
+          <path class="welcome-arc-filament" d="M 48 101 A 48 48 0 1 1 132 101" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+          <path class="welcome-a-glyph" d="M 90 55 L 134 140 H 113.5 L 103.5 119.5 H 76.5 L 66.5 140 H 46 Z M 90 80 L 81.5 103.5 H 98.5 Z" fill="url(#w_bare_a)" stroke="rgba(255,255,255,0.65)" stroke-width="1" stroke-linejoin="round"/>
         </svg>
       </div>
       <div class="welcome-wordmark">Atlas</div>
-      <p class="welcome-tagline">Your smartest gym companion</p>
+      <div class="welcome-horizon"></div>
+      <p class="welcome-tagline">Your smart gym companion</p>
     </div>
   </div>
 
@@ -1923,7 +2072,7 @@
     </button>
   </nav>
 
-  <!-- Coach Web Drawer (Used in browser/PWA/Android; native iOS app hands off to SwiftUI AtlasCoachSheet) -->
+  <!-- Unified Atlas Liquid Glass Coach Drawer (Identical across Web, iPhone & Android) -->
   <div id="coach-backdrop" data-action="coach-close"></div>
   <div id="coach-drawer" aria-hidden="true">
     <div id="coach-panel" class="popover-glass" role="dialog" aria-modal="true" aria-label="Coach chat">
@@ -2002,7 +2151,7 @@
       }
       try {
         var prefersReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-        setTimeout(function () { dismissWelcomeSplash(false); }, prefersReduced ? 880 : 2020);
+        setTimeout(function () { dismissWelcomeSplash(false); }, prefersReduced ? 1420 : 4040);
         var clearOnFirstTouch = function () { dismissWelcomeSplash(true); };
         window.addEventListener("pointerdown", clearOnFirstTouch, { once: true, capture: true, passive: true });
         window.addEventListener("touchstart", clearOnFirstTouch, { once: true, capture: true, passive: true });
@@ -2489,8 +2638,9 @@
           setTags: {},
           bodyLog: [],
           sessionStartedAt: null,
+          lastAppearanceFocus: "theme",
           lastBackupAt: null,
-          liss: { targetMin: 15, remSec: 900, modeByDay: {}, doneByDay: {} },
+          liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, modeByDay: {}, doneByDay: {} },
           history: []
         };
       }
@@ -2556,10 +2706,30 @@
         if (p.setTags && typeof p.setTags === "object") base.setTags = p.setTags;
         if (Array.isArray(p.bodyLog)) base.bodyLog = p.bodyLog.slice(0, 120);
         base.sessionStartedAt = typeof p.sessionStartedAt === "number" ? p.sessionStartedAt : null;
+        base.lastAppearanceFocus = p.lastAppearanceFocus === "icon" ? "icon" : "theme";
         base.lastBackupAt = p.lastBackupAt || null;
         if (p.liss && typeof p.liss === "object") {
-          base.liss.targetMin = p.liss.targetMin === 20 ? 20 : 15;
-          base.liss.remSec = typeof p.liss.remSec === "number" && p.liss.remSec > 0 ? p.liss.remSec : base.liss.targetMin * 60;
+          var rawCustom = Number(p.liss.customMin);
+          base.liss.customMin = (!isNaN(rawCustom) && isFinite(rawCustom) && rawCustom >= 1 && rawCustom <= 180)
+            ? Math.round(rawCustom)
+            : 25;
+          var rawTarget = Number(p.liss.targetMin);
+          var preset = p.liss.preset;
+          if (preset !== "15" && preset !== "20" && preset !== "custom") {
+            if (rawTarget === 20) {
+              preset = "20";
+            } else if (!isNaN(rawTarget) && isFinite(rawTarget) && rawTarget !== 15 && rawTarget >= 1 && rawTarget <= 180) {
+              preset = "custom";
+              base.liss.customMin = Math.round(rawTarget);
+            } else {
+              preset = "15";
+            }
+          }
+          base.liss.preset = preset;
+          base.liss.targetMin = preset === "20" ? 20 : (preset === "custom" ? base.liss.customMin : 15);
+          base.liss.remSec = (typeof p.liss.remSec === "number" && isFinite(p.liss.remSec) && p.liss.remSec > 0)
+            ? Math.round(p.liss.remSec)
+            : base.liss.targetMin * 60;
           base.liss.modeByDay = (p.liss.modeByDay && typeof p.liss.modeByDay === "object") ? p.liss.modeByDay : {};
           base.liss.doneByDay = (p.liss.doneByDay && typeof p.liss.doneByDay === "object") ? p.liss.doneByDay : {};
         }
@@ -2673,6 +2843,44 @@
         return APP_ICONS[0];
       }
 
+      var THEME_TO_ICON_MAP = {
+        crystal: "AtlasCrystal",
+        emerald: "AtlasEmerald",
+        cobalt: "AtlasCobalt",
+        amethyst: "AtlasAmethyst",
+        titanium: "AtlasTitanium",
+        crimson: "AtlasCrimson"
+      };
+      var THEME_TO_ACCENT_HEX = {
+        crystal: "#f1f5f9",
+        emerald: "#6ee7b7",
+        cobalt: "#7dd3fc",
+        amethyst: "#c4b5fd",
+        titanium: "#fcd34d",
+        crimson: "#fda4af",
+        oled: "#a7f3d0"
+      };
+      var SPLIT_TO_ACCENT_HEX = {
+        push: "#6ee7b7",
+        pull: "#7dd3fc",
+        legs: "#c4b5fd"
+      };
+
+      function resolveRestThemeVisuals() {
+        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var preset = state.themePreset || "dynamic";
+        var accentHex = preset === "dynamic"
+          ? (SPLIT_TO_ACCENT_HEX[wk.theme] || "#6ee7b7")
+          : (THEME_TO_ACCENT_HEX[preset] || "#6ee7b7");
+        var iconId = state.appIcon || "default";
+        if (THEME_TO_ICON_MAP[preset]) {
+          if (state.syncIconTheme !== false || state.lastAppearanceFocus !== "icon" || iconId === "default") {
+            iconId = THEME_TO_ICON_MAP[preset];
+          }
+        }
+        return { iconId: iconId, accentHex: accentHex };
+      }
+
       function renderAtlasIconSVG(iconId, size, forDataUri) {
         var ic = getIconSpec(iconId);
         var uid = "ic_" + ic.id + "_" + (forDataUri ? "uri" : size);
@@ -2704,15 +2912,42 @@
         return svg;
       }
 
+      function renderAtlasBareMarkSVG(iconId, accentHex, size) {
+        var ic = getIconSpec(iconId);
+        var arcEdge = ic.id === "default" ? (accentHex || "#6ee7b7") : ic.arc1;
+        var arcMid = ic.arc2 || "#ffffff";
+        var aEdge = ic.id === "default" ? "#e2e8f0" : ic.aStroke;
+        return (
+          '<svg class="welcome-bare-svg" xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="28 32 124 120">' +
+            '<defs>' +
+              '<linearGradient id="wb_arc" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0%" stop-color="' + arcEdge + '"/>' +
+                '<stop offset="50%" stop-color="' + arcMid + '"/>' +
+                '<stop offset="100%" stop-color="' + arcEdge + '"/>' +
+              '</linearGradient>' +
+              '<linearGradient id="wb_a" x1="0" y1="0" x2="0" y2="1">' +
+                '<stop offset="0%" stop-color="#ffffff"/>' +
+                '<stop offset="100%" stop-color="' + aEdge + '"/>' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<path class="welcome-arc-path" d="M 45 104 A 51 51 0 1 1 135 104" fill="none" stroke="url(#wb_arc)" stroke-width="10.5" stroke-linecap="round"/>' +
+            '<path class="welcome-arc-filament" d="M 48 101 A 48 48 0 1 1 132 101" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>' +
+            '<path class="welcome-a-glyph" d="M 90 55 L 134 140 H 113.5 L 103.5 119.5 H 76.5 L 66.5 140 H 46 Z M 90 80 L 81.5 103.5 H 98.5 Z" fill="url(#wb_a)" stroke="' + aEdge + '" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '</svg>'
+        );
+      }
+
       function syncAppleTouchIcon() {
+        var vis = resolveRestThemeVisuals();
         var link = document.getElementById("apple-touch-icon-link");
         if (link) {
-          var svg = renderAtlasIconSVG(state.appIcon, 180, true);
+          var svg = renderAtlasIconSVG(vis.iconId, 180, true);
           link.setAttribute("href", "data:image/svg+xml," + encodeURIComponent(svg));
         }
         var wLogo = document.getElementById("welcome-logo");
-        if (wLogo && !welcomeCleared) {
-          wLogo.innerHTML = renderAtlasIconSVG(state.appIcon, 78, false);
+        if (wLogo && !welcomeCleared && !wLogo.__hydrated) {
+          wLogo.__hydrated = true;
+          wLogo.innerHTML = renderAtlasBareMarkSVG(vis.iconId, vis.accentHex, 104);
         }
       }
 
@@ -2745,13 +2980,16 @@
           if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasRest) {
             var wkName = (PROGRAM[state.activeWorkoutId] || PROGRAM.pushA || {}).title || "";
             var wkStats = getWorkoutStats(state.activeWorkoutId);
+            var restVis = resolveRestThemeVisuals();
             window.webkit.messageHandlers.atlasRest.postMessage({
               action: "start",
               exercise: String(restLabel || "").replace(/\s*rest.*$/i, "") || "Rest",
               setLabel: String(restLabel || ""),
               endsAt: restEndMs,
               workout: wkName,
-              progress: (wkStats && wkStats.done != null ? wkStats.done : 0) + "/" + (wkStats && wkStats.total != null ? wkStats.total : 0) + " sets"
+              progress: (wkStats && wkStats.done != null ? wkStats.done : 0) + "/" + (wkStats && wkStats.total != null ? wkStats.total : 0) + " sets",
+              iconId: restVis.iconId,
+              accentHex: restVis.accentHex
             });
           }
         } catch (e) {}
@@ -3244,7 +3482,7 @@
         if (pwaEl) pwaEl.textContent = isNativeIOS ? "iOS" : (isAndroidApp ? "APP" : (isStandalone ? "PWA" : "WEB"));
 
         var iconHost = document.getElementById("hdr-brand-icon");
-        if (iconHost) iconHost.innerHTML = renderAtlasIconSVG(state.appIcon, 44, false);
+        if (iconHost) iconHost.innerHTML = renderAtlasIconSVG(resolveRestThemeVisuals().iconId, 44, false);
       }
 
       function renderHeader() {
@@ -3574,18 +3812,30 @@
             '</div>' +
 
             '<div class="liss-timer-box glass-well tabular">' +
-              '<div class="liss-clock-group">' +
-                '<span id="liss-clock" class="liss-clock">' + mm + ':' + ss + '</span>' +
-                '<div class="seg-track" data-cols="2" style="width:112px;padding:3px;border-radius:12px;">' +
-                  '<div class="seg-thumb" style="--idx:' + (state.liss.targetMin === 20 ? 1 : 0) + ';top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2);border-radius:9px;"></div>' +
-                  '<button type="button" data-action="liss-dur" data-val="15" class="seg-btn ' + (state.liss.targetMin === 15 ? "is-active" : "") + '" style="height:27px;font-size:11px;">15m</button>' +
-                  '<button type="button" data-action="liss-dur" data-val="20" class="seg-btn ' + (state.liss.targetMin === 20 ? "is-active" : "") + '" style="height:27px;font-size:11px;">20m</button>' +
+              '<div class="liss-timer-top">' +
+                '<div class="liss-clock-group">' +
+                  '<span id="liss-clock" class="liss-clock">' + mm + ':' + ss + '</span>' +
+                '</div>' +
+                '<div class="liss-actions">' +
+                  '<button type="button" data-action="liss-toggle" class="' + (lissRunning ? "glass-btn-neutral" : "glass-btn-accent") + '" style="height:36px;padding:0 15px;border-radius:999px;font-size:12px;font-weight:700;">' + (lissRunning ? "Pause" : "Start") + '</button>' +
+                  '<button type="button" data-action="liss-reset" class="glass-btn-neutral" style="height:36px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;">Reset</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="liss-actions">' +
-                '<button type="button" data-action="liss-toggle" class="' + (lissRunning ? "glass-btn-neutral" : "glass-btn-accent") + '" style="height:36px;padding:0 15px;border-radius:999px;font-size:12px;font-weight:700;">' + (lissRunning ? "Pause" : "Start") + '</button>' +
-                '<button type="button" data-action="liss-reset" class="glass-btn-neutral" style="height:36px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;">Reset</button>' +
+              '<div class="seg-track" data-cols="3" style="width:100%;padding:3px;border-radius:13px;">' +
+                '<div class="seg-thumb" style="--idx:' + (state.liss.preset === "custom" ? 2 : (state.liss.preset === "20" ? 1 : 0)) + ';top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:10px;"></div>' +
+                '<button type="button" data-action="liss-dur" data-val="15" class="seg-btn ' + (state.liss.preset === "15" ? "is-active" : "") + '" style="height:30px;font-size:11.5px;">15m</button>' +
+                '<button type="button" data-action="liss-dur" data-val="20" class="seg-btn ' + (state.liss.preset === "20" ? "is-active" : "") + '" style="height:30px;font-size:11.5px;">20m</button>' +
+                '<button type="button" data-action="liss-dur" data-val="custom" class="seg-btn ' + (state.liss.preset === "custom" ? "is-active" : "") + '" style="height:30px;font-size:11.5px;">Custom</button>' +
               '</div>' +
+              (state.liss.preset === "custom"
+                ? '<div class="liss-custom-row">' +
+                    '<span class="liss-custom-lbl">Custom Duration</span>' +
+                    '<div class="liss-custom-field">' +
+                      '<input id="liss-custom-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(state.liss.customMin)) + '" class="glass-input liss-custom-inp" aria-label="Custom cardio duration in minutes" />' +
+                      '<span class="liss-custom-unit">min</span>' +
+                    '</div>' +
+                  '</div>'
+                : '') +
             '</div>' +
 
             '<div class="finish-footer">' +
@@ -4427,10 +4677,10 @@
         }
 
         if (state.timerCollapsed) {
-          dock.className = "popover-glass is-compact";
+          dock.className = "popover-glass is-compact is-running-pill";
           dock.innerHTML =
             '<span class="idle-dot is-running"></span>' +
-            '<button type="button" data-action="rest-expand" class="tabular" style="font-size:13px;font-weight:800;color:#ffffff;display:flex;align-items:center;gap:7px;">' +
+            '<button type="button" data-action="rest-expand" class="tabular" style="font-size:13px;font-weight:800;color:#ffffff;display:flex;align-items:center;gap:7px;flex:1;justify-content:flex-end;">' +
               '<span>' + timeStr + '</span>' +
               '<span style="font-size:10px;font-weight:700;color:var(--accent-hex);">' + (restPaused ? "PAUSED" : "REST") + '</span>' +
             '</button>';
@@ -5058,11 +5308,14 @@
           if (!tp || tp === state.themePreset) return;
           triggerHaptic("medium");
           state.themePreset = tp;
+          state.lastAppearanceFocus = "theme";
           if (tp === "oled") state.glass = "oled";
           else if (state.glass === "oled") state.glass = "balanced";
           saveState();
+          syncAppleTouchIcon();
           renderHeader();
           renderSettingsView();
+          if (restActive && !restPaused) notifyNativeRestStart();
           var tObj = THEME_PRESETS.find(function (x) { return x.id === tp; });
           showToast("Theme • " + (tObj ? tObj.name : tp), false);
           return;
@@ -5072,6 +5325,7 @@
           var icId = btn.getAttribute("data-val") || "default";
           triggerHaptic("medium");
           state.appIcon = icId;
+          state.lastAppearanceFocus = "icon";
           var icObj = getIconSpec(icId);
           if (state.syncIconTheme && icObj.matchTheme) {
             state.themePreset = icObj.matchTheme;
@@ -5082,6 +5336,7 @@
           renderHeader();
           renderSettingsView();
           applyNativeIconBridge(icId);
+          if (restActive && !restPaused) notifyNativeRestStart();
           if (!window.__atlasNativeShell) {
             showToast("Atlas Icon • " + icObj.name + " active", false);
           }
@@ -5523,14 +5778,27 @@
           return;
         }
         if (act === "liss-dur") {
-          var mins = parseInt(btn.getAttribute("data-val"), 10) === 20 ? 20 : 15;
-          animateSeg(btn, mins === 20 ? 1 : 0, function () {
+          var rawChoice = btn.getAttribute("data-val");
+          var nextPreset = rawChoice === "custom" ? "custom" : (rawChoice === "20" ? "20" : "15");
+          if (nextPreset === state.liss.preset && nextPreset === "custom") {
+            var existingInp = document.getElementById("liss-custom-input");
+            if (existingInp) { existingInp.focus(); if (existingInp.select) existingInp.select(); }
+            return;
+          }
+          var segIdx = nextPreset === "custom" ? 2 : (nextPreset === "20" ? 1 : 0);
+          animateSeg(btn, segIdx, function () {
             clearInterval(lissTick);
             lissRunning = false;
+            state.liss.preset = nextPreset;
+            var mins = nextPreset === "20" ? 20 : (nextPreset === "custom" ? state.liss.customMin : 15);
             state.liss.targetMin = mins;
             state.liss.remSec = mins * 60;
             saveState();
             renderLiss();
+            if (nextPreset === "custom") {
+              var cInp = document.getElementById("liss-custom-input");
+              if (cInp) { cInp.focus(); if (cInp.select) cInp.select(); }
+            }
           });
           return;
         }
@@ -5603,9 +5871,53 @@
       });
 
       // Live Input Sync (updates header, footer & tool calculators without blurring active keyboard)
+      function applyCustomLissMinutes(rawStr, finalize) {
+        var digits = String(rawStr === null || rawStr === undefined ? "" : rawStr).replace(/[^0-9]/g, "");
+        if (!digits) {
+          if (finalize) {
+            state.liss.preset = "custom";
+            state.liss.targetMin = state.liss.customMin;
+            if (!lissRunning) state.liss.remSec = state.liss.targetMin * 60;
+            saveState();
+            renderLiss();
+          }
+          return;
+        }
+        var parsed = parseInt(digits, 10);
+        if (isNaN(parsed)) return;
+        if (finalize && (parsed < 1 || parsed > 180)) {
+          showToast("Custom cardio set between 1 and 180 min", false);
+        }
+        var mins = Math.min(180, Math.max(1, parsed));
+        if (lissRunning) {
+          clearInterval(lissTick);
+          lissRunning = false;
+        }
+        state.liss.preset = "custom";
+        state.liss.customMin = mins;
+        state.liss.targetMin = mins;
+        state.liss.remSec = mins * 60;
+        saveState();
+        if (finalize) {
+          renderLiss();
+        } else {
+          var clk = document.getElementById("liss-clock");
+          if (clk) clk.textContent = String(mins).padStart(2, "0") + ":00";
+          var tBtn = document.querySelector('[data-action="liss-toggle"]');
+          if (tBtn) {
+            tBtn.textContent = "Start";
+            tBtn.className = "glass-btn-accent";
+          }
+        }
+      }
+
       document.addEventListener("input", function (e) {
         var inp = e.target;
         if (!inp) return;
+        if (inp.id === "liss-custom-input") {
+          applyCustomLissMinutes(inp.value, false);
+          return;
+        }
         if (inp.id === "tool-plate-input") {
           var pv = parseFloat(sanitizeKg(inp.value));
           if (!isNaN(pv)) plateTargetKg = pv;
@@ -5663,6 +5975,10 @@
           reader.readAsText(file);
           return;
         }
+        if (inp && inp.id === "liss-custom-input") {
+          applyCustomLissMinutes(inp.value, true);
+          return;
+        }
         if (inp && (inp.id === "tool-plate-input" || inp.id === "tool-orm-kg" || inp.id === "tool-orm-reps")) {
           renderToolsView();
           return;
@@ -5674,6 +5990,12 @@
       });
 
       document.addEventListener("keydown", function (e) {
+        if ((e.key === "Enter" || e.keyCode === 13) && e.target && e.target.id === "liss-custom-input") {
+          e.preventDefault();
+          applyCustomLissMinutes(e.target.value, true);
+          e.target.blur();
+          return;
+        }
         if (e.key === "Escape") {
           if (activeModal) closeModal();
           else if (openMenu) closeAllPopovers();
@@ -5842,14 +6164,23 @@
 
       function syncCoachViewport() {
         var drawer = coachNode("coach-drawer");
+        var panel = coachNode("coach-panel");
         var vv = window.visualViewport;
         if (!drawer) return;
         if (!vv) {
           drawer.style.bottom = "0px";
+          drawer.classList.remove("is-kb-open");
+          if (panel) panel.style.maxHeight = "";
           return;
         }
-        var covered = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
-        drawer.style.bottom = covered > 40 ? covered + "px" : "0px";
+        var layoutH = (document.documentElement && document.documentElement.clientHeight) || window.innerHeight;
+        var covered = Math.max(0, Math.round(layoutH - (vv.height + vv.offsetTop)));
+        var kbOpen = covered > 44;
+        drawer.style.bottom = kbOpen ? covered + "px" : "0px";
+        drawer.classList.toggle("is-kb-open", kbOpen);
+        if (panel) {
+          panel.style.maxHeight = Math.max(220, Math.round(vv.height - 14)) + "px";
+        }
       }
 
       function setCoachOpen(next) {
@@ -5907,16 +6238,6 @@
           return;
         }
 
-        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasCoach) {
-          try {
-            window.webkit.messageHandlers.atlasCoach.postMessage({
-              snapshot: buildCoachSnapshot(),
-              history: coachMessages.slice(-40).map(function (m) { return { role: m.role, content: m.content }; }),
-              autoPrompt: msg
-            });
-            return;
-          } catch (e) {}
-        }
         if (!coachOpen) {
           setCoachOpen(true);
         }
@@ -5997,21 +6318,55 @@
               submitCoachInput();
             }
           });
+          input.addEventListener("focus", function () {
+            setTimeout(syncCoachViewport, 60);
+            setTimeout(syncCoachViewport, 260);
+          });
+          input.addEventListener("blur", function () {
+            setTimeout(syncCoachViewport, 80);
+          });
         }
+        var drawerEl = coachNode("coach-drawer");
+        var headEl = drawerEl && drawerEl.querySelector ? drawerEl.querySelector(".coach-head") : null;
+        var gripEl = drawerEl && drawerEl.querySelector ? drawerEl.querySelector(".coach-grip") : null;
+        var bindSwipeDismiss = function (handle) {
+          if (!handle || !drawerEl) return;
+          var startY = null;
+          var deltaY = 0;
+          handle.addEventListener("touchstart", function (ev) {
+            if (!coachOpen || !ev.touches || !ev.touches.length) return;
+            startY = ev.touches[0].clientY;
+            deltaY = 0;
+            drawerEl.style.transition = "none";
+          }, { passive: true });
+          handle.addEventListener("touchmove", function (ev) {
+            if (startY === null || !ev.touches || !ev.touches.length) return;
+            deltaY = Math.max(0, ev.touches[0].clientY - startY);
+            drawerEl.style.transform = "translate3d(0, " + deltaY + "px, 0)";
+          }, { passive: true });
+          var finishDrag = function () {
+            if (startY === null) return;
+            startY = null;
+            drawerEl.style.transition = "";
+            drawerEl.style.transform = "";
+            if (deltaY > 76) setCoachOpen(false);
+            deltaY = 0;
+          };
+          handle.addEventListener("touchend", finishDrag, { passive: true });
+          handle.addEventListener("touchcancel", finishDrag, { passive: true });
+        };
+        bindSwipeDismiss(gripEl);
+        bindSwipeDismiss(headEl);
+        window.__atlasOpenWebCoach = function (autoPrompt) {
+          var p = String(autoPrompt === undefined || autoPrompt === null ? "" : autoPrompt).trim();
+          if (p) askCoachWithPrompt(p);
+          else setCoachOpen(true);
+        };
         document.addEventListener("click", function (ev) {
           var el = ev.target && ev.target.closest ? ev.target.closest("[data-action]") : null;
           if (!el) return;
           var act = el.getAttribute("data-action");
           if (act === "coach-open") {
-            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasCoach) {
-              try {
-                window.webkit.messageHandlers.atlasCoach.postMessage({
-                  snapshot: buildCoachSnapshot(),
-                  history: coachMessages.slice(-40).map(function (m) { return { role: m.role, content: m.content }; })
-                });
-                return;
-              } catch (e) {}
-            }
             setCoachOpen(!coachOpen);
             return;
           }

@@ -1,5 +1,5 @@
 
-// MARK: - Atlas shell: Coach proxy, native Liquid Glass Coach sheet, alternate icons, haptics, rest Live Activity
+// MARK: - Atlas shell: Coach proxy, unified Web Coach bridge, alternate icons, haptics, themed rest alerts & Live Activity
 
 import UIKit
 import WebKit
@@ -8,32 +8,26 @@ import ActivityKit
 import UserNotifications
 import Capacitor
 
-enum CoachClient {
-    static let endpoint = "https://ppl-coach.ahmedkassab2009.workers.dev/"
-    static let allowedOrigin = "https://ppl-recomp.pages.dev"
+enum AtlasThemePalette {
+    static let validIcons: Set<String> = [
+        "AtlasCrystal", "AtlasEmerald", "AtlasCobalt", "AtlasAmethyst", "AtlasTitanium", "AtlasCrimson"
+    ]
 
-    static func send(message: String, snapshot: String, history: [[String: String]]) async throws -> String {
-        guard let url = URL(string: endpoint) else { throw URLError(.badURL) }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 100
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(allowedOrigin, forHTTPHeaderField: "Origin")
-        let body: [String: Any] = ["message": message, "snapshot": snapshot, "history": history]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
+    static func uiColor(hex: String) -> UIColor {
+        var cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if cleaned.hasPrefix("#") { cleaned.removeFirst() }
+        guard cleaned.count == 6, let rgb = UInt64(cleaned, radix: 16) else {
+            return UIColor(red: 110.0 / 255.0, green: 231.0 / 255.0, blue: 183.0 / 255.0, alpha: 1.0)
+        }
+        let r = CGFloat((rgb >> 16) & 0xFF) / 255.0
+        let g = CGFloat((rgb >> 8) & 0xFF) / 255.0
+        let b = CGFloat(rgb & 0xFF) / 255.0
+        return UIColor(red: r, green: g, blue: b, alpha: 1.0)
+    }
 
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else {
-            let text = String(data: data, encoding: .utf8) ?? ""
-            throw NSError(domain: "AtlasCoach", code: status,
-                          userInfo: [NSLocalizedDescriptionKey: text.isEmpty ? "coach_error_\(status)" : text])
-        }
-        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let reply = object["reply"] as? String, !reply.isEmpty {
-            return reply
-        }
-        throw NSError(domain: "AtlasCoach", code: 0, userInfo: [NSLocalizedDescriptionKey: "coach_empty_reply"])
+    static func normalizedIconKey(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return validIcons.contains(trimmed) ? trimmed : "default"
     }
 }
 
@@ -67,7 +61,102 @@ enum AtlasHaptics {
 enum RestAlerts {
     static let identifier = "atlas.rest.end"
 
-    static func schedule(at date: Date, exercise: String) {
+    private static func makeThemedAttachment(iconId: String, accentHex: String) -> UNNotificationAttachment? {
+        let iconKey = AtlasThemePalette.normalizedIconKey(iconId)
+        let accent = AtlasThemePalette.uiColor(hex: accentHex)
+        let canvasSize = CGSize(width: 180, height: 180)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 2.0
+        format.opaque = false
+
+        let image = UIGraphicsImageRenderer(size: canvasSize, format: format).image { ctx in
+            let rect = CGRect(origin: .zero, size: canvasSize)
+            let corner: CGFloat = 42.0
+            let clipPath = UIBezierPath(roundedRect: rect, cornerRadius: corner)
+            clipPath.addClip()
+
+            if let bundled = UIImage(named: "RestMark_\(iconKey)") ?? UIImage(named: "RestMark_default") {
+                bundled.draw(in: rect)
+                if iconKey == "default" {
+                    // Subtle theme radial wash so Dynamic Split / OLED carries the active accent tint on Obsidian too
+                    let cg = ctx.cgContext
+                    let comps = accent.cgColor.components ?? [0.43, 0.91, 0.72, 1.0]
+                    let r = comps.count >= 3 ? comps[0] : 0.43
+                    let g = comps.count >= 3 ? comps[1] : 0.91
+                    let b = comps.count >= 3 ? comps[2] : 0.72
+                    let colors = [
+                        UIColor(red: r, green: g, blue: b, alpha: 0.24).cgColor,
+                        UIColor(red: r, green: g, blue: b, alpha: 0.0).cgColor
+                    ] as CFArray
+                    if let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0.0, 1.0]) {
+                        cg.drawRadialGradient(
+                            grad,
+                            startCenter: CGPoint(x: 90, y: 74),
+                            startRadius: 4,
+                            endCenter: CGPoint(x: 90, y: 90),
+                            endRadius: 92,
+                            options: []
+                        )
+                    }
+                }
+            } else {
+                UIColor(red: 0.04, green: 0.06, blue: 0.10, alpha: 1.0).setFill()
+                UIRectFill(rect)
+
+                let arc = UIBezierPath(
+                    arcCenter: CGPoint(x: 90, y: 96),
+                    radius: 51,
+                    startAngle: CGFloat.pi * 0.95,
+                    endAngle: CGFloat.pi * 0.05,
+                    clockwise: true
+                )
+                arc.lineWidth = 10.5
+                arc.lineCapStyle = .round
+                accent.setStroke()
+                arc.stroke()
+
+                let aPath = UIBezierPath()
+                aPath.move(to: CGPoint(x: 90, y: 55))
+                aPath.addLine(to: CGPoint(x: 134, y: 140))
+                aPath.addLine(to: CGPoint(x: 113.5, y: 140))
+                aPath.addLine(to: CGPoint(x: 103.5, y: 119.5))
+                aPath.addLine(to: CGPoint(x: 76.5, y: 119.5))
+                aPath.addLine(to: CGPoint(x: 66.5, y: 140))
+                aPath.addLine(to: CGPoint(x: 46, y: 140))
+                aPath.close()
+
+                let cutout = UIBezierPath()
+                cutout.move(to: CGPoint(x: 90, y: 80))
+                cutout.addLine(to: CGPoint(x: 81.5, y: 103.5))
+                cutout.addLine(to: CGPoint(x: 98.5, y: 103.5))
+                cutout.close()
+                aPath.append(cutout)
+                aPath.usesEvenOddFillRule = true
+
+                UIColor.white.setFill()
+                aPath.fill()
+            }
+
+            let borderRect = rect.insetBy(dx: 2.0, dy: 2.0)
+            let borderPath = UIBezierPath(roundedRect: borderRect, cornerRadius: corner - 1.5)
+            borderPath.lineWidth = 3.2
+            accent.withAlphaComponent(0.78).setStroke()
+            borderPath.stroke()
+        }
+
+        guard let pngData = image.pngData() else { return nil }
+        let tempDir = FileManager.default.temporaryDirectory
+        let fileURL = tempDir.appendingPathComponent("atlas-rest-\(UUID().uuidString).png")
+        do {
+            try pngData.write(to: fileURL, options: .atomic)
+            return try UNNotificationAttachment(identifier: "atlas.rest.mark", url: fileURL, options: nil)
+        } catch {
+            try? FileManager.default.removeItem(at: fileURL)
+            return nil
+        }
+    }
+
+    static func schedule(at date: Date, exercise: String, iconId: String, accentHex: String) {
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
@@ -75,6 +164,9 @@ enum RestAlerts {
             content.title = "Rest done"
             content.body = exercise.isEmpty ? "Next set ready." : "\(exercise) - next set ready."
             content.sound = .default
+            if let attachment = makeThemedAttachment(iconId: iconId, accentHex: accentHex) {
+                content.attachments = [attachment]
+            }
             let interval = max(1, date.timeIntervalSinceNow)
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
             center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger), withCompletionHandler: nil)
@@ -88,15 +180,32 @@ enum RestAlerts {
 
 @available(iOS 16.2, *)
 enum RestActivity {
-    static func start(exercise: String, setLabel: String, endsAt: Date, workout: String, progress: String) {
+    static func start(
+        exercise: String,
+        setLabel: String,
+        endsAt: Date,
+        workout: String,
+        progress: String,
+        iconId: String,
+        accentHex: String
+    ) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let cleanIcon = AtlasThemePalette.normalizedIconKey(iconId)
+        let cleanHex = accentHex.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "#6ee7b7" : accentHex.trimmingCharacters(in: .whitespacesAndNewlines)
         Task {
             for activity in Activity<RestAttributes>.activities {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
             let attributes = RestAttributes(id: UUID().uuidString)
-            let state = RestAttributes.ContentState(exercise: exercise, setLabel: setLabel,
-                                                   endsAt: endsAt, workout: workout, progress: progress)
+            let state = RestAttributes.ContentState(
+                exercise: exercise,
+                setLabel: setLabel,
+                endsAt: endsAt,
+                workout: workout,
+                progress: progress,
+                iconId: cleanIcon,
+                accentHex: cleanHex
+            )
             let content = ActivityContent(state: state, staleDate: endsAt)
             _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
         }
@@ -111,351 +220,16 @@ enum RestActivity {
     }
 }
 
-struct AtlasCoachMessage: Codable, Identifiable {
-    var id = UUID()
-    var role: String
-    var content: String
-
-    enum CodingKeys: String, CodingKey { case role, content }
-}
-
-@MainActor
-final class AtlasCoachViewModel: ObservableObject {
-    @Published var messages: [AtlasCoachMessage]
-    @Published var input: String = ""
-    @Published var busy: Bool = false
-    @Published var errorText: String?
-    var snapshot: String
-    var onSync: (([AtlasCoachMessage], Bool) -> Void)?
-    private var firedInitialPrompt = false
-
-    init(snapshot: String, initial: [AtlasCoachMessage], onSync: (([AtlasCoachMessage], Bool) -> Void)? = nil) {
-        self.snapshot = snapshot
-        self.messages = initial
-        self.onSync = onSync
-    }
-
-    func fireInitialAutoPromptIfNeeded(_ prompt: String?) {
-        guard !firedInitialPrompt else { return }
-        firedInitialPrompt = true
-        guard let prompt = prompt?.trimmingCharacters(in: .whitespacesAndNewlines), !prompt.isEmpty else { return }
-        Task { await sendPrompt(prompt) }
-    }
-
-    func clearMessages() {
-        guard !busy else { return }
-        AtlasHaptics.fire("light")
-        messages.removeAll()
-        errorText = nil
-        onSync?(messages, busy)
-    }
-
-    func sendCurrentInput() async {
-        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !busy else { return }
-        input = ""
-        await sendPrompt(text)
-    }
-
-    func sendPrompt(_ text: String) async {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        guard !busy else {
-            errorText = "Coach is still answering — wait a moment."
-            AtlasHaptics.fire("warning")
-            return
-        }
-        AtlasHaptics.fire("light")
-        errorText = nil
-        messages.append(AtlasCoachMessage(role: "user", content: trimmed))
-        busy = true
-        onSync?(messages, true)
-
-        let history = messages.dropLast().suffix(8).map { ["role": $0.role, "content": $0.content] }
-        do {
-            let reply = try await CoachClient.send(message: trimmed, snapshot: snapshot, history: history)
-            messages.append(AtlasCoachMessage(role: "assistant", content: reply))
-            AtlasHaptics.fire("success")
-        } catch {
-            errorText = "Coach unavailable: \(error.localizedDescription.prefix(140))"
-            AtlasHaptics.fire("warning")
-        }
-        busy = false
-        onSync?(messages, false)
-    }
-}
-
-struct GlassSurface: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .rect(cornerRadius: 30))
-        } else {
-            content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        }
-    }
-}
-
-struct GlassChipSurface: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .capsule)
-        } else {
-            content.background(Color.white.opacity(0.10), in: Capsule())
-        }
-    }
-}
-
-struct SheetChrome: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 16.4, *) {
-            content.presentationBackground(.clear)
-        } else {
-            content
-        }
-    }
-}
-
-struct AtlasCoachSheet: View {
-    @ObservedObject var vm: AtlasCoachViewModel
-    let initialAutoPrompt: String?
-    let onClose: ([AtlasCoachMessage]) -> Void
-
-    @State private var dragOffset: CGFloat = 0
-    @State private var appeared = false
-    @Environment(\.dismiss) private var dismiss
-
-    private let quickPrompts: [(String, String)] = [
-        ("What do I push?", "What should I push today?"),
-        ("Fix my form", "What am I most likely doing wrong on the main lift today?"),
-        ("Machine taken", "The machine I need is taken. What do I swap to?"),
-        ("Deload or push?", "Am I due a deload or should I keep pushing?")
-    ]
-
-    private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: 4)
-            .onChanged { value in
-                if value.translation.height > 0 { dragOffset = value.translation.height }
-            }
-            .onEnded { value in
-                if value.translation.height > 120 {
-                    onClose(vm.messages)
-                    dismiss()
-                } else {
-                    withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) { dragOffset = 0 }
-                }
-            }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Capsule()
-                .fill(Color.white.opacity(0.26))
-                .frame(width: 38, height: 4.5)
-                .padding(.top, 10)
-
-            HStack(spacing: 11) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(LinearGradient(colors: [Color.white.opacity(0.18), Color.white.opacity(0.05)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(Color.white.opacity(0.24), lineWidth: 0.8)
-                        )
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.43, green: 0.91, blue: 0.72))
-                }
-                .frame(width: 36, height: 36)
-
-                VStack(alignment: .leading, spacing: 1.5) {
-                    Text("Coach")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(.white)
-                    Text("Atlas • Live Session Snapshot")
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if !vm.messages.isEmpty {
-                    Button {
-                        withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
-                            vm.clearMessages()
-                        }
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 32, height: 32)
-                            .background(Color.white.opacity(0.08), in: Circle())
-                    }
-                    .disabled(vm.busy)
-                }
-                Button {
-                    onClose(vm.messages)
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 26))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 18)
-            .padding(.top, 10)
-            .padding(.bottom, 10)
-            .contentShape(Rectangle())
-            .gesture(dismissDrag)
-
-            Divider().overlay(Color.white.opacity(0.10))
-
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        if vm.messages.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("Ask about today's working sets, progression targets, form faults, or post-shift adjustments.")
-                                    .font(.callout)
-                                    .foregroundStyle(.secondary)
-                                    .padding(.top, 6)
-
-                                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                                    ForEach(quickPrompts, id: \.0) { item in
-                                        Button {
-                                            Task { await vm.sendPrompt(item.1) }
-                                        } label: {
-                                            Text(item.0)
-                                                .font(.caption.weight(.semibold))
-                                                .foregroundStyle(.white)
-                                                .frame(maxWidth: .infinity)
-                                                .padding(.vertical, 10)
-                                                .padding(.horizontal, 10)
-                                                .modifier(GlassChipSurface())
-                                                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.7))
-                                        }
-                                        .disabled(vm.busy)
-                                    }
-                                }
-                            }
-                        }
-                        ForEach(vm.messages) { message in
-                            HStack {
-                                if message.role == "user" { Spacer(minLength: 32) }
-                                Text(message.content)
-                                    .font(.callout)
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 10)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 19, style: .continuous)
-                                            .fill(
-                                                message.role == "user"
-                                                ? LinearGradient(colors: [Color(red: 0.20, green: 0.83, blue: 0.60).opacity(0.36),
-                                                                          Color(red: 0.14, green: 0.68, blue: 0.56).opacity(0.22)],
-                                                                 startPoint: .top, endPoint: .bottom)
-                                                : LinearGradient(colors: [Color.white.opacity(0.13), Color.white.opacity(0.06)],
-                                                                 startPoint: .top, endPoint: .bottom)
-                                            )
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 19, style: .continuous)
-                                            .stroke(message.role == "user"
-                                                    ? Color(red: 0.43, green: 0.91, blue: 0.72).opacity(0.45)
-                                                    : Color.white.opacity(0.14), lineWidth: 0.8)
-                                    )
-                                if message.role != "user" { Spacer(minLength: 32) }
-                            }
-                            .id(message.id)
-                            .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
-                                                    removal: .opacity))
-                        }
-                        if vm.busy {
-                            HStack(spacing: 8) {
-                                ProgressView().controlSize(.small)
-                                Text("Reading live session…").font(.caption).foregroundStyle(.secondary)
-                            }
-                            .padding(.top, 2)
-                        }
-                        if let errorText = vm.errorText {
-                            Text(errorText)
-                                .font(.caption)
-                                .foregroundStyle(Color(red: 1.0, green: 0.62, blue: 0.62))
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                }
-                .onChange(of: vm.messages.count) { _ in
-                    if let last = vm.messages.last {
-                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
-                    }
-                }
-            }
-
-            HStack(spacing: 10) {
-                TextField("Ask your coach…", text: $vm.input, axis: .vertical)
-                    .lineLimit(1...4)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(Color.white.opacity(0.09))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .stroke(Color.white.opacity(0.16), lineWidth: 0.8)
-                    )
-                Button {
-                    Task { await vm.sendCurrentInput() }
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 32))
-                        .foregroundStyle(
-                            (vm.busy || vm.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                            ? Color.white.opacity(0.28)
-                            : Color(red: 0.43, green: 0.91, blue: 0.72)
-                        )
-                }
-                .disabled(vm.busy || vm.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 18)
-            .padding(.top, 8)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .modifier(GlassSurface())
-        .modifier(SheetChrome())
-        .preferredColorScheme(.dark)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.hidden)
-        .interactiveDismissDisabled(true)
-        .offset(y: dragOffset)
-        .scaleEffect(appeared ? (dragOffset > 0 ? 1 - min(0.05, dragOffset / 2400) : 1) : 0.97)
-        .opacity(appeared ? 1 : 0)
-        .blur(radius: min(8, max(0, dragOffset) / 22))
-        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: vm.messages.count)
-        .animation(.spring(response: 0.34, dampingFraction: 0.85), value: vm.busy)
-        .onAppear {
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.85)) { appeared = true }
-            vm.fireInitialAutoPromptIfNeeded(initialAutoPrompt)
-        }
-    }
-}
-
 class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
 
     static let coachHost = "ppl-coach.ahmedkassab2009.workers.dev"
+    static let allowedOrigin = "https://ppl-recomp.pages.dev"
     static let handlerName = "pplCoachProxy"
     static let restHandlerName = "atlasRest"
     static let coachHandlerName = "atlasCoach"
     static let iconHandlerName = "atlasIcon"
     static let hapticsHandlerName = "atlasHaptics"
-    static let validAlternateIcons: Set<String> = [
-        "AtlasCrystal", "AtlasEmerald", "AtlasCobalt", "AtlasAmethyst", "AtlasTitanium", "AtlasCrimson"
-    ]
     static var shellInstalled = false
-    private var activeCoachVM: AtlasCoachViewModel?
-    private weak var activeCoachHost: UIViewController?
 
     #if DEBUG
     static let selfTestHandlerName = "pplCoachSelfTest"
@@ -470,7 +244,6 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
           window.__pplCoachProxyInstalled = true;
           window.__atlasNativeShell = true;
           window.__atlasAppVersion = \(verLiteral);
-          window.__atlasNativeCoachBusy = false;
           var pending = {};
           var seq = 0;
           window.__pplCoachResolve = function (id, res) {
@@ -487,18 +260,6 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
               status: status,
               headers: { "Content-Type": "application/json" }
             }));
-          };
-          window.__atlasCoachSync = function (list, isBusy) {
-            try {
-              window.__atlasNativeCoachBusy = !!isBusy;
-              if (typeof coachMessages !== "undefined" && Array.isArray(list)) {
-                coachMessages = list.filter(function (m) {
-                  return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string";
-                }).slice(-40);
-                if (typeof saveCoachMessages === "function") { saveCoachMessages(); }
-                if (typeof renderCoachMessages === "function") { renderCoachMessages(); }
-              }
-            } catch (e) {}
           };
           var origFetch = window.fetch.bind(window);
           window.fetch = function (input, init) {
@@ -608,7 +369,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         request.httpMethod = "POST"
         request.timeoutInterval = 100
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(CoachClient.allowedOrigin, forHTTPHeaderField: "Origin")
+        request.setValue(CoachBridgeViewController.allowedOrigin, forHTTPHeaderField: "Origin")
         request.httpBody = bodyText.data(using: .utf8)
 
         URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
@@ -642,7 +403,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         let requested: String?
         if rawIcon.isEmpty || rawIcon == "default" {
             requested = nil
-        } else if CoachBridgeViewController.validAlternateIcons.contains(rawIcon) {
+        } else if AtlasThemePalette.validIcons.contains(rawIcon) {
             requested = rawIcon
         } else {
             return
@@ -683,12 +444,19 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             if action == "start" {
                 let endsAtMs = (payload["endsAt"] as? NSNumber)?.doubleValue ?? 0
                 let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000.0)
-                RestAlerts.schedule(at: endsAt, exercise: payload["exercise"] as? String ?? "Rest")
-                RestActivity.start(exercise: payload["exercise"] as? String ?? "Rest",
-                                   setLabel: payload["setLabel"] as? String ?? "",
-                                   endsAt: endsAt,
-                                   workout: payload["workout"] as? String ?? "",
-                                   progress: payload["progress"] as? String ?? "")
+                let exercise = payload["exercise"] as? String ?? "Rest"
+                let iconId = payload["iconId"] as? String ?? "default"
+                let accentHex = payload["accentHex"] as? String ?? "#6ee7b7"
+                RestAlerts.schedule(at: endsAt, exercise: exercise, iconId: iconId, accentHex: accentHex)
+                RestActivity.start(
+                    exercise: exercise,
+                    setLabel: payload["setLabel"] as? String ?? "",
+                    endsAt: endsAt,
+                    workout: payload["workout"] as? String ?? "",
+                    progress: payload["progress"] as? String ?? "",
+                    iconId: iconId,
+                    accentHex: accentHex
+                )
             } else if action == "end" {
                 RestAlerts.cancel()
                 RestActivity.end()
@@ -696,64 +464,15 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }
     }
 
-    private func syncCoachToWeb(messages: [AtlasCoachMessage], busy: Bool) {
-        let list = messages.map { ["role": $0.role, "content": $0.content] }
-        if let data = try? JSONSerialization.data(withJSONObject: list, options: []),
-           let json = String(data: data, encoding: .utf8) {
-            webView?.evaluateJavaScript("window.__atlasCoachSync(\(json), \(busy ? "true" : "false"));", completionHandler: nil)
-        }
-    }
-
     private func handleNativeCoach(_ body: Any) {
-        guard let payload = body as? [String: Any] else { return }
-        let snapshot = payload["snapshot"] as? String ?? ""
-        let autoPrompt = (payload["autoPrompt"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        var initial: [AtlasCoachMessage] = []
-        if let raw = payload["history"] as? [[String: Any]] {
-            initial = raw.compactMap { item in
-                guard let role = item["role"] as? String, let content = item["content"] as? String else { return nil }
-                return AtlasCoachMessage(role: role, content: content)
-            }
-        }
-
+        let payload = body as? [String: Any]
+        let autoPrompt = (payload?["autoPrompt"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let promptLiteral = CoachBridgeViewController.jsString(autoPrompt)
         DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            if let existingHost = self.activeCoachHost, existingHost.presentingViewController != nil,
-               let existingVM = self.activeCoachVM {
-                existingVM.snapshot = snapshot
-                if let prompt = autoPrompt, !prompt.isEmpty {
-                    if existingVM.busy {
-                        existingVM.errorText = "Coach is still answering — wait a moment."
-                        AtlasHaptics.fire("warning")
-                        self.webView?.evaluateJavaScript("if(typeof window.__atlasCoachBusyNotice==='function'){window.__atlasCoachBusyNotice();}", completionHandler: nil)
-                    } else {
-                        Task { await existingVM.sendPrompt(prompt) }
-                    }
-                }
-                return
-            }
-
-            AtlasHaptics.fire("soft")
-            let vm = AtlasCoachViewModel(snapshot: snapshot, initial: initial) { [weak self] msgs, isBusy in
-                self?.syncCoachToWeb(messages: msgs, busy: isBusy)
-            }
-            self.activeCoachVM = vm
-            let sheet = AtlasCoachSheet(vm: vm, initialAutoPrompt: autoPrompt) { [weak self] messages in
-                self?.syncCoachToWeb(messages: messages, busy: false)
-                self?.activeCoachVM = nil
-                self?.activeCoachHost = nil
-            }
-            let host = UIHostingController(rootView: sheet)
-            host.view.backgroundColor = .clear
-            host.overrideUserInterfaceStyle = .dark
-            host.modalPresentationStyle = .pageSheet
-            if let presentation = host.sheetPresentationController {
-                presentation.detents = [.medium(), .large()]
-                presentation.prefersGrabberVisible = false
-                presentation.preferredCornerRadius = 30
-            }
-            self.activeCoachHost = host
-            self.present(host, animated: true)
+            self?.webView?.evaluateJavaScript(
+                "if(typeof window.__atlasOpenWebCoach==='function'){window.__atlasOpenWebCoach(\(promptLiteral));}",
+                completionHandler: nil
+            )
         }
     }
 
@@ -806,8 +525,8 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 let open = """
                 (function () {
                   try {
-                    window.webkit.messageHandlers.atlasRest.postMessage({ action: "start", exercise: "Incline Dumbbell Press", setLabel: "Set 2 rest", endsAt: Date.now() + 90000, workout: "Push A", progress: "5/22 sets" });
-                    window.webkit.messageHandlers.atlasCoach.postMessage({ snapshot: "selftest snapshot: Push A, incline press 30kg x8", history: [] });
+                    window.webkit.messageHandlers.atlasRest.postMessage({ action: "start", exercise: "Incline Dumbbell Press", setLabel: "Set 2 rest", endsAt: Date.now() + 90000, workout: "Push A", progress: "5/22 sets", iconId: "AtlasEmerald", accentHex: "#6ee7b7" });
+                    if (typeof window.__atlasOpenWebCoach === "function") { window.__atlasOpenWebCoach(""); }
                     return "posted";
                   } catch (e) { return String(e); }
                 })();
@@ -838,13 +557,25 @@ public struct RestAttributes: ActivityAttributes {
         public var endsAt: Date
         public var workout: String
         public var progress: String
+        public var iconId: String
+        public var accentHex: String
 
-        public init(exercise: String, setLabel: String, endsAt: Date, workout: String, progress: String) {
+        public init(
+            exercise: String,
+            setLabel: String,
+            endsAt: Date,
+            workout: String,
+            progress: String,
+            iconId: String = "default",
+            accentHex: String = "#6ee7b7"
+        ) {
             self.exercise = exercise
             self.setLabel = setLabel
             self.endsAt = endsAt
             self.workout = workout
             self.progress = progress
+            self.iconId = iconId
+            self.accentHex = accentHex
         }
     }
 
