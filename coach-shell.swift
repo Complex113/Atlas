@@ -1,5 +1,5 @@
 
-// MARK: - Atlas shell: Coach proxy, native Coach sheet, rest Live Activity
+// MARK: - Atlas shell: Coach proxy, native Liquid Glass Coach sheet, alternate icons, haptics, rest Live Activity
 
 import UIKit
 import WebKit
@@ -34,6 +34,33 @@ enum CoachClient {
             return reply
         }
         throw NSError(domain: "AtlasCoach", code: 0, userInfo: [NSLocalizedDescriptionKey: "coach_empty_reply"])
+    }
+}
+
+enum AtlasHaptics {
+    static func fire(_ style: String) {
+        DispatchQueue.main.async {
+            switch style {
+            case "light":
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            case "heavy":
+                UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            case "soft":
+                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            case "rigid":
+                UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+            case "selection":
+                UISelectionFeedbackGenerator().selectionChanged()
+            case "success":
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case "warning":
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            case "error":
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+            default:
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }
+        }
     }
 }
 
@@ -95,9 +122,19 @@ struct AtlasCoachMessage: Codable, Identifiable {
 struct GlassSurface: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
+            content.glassEffect(.regular.interactive(), in: .rect(cornerRadius: 30))
         } else {
-            content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        }
+    }
+}
+
+struct GlassChipSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            content.background(Color.white.opacity(0.10), in: Capsule())
         }
     }
 }
@@ -124,6 +161,13 @@ struct AtlasCoachSheet: View {
     @State private var appeared = false
     @Environment(\.dismiss) private var dismiss
 
+    private let quickPrompts: [(String, String)] = [
+        ("What do I push?", "What should I push today?"),
+        ("Fix my form", "What am I most likely doing wrong on the main lift today?"),
+        ("Machine taken", "The machine I need is taken. What do I swap to?"),
+        ("Deload or push?", "Am I due a deload or should I keep pushing?")
+    ]
+
     private var dismissDrag: some Gesture {
         DragGesture(minimumDistance: 4)
             .onChanged { value in
@@ -147,56 +191,140 @@ struct AtlasCoachSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Coach").font(.title3.weight(.bold))
-                    Text("Atlas • live session").font(.caption).foregroundStyle(.secondary)
+            Capsule()
+                .fill(Color.white.opacity(0.26))
+                .frame(width: 38, height: 4.5)
+                .padding(.top, 10)
+
+            HStack(spacing: 11) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(LinearGradient(colors: [Color.white.opacity(0.18), Color.white.opacity(0.05)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Color.white.opacity(0.24), lineWidth: 0.8)
+                        )
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.43, green: 0.91, blue: 0.72))
+                }
+                .frame(width: 36, height: 36)
+
+                VStack(alignment: .leading, spacing: 1.5) {
+                    Text("Coach")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.white)
+                    Text("Atlas • Live Session Snapshot")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.secondary)
                 }
                 Spacer()
+                if !messages.isEmpty {
+                    Button {
+                        AtlasHaptics.fire("light")
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                            messages.removeAll()
+                            errorText = nil
+                        }
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 32, height: 32)
+                            .background(Color.white.opacity(0.08), in: Circle())
+                    }
+                    .disabled(busy)
+                }
                 Button {
                     onClose(messages)
                     dismiss()
                 } label: {
-                    Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 26))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 18)
-            .padding(.top, 18)
+            .padding(.top, 10)
+            .padding(.bottom, 10)
             .contentShape(Rectangle())
             .gesture(dismissDrag)
+
+            Divider().overlay(Color.white.opacity(0.10))
 
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         if messages.isEmpty {
-                            Text("Ask about today's session, form, or what to do next.")
-                                .font(.callout).foregroundStyle(.secondary)
-                                .padding(.top, 8)
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Ask about today's working sets, progression targets, form faults, or post-shift adjustments.")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.top, 6)
+
+                                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                                    ForEach(quickPrompts, id: \.0) { item in
+                                        Button {
+                                            Task { await sendPrompt(item.1) }
+                                        } label: {
+                                            Text(item.0)
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(.white)
+                                                .frame(maxWidth: .infinity)
+                                                .padding(.vertical, 10)
+                                                .padding(.horizontal, 10)
+                                                .modifier(GlassChipSurface())
+                                                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.7))
+                                        }
+                                        .disabled(busy)
+                                    }
+                                }
+                            }
                         }
                         ForEach(messages) { message in
                             HStack {
-                                if message.role == "user" { Spacer(minLength: 30) }
+                                if message.role == "user" { Spacer(minLength: 32) }
                                 Text(message.content)
                                     .font(.callout)
-                                    .padding(.horizontal, 14).padding(.vertical, 10)
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
                                     .background(
-                                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                            .fill(message.role == "user" ? Color.green.opacity(0.28) : Color.white.opacity(0.10))
+                                        RoundedRectangle(cornerRadius: 19, style: .continuous)
+                                            .fill(
+                                                message.role == "user"
+                                                ? LinearGradient(colors: [Color(red: 0.20, green: 0.83, blue: 0.60).opacity(0.36),
+                                                                          Color(red: 0.14, green: 0.68, blue: 0.56).opacity(0.22)],
+                                                                 startPoint: .top, endPoint: .bottom)
+                                                : LinearGradient(colors: [Color.white.opacity(0.13), Color.white.opacity(0.06)],
+                                                                 startPoint: .top, endPoint: .bottom)
+                                            )
                                     )
-                                if message.role != "user" { Spacer(minLength: 30) }
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 19, style: .continuous)
+                                            .stroke(message.role == "user"
+                                                    ? Color(red: 0.43, green: 0.91, blue: 0.72).opacity(0.45)
+                                                    : Color.white.opacity(0.14), lineWidth: 0.8)
+                                    )
+                                if message.role != "user" { Spacer(minLength: 32) }
                             }
                             .id(message.id)
                             .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
                                                     removal: .opacity))
                         }
                         if busy {
-                            HStack {
+                            HStack(spacing: 8) {
                                 ProgressView().controlSize(.small)
-                                Text("Thinking…").font(.caption).foregroundStyle(.secondary)
+                                Text("Reading live session…").font(.caption).foregroundStyle(.secondary)
                             }
+                            .padding(.top, 2)
                         }
                         if let errorText {
-                            Text(errorText).font(.caption).foregroundStyle(.red)
+                            Text(errorText)
+                                .font(.caption)
+                                .foregroundStyle(Color(red: 1.0, green: 0.62, blue: 0.62))
                         }
                     }
                     .padding(.horizontal, 16)
@@ -210,14 +338,28 @@ struct AtlasCoachSheet: View {
             }
 
             HStack(spacing: 10) {
-                TextField("Ask the coach…", text: $input, axis: .vertical)
+                TextField("Ask your coach…", text: $input, axis: .vertical)
                     .lineLimit(1...4)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.10)))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(Color.white.opacity(0.09))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .stroke(Color.white.opacity(0.16), lineWidth: 0.8)
+                    )
                 Button {
                     Task { await send() }
                 } label: {
-                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 30))
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: 32))
+                        .foregroundStyle(
+                            (busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            ? Color.white.opacity(0.28)
+                            : Color(red: 0.43, green: 0.91, blue: 0.72)
+                        )
                 }
                 .disabled(busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -247,6 +389,12 @@ struct AtlasCoachSheet: View {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         input = ""
+        await sendPrompt(text)
+    }
+
+    private func sendPrompt(_ text: String) async {
+        guard !text.isEmpty, !busy else { return }
+        AtlasHaptics.fire("light")
         errorText = nil
         messages.append(AtlasCoachMessage(role: "user", content: text))
         busy = true
@@ -254,8 +402,10 @@ struct AtlasCoachSheet: View {
         do {
             let reply = try await CoachClient.send(message: text, snapshot: snapshot, history: history)
             messages.append(AtlasCoachMessage(role: "assistant", content: reply))
+            AtlasHaptics.fire("success")
         } catch {
             errorText = "Coach unavailable: \(error.localizedDescription.prefix(140))"
+            AtlasHaptics.fire("warning")
         }
         busy = false
     }
@@ -267,6 +417,11 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let handlerName = "pplCoachProxy"
     static let restHandlerName = "atlasRest"
     static let coachHandlerName = "atlasCoach"
+    static let iconHandlerName = "atlasIcon"
+    static let hapticsHandlerName = "atlasHaptics"
+    static let validAlternateIcons: Set<String> = [
+        "AtlasCrystal", "AtlasEmerald", "AtlasCobalt", "AtlasAmethyst", "AtlasTitanium", "AtlasCrimson"
+    ]
     static var shellInstalled = false
 
     #if DEBUG
@@ -277,6 +432,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     (function () {
       if (window.__pplCoachProxyInstalled) { return; }
       window.__pplCoachProxyInstalled = true;
+      window.__atlasNativeShell = true;
       var pending = {};
       var seq = 0;
       window.__pplCoachResolve = function (id, res) {
@@ -364,6 +520,8 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             controller.add(self, name: CoachBridgeViewController.handlerName)
             controller.add(self, name: CoachBridgeViewController.restHandlerName)
             controller.add(self, name: CoachBridgeViewController.coachHandlerName)
+            controller.add(self, name: CoachBridgeViewController.iconHandlerName)
+            controller.add(self, name: CoachBridgeViewController.hapticsHandlerName)
             #if DEBUG
             controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
             #endif
@@ -382,6 +540,14 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }
         if message.name == CoachBridgeViewController.coachHandlerName {
             handleNativeCoach(message.body)
+            return
+        }
+        if message.name == CoachBridgeViewController.iconHandlerName {
+            handleIconChange(message.body)
+            return
+        }
+        if message.name == CoachBridgeViewController.hapticsHandlerName {
+            handleHaptics(message.body)
             return
         }
         #if DEBUG
@@ -420,6 +586,57 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }.resume()
     }
 
+    private func handleHaptics(_ body: Any) {
+        if let payload = body as? [String: Any], let style = payload["style"] as? String {
+            AtlasHaptics.fire(style)
+        } else if let style = body as? String {
+            AtlasHaptics.fire(style)
+        } else {
+            AtlasHaptics.fire("light")
+        }
+    }
+
+    private func handleIconChange(_ body: Any) {
+        guard let payload = body as? [String: Any] else { return }
+        let rawIcon = (payload["icon"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
+        let requested: String?
+        if rawIcon.isEmpty || rawIcon == "default" {
+            requested = nil
+        } else if CoachBridgeViewController.validAlternateIcons.contains(rawIcon) {
+            requested = rawIcon
+        } else {
+            return
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            guard UIApplication.shared.supportsAlternateIcons else {
+                self?.notifyIconResult(ok: false, icon: rawIcon, error: "Alternate icons unsupported on this runtime")
+                return
+            }
+            if UIApplication.shared.alternateIconName == requested {
+                self?.notifyIconResult(ok: true, icon: requested ?? "default", error: nil)
+                return
+            }
+            UIApplication.shared.setAlternateIconName(requested) { [weak self] err in
+                DispatchQueue.main.async {
+                    if let err = err {
+                        self?.notifyIconResult(ok: false, icon: rawIcon, error: err.localizedDescription)
+                    } else {
+                        AtlasHaptics.fire("success")
+                        self?.notifyIconResult(ok: true, icon: requested ?? "default", error: nil)
+                    }
+                }
+            }
+        }
+    }
+
+    private func notifyIconResult(ok: Bool, icon: String, error: String?) {
+        let errLiteral = error.map { CoachBridgeViewController.jsString($0) } ?? "null"
+        let iconLiteral = CoachBridgeViewController.jsString(icon)
+        let js = "if(typeof window.__atlasIconResult==='function'){window.__atlasIconResult({ok:\(ok ? "true" : "false"),icon:\(iconLiteral),error:\(errLiteral)});}"
+        webView?.evaluateJavaScript(js, completionHandler: nil)
+    }
+
     private func handleRest(_ body: Any) {
         guard let payload = body as? [String: Any], let action = payload["action"] as? String else { return }
         if #available(iOS 16.2, *) {
@@ -449,6 +666,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 return AtlasCoachMessage(role: role, content: content)
             }
         }
+        AtlasHaptics.fire("soft")
         let sheet = AtlasCoachSheet(snapshot: snapshot, initial: initial) { [weak self] messages in
             let list = messages.map { ["role": $0.role, "content": $0.content] }
             if let data = try? JSONSerialization.data(withJSONObject: list, options: []),
@@ -463,7 +681,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         if let presentation = host.sheetPresentationController {
             presentation.detents = [.medium(), .large()]
             presentation.prefersGrabberVisible = false
-            presentation.preferredCornerRadius = 28
+            presentation.preferredCornerRadius = 30
         }
         DispatchQueue.main.async { [weak self] in
             self?.present(host, animated: true)
@@ -500,7 +718,8 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                   raw: JSON.stringify(x.body).slice(0, 400),
                   origin: String(location.origin),
                   shimInstalled: !!window.__pplCoachProxyInstalled,
-                  handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy)
+                  handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy),
+                  iconHandlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon)
                 });
               }).catch(function (e) {
                 window.webkit.messageHandlers.pplCoachSelfTest.postMessage({
