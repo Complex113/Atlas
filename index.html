@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.3" />
+  <meta id="meta-app-version" name="app-version" content="1.4.4" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -1636,7 +1636,7 @@
       margin: 0;
     }
 
-    /* 2x3 Cycle Grid — Fixed In-Bounds Card Highlight (Zero Movement, Resize, or Overlap) */
+    /* 2x3 Cycle Grid — Fixed In-Bounds Card Highlight & Full-Width Title Row (Fix 4) */
     .cycle-grid-wrap { position: relative; display: flex; flex-direction: column; gap: 11px; }
     .cycle-row-hdr { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
     .cycle-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
@@ -1648,12 +1648,12 @@
       box-sizing: border-box;
       overflow: hidden;
       border-radius: 16px;
-      padding: 10px;
+      padding: 9px 9px 8px;
       text-align: left;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
       min-height: 78px;
       transform: none !important;
       transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
@@ -1669,6 +1669,242 @@
         radial-gradient(120% 130% at 50% 0%, rgba(var(--accent-rgb), 0.34), rgba(var(--accent-rgb), 0.11));
       border-color: rgba(var(--accent-rgb), 0.68);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    }
+    .cycle-tile-title {
+      display: block;
+      width: 100%;
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .cycle-tile-desc {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-size: 9.5px;
+      line-height: 1.24;
+      color: rgba(203, 213, 225, 0.84);
+      width: 100%;
+      min-height: 23px;
+    }
+    .cycle-tile-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      width: 100%;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .cycle-next-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 15px;
+      padding: 0 5.5px;
+      border-radius: 999px;
+      font-size: 7.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    /* Per-Day Custom Workouts & Swipe-to-Delete in #sheet-workout (Feature 2) */
+    .custom-day-list { display: flex; flex-direction: column; gap: 7px; }
+    .custom-wk-swipe-shell {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .custom-wk-delete-tray {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 14px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.35) 0%, rgba(225, 29, 72, 0.88) 100%);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+    .custom-wk-swipe-shell.is-swiping .custom-wk-delete-tray,
+    .custom-wk-swipe-shell.is-revealed .custom-wk-delete-tray {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .custom-wk-delete-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .custom-wk-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      border-radius: 16px;
+      padding: 10px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(15, 23, 42, 0.82) 100%);
+      transition: transform 0.24s var(--spring-fluid), border-color 0.18s ease, box-shadow 0.18s ease;
+      will-change: transform;
+    }
+    .custom-wk-card.is-active {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(15, 23, 42, 0.86) 100%),
+        radial-gradient(120% 130% at 50% 0%, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0.12));
+      border-color: rgba(var(--accent-rgb), 0.68);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    }
+    .custom-wk-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .custom-wk-edit-btn {
+      flex: 0 0 auto;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .build-workout-cta {
+      width: 100%;
+      height: 42px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    /* Dedicated Custom Workout Builder Screen (#custom-builder-screen) */
+    #custom-builder-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 94;
+      background: rgba(4, 8, 16, 0.92);
+      -webkit-backdrop-filter: blur(28px) saturate(195%);
+      backdrop-filter: blur(28px) saturate(195%);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, 24px, 0);
+      transition: opacity 0.24s ease, transform 0.32s var(--spring-fluid);
+    }
+    #custom-builder-screen.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+    }
+    .cb-shell {
+      width: min(540px, 100%);
+      margin: 0 auto;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: calc(max(var(--safe-top), 14px) + 6px) 14px 0;
+    }
+    .cb-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+      flex-shrink: 0;
+    }
+    .cb-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 13px 1px calc(max(var(--safe-bottom), 18px) + 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cb-ex-card {
+      padding: 12px;
+      border-radius: 19px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .cb-field-lbl {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(203, 213, 225, 0.76);
+      margin-bottom: 4px;
+    }
+    .cb-rx-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .cb-input {
+      width: 100%;
+      height: 39px;
+      padding: 0 11px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: left;
+    }
+    .cb-input.is-center { text-align: center; padding: 0 6px; }
+    select.cb-input {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: rgba(3, 7, 15, 0.62);
+      padding-right: 26px;
+      background-image: linear-gradient(45deg, transparent 50%, #94a3b8 50%), linear-gradient(135deg, #94a3b8 50%, transparent 50%);
+      background-position: calc(100% - 14px) 16px, calc(100% - 9px) 16px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    /* Icon Error Banner in Settings (Fix 3) */
+    .icon-error-banner {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(127, 29, 29, 0.34);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #fecdd3;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.38;
     }
 
     .sheet-stack { display: flex; flex-direction: column; gap: 11px; }
@@ -1841,6 +2077,88 @@
       border-bottom-left-radius: 7px;
     }
     .coach-bubble.is-error { border-color: rgba(248, 113, 113, 0.48); color: #fecaca; }
+    .coach-turn-group {
+      align-self: flex-start;
+      max-width: 86%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .coach-turn-group > .coach-bubble-coach {
+      max-width: 100%;
+    }
+    .coach-media-card {
+      width: min(236px, 100%);
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(8, 14, 26, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      animation: coachMediaFadeIn 0.2s ease-out;
+    }
+    @keyframes coachMediaFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .coach-media-stage {
+      position: relative;
+      width: 100%;
+      height: 146px;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .coach-media-img {
+      max-width: 92%;
+      max-height: 136px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .coach-media-img.is-frame-layer {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+    .coach-media-img.is-frame-layer.is-shown {
+      opacity: 1;
+    }
+    .coach-media-badge {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.76);
+      color: #f8fafc;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .coach-media-meta {
+      padding: 7px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .coach-media-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #f1f5f9;
+      line-height: 1.25;
+    }
+    .coach-media-credit {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: rgba(148, 163, 184, 0.84);
+      line-height: 1.25;
+    }
     .coach-empty { padding: 8px 4px 2px; }
     .coach-empty-title { font-size: 13.5px; font-weight: 800; color: #ffffff; }
     .coach-empty-sub { font-size: 11.5px; font-weight: 600; color: rgba(203, 213, 225, 0.72); margin-top: 3px; }
@@ -2121,6 +2439,18 @@
     <div class="modal-card popover-glass">
       <div id="modal-header" class="modal-hdr"></div>
       <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Dedicated Full-Screen Custom Workout Builder & Editor -->
+  <div id="custom-builder-screen" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Custom Workout Builder">
+    <div class="cb-shell">
+      <div class="cb-topbar">
+        <button type="button" data-action="cb-cancel" class="glass-pill" style="height:35px;padding:0 13px;border-radius:999px;font-size:12px;font-weight:700;color:#e2e8f0;">Cancel</button>
+        <span id="cb-screen-title" style="font-size:13.5px;font-weight:800;color:#ffffff;">Build Custom Workout</span>
+        <button type="button" data-action="cb-save" class="glass-btn-accent" style="height:35px;padding:0 15px;border-radius:999px;font-size:12px;font-weight:800;">Save</button>
+      </div>
+      <div id="custom-builder-body" class="cb-scroll"></div>
     </div>
   </div>
 
@@ -2638,7 +2968,78 @@
           lastAppearanceFocus: "theme",
           lastBackupAt: null,
           liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, modeByDay: {}, doneByDay: {} },
-          history: []
+          history: [],
+          customWorkouts: []
+        };
+      }
+
+      var VALID_CUSTOM_EQUIP = ["Dumbbells", "Barbell", "Cable", "Machine", "Smith", "Bodyweight"];
+      var VALID_SPLIT_DAYS = ["push", "pull", "legs"];
+
+      function parseRepRangeMax(repRangeStr) {
+        var s = String(repRangeStr || "").trim();
+        var matches = s.match(/\d+/g);
+        if (!matches || !matches.length) return 10;
+        var last = parseInt(matches[matches.length - 1], 10);
+        return (!isNaN(last) && last >= 1 && last <= 100) ? last : 10;
+      }
+
+      function normalizeRepRangeText(repRangeStr) {
+        var s = String(repRangeStr || "").replace(/-/g, "–").trim().slice(0, 18);
+        if (!s || !/\d/.test(s)) return "8–10";
+        return s;
+      }
+
+      function normalizeRirText(rirStr) {
+        var s = String(rirStr || "").replace(/-/g, "–").trim().slice(0, 18);
+        if (!s) return "1–2 RIR";
+        return /rir/i.test(s) ? s.replace(/rir/i, "RIR") : (s + " RIR");
+      }
+
+      function sanitizeCustomWorkoutEntry(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        var id = String(raw.id || "").trim();
+        if (!id || WORKOUT_ORDER.indexOf(id) >= 0) {
+          id = "cw_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+        }
+        var name = String(raw.name || raw.title || "").trim().slice(0, 48);
+        if (!name) return null;
+        var day = VALID_SPLIT_DAYS.indexOf(raw.day) >= 0 ? raw.day : "push";
+        var rawExs = Array.isArray(raw.exercises) ? raw.exercises : [];
+        var cleanExs = [];
+        for (var i = 0; i < rawExs.length && cleanExs.length < 24; i++) {
+          var rx = rawExs[i];
+          if (!rx || typeof rx !== "object") continue;
+          var exName = String(rx.name || "").trim().slice(0, 64);
+          if (!exName) continue;
+          var exId = String(rx.id || "").trim();
+          if (!exId) exId = id + "_ex_" + (i + 1);
+          var equip = VALID_CUSTOM_EQUIP.indexOf(rx.equipment) >= 0 ? rx.equipment : "Dumbbells";
+          var setsNum = parseInt(rx.sets, 10);
+          if (isNaN(setsNum) || setsNum < 1) setsNum = 3;
+          if (setsNum > 12) setsNum = 12;
+          var restNum = parseInt(rx.restSec !== undefined ? rx.restSec : rx.rest, 10);
+          if (isNaN(restNum) || restNum < 0) restNum = 90;
+          if (restNum > 600) restNum = 600;
+          cleanExs.push({
+            id: exId,
+            name: exName,
+            equipment: equip,
+            sets: setsNum,
+            repRange: normalizeRepRangeText(rx.repRange || rx.repsText),
+            restSec: restNum,
+            rir: normalizeRirText(rx.rir),
+            setupNote: String(rx.setupNote !== undefined ? rx.setupNote : (rx.note || "")).trim().slice(0, 180)
+          });
+        }
+        if (!cleanExs.length) return null;
+        return {
+          id: id,
+          name: name,
+          day: day,
+          createdAt: typeof raw.createdAt === "number" ? raw.createdAt : Date.now(),
+          updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : Date.now(),
+          exercises: cleanExs
         };
       }
 
@@ -2663,7 +3064,18 @@
       function hydrateState(p) {
         var base = createDefaultState();
         if (!p || typeof p !== "object") return base;
-        base.activeWorkoutId = WORKOUT_ORDER.indexOf(p.activeWorkoutId) >= 0 ? p.activeWorkoutId : "pushA";
+        if (Array.isArray(p.customWorkouts)) {
+          var seenCw = {};
+          p.customWorkouts.forEach(function (rawCw) {
+            var cleanCw = sanitizeCustomWorkoutEntry(rawCw);
+            if (cleanCw && !seenCw[cleanCw.id]) {
+              seenCw[cleanCw.id] = 1;
+              base.customWorkouts.push(cleanCw);
+            }
+          });
+        }
+        var hasCustomActive = base.customWorkouts.some(function (cw) { return cw.id === p.activeWorkoutId; });
+        base.activeWorkoutId = (WORKOUT_ORDER.indexOf(p.activeWorkoutId) >= 0 || hasCustomActive) ? p.activeWorkoutId : "pushA";
         var nxt = p.nextWorkoutId || p.nextUpWorkoutId;
         base.nextWorkoutId = WORKOUT_ORDER.indexOf(nxt) >= 0 ? nxt : "pushA";
         base.shiftMode = !!p.shiftMode;
@@ -2678,7 +3090,9 @@
         var validIcons = APP_ICONS.map(function (ic) { return ic.id; });
         base.appIcon = validIcons.indexOf(p.appIcon) >= 0 ? p.appIcon : "default";
         base.syncIconTheme = p.syncIconTheme !== false;
-        if (base.syncIconTheme) {
+        if (window.__atlasNativeShell && typeof window.__atlasActualIcon === "string" && validIcons.indexOf(window.__atlasActualIcon) >= 0) {
+          base.appIcon = window.__atlasActualIcon;
+        } else if (base.syncIconTheme && !window.__atlasNativeShell) {
           var hydratedMappedIcon = {
             dynamic: "default",
             crystal: "AtlasCrystal",
@@ -2773,6 +3187,89 @@
       var statsLiftTheme = "all"; // all | push | pull | legs
       var logFilter = "all"; // all | push | pull | legs | shift
       var pendingDeleteHistoryId = null;
+      var customBuilderOpen = false;
+      var customBuilderDraft = null;
+      var revealedSwipeWorkoutId = null;
+      var lastIconErrorMsg = "";
+      var pendingIconThemeFollow = null;
+
+      function isCustomWorkoutId(id) {
+        return !!id && WORKOUT_ORDER.indexOf(id) < 0 && Array.isArray(state.customWorkouts) && state.customWorkouts.some(function (cw) { return cw.id === id; });
+      }
+
+      function buildRuntimeCustomWorkout(cw) {
+        var dayLabel = cw.day === "pull" ? "Pull" : (cw.day === "legs" ? "Legs" : "Push");
+        var totalSets = cw.exercises.reduce(function (acc, x) { return acc + (parseInt(x.sets, 10) || 3); }, 0);
+        var summaryNames = cw.exercises.slice(0, 3).map(function (x) { return x.name; }).join(" • ");
+        if (cw.exercises.length > 3) summaryNames += " +" + (cw.exercises.length - 3);
+        return {
+          id: cw.id,
+          isCustom: true,
+          rawCustom: cw,
+          title: cw.name,
+          shortTitle: cw.name.length > 20 ? cw.name.slice(0, 19) + "…" : cw.name,
+          cycle: dayLabel.toUpperCase(),
+          theme: cw.day,
+          estMin: Math.max(12, Math.round(totalSets * 2.6)),
+          defaultLiss: cw.day === "legs" ? "bike" : "walk",
+          shortDesc: summaryNames || (dayLabel + " Custom Workout"),
+          subtitle: dayLabel + " Day Custom • " + cw.exercises.length + (cw.exercises.length === 1 ? " exercise • " : " exercises • ") + totalSets + " sets",
+          exercises: cw.exercises.map(function (item, idx) {
+            var repTxt = normalizeRepRangeText(item.repRange);
+            var maxRp = parseRepRangeMax(repTxt);
+            var noteCue = item.setupNote ? item.setupNote : (dayLabel + " custom slot • controlled tempo & full range.");
+            var vObj = {
+              id: item.id,
+              name: item.name,
+              equipment: VALID_CUSTOM_EQUIP.indexOf(item.equipment) >= 0 ? item.equipment : "Dumbbells",
+              repsText: repTxt,
+              maxReps: maxRp,
+              cue: noteCue
+            };
+            return {
+              slot: String(idx + 1),
+              isCustomExercise: true,
+              sets: item.sets,
+              restSec: item.restSec,
+              rir: normalizeRirText(item.rir),
+              target: dayLabel + " • Custom Slot " + (idx + 1),
+              superset: null,
+              setupNote: item.setupNote || "",
+              variants: {
+                standard: vObj,
+                shift: vObj,
+                alt1: vObj,
+                alt2: vObj,
+                alt3: vObj
+              }
+            };
+          })
+        };
+      }
+
+      function getWorkoutById(id) {
+        if (id && PROGRAM[id]) return PROGRAM[id];
+        if (id && Array.isArray(state.customWorkouts)) {
+          for (var i = 0; i < state.customWorkouts.length; i++) {
+            if (state.customWorkouts[i].id === id) {
+              return buildRuntimeCustomWorkout(state.customWorkouts[i]);
+            }
+          }
+        }
+        return null;
+      }
+
+      function getActiveWorkout() {
+        return getWorkoutById(state.activeWorkoutId) || PROGRAM.pushA;
+      }
+
+      function resolveNextRotationWorkoutId(finishedId) {
+        var idx = WORKOUT_ORDER.indexOf(finishedId);
+        if (idx >= 0) {
+          return WORKOUT_ORDER[(idx + 1) % WORKOUT_ORDER.length];
+        }
+        return WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
+      }
 
       // Tools Ephemeral UI State
       var plateTargetKg = 80;
@@ -2826,6 +3323,21 @@
         } catch (e) {}
       }
 
+      function normalizeValidIconId(rawId) {
+        var s = String(rawId || "").trim();
+        for (var i = 0; i < APP_ICONS.length; i++) {
+          if (APP_ICONS[i].id === s) return s;
+        }
+        return "default";
+      }
+
+      function getReportedAppIcon() {
+        if (window.__atlasNativeShell && typeof window.__atlasActualIcon === "string") {
+          return normalizeValidIconId(window.__atlasActualIcon);
+        }
+        return normalizeValidIconId(state.appIcon);
+      }
+
       function applyNativeIconBridge(iconId, silent) {
         try {
           if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon) {
@@ -2834,12 +3346,61 @@
         } catch (e) {}
       }
 
+      function queryNativeActualIcon() {
+        try {
+          if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon) {
+            window.webkit.messageHandlers.atlasIcon.postMessage({ action: "query" });
+          }
+        } catch (e) {}
+      }
+
+      window.__atlasSyncActualIcon = function (actualIconId) {
+        var cleanActual = normalizeValidIconId(actualIconId);
+        window.__atlasActualIcon = cleanActual;
+        if (state.appIcon !== cleanActual) {
+          state.appIcon = cleanActual;
+          saveState();
+        }
+        syncAppleTouchIcon();
+        renderHeader();
+        if (activeTab === "settings") renderSettingsView();
+      };
+
       window.__atlasIconResult = function (res) {
-        if (res && res.silent) return;
-        if (res && res.ok) {
-          showToast("Home Screen icon updated", false);
-        } else if (res && res.error) {
-          showToast("In-app icon updated (" + res.error + ")", false);
+        if (!res || typeof res !== "object") return;
+        var actual = normalizeValidIconId(res.actualIcon || res.icon || window.__atlasActualIcon || "default");
+        window.__atlasActualIcon = actual;
+        state.appIcon = actual;
+
+        if (res.ok) {
+          lastIconErrorMsg = "";
+          if (pendingIconThemeFollow && pendingIconThemeFollow.iconId === actual && state.syncIconTheme) {
+            var followTheme = pendingIconThemeFollow.matchTheme;
+            if (followTheme) {
+              state.themePreset = followTheme;
+              if (state.glass === "oled") state.glass = "balanced";
+            }
+          }
+          pendingIconThemeFollow = null;
+          saveState();
+          syncAppleTouchIcon();
+          renderHeader();
+          if (activeTab === "settings") renderSettingsView();
+          if (restActive && !restPaused) notifyNativeRestStart();
+          if (!res.silent) {
+            showToast("Home Screen icon • " + getIconSpec(actual).name, false);
+          }
+        } else {
+          pendingIconThemeFollow = null;
+          var reason = String(res.error || "iOS refused the icon change.").trim();
+          var curSpec = getIconSpec(actual);
+          lastIconErrorMsg = "Couldn't change Home Screen icon (" + reason + "). Still using " + curSpec.name + ".";
+          saveState();
+          syncAppleTouchIcon();
+          renderHeader();
+          if (activeTab === "settings") renderSettingsView();
+          if (restActive && !restPaused) notifyNativeRestStart();
+          showToast("Icon change failed — still using " + curSpec.name, false);
         }
       };
 
@@ -2884,12 +3445,14 @@
       };
 
       function resolveRestThemeVisuals() {
-        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var wk = getActiveWorkout();
         var preset = state.themePreset || "dynamic";
         var accentHex = preset === "dynamic"
           ? (SPLIT_TO_ACCENT_HEX[wk.theme] || "#6ee7b7")
           : (THEME_TO_ACCENT_HEX[preset] || "#6ee7b7");
-        var iconId = state.syncIconTheme !== false ? iconForThemePreset(preset) : (state.appIcon || "default");
+        var iconId = window.__atlasNativeShell
+          ? getReportedAppIcon()
+          : (state.syncIconTheme !== false ? iconForThemePreset(preset) : getReportedAppIcon());
         return { iconId: iconId, accentHex: accentHex };
       }
 
@@ -2975,7 +3538,7 @@
       }
 
       function syncBodyScrollLock() {
-        var shouldLock = !!activeModal;
+        var shouldLock = !!(activeModal || customBuilderOpen);
         if (shouldLock && !bodyScrollLocked) {
           savedScrollY = window.scrollY || window.pageYOffset || 0;
           document.body.style.overflow = "hidden";
@@ -2990,7 +3553,7 @@
       function notifyNativeRestStart() {
         try {
           if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasRest) {
-            var wkName = (PROGRAM[state.activeWorkoutId] || PROGRAM.pushA || {}).title || "";
+            var wkName = (getActiveWorkout() || {}).title || "";
             var wkStats = getWorkoutStats(state.activeWorkoutId);
             var restVis = resolveRestThemeVisuals();
             window.webkit.messageHandlers.atlasRest.postMessage({
@@ -3242,7 +3805,7 @@
       }
 
       function getWorkoutStats(workoutId) {
-        var wk = PROGRAM[workoutId] || PROGRAM.pushA;
+        var wk = getWorkoutById(workoutId) || PROGRAM.pushA;
         var total = 0, done = 0, vol = 0;
         wk.exercises.forEach(function (ex) {
           total += ex.sets;
@@ -3367,10 +3930,17 @@
           else break;
         }
 
+        function resolveHistoryTheme(h) {
+          if (h && VALID_SPLIT_DAYS.indexOf(h.workoutTheme) >= 0) return h.workoutTheme;
+          var wk = h ? getWorkoutById(h.workoutId) : null;
+          if (wk && VALID_SPLIT_DAYS.indexOf(wk.theme) >= 0) return wk.theme;
+          var wid = String((h && h.workoutId) || "");
+          return wid.indexOf("pull") === 0 ? "pull" : (wid.indexOf("legs") === 0 ? "legs" : "push");
+        }
+
         var lastByTheme = { push: null, pull: null, legs: null };
         allHist.forEach(function (h) {
-          var wk = PROGRAM[h.workoutId];
-          var th = wk ? wk.theme : (String(h.workoutId || "").indexOf("push") === 0 ? "push" : (String(h.workoutId || "").indexOf("pull") === 0 ? "pull" : "legs"));
+          var th = resolveHistoryTheme(h);
           if (th && !lastByTheme[th] && h.timestamp) {
             lastByTheme[th] = new Date(h.timestamp).getTime();
           }
@@ -3385,8 +3955,7 @@
         allHist.forEach(function (h) {
           var ts = h && h.timestamp ? new Date(h.timestamp).getTime() : 0;
           if (ts < now - weekMs) return;
-          var wk = PROGRAM[h.workoutId];
-          var th = wk ? wk.theme : "push";
+          var th = resolveHistoryTheme(h);
           var ratio = Math.min(1, (Number(h.completedSets) || 0) / Math.max(1, Number(h.totalSets) || 22));
           var dist = themeMuscleShare[th] || themeMuscleShare.push;
           for (var m = 0; m < 8; m++) {
@@ -3450,6 +4019,40 @@
             });
           });
         });
+        if (Array.isArray(state.customWorkouts)) {
+          state.customWorkouts.forEach(function (cw) {
+            var rWk = buildRuntimeCustomWorkout(cw);
+            rWk.exercises.forEach(function (ex) {
+              var opt = ex.variants.standard;
+              var bm = state.benchmarks[opt.id];
+              if (!Array.isArray(bm) || !bm.length) return;
+              var best = getVariantBestE1RM(bm);
+              if (best.e1rm <= 0 && !BW_EQUIP[opt.equipment]) return;
+              var hits = 0;
+              for (var s = 0; s < Math.min(ex.sets, bm.length); s++) {
+                if ((parseInt(bm[s].reps, 10) || 0) >= opt.maxReps) hits++;
+              }
+              var ready = hits >= ex.sets;
+              var incTxt = opt.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
+              liftBoard.push({
+                variantId: opt.id,
+                name: opt.name,
+                equipment: opt.equipment,
+                workoutTitle: rWk.shortTitle,
+                theme: rWk.theme,
+                sets: ex.sets,
+                repsText: opt.repsText,
+                maxReps: opt.maxReps,
+                bestKg: best.kg,
+                bestReps: best.reps,
+                e1rm: best.e1rm,
+                topHits: hits,
+                ready: ready,
+                nextAction: ready ? ("Add " + incTxt + " (" + (best.kg + (opt.equipment === "Dumbbells" ? 2 : 2.5)) + " kg)") : ("Hold " + (best.kg ? best.kg + " kg" : "BW") + " • " + hits + "/" + ex.sets + " at " + opt.maxReps + " reps")
+              });
+            });
+          });
+        }
         liftBoard.sort(function (a, b) { return b.e1rm - a.e1rm; });
 
         return {
@@ -3476,7 +4079,7 @@
       // 5. RENDERING: HEADER, TRAIN, STATS, TOOLS, SETTINGS & BOTTOM BAR
       // =====================================================================
       function applyThemeAttributes() {
-        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var wk = getActiveWorkout();
         document.documentElement.setAttribute("data-glass", state.glass);
         document.documentElement.setAttribute("data-preset", state.themePreset || "dynamic");
         document.body.setAttribute("data-theme", wk.theme);
@@ -3499,7 +4102,7 @@
 
       function renderHeader() {
         applyThemeAttributes();
-        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var wk = getActiveWorkout();
         var st = getWorkoutStats(wk.id);
         var pct = Math.min(100, Math.round((st.done / Math.max(1, st.total)) * 100));
 
@@ -3528,11 +4131,12 @@
         var wTitle = document.getElementById("hdr-workout-title");
         var wSub = document.getElementById("hdr-workout-sub");
         var nxtBadge = document.getElementById("hdr-next-badge");
-        if (cycTag) cycTag.textContent = "CYCLE " + wk.cycle;
+        if (cycTag) cycTag.textContent = wk.isCustom ? ("CUSTOM • " + wk.cycle) : ("CYCLE " + wk.cycle);
         if (wTitle) wTitle.textContent = wk.title;
         if (wSub) wSub.textContent = wk.subtitle;
         if (nxtBadge) {
-          nxtBadge.textContent = wk.id === state.nextWorkoutId ? "NEXT UP" : "QUEUE: " + PROGRAM[state.nextWorkoutId].shortTitle;
+          var qWk = PROGRAM[state.nextWorkoutId] || PROGRAM.pushA;
+          nxtBadge.textContent = wk.id === state.nextWorkoutId ? "NEXT UP" : "QUEUE: " + qWk.shortTitle;
         }
 
         var trig = document.getElementById("trig-workout");
@@ -3592,13 +4196,12 @@
               var isCur = id === state.activeWorkoutId;
               var isNext = id === state.nextWorkoutId;
               return '<button type="button" data-action="pick-workout" data-pick-workout="' + id + '" class="cycle-tile vibrancy-tile ' + (isCur ? "is-active" : "") + '">' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-width:0;">' +
-                  '<span class="truncate" style="font-size:12.5px;font-weight:800;color:#ffffff;min-width:0;">' + esc(w.title) + '</span>' +
-                  (isNext
-                    ? '<span class="glass-btn-accent" style="padding:1px 6px;border-radius:999px;font-size:8px;font-weight:800;flex-shrink:0;">NEXT</span>'
-                    : '<span class="tabular" style="font-size:9.5px;font-weight:700;color:#94a3b8;flex-shrink:0;">' + tot + 's</span>') +
+                '<span class="cycle-tile-title">' + esc(w.title) + '</span>' +
+                '<span class="cycle-tile-desc">' + esc(w.shortDesc) + '</span>' +
+                '<div class="cycle-tile-foot">' +
+                  '<span class="tabular" style="font-size:9.5px;font-weight:700;color:#94a3b8;">' + tot + 's</span>' +
+                  (isNext ? '<span class="glass-btn-accent cycle-next-pill">NEXT</span>' : '<span aria-hidden="true" style="height:15px;"></span>') +
                 '</div>' +
-                '<span style="font-size:10px;line-height:1.28;color:rgba(203,213,225,0.85);width:100%;min-width:0;">' + esc(w.shortDesc) + '</span>' +
               '</button>';
             }).join("");
             return '<div>' +
@@ -3606,10 +4209,66 @@
               '<div class="cycle-grid-3">' + cards + '</div>' +
             '</div>';
           };
+
+          var dayMeta = [
+            { day: "push", label: "Push Day • Custom", color: "#6ee7b7", builtins: "Push A & B" },
+            { day: "pull", label: "Pull Day • Custom", color: "#7dd3fc", builtins: "Pull A & B" },
+            { day: "legs", label: "Legs Day • Custom", color: "#c4b5fd", builtins: "Legs A & B" }
+          ];
+          var customBlocks = "";
+          if (Array.isArray(state.customWorkouts) && state.customWorkouts.length) {
+            dayMeta.forEach(function (dm) {
+              var list = state.customWorkouts.filter(function (cw) { return cw.day === dm.day; });
+              if (!list.length) return;
+              var rowsHTML = list.map(function (cw) {
+                var totSets = cw.exercises.reduce(function (a, x) { return a + (parseInt(x.sets, 10) || 3); }, 0);
+                var isCur = cw.id === state.activeWorkoutId;
+                var isRev = revealedSwipeWorkoutId === cw.id;
+                var exNames = cw.exercises.slice(0, 3).map(function (x) { return x.name; }).join(" • ");
+                if (cw.exercises.length > 3) exNames += " +" + (cw.exercises.length - 3);
+                return (
+                  '<div class="custom-wk-swipe-shell' + (isRev ? ' is-revealed' : '') + '" data-custom-swipe-id="' + esc(cw.id) + '">' +
+                    '<div class="custom-wk-delete-tray">' +
+                      '<button type="button" data-action="delete-custom-workout" data-workout-id="' + esc(cw.id) + '" class="custom-wk-delete-btn">Delete</button>' +
+                    '</div>' +
+                    '<div class="custom-wk-card vibrancy-tile ' + (isCur ? "is-active" : "") + '" style="' + (isRev ? "transform:translate3d(-84px,0,0);" : "") + '">' +
+                      '<button type="button" data-action="pick-workout" data-pick-workout="' + esc(cw.id) + '" class="custom-wk-main">' +
+                        '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
+                          '<span style="width:7px;height:7px;border-radius:50%;background:' + dm.color + ';flex-shrink:0;"></span>' +
+                          '<span class="truncate" style="font-size:13px;font-weight:800;color:#ffffff;">' + esc(cw.name) + '</span>' +
+                          '<span class="tabular" style="font-size:10px;font-weight:700;color:#94a3b8;flex-shrink:0;">' + cw.exercises.length + ' lifts • ' + totSets + 's</span>' +
+                        '</div>' +
+                        '<span class="truncate" style="font-size:10.5px;color:rgba(203,213,225,0.80);">' + esc(exNames) + '</span>' +
+                      '</button>' +
+                      '<button type="button" data-action="edit-custom-workout" data-workout-id="' + esc(cw.id) + '" class="custom-wk-edit-btn glass-pill">Edit</button>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join("");
+              customBlocks +=
+                '<div class="divider"></div>' +
+                '<div>' +
+                  '<div class="cycle-row-hdr" style="margin-bottom:6px;">' +
+                    '<span style="color:' + dm.color + ';">' + esc(dm.label) + '</span>' +
+                    '<span style="color:#94a3b8;text-transform:none;letter-spacing:0;">Swipe left to delete</span>' +
+                  '</div>' +
+                  '<div class="custom-day-list">' + rowsHTML + '</div>' +
+                '</div>';
+            });
+          }
+
           wg.innerHTML =
             buildCycleBlock("Cycle A • Base Compounds", "#6ee7b7", ["pushA", "pullA", "legsA"]) +
             '<div class="divider"></div>' +
-            buildCycleBlock("Cycle B • 5-Gap Anatomical Patches", "#7dd3fc", ["pushB", "pullB", "legsB"]);
+            buildCycleBlock("Cycle B • 5-Gap Anatomical Patches", "#7dd3fc", ["pushB", "pullB", "legsB"]) +
+            customBlocks +
+            '<div class="divider"></div>' +
+            '<button type="button" data-action="open-custom-builder" class="build-workout-cta glass-btn-accent">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+              '<span>Build Custom Workout</span>' +
+            '</button>';
+
+          bindCustomWorkoutSwipeGestures(wg);
         }
         bindCloseButtonsIn(document.getElementById("popover-portal"));
       }
@@ -3617,7 +4276,7 @@
       function renderDeck() {
         var deck = document.getElementById("exercise-deck");
         if (!deck) return;
-        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var wk = getActiveWorkout();
         deck.innerHTML = wk.exercises.map(function (ex, idx) {
           var v = getSlotVariant(wk.id, ex);
           var logs = getLogsForVariant(v.id, ex.sets);
@@ -3727,10 +4386,15 @@
                   '</div>' +
                 '</div>' +
                 '<div class="card-corner-actions">' +
-                  '<button type="button" data-action="open-swap" data-slot="' + esc(ex.slot) + '" class="swap-btn glass-pill">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
-                    '<span>Swap</span><span class="swap-count tabular">' + esc(swapBadge) + '</span>' +
-                  '</button>' +
+                  (wk.isCustom
+                    ? '<button type="button" data-action="edit-custom-workout" data-workout-id="' + esc(wk.id) + '" class="swap-btn glass-pill">' +
+                        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+                        '<span>Edit</span>' +
+                      '</button>'
+                    : '<button type="button" data-action="open-swap" data-slot="' + esc(ex.slot) + '" class="swap-btn glass-pill">' +
+                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
+                        '<span>Swap</span><span class="swap-count tabular">' + esc(swapBadge) + '</span>' +
+                      '</button>') +
                   '<button type="button" data-action="ask-how-to" data-slot="' + esc(ex.slot) + '" class="how-to-btn">How do I do this?</button>' +
                 '</div>' +
               '</div>' +
@@ -3759,10 +4423,10 @@
       function renderLiss() {
         var host = document.getElementById("liss-deck");
         if (!host) return;
-        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var wk = getActiveWorkout();
         var st = getWorkoutStats(wk.id);
-        var nxtId = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(wk.id) + 1) % WORKOUT_ORDER.length];
-        var nxtWk = PROGRAM[nxtId];
+        var nxtId = resolveNextRotationWorkoutId(wk.id);
+        var nxtWk = getWorkoutById(nxtId) || PROGRAM.pushA;
         var pct = Math.min(100, Math.round((st.done / Math.max(1, st.total)) * 100));
 
         var mode = state.liss.modeByDay[wk.id] || wk.defaultLiss || "walk";
@@ -3869,8 +4533,8 @@
           var x = Math.round(idx * colW + colW * 0.18);
           var bw = Math.max(14, Math.round(colW * 0.64));
           var y = h - padB - bh;
-          var wk = PROGRAM[s.workoutId];
-          var th = wk ? wk.theme : "push";
+          var wk = getWorkoutById(s.workoutId);
+          var th = (s && VALID_SPLIT_DAYS.indexOf(s.workoutTheme) >= 0) ? s.workoutTheme : (wk ? wk.theme : "push");
           var fill = th === "pull" ? "#38bdf8" : (th === "legs" ? "#a78bfa" : "#34d399");
           var lbl = (s.workoutName || s.workoutId || "").replace("Push ", "Ps").replace("Pull ", "Pl").replace("Legs ", "Lg");
           var kLbl = ton >= 1000 ? (ton / 1000).toFixed(1) + "t" : ton + "";
@@ -3909,8 +4573,9 @@
         var logsList = state.history.filter(function (h) {
           if (logFilter === "all") return true;
           if (logFilter === "shift") return !!h.shiftMode;
-          var wk = PROGRAM[h.workoutId];
-          return wk && wk.theme === logFilter;
+          var wk = getWorkoutById(h.workoutId);
+          var th = (h && VALID_SPLIT_DAYS.indexOf(h.workoutTheme) >= 0) ? h.workoutTheme : (wk ? wk.theme : "");
+          return th === logFilter;
         });
 
         host.innerHTML =
@@ -4168,7 +4833,7 @@
             '</div>';
         }
 
-        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var wk = getActiveWorkout();
         var wuSteps = WARMUPS[wk.theme] || WARMUPS.push;
 
         host.innerHTML =
@@ -4311,12 +4976,13 @@
       function renderSettingsView() {
         var host = document.getElementById("view-settings");
         if (!host) return;
-        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var wk = getActiveWorkout();
         var an = computeAnalytics(0);
         var isNative = !!window.__atlasNativeShell;
+        var activeIconId = getReportedAppIcon();
 
         var presetObj = THEME_PRESETS.find(function (t) { return t.id === state.themePreset; }) || THEME_PRESETS[0];
-        var iconObj = getIconSpec(state.appIcon);
+        var iconObj = getIconSpec(activeIconId);
 
         // Root Menu Screen
         if (settingsPage === "menu") {
@@ -4453,9 +5119,9 @@
           }).join("");
 
           var iconsHTML = APP_ICONS.map(function (ic) {
-            var sel = state.appIcon === ic.id;
+            var sel = activeIconId === ic.id;
             return (
-              '<button type="button" data-action="set-app-icon" data-val="' + ic.id + '" class="icon-choice vibrancy-tile ' + (sel ? "is-selected" : "") + '">' +
+              '<button type="button" data-action="set-app-icon" data-val="' + ic.id + '" class="icon-choice vibrancy-tile ' + (sel ? "is-selected" : "") + '" aria-pressed="' + (sel ? "true" : "false") + '">' +
                 '<span class="icon-squircle-wrap">' + renderAtlasIconSVG(ic.id, 56, false) + '</span>' +
                 '<span class="icon-name">' + esc(ic.name) + '</span>' +
               '</button>'
@@ -4490,7 +5156,8 @@
                   '</div>' +
                   '<span class="mini-tag">' + (isNative ? "Native Icon" : "Emblem &amp; Touch Icon") + '</span>' +
                 '</div>' +
-                '<p class="studio-sub">' + (isNative ? "Swaps your Home Screen icon natively while keeping the signature Atlas monogram." : "Updates the Atlas header emblem and Home Screen touch icon.") + '</p>' +
+                '<p class="studio-sub">' + (isNative ? ("Active on iPhone right now: " + esc(iconObj.name) + ". Tapping an icon asks iOS to update the Home Screen icon.") : "Updates the Atlas header emblem and Home Screen touch icon.") + '</p>' +
+                (lastIconErrorMsg ? '<div class="icon-error-banner" role="alert">' + esc(lastIconErrorMsg) + '</div>' : '') +
                 '<div class="icon-grid">' + iconsHTML + '</div>' +
                 '<div class="sheet-row vibrancy-tile">' +
                   '<div><div class="sheet-label">Sync Theme &amp; App Icon</div><div class="sheet-desc">Keeps your theme accent and app icon matched both ways</div></div>' +
@@ -4911,7 +5578,7 @@
         var hdr = document.getElementById("modal-header");
         var body = document.getElementById("modal-body");
         if (!hdr || !body || !activeModal) return;
-        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var wk = getActiveWorkout();
 
         if (activeModal === "swap") {
           var ex = wk.exercises.find(function (x) { return x.slot === swapSlot; }) || wk.exercises[0];
@@ -4960,7 +5627,8 @@
         }
 
         if (activeModal === "empty-guard") {
-          var nxtId = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(wk.id) + 1) % WORKOUT_ORDER.length];
+          var nxtId = resolveNextRotationWorkoutId(wk.id);
+          var nxtTargetWk = getWorkoutById(nxtId) || PROGRAM.pushA;
           hdr.innerHTML =
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
               '<h2 style="font-size:14.5px;font-weight:800;color:#ffffff;margin:0;">No Sets Checked Off Yet</h2>' +
@@ -4968,7 +5636,7 @@
             '</div>';
           body.innerHTML =
             '<div class="glass-well" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.45;color:#e2e8f0;">' +
-              '0 sets are marked complete on <strong style="color:#ffffff;">' + esc(wk.shortTitle) + '</strong>. Advance your rotation queue to <strong style="color:var(--accent-hex);">' + esc(PROGRAM[nxtId].shortTitle) + '</strong> anyway?' +
+              '0 sets are marked complete on <strong style="color:#ffffff;">' + esc(wk.shortTitle) + '</strong>. Advance your rotation queue to <strong style="color:var(--accent-hex);">' + esc(nxtTargetWk.shortTitle) + '</strong> anyway?' +
             '</div>' +
             '<div class="grid-2">' +
               '<button type="button" data-action="close-overlay" data-close-kind="modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
@@ -5026,7 +5694,7 @@
       // =====================================================================
       function commitSessionLog(allowEmpty) {
         var fId = state.activeWorkoutId;
-        var fWk = PROGRAM[fId];
+        var fWk = getWorkoutById(fId) || PROGRAM.pushA;
         var fSt = getWorkoutStats(fId);
         if (fSt.done === 0 && !allowEmpty) {
           openModal("empty-guard");
@@ -5077,6 +5745,8 @@
           timestamp: new Date().toISOString(),
           workoutId: fId,
           workoutName: fWk.title,
+          workoutTheme: fWk.theme,
+          isCustomWorkout: !!fWk.isCustom,
           shiftMode: state.shiftMode,
           completedSets: fSt.done,
           totalSets: fSt.total,
@@ -5094,16 +5764,17 @@
         lissRunning = false;
         state.liss.remSec = state.liss.targetMin * 60;
 
-        var nxt = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(fId) + 1) % WORKOUT_ORDER.length];
+        var nxt = resolveNextRotationWorkoutId(fId);
         state.nextWorkoutId = nxt;
         state.activeWorkoutId = nxt;
+        var nxtObj = getWorkoutById(nxt) || PROGRAM.pushA;
         closeModal();
         cascadeCards = true;
         saveState();
         renderAll();
         triggerHaptic("success");
         playChime("celebration");
-        showToast(fWk.shortTitle + " logged • Up Next: " + PROGRAM[nxt].shortTitle, true);
+        showToast(fWk.shortTitle + " logged • Up Next: " + nxtObj.shortTitle, true);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
@@ -5158,6 +5829,366 @@
         });
         downloadBlob(lines.join("\n"), "atlas-recomp-history.csv", "text/csv;charset=utf-8");
         showToast("CSV Logbook exported", false);
+      }
+
+      // =====================================================================
+      // 9B. CUSTOM WORKOUT BUILDER, EDITOR & SWIPE-TO-DELETE
+      // =====================================================================
+      function createBlankCustomExerciseDraft(idx) {
+        return {
+          id: "cwx_" + Date.now().toString(36) + "_" + idx + "_" + Math.random().toString(36).slice(2, 6),
+          name: "",
+          equipment: "Dumbbells",
+          sets: "3",
+          repRange: "8–10",
+          restSec: "90",
+          rir: "1–2 RIR",
+          setupNote: ""
+        };
+      }
+
+      function openCustomWorkoutBuilder(editWorkoutId) {
+        closeAllPopovers();
+        if (activeModal) closeModal();
+        triggerHaptic("light");
+
+        var existing = null;
+        if (editWorkoutId && Array.isArray(state.customWorkouts)) {
+          existing = state.customWorkouts.find(function (cw) { return cw.id === editWorkoutId; }) || null;
+        }
+        if (existing) {
+          customBuilderDraft = {
+            isEdit: true,
+            id: existing.id,
+            createdAt: existing.createdAt,
+            name: existing.name,
+            day: existing.day,
+            exercises: existing.exercises.map(function (ex) {
+              return {
+                id: ex.id,
+                name: ex.name,
+                equipment: ex.equipment || "Dumbbells",
+                sets: String(ex.sets || 3),
+                repRange: ex.repRange || "8–10",
+                restSec: String(ex.restSec !== undefined ? ex.restSec : 90),
+                rir: ex.rir || "1–2 RIR",
+                setupNote: ex.setupNote || ""
+              };
+            })
+          };
+        } else {
+          var curDay = getActiveWorkout().theme;
+          if (VALID_SPLIT_DAYS.indexOf(curDay) < 0) curDay = "push";
+          customBuilderDraft = {
+            isEdit: false,
+            id: "cw_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7),
+            createdAt: Date.now(),
+            name: "",
+            day: curDay,
+            exercises: [createBlankCustomExerciseDraft(1)]
+          };
+        }
+        customBuilderOpen = true;
+        renderCustomWorkoutBuilder();
+        var scr = document.getElementById("custom-builder-screen");
+        if (scr) {
+          scr.classList.add("is-open");
+          scr.setAttribute("aria-hidden", "false");
+        }
+        syncBodyScrollLock();
+      }
+
+      function closeCustomWorkoutBuilder() {
+        customBuilderOpen = false;
+        customBuilderDraft = null;
+        var scr = document.getElementById("custom-builder-screen");
+        if (scr) {
+          scr.classList.remove("is-open");
+          scr.setAttribute("aria-hidden", "true");
+        }
+        syncBodyScrollLock();
+      }
+
+      function renderCustomWorkoutBuilder() {
+        var host = document.getElementById("custom-builder-body");
+        var titleEl = document.getElementById("cb-screen-title");
+        if (!host || !customBuilderDraft) return;
+        if (titleEl) {
+          titleEl.textContent = customBuilderDraft.isEdit ? "Edit Custom Workout" : "Build Custom Workout";
+        }
+        var dayIdx = Math.max(0, VALID_SPLIT_DAYS.indexOf(customBuilderDraft.day));
+        var exCards = customBuilderDraft.exercises.map(function (ex, idx) {
+          var eqOptions = VALID_CUSTOM_EQUIP.map(function (eq) {
+            return '<option value="' + esc(eq) + '"' + (ex.equipment === eq ? ' selected' : '') + '>' + esc(eq) + '</option>';
+          }).join("");
+          return (
+            '<div class="cb-ex-card glass-panel">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                '<span style="font-size:11.5px;font-weight:800;color:var(--accent-hex);letter-spacing:0.04em;text-transform:uppercase;">Exercise ' + (idx + 1) + '</span>' +
+                (customBuilderDraft.exercises.length > 1
+                  ? '<button type="button" data-action="cb-remove-ex" data-cb-idx="' + idx + '" class="glass-pill" style="height:27px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:#fda4af;">Remove</button>'
+                  : '') +
+              '</div>' +
+              '<div class="grid-2" style="grid-template-columns:1.45fr 1fr;">' +
+                '<div>' +
+                  '<label class="cb-field-lbl" for="cb-ex-name-' + idx + '">Exercise Name</label>' +
+                  '<input id="cb-ex-name-' + idx + '" type="text" data-cb-ex-idx="' + idx + '" data-cb-field="name" class="glass-input cb-input" placeholder="e.g. Incline Dumbbell Press" value="' + esc(ex.name) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="cb-field-lbl" for="cb-ex-eq-' + idx + '">Equipment</label>' +
+                  '<select id="cb-ex-eq-' + idx + '" data-cb-ex-idx="' + idx + '" data-cb-field="equipment" class="glass-input cb-input">' + eqOptions + '</select>' +
+                '</div>' +
+              '</div>' +
+              '<div class="cb-rx-grid tabular">' +
+                '<div>' +
+                  '<label class="cb-field-lbl" for="cb-ex-sets-' + idx + '">Sets</label>' +
+                  '<input id="cb-ex-sets-' + idx + '" type="text" inputmode="numeric" data-cb-ex-idx="' + idx + '" data-cb-field="sets" class="glass-input cb-input is-center" placeholder="3" value="' + esc(ex.sets) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="cb-field-lbl" for="cb-ex-reps-' + idx + '">Reps</label>' +
+                  '<input id="cb-ex-reps-' + idx + '" type="text" data-cb-ex-idx="' + idx + '" data-cb-field="repRange" class="glass-input cb-input is-center" placeholder="8–10" value="' + esc(ex.repRange) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="cb-field-lbl" for="cb-ex-rest-' + idx + '">Rest (s)</label>' +
+                  '<input id="cb-ex-rest-' + idx + '" type="text" inputmode="numeric" data-cb-ex-idx="' + idx + '" data-cb-field="restSec" class="glass-input cb-input is-center" placeholder="90" value="' + esc(ex.restSec) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="cb-field-lbl" for="cb-ex-rir-' + idx + '">RIR</label>' +
+                  '<input id="cb-ex-rir-' + idx + '" type="text" data-cb-ex-idx="' + idx + '" data-cb-field="rir" class="glass-input cb-input is-center" placeholder="1–2 RIR" value="' + esc(ex.rir) + '" />' +
+                '</div>' +
+              '</div>' +
+              '<div>' +
+                '<label class="cb-field-lbl" for="cb-ex-note-' + idx + '">Setup Note</label>' +
+                '<input id="cb-ex-note-' + idx + '" type="text" data-cb-ex-idx="' + idx + '" data-cb-field="setupNote" class="glass-input cb-input" placeholder="Bench angle, cable pin, grip or cue (optional)" value="' + esc(ex.setupNote) + '" />' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        host.innerHTML =
+          '<div class="cb-ex-card glass-panel">' +
+            '<div>' +
+              '<label class="cb-field-lbl" for="cb-workout-name">Workout Name</label>' +
+              '<input id="cb-workout-name" type="text" data-cb-root="name" class="glass-input cb-input" placeholder="e.g. Push C — Chest &amp; Side Delts" value="' + esc(customBuilderDraft.name) + '" />' +
+            '</div>' +
+            '<div>' +
+              '<span class="cb-field-lbl">Training Day</span>' +
+              '<div class="seg-track" data-cols="3">' +
+                '<div class="seg-thumb" style="--idx:' + dayIdx + ';"></div>' +
+                '<button type="button" data-action="cb-set-day" data-val="push" class="seg-btn ' + (dayIdx === 0 ? "is-active" : "") + '">Push</button>' +
+                '<button type="button" data-action="cb-set-day" data-val="pull" class="seg-btn ' + (dayIdx === 1 ? "is-active" : "") + '">Pull</button>' +
+                '<button type="button" data-action="cb-set-day" data-val="legs" class="seg-btn ' + (dayIdx === 2 ? "is-active" : "") + '">Legs</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          exCards +
+          '<button type="button" data-action="cb-add-ex" class="glass-pill" style="height:42px;border-radius:16px;font-size:12.5px;font-weight:800;color:var(--accent-hex);display:flex;align-items:center;justify-content:center;gap:6px;">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+            '<span>Add Exercise</span>' +
+          '</button>' +
+          '<div class="grid-2" style="margin-top:4px;">' +
+            '<button type="button" data-action="cb-cancel" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+            '<button type="button" data-action="cb-save" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">' + (customBuilderDraft.isEdit ? "Save Changes" : "Save Workout") + '</button>' +
+          '</div>';
+      }
+
+      function saveCustomWorkoutFromBuilder() {
+        if (!customBuilderDraft) return;
+        var wkName = String(customBuilderDraft.name || "").trim();
+        if (!wkName) {
+          triggerHaptic("warning");
+          showToast("Name your workout before saving", false);
+          var nInp = document.getElementById("cb-workout-name");
+          if (nInp) nInp.focus();
+          return;
+        }
+        var firstNamedIdx = -1;
+        for (var i = 0; i < customBuilderDraft.exercises.length; i++) {
+          if (String(customBuilderDraft.exercises[i].name || "").trim()) {
+            firstNamedIdx = i;
+            break;
+          }
+        }
+        if (firstNamedIdx < 0) {
+          triggerHaptic("warning");
+          showToast("Add at least one named exercise", false);
+          var exInp = document.getElementById("cb-ex-name-0");
+          if (exInp) exInp.focus();
+          return;
+        }
+
+        var sanitized = sanitizeCustomWorkoutEntry({
+          id: customBuilderDraft.id,
+          name: wkName,
+          day: customBuilderDraft.day,
+          createdAt: customBuilderDraft.createdAt,
+          updatedAt: Date.now(),
+          exercises: customBuilderDraft.exercises
+        });
+        if (!sanitized) {
+          showToast("Check workout details and try again", false);
+          return;
+        }
+
+        if (!Array.isArray(state.customWorkouts)) state.customWorkouts = [];
+        var existingIdx = state.customWorkouts.findIndex(function (cw) { return cw.id === sanitized.id; });
+        if (existingIdx >= 0) {
+          state.customWorkouts[existingIdx] = sanitized;
+        } else {
+          state.customWorkouts.push(sanitized);
+        }
+
+        sanitized.exercises.forEach(function (ex) {
+          if (ex.setupNote) {
+            state.exerciseNotes[ex.id] = ex.setupNote;
+          }
+          getLogsForVariant(ex.id, ex.sets);
+        });
+
+        state.activeWorkoutId = sanitized.id;
+        saveState();
+        var wasEdit = !!customBuilderDraft.isEdit;
+        closeCustomWorkoutBuilder();
+        cascadeCards = true;
+        renderAll();
+        triggerHaptic("success");
+        showToast(wasEdit ? (sanitized.name + " updated") : (sanitized.name + " added to " + sanitized.day.toUpperCase()), false);
+      }
+
+      function deleteCustomWorkout(workoutId) {
+        if (!workoutId || WORKOUT_ORDER.indexOf(workoutId) >= 0) return false;
+        if (!Array.isArray(state.customWorkouts)) return false;
+        var target = state.customWorkouts.find(function (cw) { return cw.id === workoutId; });
+        if (!target) return false;
+
+        state.customWorkouts = state.customWorkouts.filter(function (cw) { return cw.id !== workoutId; });
+        if (revealedSwipeWorkoutId === workoutId) revealedSwipeWorkoutId = null;
+
+        if (state.activeWorkoutId === workoutId) {
+          var fallbackByDay = target.day === "pull" ? "pullA" : (target.day === "legs" ? "legsA" : "pushA");
+          state.activeWorkoutId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : fallbackByDay;
+        }
+        saveState();
+        triggerHaptic("medium");
+        renderAll();
+        showToast(target.name + " removed", false);
+        return true;
+      }
+
+      function bindCustomWorkoutSwipeGestures(container) {
+        if (!container || !container.querySelectorAll) return;
+        var shells = container.querySelectorAll("[data-custom-swipe-id]");
+        for (var i = 0; i < shells.length; i++) {
+          (function (shell) {
+            var cwId = shell.getAttribute("data-custom-swipe-id");
+            if (!cwId || WORKOUT_ORDER.indexOf(cwId) >= 0) return;
+            var card = shell.querySelector(".custom-wk-card");
+            if (!card) return;
+            var startX = null;
+            var startY = null;
+            var baseOffset = revealedSwipeWorkoutId === cwId ? -84 : 0;
+            var currentX = baseOffset;
+            var tracking = false;
+            var lockedHoriz = false;
+            var didDrag = false;
+
+            function onStart(clientX, clientY) {
+              startX = clientX;
+              startY = clientY;
+              baseOffset = revealedSwipeWorkoutId === cwId ? -84 : 0;
+              currentX = baseOffset;
+              tracking = true;
+              lockedHoriz = false;
+              didDrag = false;
+            }
+
+            function onMove(clientX, clientY, ev) {
+              if (!tracking || startX === null) return;
+              var dx = clientX - startX;
+              var dy = clientY - startY;
+              if (!lockedHoriz) {
+                if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+                  tracking = false;
+                  return;
+                }
+                if (Math.abs(dx) > 8) {
+                  lockedHoriz = true;
+                  didDrag = true;
+                  card.style.transition = "none";
+                  shell.classList.add("is-swiping");
+                } else {
+                  return;
+                }
+              }
+              if (ev && ev.cancelable) ev.preventDefault();
+              currentX = Math.min(0, Math.max(-280, baseOffset + dx));
+              card.style.transform = "translate3d(" + currentX + "px, 0, 0)";
+            }
+
+            function onEnd() {
+              if (!tracking) return;
+              tracking = false;
+              startX = null;
+              card.style.transition = "";
+              shell.classList.remove("is-swiping");
+              if (!lockedHoriz) return;
+
+              var width = shell.offsetWidth || 260;
+              var dismissThreshold = -Math.min(132, Math.round(width * 0.44));
+              if (currentX <= dismissThreshold) {
+                card.style.transform = "translate3d(-105%, 0, 0)";
+                setTimeout(function () {
+                  deleteCustomWorkout(cwId);
+                }, 150);
+              } else if (currentX <= -46) {
+                revealedSwipeWorkoutId = cwId;
+                shell.classList.add("is-revealed");
+                card.style.transform = "translate3d(-84px, 0, 0)";
+              } else {
+                if (revealedSwipeWorkoutId === cwId) revealedSwipeWorkoutId = null;
+                shell.classList.remove("is-revealed");
+                card.style.transform = "translate3d(0, 0, 0)";
+              }
+              setTimeout(function () { didDrag = false; }, 60);
+            }
+
+            card.addEventListener("click", function (ev) {
+              if (didDrag) {
+                ev.preventDefault();
+                ev.stopPropagation();
+              }
+            }, true);
+
+            shell.addEventListener("touchstart", function (ev) {
+              if (!ev.touches || ev.touches.length !== 1) return;
+              onStart(ev.touches[0].clientX, ev.touches[0].clientY);
+            }, { passive: true });
+            shell.addEventListener("touchmove", function (ev) {
+              if (!ev.touches || !ev.touches.length) return;
+              onMove(ev.touches[0].clientX, ev.touches[0].clientY, ev);
+            }, { passive: false });
+            shell.addEventListener("touchend", onEnd, { passive: true });
+            shell.addEventListener("touchcancel", onEnd, { passive: true });
+
+            shell.addEventListener("pointerdown", function (ev) {
+              if (ev.pointerType === "touch") return;
+              if (ev.button !== 0) return;
+              onStart(ev.clientX, ev.clientY);
+            });
+            shell.addEventListener("pointermove", function (ev) {
+              if (ev.pointerType === "touch" || !tracking) return;
+              onMove(ev.clientX, ev.clientY, ev);
+            });
+            shell.addEventListener("pointerup", function (ev) {
+              if (ev.pointerType === "touch") return;
+              onEnd();
+            });
+            shell.addEventListener("pointercancel", function (ev) {
+              if (ev.pointerType === "touch") return;
+              onEnd();
+            });
+          })(shells[i]);
+        }
       }
 
       // =====================================================================
@@ -5217,10 +6248,71 @@
         if (act === "dismiss-toast") { dismissToast(); return; }
         if (act === "scroll-top") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
 
+        if (act === "open-custom-builder") {
+          openCustomWorkoutBuilder(null);
+          return;
+        }
+        if (act === "edit-custom-workout") {
+          var editId = btn.getAttribute("data-workout-id");
+          if (editId && isCustomWorkoutId(editId)) {
+            openCustomWorkoutBuilder(editId);
+          }
+          return;
+        }
+        if (act === "delete-custom-workout") {
+          var delId = btn.getAttribute("data-workout-id");
+          deleteCustomWorkout(delId);
+          return;
+        }
+        if (act === "cb-cancel") {
+          triggerHaptic("light");
+          closeCustomWorkoutBuilder();
+          return;
+        }
+        if (act === "cb-save") {
+          saveCustomWorkoutFromBuilder();
+          return;
+        }
+        if (act === "cb-set-day") {
+          if (!customBuilderDraft) return;
+          var nextDay = btn.getAttribute("data-val");
+          var dIdx = VALID_SPLIT_DAYS.indexOf(nextDay);
+          if (dIdx < 0 || customBuilderDraft.day === nextDay) return;
+          animateSeg(btn, dIdx, function () {
+            if (!customBuilderDraft) return;
+            customBuilderDraft.day = nextDay;
+            renderCustomWorkoutBuilder();
+          });
+          return;
+        }
+        if (act === "cb-add-ex") {
+          if (!customBuilderDraft) return;
+          if (customBuilderDraft.exercises.length >= 24) {
+            showToast("Maximum 24 exercises per workout", false);
+            return;
+          }
+          triggerHaptic("light");
+          customBuilderDraft.exercises.push(createBlankCustomExerciseDraft(customBuilderDraft.exercises.length + 1));
+          renderCustomWorkoutBuilder();
+          var newIdx = customBuilderDraft.exercises.length - 1;
+          var newInp = document.getElementById("cb-ex-name-" + newIdx);
+          if (newInp) newInp.focus();
+          return;
+        }
+        if (act === "cb-remove-ex") {
+          if (!customBuilderDraft || customBuilderDraft.exercises.length <= 1) return;
+          var rIdx = parseInt(btn.getAttribute("data-cb-idx"), 10);
+          if (isNaN(rIdx) || rIdx < 0 || rIdx >= customBuilderDraft.exercises.length) return;
+          triggerHaptic("light");
+          customBuilderDraft.exercises.splice(rIdx, 1);
+          renderCustomWorkoutBuilder();
+          return;
+        }
+
         if (act === "pick-workout") {
           if (switchingWorkout) return;
           var pickId = btn.getAttribute("data-pick-workout");
-          if (!PROGRAM[pickId]) return;
+          if (!getWorkoutById(pickId)) return;
           if (pickId === state.activeWorkoutId) { closeMenus(); return; }
           triggerHaptic("medium");
           switchingWorkout = true;
@@ -5295,34 +6387,39 @@
         if (act === "set-theme-preset") {
           var tp = btn.getAttribute("data-val");
           if (!tp) return;
+          var desiredIcon = iconForThemePreset(tp);
           if (tp === state.themePreset) {
             if (state.syncIconTheme) {
-              var curMapped = iconForThemePreset(tp);
-              if (state.appIcon !== curMapped) {
-                state.appIcon = curMapped;
+              if (window.__atlasNativeShell) {
+                if (getReportedAppIcon() !== desiredIcon) {
+                  lastIconErrorMsg = "";
+                  applyNativeIconBridge(desiredIcon, true);
+                }
+              } else if (state.appIcon !== desiredIcon) {
+                state.appIcon = desiredIcon;
                 saveState();
                 syncAppleTouchIcon();
                 renderHeader();
                 renderSettingsView();
               }
-              applyNativeIconBridge(state.appIcon, true);
             }
             return;
           }
           triggerHaptic("medium");
+          lastIconErrorMsg = "";
           state.themePreset = tp;
           state.lastAppearanceFocus = "theme";
           if (tp === "oled") state.glass = "oled";
           else if (state.glass === "oled") state.glass = "balanced";
-          if (state.syncIconTheme) {
-            state.appIcon = iconForThemePreset(tp);
+          if (state.syncIconTheme && !window.__atlasNativeShell) {
+            state.appIcon = desiredIcon;
           }
           saveState();
           syncAppleTouchIcon();
           renderHeader();
           renderSettingsView();
-          if (state.syncIconTheme) {
-            applyNativeIconBridge(state.appIcon, true);
+          if (state.syncIconTheme && window.__atlasNativeShell) {
+            applyNativeIconBridge(desiredIcon, true);
           }
           if (restActive && !restPaused) notifyNativeRestStart();
           var tObj = THEME_PRESETS.find(function (x) { return x.id === tp; });
@@ -5331,11 +6428,22 @@
         }
 
         if (act === "set-app-icon") {
-          var icId = btn.getAttribute("data-val") || "default";
+          var icId = normalizeValidIconId(btn.getAttribute("data-val") || "default");
           triggerHaptic("medium");
-          state.appIcon = icId;
           state.lastAppearanceFocus = "icon";
+          lastIconErrorMsg = "";
           var icObj = getIconSpec(icId);
+
+          if (window.__atlasNativeShell) {
+            state.appIcon = getReportedAppIcon();
+            pendingIconThemeFollow = { iconId: icId, matchTheme: icObj.matchTheme || null };
+            saveState();
+            renderSettingsView();
+            applyNativeIconBridge(icId, false);
+            return;
+          }
+
+          state.appIcon = icId;
           if (state.syncIconTheme && icObj.matchTheme) {
             state.themePreset = icObj.matchTheme;
             if (state.glass === "oled") state.glass = "balanced";
@@ -5344,23 +6452,25 @@
           syncAppleTouchIcon();
           renderHeader();
           renderSettingsView();
-          applyNativeIconBridge(icId, false);
           if (restActive && !restPaused) notifyNativeRestStart();
-          if (!window.__atlasNativeShell) {
-            showToast("Atlas Icon • " + icObj.name + " active", false);
-          }
+          showToast("Atlas Icon • " + icObj.name + " active", false);
           return;
         }
 
         if (act === "toggle-sync-icon-theme") {
           triggerHaptic("light");
           state.syncIconTheme = !state.syncIconTheme;
+          lastIconErrorMsg = "";
           if (state.syncIconTheme) {
-            state.appIcon = iconForThemePreset(state.themePreset);
-            syncAppleTouchIcon();
-            renderHeader();
-            applyNativeIconBridge(state.appIcon, true);
-            if (restActive && !restPaused) notifyNativeRestStart();
+            var syncTarget = iconForThemePreset(state.themePreset);
+            if (window.__atlasNativeShell) {
+              applyNativeIconBridge(syncTarget, true);
+            } else {
+              state.appIcon = syncTarget;
+              syncAppleTouchIcon();
+              renderHeader();
+              if (restActive && !restPaused) notifyNativeRestStart();
+            }
           }
           saveState();
           renderSettingsView();
@@ -5424,7 +6534,7 @@
 
         if (act === "clear-day") {
           if (!confirmClearDay) { confirmClearDay = true; renderSettingsView(); return; }
-          var wCur = PROGRAM[state.activeWorkoutId];
+          var wCur = getActiveWorkout();
           wCur.exercises.forEach(function (ex) {
             var v = getSlotVariant(wCur.id, ex);
             var lgs = getLogsForVariant(v.id, ex.sets);
@@ -5460,12 +6570,12 @@
         // Exercise Card Utilities: "How do I do this?", Notes, Set Tags, Jump to Plate Calculator, Manual Rest
         if (act === "ask-how-to") {
           var hSlot = btn.getAttribute("data-slot");
-          var hWk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+          var hWk = getActiveWorkout();
           var hEx = hWk.exercises.find(function (x) { return x.slot === hSlot; });
           if (!hEx) return;
           var hVar = getSlotVariant(hWk.id, hEx);
           var howToPrompt = buildExerciseHowToPrompt(hEx, hVar);
-          askCoachWithPrompt(howToPrompt);
+          askCoachWithPrompt(howToPrompt, { exerciseId: hVar.id, exerciseName: hVar.name });
           return;
         }
         if (act === "toggle-ex-note") {
@@ -5573,7 +6683,7 @@
           return;
         }
         if (act === "reset-warmup") {
-          var curTh = (PROGRAM[state.activeWorkoutId] || PROGRAM.pushA).theme;
+          var curTh = getActiveWorkout().theme;
           Object.keys(state.warmupChecks).forEach(function (k) {
             if (k.indexOf(curTh + "_") === 0) delete state.warmupChecks[k];
           });
@@ -5634,7 +6744,8 @@
         if (act === "select-variant") {
           var sl = btn.getAttribute("data-slot");
           var vk = btn.getAttribute("data-vkey");
-          var wObj = PROGRAM[state.activeWorkoutId];
+          var wObj = getActiveWorkout();
+          if (wObj.isCustom) return;
           var exObj = wObj.exercises.find(function (x) { return x.slot === sl; });
           if (!exObj || !exObj.variants[vk]) return;
           var sKey = wObj.id + "_" + sl;
@@ -5652,7 +6763,8 @@
 
         if (act === "cycle-swap-next") {
           var cSl = btn.getAttribute("data-slot");
-          var wC = PROGRAM[state.activeWorkoutId];
+          var wC = getActiveWorkout();
+          if (wC.isCustom) return;
           var exC = wC.exercises.find(function (x) { return x.slot === cSl; });
           if (!exC) return;
           var cKey = wC.id + "_" + cSl;
@@ -5672,7 +6784,7 @@
         if (act === "copy-prev") {
           var cpSlot = btn.getAttribute("data-slot");
           var cpIdx = parseInt(btn.getAttribute("data-idx"), 10);
-          var wP = PROGRAM[state.activeWorkoutId];
+          var wP = getActiveWorkout();
           var exP = wP.exercises.find(function (x) { return x.slot === cpSlot; });
           if (!exP) return;
           var vrP = getSlotVariant(wP.id, exP);
@@ -5692,7 +6804,7 @@
         if (act === "toggle-set") {
           var tSlot = btn.getAttribute("data-slot");
           var tIdx = parseInt(btn.getAttribute("data-idx"), 10);
-          var wT = PROGRAM[state.activeWorkoutId];
+          var wT = getActiveWorkout();
           var exT = wT.exercises.find(function (x) { return x.slot === tSlot; });
           if (!exT) return;
           var vrT = getSlotVariant(wT.id, exT);
@@ -5927,9 +7039,29 @@
         }
       }
 
+      function syncCustomBuilderFieldElement(el) {
+        if (!customBuilderDraft || !el || !el.getAttribute) return false;
+        var rootField = el.getAttribute("data-cb-root");
+        if (rootField === "name") {
+          customBuilderDraft.name = el.value;
+          return true;
+        }
+        var exIdxStr = el.getAttribute("data-cb-ex-idx");
+        var exField = el.getAttribute("data-cb-field");
+        if (exIdxStr !== null && exField) {
+          var idx = parseInt(exIdxStr, 10);
+          if (!isNaN(idx) && customBuilderDraft.exercises[idx]) {
+            customBuilderDraft.exercises[idx][exField] = el.value;
+            return true;
+          }
+        }
+        return false;
+      }
+
       document.addEventListener("input", function (e) {
         var inp = e.target;
         if (!inp) return;
+        if (syncCustomBuilderFieldElement(inp)) return;
         if (inp.id === "liss-custom-input") {
           applyCustomLissMinutes(inp.value, false);
           return;
@@ -5967,6 +7099,7 @@
 
       document.addEventListener("change", function (e) {
         var inp = e.target;
+        if (syncCustomBuilderFieldElement(inp)) return;
         if (inp && inp.id === "restore-file-input") {
           var file = inp.files && inp.files[0];
           if (!file) return;
@@ -6013,7 +7146,8 @@
           return;
         }
         if (e.key === "Escape") {
-          if (activeModal) closeModal();
+          if (customBuilderOpen) closeCustomWorkoutBuilder();
+          else if (activeModal) closeModal();
           else if (openMenu) closeAllPopovers();
           else if (activeTab === "settings" && settingsPage !== "menu") {
             settingsPage = "menu";
@@ -6055,16 +7189,40 @@
       }, { passive: true });
 
       // =====================================================================
-      // 11. COACH DRAWER — Workers AI strength coach (free tier, server-side model)
+      // 11. COACH DRAWER — Workers AI strength coach + Server-Driven Exercise Media
       // =====================================================================
       var COACH_ENDPOINT = "https://ppl-coach.ahmedkassab2009.workers.dev/";
       var COACH_KEY = "pplcoach_chat_v1";
+      var MEDIA_META_CACHE_KEY = "atlas_exercise_media_meta_v1";
+      var MEDIA_CACHE_BUCKET = "atlas-exercise-media-v1";
+      var MEDIA_IDB_NAME = "atlas_exercise_media_idb_v1";
+      var MEDIA_IDB_STORE = "blobs";
       var coachMessages = [];
       var coachBusy = false;
       var coachOpen = false;
+      var resolvedMediaUrls = {};
+      var mediaFrameTicker = null;
+      var mediaFrameStep = 0;
 
       function coachNode(id) {
         return document.getElementById(id);
+      }
+
+      function sanitizeStoredMediaMeta(rawMedia) {
+        if (!rawMedia || typeof rawMedia !== "object" || !rawMedia.url) return null;
+        return {
+          key: String(rawMedia.key || ""),
+          title: String(rawMedia.title || ""),
+          type: rawMedia.type === "frames" ? "frames" : (rawMedia.type === "gif" ? "gif" : "image"),
+          url: String(rawMedia.url || ""),
+          fallbackUrl: rawMedia.fallbackUrl ? String(rawMedia.fallbackUrl) : "",
+          secondaryFallbackUrl: rawMedia.secondaryFallbackUrl ? String(rawMedia.secondaryFallbackUrl) : "",
+          frames: Array.isArray(rawMedia.frames) ? rawMedia.frames.map(String) : null,
+          fallbackFrames: Array.isArray(rawMedia.fallbackFrames) ? rawMedia.fallbackFrames.map(String) : null,
+          source: String(rawMedia.source || ""),
+          license: String(rawMedia.license || ""),
+          author: String(rawMedia.author || "")
+        };
       }
 
       function loadCoachMessages() {
@@ -6075,6 +7233,15 @@
           if (!Array.isArray(arr)) return [];
           return arr.filter(function (m) {
             return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string";
+          }).map(function (m) {
+            var entry = { role: m.role, content: m.content };
+            if (m.error) entry.error = true;
+            var cleanM = sanitizeStoredMediaMeta(m.media);
+            if (cleanM && m.mediaReady !== false) {
+              entry.media = cleanM;
+              entry.mediaReady = true;
+            }
+            return entry;
           }).slice(-40);
         } catch (e) {
           return [];
@@ -6083,15 +7250,434 @@
 
       function saveCoachMessages() {
         try {
-          safeStorageSet(COACH_KEY, JSON.stringify(coachMessages.slice(-40)));
+          var serializable = coachMessages.slice(-40).map(function (m) {
+            var entry = { role: m.role, content: m.content };
+            if (m.error) entry.error = true;
+            if (m.media && m.mediaReady) {
+              entry.media = sanitizeStoredMediaMeta(m.media);
+              entry.mediaReady = true;
+            }
+            return entry;
+          });
+          safeStorageSet(COACH_KEY, JSON.stringify(serializable));
         } catch (e) {}
+      }
+
+      // --- Offline Binary Cache (IndexedDB + Cache API) for once-seen exercise media ---
+      var idbOpenPromise = null;
+      function openMediaIDB() {
+        if (idbOpenPromise) return idbOpenPromise;
+        idbOpenPromise = new Promise(function (resolve) {
+          try {
+            if (!window.indexedDB) { resolve(null); return; }
+            var req = window.indexedDB.open(MEDIA_IDB_NAME, 1);
+            req.onupgradeneeded = function (ev) {
+              var db = ev.target.result;
+              if (!db.objectStoreNames.contains(MEDIA_IDB_STORE)) {
+                db.createObjectStore(MEDIA_IDB_STORE);
+              }
+            };
+            req.onsuccess = function (ev) { resolve(ev.target.result || null); };
+            req.onerror = function () { resolve(null); };
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return idbOpenPromise;
+      }
+
+      function readBlobFromIDB(urlKey) {
+        return openMediaIDB().then(function (db) {
+          if (!db) return null;
+          return new Promise(function (resolve) {
+            try {
+              var tx = db.transaction(MEDIA_IDB_STORE, "readonly");
+              var st = tx.objectStore(MEDIA_IDB_STORE);
+              var g = st.get(urlKey);
+              g.onsuccess = function () { resolve(g.result || null); };
+              g.onerror = function () { resolve(null); };
+            } catch (e) {
+              resolve(null);
+            }
+          });
+        });
+      }
+
+      function writeBlobToIDB(urlKey, blob) {
+        return openMediaIDB().then(function (db) {
+          if (!db || !blob) return;
+          try {
+            var tx = db.transaction(MEDIA_IDB_STORE, "readwrite");
+            tx.objectStore(MEDIA_IDB_STORE).put(blob, urlKey);
+          } catch (e) {}
+        });
+      }
+
+      function readBlobFromCacheAPI(urlKey) {
+        try {
+          if (!window.caches || !window.caches.open) return Promise.resolve(null);
+          return window.caches.open(MEDIA_CACHE_BUCKET).then(function (cache) {
+            return cache.match(urlKey).then(function (resp) {
+              return resp ? resp.blob() : null;
+            });
+          }).catch(function () { return null; });
+        } catch (e) {
+          return Promise.resolve(null);
+        }
+      }
+
+      function writeRespToCacheAPI(urlKey, blob) {
+        try {
+          if (!window.caches || !window.caches.open || !blob) return;
+          window.caches.open(MEDIA_CACHE_BUCKET).then(function (cache) {
+            cache.put(urlKey, new Response(blob, { headers: { "Content-Type": blob.type || "image/png" } }));
+          }).catch(function () {});
+        } catch (e) {}
+      }
+
+      function loadMediaMetaCache() {
+        try {
+          var raw = safeStorageGet(MEDIA_META_CACHE_KEY);
+          return raw ? (JSON.parse(raw) || {}) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveMediaMetaEntry(lookupKey, matchObj) {
+        if (!lookupKey || !matchObj) return;
+        try {
+          var map = loadMediaMetaCache();
+          map[lookupKey] = sanitizeStoredMediaMeta(matchObj);
+          safeStorageSet(MEDIA_META_CACHE_KEY, JSON.stringify(map));
+        } catch (e) {}
+      }
+
+      function preloadImageElement(src, timeoutMs) {
+        return new Promise(function (resolve) {
+          if (!src) { resolve(false); return; }
+          var done = false;
+          var img = new Image();
+          var timer = setTimeout(function () {
+            if (done) return;
+            done = true;
+            resolve(false);
+          }, timeoutMs || 8500);
+          img.onload = function () {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve(img.naturalWidth > 0);
+          };
+          img.onerror = function () {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve(false);
+          };
+          img.src = src;
+        });
+      }
+
+      function fetchAndCacheSingleAssetUrl(primaryUrl, fallbackUrl, secondaryFallback) {
+        if (!primaryUrl) return Promise.resolve(null);
+        if (resolvedMediaUrls[primaryUrl]) {
+          return Promise.resolve(resolvedMediaUrls[primaryUrl]);
+        }
+        return readBlobFromIDB(primaryUrl).then(function (idbBlob) {
+          if (idbBlob && idbBlob.size > 0) return idbBlob;
+          return readBlobFromCacheAPI(primaryUrl);
+        }).then(function (cachedBlob) {
+          if (cachedBlob && cachedBlob.size > 0) {
+            var localObjUrl = URL.createObjectURL(cachedBlob);
+            return preloadImageElement(localObjUrl, 4000).then(function (ok) {
+              if (ok) {
+                resolvedMediaUrls[primaryUrl] = localObjUrl;
+                return localObjUrl;
+              }
+              URL.revokeObjectURL(localObjUrl);
+              return null;
+            });
+          }
+          return null;
+        }).then(function (fromOffline) {
+          if (fromOffline) return fromOffline;
+          var candidates = [primaryUrl, fallbackUrl, secondaryFallback].filter(Boolean);
+          var tryIdx = 0;
+          function tryNext() {
+            if (tryIdx >= candidates.length) return Promise.resolve(null);
+            var candidate = candidates[tryIdx++];
+            return fetch(candidate, { mode: "cors", credentials: "omit" }).then(function (resp) {
+              if (!resp || !resp.ok) throw new Error("http_" + (resp ? resp.status : 0));
+              return resp.blob();
+            }).then(function (blob) {
+              if (!blob || !blob.size) throw new Error("empty_blob");
+              var objUrl = URL.createObjectURL(blob);
+              return preloadImageElement(objUrl, 5000).then(function (ok) {
+                if (!ok) {
+                  URL.revokeObjectURL(objUrl);
+                  throw new Error("decode_failed");
+                }
+                writeBlobToIDB(primaryUrl, blob);
+                writeRespToCacheAPI(primaryUrl, blob);
+                resolvedMediaUrls[primaryUrl] = objUrl;
+                return objUrl;
+              });
+            }).catch(function () {
+              // Fallback if CORS blob read fails on a restrictive network: verify direct <img> load
+              return preloadImageElement(candidate, 6500).then(function (ok) {
+                if (ok) {
+                  resolvedMediaUrls[primaryUrl] = candidate;
+                  return candidate;
+                }
+                return tryNext();
+              });
+            });
+          }
+          return tryNext();
+        });
+      }
+
+      function prepareVerifiedMediaForDisplay(rawMatch) {
+        var clean = sanitizeStoredMediaMeta(rawMatch);
+        if (!clean) return Promise.resolve(null);
+        if (clean.type === "frames" && Array.isArray(clean.frames) && clean.frames.length >= 2) {
+          var fbArr = Array.isArray(clean.fallbackFrames) ? clean.fallbackFrames : [];
+          return Promise.all(clean.frames.map(function (fUrl, idx) {
+            return fetchAndCacheSingleAssetUrl(fUrl, fbArr[idx] || "", "");
+          })).then(function (resolvedFrames) {
+            var allGood = resolvedFrames.every(function (u) { return !!u; });
+            if (!allGood) return null;
+            return clean;
+          });
+        }
+        return fetchAndCacheSingleAssetUrl(clean.url, clean.fallbackUrl, clean.secondaryFallbackUrl).then(function (finalUrl) {
+          return finalUrl ? clean : null;
+        });
+      }
+
+      // Strictly detect if a typed Coach question clearly names an exercise in the user's programme or custom workouts.
+      function normalizeMatchTokens(str) {
+        return String(str || "")
+          .toLowerCase()
+          .replace(/\bdb\b/g, "dumbbell")
+          .replace(/\bbb\b/g, "barbell")
+          .replace(/\brdl\b/g, "romanian deadlift")
+          .replace(/\bohp\b/g, "overhead press")
+          .replace(/\bext\b/g, "extension")
+          .replace(/['’]/g, " ")
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+      }
+
+      var STOP_EXERCISE_TOKENS = {
+        the: 1, a: 1, an: 1, to: 1, for: 1, with: 1, on: 1, in: 1, at: 1, of: 1, and: 1, or: 1,
+        how: 1, do: 1, i: 1, this: 1, my: 1, is: 1, are: 1, what: 1, should: 1, today: 1,
+        set: 1, sets: 1, rep: 1, reps: 1, rir: 1, kg: 1, form: 1, cue: 1, technique: 1,
+        "30": 1, "45": 1, "2s": 1
+      };
+
+      function detectNamedProgrammeExercise(questionText) {
+        var qRaw = String(questionText || "").trim();
+        if (!qRaw) return null;
+        var qLower = qRaw
+          .toLowerCase()
+          .replace(/\bdb\b/g, "dumbbell")
+          .replace(/\bbb\b/g, "barbell")
+          .replace(/\brdl\b/g, "romanian deadlift")
+          .replace(/\bohp\b/g, "overhead press")
+          .replace(/[^a-z0-9]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!qLower) return null;
+        var qTokSet = {};
+        qLower.split(" ").forEach(function (t) { if (t) qTokSet[t] = 1; });
+
+        var catalog = [];
+        var activeWk = getActiveWorkout();
+        activeWk.exercises.forEach(function (ex) {
+          var v = getSlotVariant(activeWk.id, ex);
+          catalog.push({ id: v.id, name: v.name, activeBoost: 2 });
+        });
+        WORKOUT_ORDER.forEach(function (wid) {
+          PROGRAM[wid].exercises.forEach(function (ex) {
+            VARIANT_KEYS.forEach(function (vk) {
+              var opt = ex.variants[vk];
+              catalog.push({ id: opt.id, name: opt.name, activeBoost: wid === activeWk.id ? 1 : 0 });
+            });
+          });
+        });
+        if (Array.isArray(state.customWorkouts)) {
+          state.customWorkouts.forEach(function (cw) {
+            cw.exercises.forEach(function (cx) {
+              catalog.push({ id: cx.id, name: cx.name, activeBoost: cw.id === activeWk.id ? 2 : 0 });
+            });
+          });
+        }
+
+        var best = null;
+        var bestScore = 0;
+        var tiedDiffName = false;
+
+        for (var i = 0; i < catalog.length; i++) {
+          var item = catalog[i];
+          var coreTokens = normalizeMatchTokens(item.name).filter(function (t) {
+            return !STOP_EXERCISE_TOKENS[t] && !/^\d+$/.test(t);
+          });
+          if (!coreTokens.length) continue;
+          var strippedPhrase = coreTokens.join(" ");
+
+          var score = 0;
+          if (strippedPhrase.length >= 6 && qLower.indexOf(strippedPhrase) >= 0) {
+            score = 100 + coreTokens.length * 12 + item.activeBoost;
+          } else if (coreTokens.length >= 2) {
+            var matched = 0;
+            for (var k = 0; k < coreTokens.length; k++) {
+              if (qTokSet[coreTokens[k]]) matched++;
+            }
+            // Require every core token of a 2-token lift, or >= max(2, len-1) of a 3+ token lift
+            var needed = coreTokens.length === 2 ? 2 : Math.max(2, coreTokens.length - 1);
+            if (matched >= needed && (matched / coreTokens.length) >= 0.75) {
+              score = matched * 20 + (matched === coreTokens.length ? 15 : 0) + item.activeBoost;
+            }
+          }
+
+          if (score > bestScore) {
+            bestScore = score;
+            best = item;
+            tiedDiffName = false;
+          } else if (score > 0 && score === bestScore && best && best.name.toLowerCase() !== item.name.toLowerCase()) {
+            tiedDiffName = true;
+          }
+        }
+
+        if (!best || bestScore < 40 || tiedDiffName) return null;
+        return { exerciseId: best.id, exerciseName: best.name };
+      }
+
+      function requestExerciseMediaFromServer(exCtx) {
+        if (!exCtx || (!exCtx.exerciseId && !exCtx.exerciseName)) return Promise.resolve(null);
+        var cacheKey = (exCtx.exerciseId ? "id:" + exCtx.exerciseId : "") + "|name:" + String(exCtx.exerciseName || "").toLowerCase();
+        var metaMap = loadMediaMetaCache();
+
+        return fetch(COACH_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "media",
+            exerciseId: exCtx.exerciseId || "",
+            exerciseName: exCtx.exerciseName || ""
+          })
+        }).then(function (res) {
+          if (!res || !res.ok) throw new Error("media_http_" + (res ? res.status : 0));
+          return res.json();
+        }).then(function (data) {
+          if (!data || !data.ok || !data.match) return null;
+          saveMediaMetaEntry(cacheKey, data.match);
+          return prepareVerifiedMediaForDisplay(data.match);
+        }).catch(function () {
+          // Offline / zero-signal fallback: use cached verified metadata + offline Blob cache if seen before
+          var cachedMeta = metaMap[cacheKey];
+          if (!cachedMeta) return null;
+          return prepareVerifiedMediaForDisplay(cachedMeta);
+        });
+      }
+
+      function hydrateOfflineMediaForStoredHistory() {
+        var needsRender = false;
+        var jobs = [];
+        coachMessages.forEach(function (m) {
+          if (m && m.role === "assistant" && m.media && m.mediaReady) {
+            jobs.push(prepareVerifiedMediaForDisplay(m.media).then(function (okMedia) {
+              if (okMedia) {
+                needsRender = true;
+              }
+            }));
+          }
+        });
+        if (jobs.length) {
+          Promise.all(jobs).then(function () {
+            if (needsRender && coachOpen) renderCoachMessages();
+          });
+        }
+      }
+
+      function syncCoachMediaFrameLoop() {
+        var stages = coachOpen ? document.querySelectorAll("#coach-messages [data-frame-loop='1']") : [];
+        if (!stages.length) {
+          if (mediaFrameTicker) {
+            clearInterval(mediaFrameTicker);
+            mediaFrameTicker = null;
+          }
+          return;
+        }
+        if (!mediaFrameTicker) {
+          mediaFrameTicker = setInterval(function () {
+            mediaFrameStep++;
+            var activeStages = document.querySelectorAll("#coach-messages [data-frame-loop='1']");
+            if (!activeStages.length) {
+              clearInterval(mediaFrameTicker);
+              mediaFrameTicker = null;
+              return;
+            }
+            for (var i = 0; i < activeStages.length; i++) {
+              var imgs = activeStages[i].querySelectorAll(".is-frame-layer");
+              if (imgs.length < 2) continue;
+              var showIdx = mediaFrameStep % imgs.length;
+              for (var j = 0; j < imgs.length; j++) {
+                imgs[j].classList.toggle("is-shown", j === showIdx);
+              }
+            }
+          }, 1100);
+        }
+      }
+
+      function renderCoachMediaCardHTML(media) {
+        if (!media || !media.url) return "";
+        if (media.type === "frames" && Array.isArray(media.frames) && media.frames.length >= 2) {
+          var allLoaded = media.frames.every(function (u) { return !!resolvedMediaUrls[u]; });
+          var frameImgs = media.frames.map(function (u, fIdx) {
+            var dispSrc = resolvedMediaUrls[u] || u;
+            return '<img src="' + esc(dispSrc) + '" alt="' + esc(media.title || "Exercise movement") + ' pose ' + (fIdx + 1) + '" class="coach-media-img is-frame-layer' + (fIdx === 0 ? ' is-shown' : '') + '" />';
+          }).join("");
+          if (!allLoaded && !navigator.onLine) return "";
+          return (
+            '<div class="coach-media-card">' +
+              '<div class="coach-media-stage" data-frame-loop="1">' +
+                frameImgs +
+                '<span class="coach-media-badge">Loop</span>' +
+              '</div>' +
+              '<div class="coach-media-meta">' +
+                '<span class="coach-media-title truncate">' + esc(media.title) + '</span>' +
+                '<span class="coach-media-credit truncate">' + esc((media.author || media.source) + (media.license ? " • " + media.license : "")) + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+        var displaySrc = resolvedMediaUrls[media.url] || (navigator.onLine ? media.url : "");
+        if (!displaySrc) return "";
+        var badgeLbl = media.type === "gif" ? "GIF" : "Form";
+        return (
+          '<div class="coach-media-card">' +
+            '<div class="coach-media-stage">' +
+              '<img src="' + esc(displaySrc) + '" alt="' + esc(media.title || "Exercise demonstration") + '" class="coach-media-img" onerror="if(this.parentNode&&this.parentNode.parentNode)this.parentNode.parentNode.remove();" />' +
+              '<span class="coach-media-badge">' + badgeLbl + '</span>' +
+            '</div>' +
+            '<div class="coach-media-meta">' +
+              '<span class="coach-media-title truncate">' + esc(media.title) + '</span>' +
+              '<span class="coach-media-credit truncate">' + esc((media.author || media.source) + (media.license ? " • " + media.license : "")) + '</span>' +
+            '</div>' +
+          '</div>'
+        );
       }
 
       // Compact, factual picture of the session the coach reasons over (contract preserved verbatim).
       function buildCoachSnapshot() {
-        var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+        var wk = getActiveWorkout();
         var st = getWorkoutStats(wk.id);
-        var nextWk = PROGRAM[state.nextWorkoutId] || PROGRAM.pushA;
+        var nextWk = getWorkoutById(state.nextWorkoutId) || PROGRAM.pushA;
         var lines = [];
         lines.push("Date: " + new Date().toDateString());
         lines.push("Workout open: " + wk.title + " (cycle " + wk.cycle + "). Next in the queue after this: " + nextWk.title + ". Order: " + WORKOUT_ORDER.map(function (id) { return PROGRAM[id].title; }).join(" -> ") + ".");
@@ -6150,7 +7736,7 @@
         var html = "";
         if (!coachMessages.length) {
           var st = getWorkoutStats(state.activeWorkoutId);
-          var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+          var wk = getActiveWorkout();
           html += '<div class="coach-empty">' +
             '<div class="coach-empty-title">Ask about today\'s session</div>' +
             '<div class="coach-empty-sub">' + esc(wk.title) + ' • ' + st.done + ' of ' + st.total + ' sets logged</div>' +
@@ -6163,8 +7749,18 @@
             '</div>';
         } else {
           html += coachMessages.map(function (m) {
-            var cls = m.role === "user" ? "coach-bubble coach-bubble-user" : "coach-bubble coach-bubble-coach" + (m.error ? " is-error" : "");
-            return '<div class="' + cls + '">' + esc(m.content) + '</div>';
+            if (m.role === "user") {
+              return '<div class="coach-bubble coach-bubble-user">' + esc(m.content) + '</div>';
+            }
+            var bubbleCls = "coach-bubble coach-bubble-coach" + (m.error ? " is-error" : "");
+            var mediaCardHTML = (!m.error && m.media && m.mediaReady) ? renderCoachMediaCardHTML(m.media) : "";
+            if (mediaCardHTML) {
+              return '<div class="coach-turn-group">' +
+                '<div class="' + bubbleCls + '">' + esc(m.content) + '</div>' +
+                mediaCardHTML +
+              '</div>';
+            }
+            return '<div class="' + bubbleCls + '">' + esc(m.content) + '</div>';
           }).join("");
         }
         if (coachBusy) {
@@ -6175,6 +7771,7 @@
         list.scrollTop = list.scrollHeight;
         var sendBtn = coachNode("coach-send");
         if (sendBtn) sendBtn.disabled = coachBusy;
+        syncCoachMediaFrameLoop();
       }
 
       function syncCoachViewport() {
@@ -6214,9 +7811,10 @@
           triggerHaptic("soft");
           var sub = coachNode("coach-sub");
           if (sub) {
-            var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+            var wk = getActiveWorkout();
             sub.textContent = wk.title + " • double progression";
           }
+          hydrateOfflineMediaForStoredHistory();
           renderCoachMessages();
           drawer.classList.add("is-open");
           drawer.setAttribute("aria-hidden", "false");
@@ -6238,11 +7836,12 @@
         }
       }
 
-      function askCoachWithPrompt(promptText) {
+      function askCoachWithPrompt(promptText, explicitExerciseCtx) {
         var msg = String(promptText === undefined || promptText === null ? "" : promptText).trim();
         if (!msg) return;
         closeAllPopovers();
         if (activeModal) closeModal();
+        if (customBuilderOpen) closeCustomWorkoutBuilder();
 
         if (coachBusy || window.__atlasNativeCoachBusy) {
           triggerHaptic("warning");
@@ -6256,10 +7855,10 @@
         if (!coachOpen) {
           setCoachOpen(true);
         }
-        coachSend(msg);
+        coachSend(msg, explicitExerciseCtx || null);
       }
 
-      function coachSend(text) {
+      function coachSend(text, explicitExerciseCtx) {
         var msg = String(text === undefined || text === null ? "" : text).trim();
         if (!msg) return;
         if (coachBusy) {
@@ -6268,11 +7867,37 @@
         }
         var input = coachNode("coach-input");
         if (input && input.value.trim() === msg) input.value = "";
-        var priorTurns = coachMessages.slice(-8);
+        var priorTurns = coachMessages.slice(-8).map(function (t) {
+          return { role: t.role, content: t.content };
+        });
         coachMessages.push({ role: "user", content: msg });
         coachBusy = true;
         saveCoachMessages();
         renderCoachMessages();
+
+        // Determine if this turn references a specific exercise ("How do I do this?" or clearly named in typed question)
+        var targetEx = (explicitExerciseCtx && (explicitExerciseCtx.exerciseId || explicitExerciseCtx.exerciseName))
+          ? explicitExerciseCtx
+          : detectNamedProgrammeExercise(msg);
+
+        var mediaDone = false;
+        var resolvedMedia = null;
+        var assistantMsgRef = null;
+
+        var mediaPromise = targetEx
+          ? requestExerciseMediaFromServer(targetEx).then(function (readyMedia) {
+              mediaDone = true;
+              resolvedMedia = readyMedia;
+              // If Coach's text reply already rendered first and media arrived slightly later, attach smoothly at the bottom
+              if (assistantMsgRef && !assistantMsgRef.error && readyMedia) {
+                assistantMsgRef.media = readyMedia;
+                assistantMsgRef.mediaReady = true;
+                saveCoachMessages();
+                renderCoachMessages();
+              }
+              return readyMedia;
+            })
+          : Promise.resolve(null);
 
         var payload = {
           message: msg,
@@ -6292,15 +7917,31 @@
           if (!out.ok || !out.data || typeof out.data.reply !== "string" || !out.data.reply) {
             throw new Error((out.data && (out.data.error || out.data.detail)) || "coach_error");
           }
-          coachMessages.push({ role: "assistant", content: out.data.reply });
+          var turnObj = { role: "assistant", content: out.data.reply };
+          if (mediaDone && resolvedMedia) {
+            turnObj.media = resolvedMedia;
+            turnObj.mediaReady = true;
+          }
+          assistantMsgRef = turnObj;
+          coachMessages.push(turnObj);
           triggerHaptic("success");
         }).catch(function (err) {
-          coachMessages.push({
-            role: "assistant",
-            content: "Coach can't reach the server right now. Check your signal and send that again.",
-            error: true
+          // Even when offline with zero signal, if the exercise picture was cached from an earlier visit, attach it!
+          return mediaPromise.then(function (offlineMedia) {
+            var errTurn = {
+              role: "assistant",
+              content: "Coach can't reach the server right now. Check your signal and send that again.",
+              error: true
+            };
+            if (offlineMedia) {
+              errTurn.error = false;
+              errTurn.media = offlineMedia;
+              errTurn.mediaReady = true;
+            }
+            assistantMsgRef = errTurn;
+            coachMessages.push(errTurn);
+            try { console.warn("coach request failed", err); } catch (e) {}
           });
-          try { console.warn("coach request failed", err); } catch (e) {}
         }).then(function () {
           coachBusy = false;
           saveCoachMessages();
@@ -6418,11 +8059,15 @@
       }
 
       // Boot Atlas Dashboard
+      if (window.__atlasNativeShell && typeof window.__atlasActualIcon === "string") {
+        state.appIcon = normalizeValidIconId(window.__atlasActualIcon);
+        saveState();
+      }
       renderAll();
       initCoach();
-      if (state.syncIconTheme) {
-        saveState();
-        applyNativeIconBridge(state.appIcon, true);
+      hydrateOfflineMediaForStoredHistory();
+      if (window.__atlasNativeShell) {
+        queryNativeActualIcon();
       }
     })();
   </script>

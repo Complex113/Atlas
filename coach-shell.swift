@@ -1,5 +1,5 @@
 
-// MARK: - Atlas shell: Coach proxy, unified Web Coach bridge, alternate icons, haptics, rest alerts & themed Live Activity
+// MARK: - Atlas shell: Coach proxy, unified Web Coach bridge, verified Home Screen alternate icons, haptics, rest alerts & themed Live Activity
 
 import UIKit
 import WebKit
@@ -13,7 +13,8 @@ enum AtlasThemePalette {
         "AtlasCrystal", "AtlasEmerald", "AtlasCobalt", "AtlasAmethyst", "AtlasTitanium", "AtlasCrimson"
     ]
 
-    static func normalizedIconKey(_ raw: String) -> String {
+    static func normalizedIconKey(_ raw: String?) -> String {
+        guard let raw = raw else { return "default" }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return validIcons.contains(trimmed) ? trimmed : "default"
     }
@@ -120,20 +121,48 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let iconHandlerName = "atlasIcon"
     static let hapticsHandlerName = "atlasHaptics"
     static var shellInstalled = false
+    private var pendingActiveIconChange: (requested: String?, rawRequested: String, silent: Bool)?
 
     #if DEBUG
     static let selfTestHandlerName = "pplCoachSelfTest"
+    static var selfTestStarted = false
     #endif
+
+    static func currentActualIconId() -> String {
+        if Thread.isMainThread {
+            return AtlasThemePalette.normalizedIconKey(UIApplication.shared.alternateIconName)
+        }
+        var result = "default"
+        DispatchQueue.main.sync {
+            result = AtlasThemePalette.normalizedIconKey(UIApplication.shared.alternateIconName)
+        }
+        return result
+    }
+
+    static func supportsAltIcons() -> Bool {
+        if Thread.isMainThread {
+            return UIApplication.shared.supportsAlternateIcons
+        }
+        var supported = false
+        DispatchQueue.main.sync {
+            supported = UIApplication.shared.supportsAlternateIcons
+        }
+        return supported
+    }
 
     static func buildShimScript() -> String {
         let bundleVer = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
         let verLiteral = jsString(bundleVer)
+        let actualIconLiteral = jsString(currentActualIconId())
+        let supportsLiteral = supportsAltIcons() ? "true" : "false"
         return """
         (function () {
           if (window.__pplCoachProxyInstalled) { return; }
           window.__pplCoachProxyInstalled = true;
           window.__atlasNativeShell = true;
           window.__atlasAppVersion = \(verLiteral);
+          window.__atlasActualIcon = \(actualIconLiteral);
+          window.__atlasSupportsAlternateIcons = \(supportsLiteral);
           var pending = {};
           var seq = 0;
           window.__pplCoachResolve = function (id, res) {
@@ -159,11 +188,12 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
               return origFetch(input, init);
             }
             var body = (init && typeof init.body === "string") ? init.body : "";
+            var method = (init && typeof init.method === "string") ? init.method.toUpperCase() : "POST";
             var id = "c" + (++seq);
             return new Promise(function (resolve, reject) {
               pending[id] = { resolve: resolve, reject: reject };
               try {
-                window.webkit.messageHandlers.pplCoachProxy.postMessage({ id: id, url: url, body: body });
+                window.webkit.messageHandlers.pplCoachProxy.postMessage({ id: id, url: url, method: method, body: body });
               } catch (e) {
                 delete pending[id];
                 reject(new TypeError("coach_proxy_unavailable"));
@@ -184,205 +214,6 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
     }
-
-    func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                willPresent notification: UNNotification,
-                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound])
-    }
-
-    @objc private func appBecameActive() {
-        if #available(iOS 16.2, *) {
-            Task {
-                for activity in Activity<RestAttributes>.activities where activity.content.state.endsAt <= Date() {
-                    await activity.end(nil, dismissalPolicy: .immediate)
-                }
-            }
-        }
-        UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
-            if !requests.contains(where: { $0.identifier == RestAlerts.identifier }) { return }
-        }
-    }
-
-    override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
-        let controller = configuration.userContentController
-        if !CoachBridgeViewController.shellInstalled {
-            CoachBridgeViewController.shellInstalled = true
-            controller.add(self, name: CoachBridgeViewController.handlerName)
-            controller.add(self, name: CoachBridgeViewController.restHandlerName)
-            controller.add(self, name: CoachBridgeViewController.coachHandlerName)
-            controller.add(self, name: CoachBridgeViewController.iconHandlerName)
-            controller.add(self, name: CoachBridgeViewController.hapticsHandlerName)
-            #if DEBUG
-            controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
-            #endif
-            controller.addUserScript(WKUserScript(source: CoachBridgeViewController.buildShimScript(),
-                                                  injectionTime: .atDocumentStart,
-                                                  forMainFrameOnly: true))
-        }
-        return super.webView(with: frame, configuration: configuration)
-    }
-
-    func userContentController(_ userContentController: WKUserContentController,
-                               didReceive message: WKScriptMessage) {
-        if message.name == CoachBridgeViewController.restHandlerName {
-            handleRest(message.body)
-            return
-        }
-        if message.name == CoachBridgeViewController.coachHandlerName {
-            handleNativeCoach(message.body)
-            return
-        }
-        if message.name == CoachBridgeViewController.iconHandlerName {
-            handleIconChange(message.body)
-            return
-        }
-        if message.name == CoachBridgeViewController.hapticsHandlerName {
-            handleHaptics(message.body)
-            return
-        }
-        #if DEBUG
-        if message.name == CoachBridgeViewController.selfTestHandlerName {
-            CoachBridgeViewController.writeSelfTestResult(message.body)
-            return
-        }
-        #endif
-        guard message.name == CoachBridgeViewController.handlerName,
-              let payload = message.body as? [String: Any],
-              let requestId = payload["id"] as? String,
-              let urlString = payload["url"] as? String,
-              let url = URL(string: urlString),
-              url.host == CoachBridgeViewController.coachHost else { return }
-
-        let bodyText = payload["body"] as? String ?? ""
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 100
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(CoachBridgeViewController.allowedOrigin, forHTTPHeaderField: "Origin")
-        request.httpBody = bodyText.data(using: .utf8)
-
-        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let text = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-            let script: String
-            if let error = error {
-                script = "window.__pplCoachResolve(\(CoachBridgeViewController.jsString(requestId)), {error: \(CoachBridgeViewController.jsString(error.localizedDescription))});"
-            } else {
-                script = "window.__pplCoachResolve(\(CoachBridgeViewController.jsString(requestId)), {status: \(status), body: \(CoachBridgeViewController.jsString(text))});"
-            }
-            DispatchQueue.main.async {
-                self?.webView?.evaluateJavaScript(script, completionHandler: nil)
-            }
-        }.resume()
-    }
-
-    private func handleHaptics(_ body: Any) {
-        if let payload = body as? [String: Any], let style = payload["style"] as? String {
-            AtlasHaptics.fire(style)
-        } else if let style = body as? String {
-            AtlasHaptics.fire(style)
-        } else {
-            AtlasHaptics.fire("light")
-        }
-    }
-
-    private func handleIconChange(_ body: Any) {
-        guard let payload = body as? [String: Any] else { return }
-        let rawIcon = (payload["icon"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
-        let silent = (payload["silent"] as? Bool) ?? false
-        let requested: String?
-        if rawIcon.isEmpty || rawIcon == "default" {
-            requested = nil
-        } else if AtlasThemePalette.validIcons.contains(rawIcon) {
-            requested = rawIcon
-        } else {
-            return
-        }
-
-        DispatchQueue.main.async { [weak self] in
-            guard UIApplication.shared.supportsAlternateIcons else {
-                if !silent {
-                    self?.notifyIconResult(ok: false, icon: rawIcon, error: "Alternate icons unsupported on this runtime", silent: false)
-                }
-                return
-            }
-            if UIApplication.shared.alternateIconName == requested {
-                if !silent {
-                    self?.notifyIconResult(ok: true, icon: requested ?? "default", error: nil, silent: false)
-                }
-                return
-            }
-            UIApplication.shared.setAlternateIconName(requested) { [weak self] err in
-                DispatchQueue.main.async {
-                    if let err = err {
-                        if !silent {
-                            self?.notifyIconResult(ok: false, icon: rawIcon, error: err.localizedDescription, silent: false)
-                        }
-                    } else {
-                        if !silent {
-                            AtlasHaptics.fire("success")
-                        }
-                        self?.notifyIconResult(ok: true, icon: requested ?? "default", error: nil, silent: silent)
-                    }
-                }
-            }
-        }
-    }
-
-    private func notifyIconResult(ok: Bool, icon: String, error: String?, silent: Bool) {
-        let errLiteral = error.map { CoachBridgeViewController.jsString($0) } ?? "null"
-        let iconLiteral = CoachBridgeViewController.jsString(icon)
-        let js = "if(typeof window.__atlasIconResult==='function'){window.__atlasIconResult({ok:\(ok ? "true" : "false"),icon:\(iconLiteral),error:\(errLiteral),silent:\(silent ? "true" : "false")});}"
-        webView?.evaluateJavaScript(js, completionHandler: nil)
-    }
-
-    private func handleRest(_ body: Any) {
-        guard let payload = body as? [String: Any], let action = payload["action"] as? String else { return }
-        if #available(iOS 16.2, *) {
-            if action == "start" {
-                let endsAtMs = (payload["endsAt"] as? NSNumber)?.doubleValue ?? 0
-                let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000.0)
-                let exercise = payload["exercise"] as? String ?? "Rest"
-                let iconId = payload["iconId"] as? String ?? "default"
-                let accentHex = payload["accentHex"] as? String ?? "#6ee7b7"
-                RestAlerts.schedule(at: endsAt, exercise: exercise)
-                RestActivity.start(
-                    exercise: exercise,
-                    setLabel: payload["setLabel"] as? String ?? "",
-                    endsAt: endsAt,
-                    workout: payload["workout"] as? String ?? "",
-                    progress: payload["progress"] as? String ?? "",
-                    iconId: iconId,
-                    accentHex: accentHex
-                )
-            } else if action == "end" {
-                RestAlerts.cancel()
-                RestActivity.end()
-            }
-        }
-    }
-
-    private func handleNativeCoach(_ body: Any) {
-        let payload = body as? [String: Any]
-        let autoPrompt = (payload?["autoPrompt"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let promptLiteral = CoachBridgeViewController.jsString(autoPrompt)
-        DispatchQueue.main.async { [weak self] in
-            self?.webView?.evaluateJavaScript(
-                "if(typeof window.__atlasOpenWebCoach==='function'){window.__atlasOpenWebCoach(\(promptLiteral));}",
-                completionHandler: nil
-            )
-        }
-    }
-
-    static func jsString(_ value: String) -> String {
-        guard let data = try? JSONSerialization.data(withJSONObject: [value], options: []),
-              let json = String(data: data, encoding: .utf8) else { return "\"\"" }
-        return String(json.dropFirst().dropLast())
-    }
-
-    #if DEBUG
-    static var selfTestStarted = false
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
@@ -482,39 +313,15 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 // MARK: - Live Activity attributes (shared shape with the widget extension)
 import Foundation
 
-@available(iOS 16.1, *)
-public struct RestAttributes: ActivityAttributes {
+struct RestAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
-        public var exercise: String
-        public var setLabel: String
-        public var endsAt: Date
-        public var workout: String
-        public var progress: String
-        public var iconId: String
-        public var accentHex: String
-
-        public init(
-            exercise: String,
-            setLabel: String,
-            endsAt: Date,
-            workout: String,
-            progress: String,
-            iconId: String = "default",
-            accentHex: String = "#6ee7b7"
-        ) {
-            self.exercise = exercise
-            self.setLabel = setLabel
-            self.endsAt = endsAt
-            self.workout = workout
-            self.progress = progress
-            self.iconId = iconId
-            self.accentHex = accentHex
-        }
+        var exercise: String
+        var setLabel: String
+        var endsAt: Date
+        var workout: String
+        var progress: String
+        var iconId: String
+        var accentHex: String
     }
-
-    public var id: String
-
-    public init(id: String) {
-        self.id = id
-    }
+    var id: String
 }
