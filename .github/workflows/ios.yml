@@ -1,0 +1,161 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-unsigned-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Show toolchain
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          node -v
+          npm -v
+
+      - name: Install Capacitor
+        run: |
+          set -euo pipefail
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund --loglevel=error @capacitor/core@9 @capacitor/cli@9 @capacitor/ios@9
+          npx cap --version
+
+      - name: Prepare web assets
+        run: |
+          set -euo pipefail
+          EXPECTED=cc88a5ce3de162ae542d6836edce055883409a2940219c55ba63e41e304e041e
+          ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
+          echo "index.html sha256: $ACTUAL"
+          echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::index.html does not match the verified live build"
+            exit 1
+          fi
+          mkdir -p www
+          cp index.html www/index.html
+          cat capacitor.config.json
+
+      - name: Add iOS platform
+        run: |
+          set -euo pipefail
+          npx cap add ios
+          ls -la ios/App
+
+      - name: Install coach proxy shell
+        run: |
+          set -euo pipefail
+          SD=ios/App/App/SceneDelegate.swift
+          test -f "$SD"
+          grep -q 'CAPBridgeViewController()' "$SD"
+          perl -0pi -e 's/^import Capacitor$/import Capacitor\nimport WebKit/m' "$SD"
+          cat coach-shell.swift >> "$SD"
+          perl -0pi -e 's/CAPBridgeViewController\(\)/CoachBridgeViewController()/' "$SD"
+          echo "--- instantiation sites ---"
+          grep -n 'BridgeViewController' "$SD"
+          grep -q 'CoachBridgeViewController()' "$SD"
+
+      - name: App icon and Info.plist
+        run: |
+          set -euo pipefail
+          ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          mkdir -p "$ICON_DIR"
+          rm -f "$ICON_DIR"/*.png
+          cp icon.png "$ICON_DIR/AppIcon-1024.png"
+          cat > "$ICON_DIR/Contents.json" <<'JSON'
+          {
+            "images": [
+              { "filename": "AppIcon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024" }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          JSON
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName PPL Recomp" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'PPL Recomp'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.0" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.0.0" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 1" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
+          plutil -p "$PLIST"
+
+      - name: Build unsigned app
+        run: |
+          set -euo pipefail
+          cd ios/App
+          xcodebuild -list -project App.xcodeproj || true
+          if ! xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+              -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_ENTITLEMENTS="" \
+              build; then
+            echo "scheme build failed, retrying with -target"
+            xcodebuild -project App.xcodeproj -target App -configuration Release -sdk iphoneos \
+              -derivedDataPath "$PWD/build" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_ENTITLEMENTS="" \
+              build
+          fi
+          ls -la build/Build/Products/Release-iphoneos/
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP=ios/App/build/Build/Products/Release-iphoneos/App.app
+          test -d "$APP"
+          rm -rf out
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/App.app
+          cd out
+          zip -qry PPLRecomp.ipa Payload
+          ls -l PPLRecomp.ipa
+          shasum -a 256 PPLRecomp.ipa
+
+      - name: Verify IPA contents
+        run: |
+          set -euo pipefail
+          cd out
+          unzip -l PPLRecomp.ipa | head -40
+          rm -rf /tmp/ipa-check && mkdir -p /tmp/ipa-check
+          unzip -q PPLRecomp.ipa -d /tmp/ipa-check
+          echo "--- Info.plist ---"
+          plutil -p /tmp/ipa-check/Payload/App.app/Info.plist
+          echo "--- executable ---"
+          ls -l /tmp/ipa-check/Payload/App.app/App
+          file /tmp/ipa-check/Payload/App.app/App
+          echo "--- bundled web assets ---"
+          find /tmp/ipa-check/Payload/App.app -name 'index.html' -exec ls -l {} \;
+          find /tmp/ipa-check/Payload/App.app -name 'index.html' -exec shasum -a 256 {} \;
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PPLRecomp-unsigned-ipa
+          path: out/PPLRecomp.ipa
+          if-no-files-found: error
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=v1.0.0
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/PPLRecomp.ipa --clobber
+          else
+            gh release create "$TAG" out/PPLRecomp.ipa --title "PPL Recomp 1.0.0 (unsigned IPA)" --notes "Unsigned iOS build of the PPL A/B Recomp dashboard. Sign it yourself (SideStore/AltStore) before installing."
+          fi
