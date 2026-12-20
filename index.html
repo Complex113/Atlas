@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.4" />
+  <meta id="meta-app-version" name="app-version" content="1.4.5" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -1636,7 +1636,7 @@
       margin: 0;
     }
 
-    /* 2x3 Cycle Grid — Fixed In-Bounds Card Highlight & Full-Width Title Row (Fix 4) */
+    /* 2x3 Cycle Grid — Fixed In-Bounds Card Highlight & Full-Width Title Row */
     .cycle-grid-wrap { position: relative; display: flex; flex-direction: column; gap: 11px; }
     .cycle-row-hdr { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
     .cycle-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
@@ -1714,167 +1714,53 @@
       flex-shrink: 0;
     }
 
-    /* Per-Day Custom Workouts & Swipe-to-Delete in #sheet-workout (Feature 2) */
-    .custom-day-list { display: flex; flex-direction: column; gap: 7px; }
-    .custom-wk-swipe-shell {
-      position: relative;
-      overflow: hidden;
-      border-radius: 16px;
-      touch-action: pan-y;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    .custom-wk-delete-tray {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding-right: 14px;
-      border-radius: 16px;
-      background: linear-gradient(90deg, rgba(127, 29, 29, 0.35) 0%, rgba(225, 29, 72, 0.88) 100%);
-      border: 1px solid rgba(251, 113, 133, 0.45);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.16s ease;
-    }
-    .custom-wk-swipe-shell.is-swiping .custom-wk-delete-tray,
-    .custom-wk-swipe-shell.is-revealed .custom-wk-delete-tray {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .custom-wk-delete-btn {
-      height: 30px;
-      padding: 0 11px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.38);
-      border: 1px solid rgba(255, 255, 255, 0.34);
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-    }
-    .custom-wk-card {
-      position: relative;
-      z-index: 2;
+    /* Added Extra Exercises per Workout (Atlas 1.4.5 Change 1) */
+    .add-exercise-cta {
       width: 100%;
-      border-radius: 16px;
-      padding: 10px 11px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 9px;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(15, 23, 42, 0.82) 100%);
-      transition: transform 0.24s var(--spring-fluid), border-color 0.18s ease, box-shadow 0.18s ease;
-      will-change: transform;
-    }
-    .custom-wk-card.is-active {
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(15, 23, 42, 0.86) 100%),
-        radial-gradient(120% 130% at 50% 0%, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0.12));
-      border-color: rgba(var(--accent-rgb), 0.68);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
-    }
-    .custom-wk-main {
-      flex: 1 1 auto;
-      min-width: 0;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .custom-wk-edit-btn {
-      flex: 0 0 auto;
-      height: 30px;
-      padding: 0 11px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-    .build-workout-cta {
-      width: 100%;
-      height: 42px;
-      border-radius: 16px;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 8px;
       font-size: 12.5px;
       font-weight: 800;
-      color: #ffffff;
+      color: #f8fafc;
+      border: 1px dashed rgba(var(--accent-rgb), 0.46);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(12, 19, 34, 0.54) 100%);
+      transition: border-color 0.18s ease, background 0.18s ease;
     }
-
-    /* Dedicated Custom Workout Builder Screen (#custom-builder-screen) */
-    #custom-builder-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 94;
-      background: rgba(4, 8, 16, 0.92);
-      -webkit-backdrop-filter: blur(28px) saturate(195%);
-      backdrop-filter: blur(28px) saturate(195%);
+    .add-exercise-cta:active {
+      border-color: rgba(var(--accent-rgb), 0.78);
+      background:
+        linear-gradient(180deg, rgba(var(--accent-rgb), 0.18) 0%, rgba(12, 19, 34, 0.72) 100%);
+    }
+    .remove-added-btn {
+      color: #fda4af !important;
+      border-color: rgba(251, 113, 133, 0.34) !important;
+    }
+    .add-ex-form {
       display: flex;
       flex-direction: column;
-      opacity: 0;
-      pointer-events: none;
-      transform: translate3d(0, 24px, 0);
-      transition: opacity 0.24s ease, transform 0.32s var(--spring-fluid);
-    }
-    #custom-builder-screen.is-open {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translate3d(0, 0, 0);
-    }
-    .cb-shell {
-      width: min(540px, 100%);
-      margin: 0 auto;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      padding: calc(max(var(--safe-top), 14px) + 6px) 14px 0;
-    }
-    .cb-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: 10px;
-      padding-bottom: 11px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
-      flex-shrink: 0;
     }
-    .cb-scroll {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 13px 1px calc(max(var(--safe-bottom), 18px) + 24px);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .cb-ex-card {
-      padding: 12px;
-      border-radius: 19px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .cb-field-lbl {
+    .add-ex-field-lbl {
       display: block;
       font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: rgba(203, 213, 225, 0.76);
+      color: rgba(203, 213, 225, 0.78);
       margin-bottom: 4px;
     }
-    .cb-rx-grid {
+    .add-ex-rx-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 7px;
     }
-    .cb-input {
+    .add-ex-input {
       width: 100%;
       height: 39px;
       padding: 0 11px;
@@ -1883,8 +1769,8 @@
       font-weight: 700;
       text-align: left;
     }
-    .cb-input.is-center { text-align: center; padding: 0 6px; }
-    select.cb-input {
+    .add-ex-input.is-center { text-align: center; padding: 0 6px; }
+    select.add-ex-input {
       appearance: none;
       -webkit-appearance: none;
       background-color: rgba(3, 7, 15, 0.62);
@@ -1895,7 +1781,7 @@
       background-repeat: no-repeat;
     }
 
-    /* Icon Error Banner in Settings (Fix 3) */
+    /* Icon Error Banner in Settings (1.4.4 Fix 3) */
     .icon-error-banner {
       padding: 10px 12px;
       border-radius: 14px;
@@ -2442,18 +2328,6 @@
     </div>
   </div>
 
-  <!-- Dedicated Full-Screen Custom Workout Builder & Editor -->
-  <div id="custom-builder-screen" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Custom Workout Builder">
-    <div class="cb-shell">
-      <div class="cb-topbar">
-        <button type="button" data-action="cb-cancel" class="glass-pill" style="height:35px;padding:0 13px;border-radius:999px;font-size:12px;font-weight:700;color:#e2e8f0;">Cancel</button>
-        <span id="cb-screen-title" style="font-size:13.5px;font-weight:800;color:#ffffff;">Build Custom Workout</span>
-        <button type="button" data-action="cb-save" class="glass-btn-accent" style="height:35px;padding:0 15px;border-radius:999px;font-size:12px;font-weight:800;">Save</button>
-      </div>
-      <div id="custom-builder-body" class="cb-scroll"></div>
-    </div>
-  </div>
-
   <script>
     (function () {
       "use strict";
@@ -2969,11 +2843,11 @@
           lastBackupAt: null,
           liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, modeByDay: {}, doneByDay: {} },
           history: [],
-          customWorkouts: []
+          addedExercises: {}
         };
       }
 
-      var VALID_CUSTOM_EQUIP = ["Dumbbells", "Barbell", "Cable", "Machine", "Smith", "Bodyweight"];
+      var VALID_ADDED_EQUIP = ["Dumbbells", "Barbell", "Cable", "Machine", "Smith", "Bodyweight"];
       var VALID_SPLIT_DAYS = ["push", "pull", "legs"];
 
       function parseRepRangeMax(repRangeStr) {
@@ -2986,7 +2860,7 @@
 
       function normalizeRepRangeText(repRangeStr) {
         var s = String(repRangeStr || "").replace(/-/g, "–").trim().slice(0, 18);
-        if (!s || !/\d/.test(s)) return "8–10";
+        if (!s || !/\d/.test(s)) return "10–12";
         return s;
       }
 
@@ -2996,50 +2870,31 @@
         return /rir/i.test(s) ? s.replace(/rir/i, "RIR") : (s + " RIR");
       }
 
-      function sanitizeCustomWorkoutEntry(raw) {
+      function sanitizeAddedExerciseEntry(raw, workoutId, idx) {
         if (!raw || typeof raw !== "object") return null;
-        var id = String(raw.id || "").trim();
-        if (!id || WORKOUT_ORDER.indexOf(id) >= 0) {
-          id = "cw_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+        var exName = String(raw.name || "").trim().slice(0, 64);
+        if (!exName) return null;
+        var exId = String(raw.id || "").trim();
+        if (!exId || /^(?:pa|pb|pla|plb|la|lb)_/.test(exId)) {
+          exId = "add_" + workoutId + "_" + Date.now().toString(36) + "_" + (idx + 1) + "_" + Math.random().toString(36).slice(2, 6);
         }
-        var name = String(raw.name || raw.title || "").trim().slice(0, 48);
-        if (!name) return null;
-        var day = VALID_SPLIT_DAYS.indexOf(raw.day) >= 0 ? raw.day : "push";
-        var rawExs = Array.isArray(raw.exercises) ? raw.exercises : [];
-        var cleanExs = [];
-        for (var i = 0; i < rawExs.length && cleanExs.length < 24; i++) {
-          var rx = rawExs[i];
-          if (!rx || typeof rx !== "object") continue;
-          var exName = String(rx.name || "").trim().slice(0, 64);
-          if (!exName) continue;
-          var exId = String(rx.id || "").trim();
-          if (!exId) exId = id + "_ex_" + (i + 1);
-          var equip = VALID_CUSTOM_EQUIP.indexOf(rx.equipment) >= 0 ? rx.equipment : "Dumbbells";
-          var setsNum = parseInt(rx.sets, 10);
-          if (isNaN(setsNum) || setsNum < 1) setsNum = 3;
-          if (setsNum > 12) setsNum = 12;
-          var restNum = parseInt(rx.restSec !== undefined ? rx.restSec : rx.rest, 10);
-          if (isNaN(restNum) || restNum < 0) restNum = 90;
-          if (restNum > 600) restNum = 600;
-          cleanExs.push({
-            id: exId,
-            name: exName,
-            equipment: equip,
-            sets: setsNum,
-            repRange: normalizeRepRangeText(rx.repRange || rx.repsText),
-            restSec: restNum,
-            rir: normalizeRirText(rx.rir),
-            setupNote: String(rx.setupNote !== undefined ? rx.setupNote : (rx.note || "")).trim().slice(0, 180)
-          });
-        }
-        if (!cleanExs.length) return null;
+        var equip = VALID_ADDED_EQUIP.indexOf(raw.equipment) >= 0 ? raw.equipment : "Dumbbells";
+        var setsNum = parseInt(raw.sets, 10);
+        if (isNaN(setsNum) || setsNum < 1) setsNum = 3;
+        if (setsNum > 12) setsNum = 12;
+        var restNum = parseInt(raw.restSec !== undefined ? raw.restSec : raw.rest, 10);
+        if (isNaN(restNum) || restNum < 0) restNum = 90;
+        if (restNum > 600) restNum = 600;
         return {
-          id: id,
-          name: name,
-          day: day,
-          createdAt: typeof raw.createdAt === "number" ? raw.createdAt : Date.now(),
-          updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : Date.now(),
-          exercises: cleanExs
+          id: exId,
+          name: exName,
+          equipment: equip,
+          sets: setsNum,
+          repRange: normalizeRepRangeText(raw.repRange || raw.repsText),
+          restSec: restNum,
+          rir: normalizeRirText(raw.rir),
+          setupNote: String(raw.setupNote !== undefined ? raw.setupNote : (raw.note || "")).trim().slice(0, 180),
+          createdAt: typeof raw.createdAt === "number" ? raw.createdAt : Date.now()
         };
       }
 
@@ -3064,20 +2919,30 @@
       function hydrateState(p) {
         var base = createDefaultState();
         if (!p || typeof p !== "object") return base;
-        if (Array.isArray(p.customWorkouts)) {
-          var seenCw = {};
-          p.customWorkouts.forEach(function (rawCw) {
-            var cleanCw = sanitizeCustomWorkoutEntry(rawCw);
-            if (cleanCw && !seenCw[cleanCw.id]) {
-              seenCw[cleanCw.id] = 1;
-              base.customWorkouts.push(cleanCw);
+        var nxt = p.nextWorkoutId || p.nextUpWorkoutId;
+        base.nextWorkoutId = WORKOUT_ORDER.indexOf(nxt) >= 0 ? nxt : "pushA";
+        // Any legacy 1.4.4 customWorkouts are intentionally dropped; fall back cleanly to nextWorkoutId if one was active
+        base.activeWorkoutId = WORKOUT_ORDER.indexOf(p.activeWorkoutId) >= 0 ? p.activeWorkoutId : base.nextWorkoutId;
+
+        if (p.addedExercises && typeof p.addedExercises === "object" && !Array.isArray(p.addedExercises)) {
+          var seenAddedIds = {};
+          WORKOUT_ORDER.forEach(function (wid) {
+            var rawList = p.addedExercises[wid];
+            if (!Array.isArray(rawList) || !rawList.length) return;
+            var cleanList = [];
+            for (var i = 0; i < rawList.length && cleanList.length < 24; i++) {
+              var cleanItem = sanitizeAddedExerciseEntry(rawList[i], wid, i);
+              if (cleanItem && !seenAddedIds[cleanItem.id]) {
+                seenAddedIds[cleanItem.id] = 1;
+                cleanList.push(cleanItem);
+              }
+            }
+            if (cleanList.length) {
+              base.addedExercises[wid] = cleanList;
             }
           });
         }
-        var hasCustomActive = base.customWorkouts.some(function (cw) { return cw.id === p.activeWorkoutId; });
-        base.activeWorkoutId = (WORKOUT_ORDER.indexOf(p.activeWorkoutId) >= 0 || hasCustomActive) ? p.activeWorkoutId : "pushA";
-        var nxt = p.nextWorkoutId || p.nextUpWorkoutId;
-        base.nextWorkoutId = WORKOUT_ORDER.indexOf(nxt) >= 0 ? nxt : "pushA";
+
         base.shiftMode = !!p.shiftMode;
         var dens = p.density || p.viewDensity;
         base.density = dens === "minimal" ? "minimal" : "pro";
@@ -3159,6 +3024,15 @@
         }
         var hist = p.history || p.sessionHistory;
         base.history = Array.isArray(hist) ? hist : [];
+        WORKOUT_ORDER.forEach(function (wid) {
+          var list = base.addedExercises[wid];
+          if (!Array.isArray(list)) return;
+          list.forEach(function (item) {
+            if (item.setupNote && base.exerciseNotes[item.id] === undefined) {
+              base.exerciseNotes[item.id] = item.setupNote;
+            }
+          });
+        });
         return base;
       }
 
@@ -3187,88 +3061,169 @@
       var statsLiftTheme = "all"; // all | push | pull | legs
       var logFilter = "all"; // all | push | pull | legs | shift
       var pendingDeleteHistoryId = null;
-      var customBuilderOpen = false;
-      var customBuilderDraft = null;
-      var revealedSwipeWorkoutId = null;
+      var addExerciseDraft = null;
       var lastIconErrorMsg = "";
       var pendingIconThemeFollow = null;
 
-      function isCustomWorkoutId(id) {
-        return !!id && WORKOUT_ORDER.indexOf(id) < 0 && Array.isArray(state.customWorkouts) && state.customWorkouts.some(function (cw) { return cw.id === id; });
+      function createDefaultAddExerciseDraft() {
+        return {
+          name: "",
+          equipment: "Dumbbells",
+          sets: "3",
+          repRange: "10–12",
+          restSec: "90",
+          rir: "1–2 RIR",
+          setupNote: ""
+        };
       }
 
-      function buildRuntimeCustomWorkout(cw) {
-        var dayLabel = cw.day === "pull" ? "Pull" : (cw.day === "legs" ? "Legs" : "Push");
-        var totalSets = cw.exercises.reduce(function (acc, x) { return acc + (parseInt(x.sets, 10) || 3); }, 0);
-        var summaryNames = cw.exercises.slice(0, 3).map(function (x) { return x.name; }).join(" • ");
-        if (cw.exercises.length > 3) summaryNames += " +" + (cw.exercises.length - 3);
+      function getAddedExercisesForWorkout(workoutId) {
+        if (!workoutId || !state.addedExercises || !Array.isArray(state.addedExercises[workoutId])) {
+          return [];
+        }
+        return state.addedExercises[workoutId];
+      }
+
+      function buildAddedExerciseSlot(item, idx, baseWk) {
+        var groupNum = 6 + idx;
+        var repTxt = normalizeRepRangeText(item.repRange);
+        var maxRp = parseRepRangeMax(repTxt);
+        var normRir = normalizeRirText(item.rir);
+        var dayLabel = baseWk.theme === "pull" ? "Pull" : (baseWk.theme === "legs" ? "Legs" : "Push");
+        var vObj = {
+          id: item.id,
+          name: item.name,
+          equipment: VALID_ADDED_EQUIP.indexOf(item.equipment) >= 0 ? item.equipment : "Dumbbells",
+          repsText: repTxt,
+          maxReps: maxRp,
+          cue: "Added " + dayLabel + " exercise • " + item.sets + " × " + repTxt + " (" + normRir + ")."
+        };
         return {
-          id: cw.id,
-          isCustom: true,
-          rawCustom: cw,
-          title: cw.name,
-          shortTitle: cw.name.length > 20 ? cw.name.slice(0, 19) + "…" : cw.name,
-          cycle: dayLabel.toUpperCase(),
-          theme: cw.day,
-          estMin: Math.max(12, Math.round(totalSets * 2.6)),
-          defaultLiss: cw.day === "legs" ? "bike" : "walk",
-          shortDesc: summaryNames || (dayLabel + " Custom Workout"),
-          subtitle: dayLabel + " Day Custom • " + cw.exercises.length + (cw.exercises.length === 1 ? " exercise • " : " exercises • ") + totalSets + " sets",
-          exercises: cw.exercises.map(function (item, idx) {
-            var repTxt = normalizeRepRangeText(item.repRange);
-            var maxRp = parseRepRangeMax(repTxt);
-            var noteCue = item.setupNote ? item.setupNote : (dayLabel + " custom slot • controlled tempo & full range.");
-            var vObj = {
-              id: item.id,
-              name: item.name,
-              equipment: VALID_CUSTOM_EQUIP.indexOf(item.equipment) >= 0 ? item.equipment : "Dumbbells",
-              repsText: repTxt,
-              maxReps: maxRp,
-              cue: noteCue
-            };
-            return {
-              slot: String(idx + 1),
-              isCustomExercise: true,
-              sets: item.sets,
-              restSec: item.restSec,
-              rir: normalizeRirText(item.rir),
-              target: dayLabel + " • Custom Slot " + (idx + 1),
-              superset: null,
-              setupNote: item.setupNote || "",
-              variants: {
-                standard: vObj,
-                shift: vObj,
-                alt1: vObj,
-                alt2: vObj,
-                alt3: vObj
-              }
-            };
-          })
+          slot: String(groupNum),
+          isAddedExercise: true,
+          addedId: item.id,
+          sets: item.sets,
+          restSec: item.restSec,
+          rir: normRir,
+          target: "Added Exercise • Group " + groupNum,
+          superset: null,
+          setupNote: item.setupNote || "",
+          variants: {
+            standard: vObj,
+            shift: vObj,
+            alt1: vObj,
+            alt2: vObj,
+            alt3: vObj
+          }
         };
       }
 
       function getWorkoutById(id) {
-        if (id && PROGRAM[id]) return PROGRAM[id];
-        if (id && Array.isArray(state.customWorkouts)) {
-          for (var i = 0; i < state.customWorkouts.length; i++) {
-            if (state.customWorkouts[i].id === id) {
-              return buildRuntimeCustomWorkout(state.customWorkouts[i]);
-            }
-          }
-        }
-        return null;
+        if (!id || !PROGRAM[id]) return null;
+        var baseWk = PROGRAM[id];
+        var extras = getAddedExercisesForWorkout(id);
+        if (!extras.length) return baseWk;
+        var extraSlots = extras.map(function (item, idx) {
+          return buildAddedExerciseSlot(item, idx, baseWk);
+        });
+        var extraSets = extras.reduce(function (acc, item) { return acc + (parseInt(item.sets, 10) || 3); }, 0);
+        return {
+          id: baseWk.id,
+          title: baseWk.title,
+          shortTitle: baseWk.shortTitle,
+          cycle: baseWk.cycle,
+          theme: baseWk.theme,
+          estMin: baseWk.estMin + Math.round(extraSets * 2.4),
+          defaultLiss: baseWk.defaultLiss,
+          shortDesc: baseWk.shortDesc,
+          subtitle: baseWk.subtitle,
+          exercises: baseWk.exercises.concat(extraSlots)
+        };
       }
 
       function getActiveWorkout() {
-        return getWorkoutById(state.activeWorkoutId) || PROGRAM.pushA;
+        return getWorkoutById(state.activeWorkoutId) || getWorkoutById("pushA") || PROGRAM.pushA;
       }
 
-      function resolveNextRotationWorkoutId(finishedId) {
-        var idx = WORKOUT_ORDER.indexOf(finishedId);
-        if (idx >= 0) {
-          return WORKOUT_ORDER[(idx + 1) % WORKOUT_ORDER.length];
+      function addExtraExerciseToActiveWorkout() {
+        if (!addExerciseDraft) return;
+        var wkId = WORKOUT_ORDER.indexOf(state.activeWorkoutId) >= 0 ? state.activeWorkoutId : "pushA";
+        var exName = String(addExerciseDraft.name || "").trim();
+        if (!exName) {
+          triggerHaptic("warning");
+          showToast("Enter an exercise name", false);
+          var nInp = document.getElementById("add-ex-name");
+          if (nInp) nInp.focus();
+          return;
         }
-        return WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
+        if (!state.addedExercises || typeof state.addedExercises !== "object" || Array.isArray(state.addedExercises)) {
+          state.addedExercises = {};
+        }
+        if (!Array.isArray(state.addedExercises[wkId])) {
+          state.addedExercises[wkId] = [];
+        }
+        if (state.addedExercises[wkId].length >= 24) {
+          showToast("Maximum 24 extra exercises per workout", false);
+          return;
+        }
+        var nextIdx = state.addedExercises[wkId].length;
+        var cleanItem = sanitizeAddedExerciseEntry(addExerciseDraft, wkId, nextIdx);
+        if (!cleanItem) {
+          showToast("Check exercise fields and try again", false);
+          return;
+        }
+        state.addedExercises[wkId].push(cleanItem);
+        if (cleanItem.setupNote) {
+          state.exerciseNotes[cleanItem.id] = cleanItem.setupNote;
+        }
+        getLogsForVariant(cleanItem.id, cleanItem.sets);
+        var groupNum = 6 + nextIdx;
+        addExerciseDraft = null;
+        saveState();
+        closeModal();
+        sheenSlot = wkId + "_" + groupNum;
+        renderAll();
+        triggerHaptic("success");
+        showToast("Added Group " + groupNum + " • " + cleanItem.name, false);
+      }
+
+      function removeAddedExerciseFromWorkout(workoutId, addedId) {
+        if (!workoutId || WORKOUT_ORDER.indexOf(workoutId) < 0 || !addedId) return false;
+        if (!state.addedExercises || !Array.isArray(state.addedExercises[workoutId])) return false;
+        var list = state.addedExercises[workoutId];
+        var target = null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === addedId) {
+            target = list[i];
+            break;
+          }
+        }
+        if (!target) return false;
+        var remaining = list.filter(function (item) { return item.id !== addedId; });
+        if (remaining.length) {
+          state.addedExercises[workoutId] = remaining;
+        } else {
+          delete state.addedExercises[workoutId];
+        }
+        if (openNoteVariantId === addedId) openNoteVariantId = null;
+        saveState();
+        triggerHaptic("medium");
+        renderAll();
+        showToast("Removed " + target.name, false);
+        return true;
+      }
+
+      function syncAddedExerciseNote(variantId, noteVal) {
+        if (!variantId || !state.addedExercises) return;
+        WORKOUT_ORDER.forEach(function (wid) {
+          var list = state.addedExercises[wid];
+          if (!Array.isArray(list)) return;
+          list.forEach(function (item) {
+            if (item.id === variantId) {
+              item.setupNote = noteVal || "";
+            }
+          });
+        });
       }
 
       // Tools Ephemeral UI State
@@ -3538,7 +3493,7 @@
       }
 
       function syncBodyScrollLock() {
-        var shouldLock = !!(activeModal || customBuilderOpen);
+        var shouldLock = !!activeModal;
         if (shouldLock && !bodyScrollLocked) {
           savedScrollY = window.scrollY || window.pageYOffset || 0;
           document.body.style.overflow = "hidden";
@@ -3932,7 +3887,7 @@
 
         function resolveHistoryTheme(h) {
           if (h && VALID_SPLIT_DAYS.indexOf(h.workoutTheme) >= 0) return h.workoutTheme;
-          var wk = h ? getWorkoutById(h.workoutId) : null;
+          var wk = h ? PROGRAM[h.workoutId] : null;
           if (wk && VALID_SPLIT_DAYS.indexOf(wk.theme) >= 0) return wk.theme;
           var wid = String((h && h.workoutId) || "");
           return wid.indexOf("pull") === 0 ? "pull" : (wid.indexOf("legs") === 0 ? "legs" : "push");
@@ -3956,7 +3911,9 @@
           var ts = h && h.timestamp ? new Date(h.timestamp).getTime() : 0;
           if (ts < now - weekMs) return;
           var th = resolveHistoryTheme(h);
-          var ratio = Math.min(1, (Number(h.completedSets) || 0) / Math.max(1, Number(h.totalSets) || 22));
+          var baseWk = h ? PROGRAM[h.workoutId] : null;
+          var baseSets = baseWk ? baseWk.exercises.reduce(function (a, e) { return a + e.sets; }, 0) : 22;
+          var ratio = Math.min(2.5, (Number(h.completedSets) || 0) / Math.max(1, baseSets || 22));
           var dist = themeMuscleShare[th] || themeMuscleShare.push;
           for (var m = 0; m < 8; m++) {
             weeklyMuscleSets[m] += Math.round(dist[m] * ratio);
@@ -4019,40 +3976,40 @@
             });
           });
         });
-        if (Array.isArray(state.customWorkouts)) {
-          state.customWorkouts.forEach(function (cw) {
-            var rWk = buildRuntimeCustomWorkout(cw);
-            rWk.exercises.forEach(function (ex) {
-              var opt = ex.variants.standard;
-              var bm = state.benchmarks[opt.id];
-              if (!Array.isArray(bm) || !bm.length) return;
-              var best = getVariantBestE1RM(bm);
-              if (best.e1rm <= 0 && !BW_EQUIP[opt.equipment]) return;
-              var hits = 0;
-              for (var s = 0; s < Math.min(ex.sets, bm.length); s++) {
-                if ((parseInt(bm[s].reps, 10) || 0) >= opt.maxReps) hits++;
-              }
-              var ready = hits >= ex.sets;
-              var incTxt = opt.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
-              liftBoard.push({
-                variantId: opt.id,
-                name: opt.name,
-                equipment: opt.equipment,
-                workoutTitle: rWk.shortTitle,
-                theme: rWk.theme,
-                sets: ex.sets,
-                repsText: opt.repsText,
-                maxReps: opt.maxReps,
-                bestKg: best.kg,
-                bestReps: best.reps,
-                e1rm: best.e1rm,
-                topHits: hits,
-                ready: ready,
-                nextAction: ready ? ("Add " + incTxt + " (" + (best.kg + (opt.equipment === "Dumbbells" ? 2 : 2.5)) + " kg)") : ("Hold " + (best.kg ? best.kg + " kg" : "BW") + " • " + hits + "/" + ex.sets + " at " + opt.maxReps + " reps")
-              });
+        WORKOUT_ORDER.forEach(function (wid) {
+          var baseWk = PROGRAM[wid];
+          var extras = getAddedExercisesForWorkout(wid);
+          extras.forEach(function (item) {
+            var bm = state.benchmarks[item.id];
+            if (!Array.isArray(bm) || !bm.length) return;
+            var best = getVariantBestE1RM(bm);
+            if (best.e1rm <= 0 && !BW_EQUIP[item.equipment]) return;
+            var repTxt = normalizeRepRangeText(item.repRange);
+            var maxRp = parseRepRangeMax(repTxt);
+            var hits = 0;
+            for (var s = 0; s < Math.min(item.sets, bm.length); s++) {
+              if ((parseInt(bm[s].reps, 10) || 0) >= maxRp) hits++;
+            }
+            var ready = hits >= item.sets;
+            var incTxt = item.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
+            liftBoard.push({
+              variantId: item.id,
+              name: item.name,
+              equipment: item.equipment,
+              workoutTitle: baseWk.shortTitle,
+              theme: baseWk.theme,
+              sets: item.sets,
+              repsText: repTxt,
+              maxReps: maxRp,
+              bestKg: best.kg,
+              bestReps: best.reps,
+              e1rm: best.e1rm,
+              topHits: hits,
+              ready: ready,
+              nextAction: ready ? ("Add " + incTxt + " (" + (best.kg + (item.equipment === "Dumbbells" ? 2 : 2.5)) + " kg)") : ("Hold " + (best.kg ? best.kg + " kg" : "BW") + " • " + hits + "/" + item.sets + " at " + maxRp + " reps")
             });
           });
-        }
+        });
         liftBoard.sort(function (a, b) { return b.e1rm - a.e1rm; });
 
         return {
@@ -4131,12 +4088,11 @@
         var wTitle = document.getElementById("hdr-workout-title");
         var wSub = document.getElementById("hdr-workout-sub");
         var nxtBadge = document.getElementById("hdr-next-badge");
-        if (cycTag) cycTag.textContent = wk.isCustom ? ("CUSTOM • " + wk.cycle) : ("CYCLE " + wk.cycle);
+        if (cycTag) cycTag.textContent = "CYCLE " + wk.cycle;
         if (wTitle) wTitle.textContent = wk.title;
         if (wSub) wSub.textContent = wk.subtitle;
         if (nxtBadge) {
-          var qWk = PROGRAM[state.nextWorkoutId] || PROGRAM.pushA;
-          nxtBadge.textContent = wk.id === state.nextWorkoutId ? "NEXT UP" : "QUEUE: " + qWk.shortTitle;
+          nxtBadge.textContent = wk.id === state.nextWorkoutId ? "NEXT UP" : "QUEUE: " + PROGRAM[state.nextWorkoutId].shortTitle;
         }
 
         var trig = document.getElementById("trig-workout");
@@ -4191,7 +4147,7 @@
         if (wg) {
           var buildCycleBlock = function (heading, colorHex, ids) {
             var cards = ids.map(function (id) {
-              var w = PROGRAM[id];
+              var w = getWorkoutById(id) || PROGRAM[id];
               var tot = w.exercises.reduce(function (a, e) { return a + e.sets; }, 0);
               var isCur = id === state.activeWorkoutId;
               var isNext = id === state.nextWorkoutId;
@@ -4209,66 +4165,10 @@
               '<div class="cycle-grid-3">' + cards + '</div>' +
             '</div>';
           };
-
-          var dayMeta = [
-            { day: "push", label: "Push Day • Custom", color: "#6ee7b7", builtins: "Push A & B" },
-            { day: "pull", label: "Pull Day • Custom", color: "#7dd3fc", builtins: "Pull A & B" },
-            { day: "legs", label: "Legs Day • Custom", color: "#c4b5fd", builtins: "Legs A & B" }
-          ];
-          var customBlocks = "";
-          if (Array.isArray(state.customWorkouts) && state.customWorkouts.length) {
-            dayMeta.forEach(function (dm) {
-              var list = state.customWorkouts.filter(function (cw) { return cw.day === dm.day; });
-              if (!list.length) return;
-              var rowsHTML = list.map(function (cw) {
-                var totSets = cw.exercises.reduce(function (a, x) { return a + (parseInt(x.sets, 10) || 3); }, 0);
-                var isCur = cw.id === state.activeWorkoutId;
-                var isRev = revealedSwipeWorkoutId === cw.id;
-                var exNames = cw.exercises.slice(0, 3).map(function (x) { return x.name; }).join(" • ");
-                if (cw.exercises.length > 3) exNames += " +" + (cw.exercises.length - 3);
-                return (
-                  '<div class="custom-wk-swipe-shell' + (isRev ? ' is-revealed' : '') + '" data-custom-swipe-id="' + esc(cw.id) + '">' +
-                    '<div class="custom-wk-delete-tray">' +
-                      '<button type="button" data-action="delete-custom-workout" data-workout-id="' + esc(cw.id) + '" class="custom-wk-delete-btn">Delete</button>' +
-                    '</div>' +
-                    '<div class="custom-wk-card vibrancy-tile ' + (isCur ? "is-active" : "") + '" style="' + (isRev ? "transform:translate3d(-84px,0,0);" : "") + '">' +
-                      '<button type="button" data-action="pick-workout" data-pick-workout="' + esc(cw.id) + '" class="custom-wk-main">' +
-                        '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
-                          '<span style="width:7px;height:7px;border-radius:50%;background:' + dm.color + ';flex-shrink:0;"></span>' +
-                          '<span class="truncate" style="font-size:13px;font-weight:800;color:#ffffff;">' + esc(cw.name) + '</span>' +
-                          '<span class="tabular" style="font-size:10px;font-weight:700;color:#94a3b8;flex-shrink:0;">' + cw.exercises.length + ' lifts • ' + totSets + 's</span>' +
-                        '</div>' +
-                        '<span class="truncate" style="font-size:10.5px;color:rgba(203,213,225,0.80);">' + esc(exNames) + '</span>' +
-                      '</button>' +
-                      '<button type="button" data-action="edit-custom-workout" data-workout-id="' + esc(cw.id) + '" class="custom-wk-edit-btn glass-pill">Edit</button>' +
-                    '</div>' +
-                  '</div>'
-                );
-              }).join("");
-              customBlocks +=
-                '<div class="divider"></div>' +
-                '<div>' +
-                  '<div class="cycle-row-hdr" style="margin-bottom:6px;">' +
-                    '<span style="color:' + dm.color + ';">' + esc(dm.label) + '</span>' +
-                    '<span style="color:#94a3b8;text-transform:none;letter-spacing:0;">Swipe left to delete</span>' +
-                  '</div>' +
-                  '<div class="custom-day-list">' + rowsHTML + '</div>' +
-                '</div>';
-            });
-          }
-
           wg.innerHTML =
             buildCycleBlock("Cycle A • Base Compounds", "#6ee7b7", ["pushA", "pullA", "legsA"]) +
             '<div class="divider"></div>' +
-            buildCycleBlock("Cycle B • 5-Gap Anatomical Patches", "#7dd3fc", ["pushB", "pullB", "legsB"]) +
-            customBlocks +
-            '<div class="divider"></div>' +
-            '<button type="button" data-action="open-custom-builder" class="build-workout-cta glass-btn-accent">' +
-              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
-              '<span>Build Custom Workout</span>' +
-            '</button>';
-
-          bindCustomWorkoutSwipeGestures(wg);
+            buildCycleBlock("Cycle B • 5-Gap Anatomical Patches", "#7dd3fc", ["pushB", "pullB", "legsB"]);
         }
         bindCloseButtonsIn(document.getElementById("popover-portal"));
       }
@@ -4286,7 +4186,7 @@
           var allDone = logs.slice(0, ex.sets).every(function (r) { return r && r.done; });
           var slotKey = wk.id + "_" + ex.slot;
           var isBw = !!BW_EQUIP[v.equipment];
-          var noteText = String(state.exerciseNotes[v.id] || "").trim();
+          var noteText = String(state.exerciseNotes[v.id] !== undefined ? state.exerciseNotes[v.id] : (ex.setupNote || "")).trim();
           var editingNote = openNoteVariantId === v.id;
 
           var tagsHTML = '<span class="target-label">' + esc(ex.target) + '</span><span class="mini-tag">' + esc(v.equipment) + '</span>';
@@ -4386,10 +4286,10 @@
                   '</div>' +
                 '</div>' +
                 '<div class="card-corner-actions">' +
-                  (wk.isCustom
-                    ? '<button type="button" data-action="edit-custom-workout" data-workout-id="' + esc(wk.id) + '" class="swap-btn glass-pill">' +
-                        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
-                        '<span>Edit</span>' +
+                  (ex.isAddedExercise
+                    ? '<button type="button" data-action="remove-added-exercise" data-added-id="' + esc(ex.addedId) + '" class="swap-btn glass-pill remove-added-btn" aria-label="Remove added exercise ' + esc(v.name) + '">' +
+                        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+                        '<span>Remove</span>' +
                       '</button>'
                     : '<button type="button" data-action="open-swap" data-slot="' + esc(ex.slot) + '" class="swap-btn glass-pill">' +
                         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
@@ -4414,7 +4314,12 @@
               setsHTML + overloadHTML +
             '</article>'
           );
-        }).join("");
+        }).join("") +
+        '<button type="button" data-action="open-add-exercise" class="add-exercise-cta">' +
+          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+          '<span>Add Exercise to ' + esc(wk.title) + '</span>' +
+          '<span class="mini-tag tabular" style="color:var(--accent-hex);border-color:rgba(var(--accent-rgb),0.36);">Group ' + (6 + getAddedExercisesForWorkout(wk.id).length) + '</span>' +
+        '</button>';
 
         cascadeCards = false;
         sheenSlot = null;
@@ -4425,8 +4330,8 @@
         if (!host) return;
         var wk = getActiveWorkout();
         var st = getWorkoutStats(wk.id);
-        var nxtId = resolveNextRotationWorkoutId(wk.id);
-        var nxtWk = getWorkoutById(nxtId) || PROGRAM.pushA;
+        var nxtId = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(wk.id) + 1) % WORKOUT_ORDER.length];
+        var nxtWk = PROGRAM[nxtId];
         var pct = Math.min(100, Math.round((st.done / Math.max(1, st.total)) * 100));
 
         var mode = state.liss.modeByDay[wk.id] || wk.defaultLiss || "walk";
@@ -4533,7 +4438,7 @@
           var x = Math.round(idx * colW + colW * 0.18);
           var bw = Math.max(14, Math.round(colW * 0.64));
           var y = h - padB - bh;
-          var wk = getWorkoutById(s.workoutId);
+          var wk = PROGRAM[s.workoutId];
           var th = (s && VALID_SPLIT_DAYS.indexOf(s.workoutTheme) >= 0) ? s.workoutTheme : (wk ? wk.theme : "push");
           var fill = th === "pull" ? "#38bdf8" : (th === "legs" ? "#a78bfa" : "#34d399");
           var lbl = (s.workoutName || s.workoutId || "").replace("Push ", "Ps").replace("Pull ", "Pl").replace("Legs ", "Lg");
@@ -4573,7 +4478,7 @@
         var logsList = state.history.filter(function (h) {
           if (logFilter === "all") return true;
           if (logFilter === "shift") return !!h.shiftMode;
-          var wk = getWorkoutById(h.workoutId);
+          var wk = PROGRAM[h.workoutId];
           var th = (h && VALID_SPLIT_DAYS.indexOf(h.workoutTheme) >= 0) ? h.workoutTheme : (wk ? wk.theme : "");
           return th === logFilter;
         });
@@ -5580,6 +5485,63 @@
         if (!hdr || !body || !activeModal) return;
         var wk = getActiveWorkout();
 
+        if (activeModal === "add-exercise") {
+          if (!addExerciseDraft) addExerciseDraft = createDefaultAddExerciseDraft();
+          var nextGroup = 6 + getAddedExercisesForWorkout(wk.id).length;
+          var eqOpts = VALID_ADDED_EQUIP.map(function (eq) {
+            return '<option value="' + esc(eq) + '"' + (addExerciseDraft.equipment === eq ? ' selected' : '') + '>' + esc(eq) + '</option>';
+          }).join("");
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-shift">' + esc(wk.title) + ' • Group ' + nextGroup + '</span>' +
+                '<h2 style="font-size:14.5px;font-weight:800;color:#ffffff;margin:6px 0 0;">Add Extra Exercise</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Close Add Exercise") +
+            '</div>';
+          body.innerHTML =
+            '<div class="add-ex-form">' +
+              '<div class="grid-2" style="grid-template-columns:1.45fr 1fr;">' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="add-ex-name">Exercise Name</label>' +
+                  '<input id="add-ex-name" type="text" data-add-ex-field="name" class="glass-input add-ex-input" placeholder="e.g. Cable Rope Face Pull" value="' + esc(addExerciseDraft.name) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="add-ex-equip">Equipment</label>' +
+                  '<select id="add-ex-equip" data-add-ex-field="equipment" class="glass-input add-ex-input">' + eqOpts + '</select>' +
+                '</div>' +
+              '</div>' +
+              '<div class="add-ex-rx-grid tabular">' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="add-ex-sets">Sets</label>' +
+                  '<input id="add-ex-sets" type="text" inputmode="numeric" data-add-ex-field="sets" class="glass-input add-ex-input is-center" placeholder="3" value="' + esc(addExerciseDraft.sets) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="add-ex-reps">Rep Range</label>' +
+                  '<input id="add-ex-reps" type="text" data-add-ex-field="repRange" class="glass-input add-ex-input is-center" placeholder="10–12" value="' + esc(addExerciseDraft.repRange) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="add-ex-rest">Rest (s)</label>' +
+                  '<input id="add-ex-rest" type="text" inputmode="numeric" data-add-ex-field="restSec" class="glass-input add-ex-input is-center" placeholder="90" value="' + esc(addExerciseDraft.restSec) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="add-ex-rir">RIR</label>' +
+                  '<input id="add-ex-rir" type="text" data-add-ex-field="rir" class="glass-input add-ex-input is-center" placeholder="1–2 RIR" value="' + esc(addExerciseDraft.rir) + '" />' +
+                '</div>' +
+              '</div>' +
+              '<div>' +
+                '<label class="add-ex-field-lbl" for="add-ex-note">Setup Note</label>' +
+                '<input id="add-ex-note" type="text" data-add-ex-field="setupNote" class="glass-input add-ex-input" placeholder="Bench angle, cable pin, grip or cue (optional)" value="' + esc(addExerciseDraft.setupNote) + '" />' +
+              '</div>' +
+              '<div class="grid-2" style="margin-top:4px;">' +
+                '<button type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+                '<button type="button" data-action="confirm-add-exercise" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Add Exercise</button>' +
+              '</div>' +
+            '</div>';
+          bindCloseButtonsIn(hdr);
+          return;
+        }
+
         if (activeModal === "swap") {
           var ex = wk.exercises.find(function (x) { return x.slot === swapSlot; }) || wk.exercises[0];
           var curV = getSlotVariant(wk.id, ex);
@@ -5627,8 +5589,7 @@
         }
 
         if (activeModal === "empty-guard") {
-          var nxtId = resolveNextRotationWorkoutId(wk.id);
-          var nxtTargetWk = getWorkoutById(nxtId) || PROGRAM.pushA;
+          var nxtId = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(wk.id) + 1) % WORKOUT_ORDER.length];
           hdr.innerHTML =
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
               '<h2 style="font-size:14.5px;font-weight:800;color:#ffffff;margin:0;">No Sets Checked Off Yet</h2>' +
@@ -5636,7 +5597,7 @@
             '</div>';
           body.innerHTML =
             '<div class="glass-well" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.45;color:#e2e8f0;">' +
-              '0 sets are marked complete on <strong style="color:#ffffff;">' + esc(wk.shortTitle) + '</strong>. Advance your rotation queue to <strong style="color:var(--accent-hex);">' + esc(nxtTargetWk.shortTitle) + '</strong> anyway?' +
+              '0 sets are marked complete on <strong style="color:#ffffff;">' + esc(wk.shortTitle) + '</strong>. Advance your rotation queue to <strong style="color:var(--accent-hex);">' + esc(PROGRAM[nxtId].shortTitle) + '</strong> anyway?' +
             '</div>' +
             '<div class="grid-2">' +
               '<button type="button" data-action="close-overlay" data-close-kind="modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
@@ -5745,8 +5706,6 @@
           timestamp: new Date().toISOString(),
           workoutId: fId,
           workoutName: fWk.title,
-          workoutTheme: fWk.theme,
-          isCustomWorkout: !!fWk.isCustom,
           shiftMode: state.shiftMode,
           completedSets: fSt.done,
           totalSets: fSt.total,
@@ -5764,17 +5723,16 @@
         lissRunning = false;
         state.liss.remSec = state.liss.targetMin * 60;
 
-        var nxt = resolveNextRotationWorkoutId(fId);
+        var nxt = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(fId) + 1) % WORKOUT_ORDER.length];
         state.nextWorkoutId = nxt;
         state.activeWorkoutId = nxt;
-        var nxtObj = getWorkoutById(nxt) || PROGRAM.pushA;
         closeModal();
         cascadeCards = true;
         saveState();
         renderAll();
         triggerHaptic("success");
         playChime("celebration");
-        showToast(fWk.shortTitle + " logged • Up Next: " + nxtObj.shortTitle, true);
+        showToast(fWk.shortTitle + " logged • Up Next: " + PROGRAM[nxt].shortTitle, true);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
@@ -5829,366 +5787,6 @@
         });
         downloadBlob(lines.join("\n"), "atlas-recomp-history.csv", "text/csv;charset=utf-8");
         showToast("CSV Logbook exported", false);
-      }
-
-      // =====================================================================
-      // 9B. CUSTOM WORKOUT BUILDER, EDITOR & SWIPE-TO-DELETE
-      // =====================================================================
-      function createBlankCustomExerciseDraft(idx) {
-        return {
-          id: "cwx_" + Date.now().toString(36) + "_" + idx + "_" + Math.random().toString(36).slice(2, 6),
-          name: "",
-          equipment: "Dumbbells",
-          sets: "3",
-          repRange: "8–10",
-          restSec: "90",
-          rir: "1–2 RIR",
-          setupNote: ""
-        };
-      }
-
-      function openCustomWorkoutBuilder(editWorkoutId) {
-        closeAllPopovers();
-        if (activeModal) closeModal();
-        triggerHaptic("light");
-
-        var existing = null;
-        if (editWorkoutId && Array.isArray(state.customWorkouts)) {
-          existing = state.customWorkouts.find(function (cw) { return cw.id === editWorkoutId; }) || null;
-        }
-        if (existing) {
-          customBuilderDraft = {
-            isEdit: true,
-            id: existing.id,
-            createdAt: existing.createdAt,
-            name: existing.name,
-            day: existing.day,
-            exercises: existing.exercises.map(function (ex) {
-              return {
-                id: ex.id,
-                name: ex.name,
-                equipment: ex.equipment || "Dumbbells",
-                sets: String(ex.sets || 3),
-                repRange: ex.repRange || "8–10",
-                restSec: String(ex.restSec !== undefined ? ex.restSec : 90),
-                rir: ex.rir || "1–2 RIR",
-                setupNote: ex.setupNote || ""
-              };
-            })
-          };
-        } else {
-          var curDay = getActiveWorkout().theme;
-          if (VALID_SPLIT_DAYS.indexOf(curDay) < 0) curDay = "push";
-          customBuilderDraft = {
-            isEdit: false,
-            id: "cw_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7),
-            createdAt: Date.now(),
-            name: "",
-            day: curDay,
-            exercises: [createBlankCustomExerciseDraft(1)]
-          };
-        }
-        customBuilderOpen = true;
-        renderCustomWorkoutBuilder();
-        var scr = document.getElementById("custom-builder-screen");
-        if (scr) {
-          scr.classList.add("is-open");
-          scr.setAttribute("aria-hidden", "false");
-        }
-        syncBodyScrollLock();
-      }
-
-      function closeCustomWorkoutBuilder() {
-        customBuilderOpen = false;
-        customBuilderDraft = null;
-        var scr = document.getElementById("custom-builder-screen");
-        if (scr) {
-          scr.classList.remove("is-open");
-          scr.setAttribute("aria-hidden", "true");
-        }
-        syncBodyScrollLock();
-      }
-
-      function renderCustomWorkoutBuilder() {
-        var host = document.getElementById("custom-builder-body");
-        var titleEl = document.getElementById("cb-screen-title");
-        if (!host || !customBuilderDraft) return;
-        if (titleEl) {
-          titleEl.textContent = customBuilderDraft.isEdit ? "Edit Custom Workout" : "Build Custom Workout";
-        }
-        var dayIdx = Math.max(0, VALID_SPLIT_DAYS.indexOf(customBuilderDraft.day));
-        var exCards = customBuilderDraft.exercises.map(function (ex, idx) {
-          var eqOptions = VALID_CUSTOM_EQUIP.map(function (eq) {
-            return '<option value="' + esc(eq) + '"' + (ex.equipment === eq ? ' selected' : '') + '>' + esc(eq) + '</option>';
-          }).join("");
-          return (
-            '<div class="cb-ex-card glass-panel">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                '<span style="font-size:11.5px;font-weight:800;color:var(--accent-hex);letter-spacing:0.04em;text-transform:uppercase;">Exercise ' + (idx + 1) + '</span>' +
-                (customBuilderDraft.exercises.length > 1
-                  ? '<button type="button" data-action="cb-remove-ex" data-cb-idx="' + idx + '" class="glass-pill" style="height:27px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:#fda4af;">Remove</button>'
-                  : '') +
-              '</div>' +
-              '<div class="grid-2" style="grid-template-columns:1.45fr 1fr;">' +
-                '<div>' +
-                  '<label class="cb-field-lbl" for="cb-ex-name-' + idx + '">Exercise Name</label>' +
-                  '<input id="cb-ex-name-' + idx + '" type="text" data-cb-ex-idx="' + idx + '" data-cb-field="name" class="glass-input cb-input" placeholder="e.g. Incline Dumbbell Press" value="' + esc(ex.name) + '" />' +
-                '</div>' +
-                '<div>' +
-                  '<label class="cb-field-lbl" for="cb-ex-eq-' + idx + '">Equipment</label>' +
-                  '<select id="cb-ex-eq-' + idx + '" data-cb-ex-idx="' + idx + '" data-cb-field="equipment" class="glass-input cb-input">' + eqOptions + '</select>' +
-                '</div>' +
-              '</div>' +
-              '<div class="cb-rx-grid tabular">' +
-                '<div>' +
-                  '<label class="cb-field-lbl" for="cb-ex-sets-' + idx + '">Sets</label>' +
-                  '<input id="cb-ex-sets-' + idx + '" type="text" inputmode="numeric" data-cb-ex-idx="' + idx + '" data-cb-field="sets" class="glass-input cb-input is-center" placeholder="3" value="' + esc(ex.sets) + '" />' +
-                '</div>' +
-                '<div>' +
-                  '<label class="cb-field-lbl" for="cb-ex-reps-' + idx + '">Reps</label>' +
-                  '<input id="cb-ex-reps-' + idx + '" type="text" data-cb-ex-idx="' + idx + '" data-cb-field="repRange" class="glass-input cb-input is-center" placeholder="8–10" value="' + esc(ex.repRange) + '" />' +
-                '</div>' +
-                '<div>' +
-                  '<label class="cb-field-lbl" for="cb-ex-rest-' + idx + '">Rest (s)</label>' +
-                  '<input id="cb-ex-rest-' + idx + '" type="text" inputmode="numeric" data-cb-ex-idx="' + idx + '" data-cb-field="restSec" class="glass-input cb-input is-center" placeholder="90" value="' + esc(ex.restSec) + '" />' +
-                '</div>' +
-                '<div>' +
-                  '<label class="cb-field-lbl" for="cb-ex-rir-' + idx + '">RIR</label>' +
-                  '<input id="cb-ex-rir-' + idx + '" type="text" data-cb-ex-idx="' + idx + '" data-cb-field="rir" class="glass-input cb-input is-center" placeholder="1–2 RIR" value="' + esc(ex.rir) + '" />' +
-                '</div>' +
-              '</div>' +
-              '<div>' +
-                '<label class="cb-field-lbl" for="cb-ex-note-' + idx + '">Setup Note</label>' +
-                '<input id="cb-ex-note-' + idx + '" type="text" data-cb-ex-idx="' + idx + '" data-cb-field="setupNote" class="glass-input cb-input" placeholder="Bench angle, cable pin, grip or cue (optional)" value="' + esc(ex.setupNote) + '" />' +
-              '</div>' +
-            '</div>'
-          );
-        }).join("");
-
-        host.innerHTML =
-          '<div class="cb-ex-card glass-panel">' +
-            '<div>' +
-              '<label class="cb-field-lbl" for="cb-workout-name">Workout Name</label>' +
-              '<input id="cb-workout-name" type="text" data-cb-root="name" class="glass-input cb-input" placeholder="e.g. Push C — Chest &amp; Side Delts" value="' + esc(customBuilderDraft.name) + '" />' +
-            '</div>' +
-            '<div>' +
-              '<span class="cb-field-lbl">Training Day</span>' +
-              '<div class="seg-track" data-cols="3">' +
-                '<div class="seg-thumb" style="--idx:' + dayIdx + ';"></div>' +
-                '<button type="button" data-action="cb-set-day" data-val="push" class="seg-btn ' + (dayIdx === 0 ? "is-active" : "") + '">Push</button>' +
-                '<button type="button" data-action="cb-set-day" data-val="pull" class="seg-btn ' + (dayIdx === 1 ? "is-active" : "") + '">Pull</button>' +
-                '<button type="button" data-action="cb-set-day" data-val="legs" class="seg-btn ' + (dayIdx === 2 ? "is-active" : "") + '">Legs</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          exCards +
-          '<button type="button" data-action="cb-add-ex" class="glass-pill" style="height:42px;border-radius:16px;font-size:12.5px;font-weight:800;color:var(--accent-hex);display:flex;align-items:center;justify-content:center;gap:6px;">' +
-            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
-            '<span>Add Exercise</span>' +
-          '</button>' +
-          '<div class="grid-2" style="margin-top:4px;">' +
-            '<button type="button" data-action="cb-cancel" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
-            '<button type="button" data-action="cb-save" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">' + (customBuilderDraft.isEdit ? "Save Changes" : "Save Workout") + '</button>' +
-          '</div>';
-      }
-
-      function saveCustomWorkoutFromBuilder() {
-        if (!customBuilderDraft) return;
-        var wkName = String(customBuilderDraft.name || "").trim();
-        if (!wkName) {
-          triggerHaptic("warning");
-          showToast("Name your workout before saving", false);
-          var nInp = document.getElementById("cb-workout-name");
-          if (nInp) nInp.focus();
-          return;
-        }
-        var firstNamedIdx = -1;
-        for (var i = 0; i < customBuilderDraft.exercises.length; i++) {
-          if (String(customBuilderDraft.exercises[i].name || "").trim()) {
-            firstNamedIdx = i;
-            break;
-          }
-        }
-        if (firstNamedIdx < 0) {
-          triggerHaptic("warning");
-          showToast("Add at least one named exercise", false);
-          var exInp = document.getElementById("cb-ex-name-0");
-          if (exInp) exInp.focus();
-          return;
-        }
-
-        var sanitized = sanitizeCustomWorkoutEntry({
-          id: customBuilderDraft.id,
-          name: wkName,
-          day: customBuilderDraft.day,
-          createdAt: customBuilderDraft.createdAt,
-          updatedAt: Date.now(),
-          exercises: customBuilderDraft.exercises
-        });
-        if (!sanitized) {
-          showToast("Check workout details and try again", false);
-          return;
-        }
-
-        if (!Array.isArray(state.customWorkouts)) state.customWorkouts = [];
-        var existingIdx = state.customWorkouts.findIndex(function (cw) { return cw.id === sanitized.id; });
-        if (existingIdx >= 0) {
-          state.customWorkouts[existingIdx] = sanitized;
-        } else {
-          state.customWorkouts.push(sanitized);
-        }
-
-        sanitized.exercises.forEach(function (ex) {
-          if (ex.setupNote) {
-            state.exerciseNotes[ex.id] = ex.setupNote;
-          }
-          getLogsForVariant(ex.id, ex.sets);
-        });
-
-        state.activeWorkoutId = sanitized.id;
-        saveState();
-        var wasEdit = !!customBuilderDraft.isEdit;
-        closeCustomWorkoutBuilder();
-        cascadeCards = true;
-        renderAll();
-        triggerHaptic("success");
-        showToast(wasEdit ? (sanitized.name + " updated") : (sanitized.name + " added to " + sanitized.day.toUpperCase()), false);
-      }
-
-      function deleteCustomWorkout(workoutId) {
-        if (!workoutId || WORKOUT_ORDER.indexOf(workoutId) >= 0) return false;
-        if (!Array.isArray(state.customWorkouts)) return false;
-        var target = state.customWorkouts.find(function (cw) { return cw.id === workoutId; });
-        if (!target) return false;
-
-        state.customWorkouts = state.customWorkouts.filter(function (cw) { return cw.id !== workoutId; });
-        if (revealedSwipeWorkoutId === workoutId) revealedSwipeWorkoutId = null;
-
-        if (state.activeWorkoutId === workoutId) {
-          var fallbackByDay = target.day === "pull" ? "pullA" : (target.day === "legs" ? "legsA" : "pushA");
-          state.activeWorkoutId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : fallbackByDay;
-        }
-        saveState();
-        triggerHaptic("medium");
-        renderAll();
-        showToast(target.name + " removed", false);
-        return true;
-      }
-
-      function bindCustomWorkoutSwipeGestures(container) {
-        if (!container || !container.querySelectorAll) return;
-        var shells = container.querySelectorAll("[data-custom-swipe-id]");
-        for (var i = 0; i < shells.length; i++) {
-          (function (shell) {
-            var cwId = shell.getAttribute("data-custom-swipe-id");
-            if (!cwId || WORKOUT_ORDER.indexOf(cwId) >= 0) return;
-            var card = shell.querySelector(".custom-wk-card");
-            if (!card) return;
-            var startX = null;
-            var startY = null;
-            var baseOffset = revealedSwipeWorkoutId === cwId ? -84 : 0;
-            var currentX = baseOffset;
-            var tracking = false;
-            var lockedHoriz = false;
-            var didDrag = false;
-
-            function onStart(clientX, clientY) {
-              startX = clientX;
-              startY = clientY;
-              baseOffset = revealedSwipeWorkoutId === cwId ? -84 : 0;
-              currentX = baseOffset;
-              tracking = true;
-              lockedHoriz = false;
-              didDrag = false;
-            }
-
-            function onMove(clientX, clientY, ev) {
-              if (!tracking || startX === null) return;
-              var dx = clientX - startX;
-              var dy = clientY - startY;
-              if (!lockedHoriz) {
-                if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
-                  tracking = false;
-                  return;
-                }
-                if (Math.abs(dx) > 8) {
-                  lockedHoriz = true;
-                  didDrag = true;
-                  card.style.transition = "none";
-                  shell.classList.add("is-swiping");
-                } else {
-                  return;
-                }
-              }
-              if (ev && ev.cancelable) ev.preventDefault();
-              currentX = Math.min(0, Math.max(-280, baseOffset + dx));
-              card.style.transform = "translate3d(" + currentX + "px, 0, 0)";
-            }
-
-            function onEnd() {
-              if (!tracking) return;
-              tracking = false;
-              startX = null;
-              card.style.transition = "";
-              shell.classList.remove("is-swiping");
-              if (!lockedHoriz) return;
-
-              var width = shell.offsetWidth || 260;
-              var dismissThreshold = -Math.min(132, Math.round(width * 0.44));
-              if (currentX <= dismissThreshold) {
-                card.style.transform = "translate3d(-105%, 0, 0)";
-                setTimeout(function () {
-                  deleteCustomWorkout(cwId);
-                }, 150);
-              } else if (currentX <= -46) {
-                revealedSwipeWorkoutId = cwId;
-                shell.classList.add("is-revealed");
-                card.style.transform = "translate3d(-84px, 0, 0)";
-              } else {
-                if (revealedSwipeWorkoutId === cwId) revealedSwipeWorkoutId = null;
-                shell.classList.remove("is-revealed");
-                card.style.transform = "translate3d(0, 0, 0)";
-              }
-              setTimeout(function () { didDrag = false; }, 60);
-            }
-
-            card.addEventListener("click", function (ev) {
-              if (didDrag) {
-                ev.preventDefault();
-                ev.stopPropagation();
-              }
-            }, true);
-
-            shell.addEventListener("touchstart", function (ev) {
-              if (!ev.touches || ev.touches.length !== 1) return;
-              onStart(ev.touches[0].clientX, ev.touches[0].clientY);
-            }, { passive: true });
-            shell.addEventListener("touchmove", function (ev) {
-              if (!ev.touches || !ev.touches.length) return;
-              onMove(ev.touches[0].clientX, ev.touches[0].clientY, ev);
-            }, { passive: false });
-            shell.addEventListener("touchend", onEnd, { passive: true });
-            shell.addEventListener("touchcancel", onEnd, { passive: true });
-
-            shell.addEventListener("pointerdown", function (ev) {
-              if (ev.pointerType === "touch") return;
-              if (ev.button !== 0) return;
-              onStart(ev.clientX, ev.clientY);
-            });
-            shell.addEventListener("pointermove", function (ev) {
-              if (ev.pointerType === "touch" || !tracking) return;
-              onMove(ev.clientX, ev.clientY, ev);
-            });
-            shell.addEventListener("pointerup", function (ev) {
-              if (ev.pointerType === "touch") return;
-              onEnd();
-            });
-            shell.addEventListener("pointercancel", function (ev) {
-              if (ev.pointerType === "touch") return;
-              onEnd();
-            });
-          })(shells[i]);
-        }
       }
 
       // =====================================================================
@@ -6248,71 +5846,27 @@
         if (act === "dismiss-toast") { dismissToast(); return; }
         if (act === "scroll-top") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
 
-        if (act === "open-custom-builder") {
-          openCustomWorkoutBuilder(null);
+        if (act === "open-add-exercise") {
+          addExerciseDraft = createDefaultAddExerciseDraft();
+          openModal("add-exercise");
+          var addNameInp = document.getElementById("add-ex-name");
+          if (addNameInp) addNameInp.focus();
           return;
         }
-        if (act === "edit-custom-workout") {
-          var editId = btn.getAttribute("data-workout-id");
-          if (editId && isCustomWorkoutId(editId)) {
-            openCustomWorkoutBuilder(editId);
-          }
+        if (act === "confirm-add-exercise") {
+          addExtraExerciseToActiveWorkout();
           return;
         }
-        if (act === "delete-custom-workout") {
-          var delId = btn.getAttribute("data-workout-id");
-          deleteCustomWorkout(delId);
-          return;
-        }
-        if (act === "cb-cancel") {
-          triggerHaptic("light");
-          closeCustomWorkoutBuilder();
-          return;
-        }
-        if (act === "cb-save") {
-          saveCustomWorkoutFromBuilder();
-          return;
-        }
-        if (act === "cb-set-day") {
-          if (!customBuilderDraft) return;
-          var nextDay = btn.getAttribute("data-val");
-          var dIdx = VALID_SPLIT_DAYS.indexOf(nextDay);
-          if (dIdx < 0 || customBuilderDraft.day === nextDay) return;
-          animateSeg(btn, dIdx, function () {
-            if (!customBuilderDraft) return;
-            customBuilderDraft.day = nextDay;
-            renderCustomWorkoutBuilder();
-          });
-          return;
-        }
-        if (act === "cb-add-ex") {
-          if (!customBuilderDraft) return;
-          if (customBuilderDraft.exercises.length >= 24) {
-            showToast("Maximum 24 exercises per workout", false);
-            return;
-          }
-          triggerHaptic("light");
-          customBuilderDraft.exercises.push(createBlankCustomExerciseDraft(customBuilderDraft.exercises.length + 1));
-          renderCustomWorkoutBuilder();
-          var newIdx = customBuilderDraft.exercises.length - 1;
-          var newInp = document.getElementById("cb-ex-name-" + newIdx);
-          if (newInp) newInp.focus();
-          return;
-        }
-        if (act === "cb-remove-ex") {
-          if (!customBuilderDraft || customBuilderDraft.exercises.length <= 1) return;
-          var rIdx = parseInt(btn.getAttribute("data-cb-idx"), 10);
-          if (isNaN(rIdx) || rIdx < 0 || rIdx >= customBuilderDraft.exercises.length) return;
-          triggerHaptic("light");
-          customBuilderDraft.exercises.splice(rIdx, 1);
-          renderCustomWorkoutBuilder();
+        if (act === "remove-added-exercise") {
+          var remId = btn.getAttribute("data-added-id");
+          removeAddedExerciseFromWorkout(state.activeWorkoutId, remId);
           return;
         }
 
         if (act === "pick-workout") {
           if (switchingWorkout) return;
           var pickId = btn.getAttribute("data-pick-workout");
-          if (!getWorkoutById(pickId)) return;
+          if (!PROGRAM[pickId]) return;
           if (pickId === state.activeWorkoutId) { closeMenus(); return; }
           triggerHaptic("medium");
           switchingWorkout = true;
@@ -6591,9 +6145,10 @@
         if (act === "save-ex-note") {
           var svId = btn.getAttribute("data-var-id");
           var sinp = document.getElementById("note-inp-" + svId);
-          var txtVal = sinp ? String(sinp.value || "").trim().slice(0, 140) : "";
+          var txtVal = sinp ? String(sinp.value || "").trim().slice(0, 180) : "";
           if (txtVal) state.exerciseNotes[svId] = txtVal;
           else delete state.exerciseNotes[svId];
+          syncAddedExerciseNote(svId, txtVal);
           openNoteVariantId = null;
           saveState();
           triggerHaptic("light");
@@ -6745,7 +6300,6 @@
           var sl = btn.getAttribute("data-slot");
           var vk = btn.getAttribute("data-vkey");
           var wObj = getActiveWorkout();
-          if (wObj.isCustom) return;
           var exObj = wObj.exercises.find(function (x) { return x.slot === sl; });
           if (!exObj || !exObj.variants[vk]) return;
           var sKey = wObj.id + "_" + sl;
@@ -6764,7 +6318,6 @@
         if (act === "cycle-swap-next") {
           var cSl = btn.getAttribute("data-slot");
           var wC = getActiveWorkout();
-          if (wC.isCustom) return;
           var exC = wC.exercises.find(function (x) { return x.slot === cSl; });
           if (!exC) return;
           var cKey = wC.id + "_" + cSl;
@@ -7039,29 +6592,18 @@
         }
       }
 
-      function syncCustomBuilderFieldElement(el) {
-        if (!customBuilderDraft || !el || !el.getAttribute) return false;
-        var rootField = el.getAttribute("data-cb-root");
-        if (rootField === "name") {
-          customBuilderDraft.name = el.value;
-          return true;
-        }
-        var exIdxStr = el.getAttribute("data-cb-ex-idx");
-        var exField = el.getAttribute("data-cb-field");
-        if (exIdxStr !== null && exField) {
-          var idx = parseInt(exIdxStr, 10);
-          if (!isNaN(idx) && customBuilderDraft.exercises[idx]) {
-            customBuilderDraft.exercises[idx][exField] = el.value;
-            return true;
-          }
-        }
-        return false;
+      function syncAddExerciseFieldElement(el) {
+        if (!addExerciseDraft || activeModal !== "add-exercise" || !el || !el.getAttribute) return false;
+        var f = el.getAttribute("data-add-ex-field");
+        if (!f) return false;
+        addExerciseDraft[f] = el.value;
+        return true;
       }
 
       document.addEventListener("input", function (e) {
         var inp = e.target;
         if (!inp) return;
-        if (syncCustomBuilderFieldElement(inp)) return;
+        if (syncAddExerciseFieldElement(inp)) return;
         if (inp.id === "liss-custom-input") {
           applyCustomLissMinutes(inp.value, false);
           return;
@@ -7099,7 +6641,7 @@
 
       document.addEventListener("change", function (e) {
         var inp = e.target;
-        if (syncCustomBuilderFieldElement(inp)) return;
+        if (syncAddExerciseFieldElement(inp)) return;
         if (inp && inp.id === "restore-file-input") {
           var file = inp.files && inp.files[0];
           if (!file) return;
@@ -7139,6 +6681,12 @@
       });
 
       document.addEventListener("keydown", function (e) {
+        if ((e.key === "Enter" || e.keyCode === 13) && activeModal === "add-exercise" && e.target && e.target.getAttribute && e.target.getAttribute("data-add-ex-field") && e.target.tagName !== "SELECT") {
+          e.preventDefault();
+          syncAddExerciseFieldElement(e.target);
+          addExtraExerciseToActiveWorkout();
+          return;
+        }
         if ((e.key === "Enter" || e.keyCode === 13) && e.target && e.target.id === "liss-custom-input") {
           e.preventDefault();
           applyCustomLissMinutes(e.target.value, true);
@@ -7146,8 +6694,7 @@
           return;
         }
         if (e.key === "Escape") {
-          if (customBuilderOpen) closeCustomWorkoutBuilder();
-          else if (activeModal) closeModal();
+          if (activeModal) closeModal();
           else if (openMenu) closeAllPopovers();
           else if (activeTab === "settings" && settingsPage !== "menu") {
             settingsPage = "menu";
@@ -7424,7 +6971,6 @@
                 return objUrl;
               });
             }).catch(function () {
-              // Fallback if CORS blob read fails on a restrictive network: verify direct <img> load
               return preloadImageElement(candidate, 6500).then(function (ok) {
                 if (ok) {
                   resolvedMediaUrls[primaryUrl] = candidate;
@@ -7456,7 +7002,6 @@
         });
       }
 
-      // Strictly detect if a typed Coach question clearly names an exercise in the user's programme or custom workouts.
       function normalizeMatchTokens(str) {
         return String(str || "")
           .toLowerCase()
@@ -7508,14 +7053,10 @@
               catalog.push({ id: opt.id, name: opt.name, activeBoost: wid === activeWk.id ? 1 : 0 });
             });
           });
-        });
-        if (Array.isArray(state.customWorkouts)) {
-          state.customWorkouts.forEach(function (cw) {
-            cw.exercises.forEach(function (cx) {
-              catalog.push({ id: cx.id, name: cx.name, activeBoost: cw.id === activeWk.id ? 2 : 0 });
-            });
+          getAddedExercisesForWorkout(wid).forEach(function (ax) {
+            catalog.push({ id: ax.id, name: ax.name, activeBoost: wid === activeWk.id ? 2 : 0 });
           });
-        }
+        });
 
         var best = null;
         var bestScore = 0;
@@ -7537,7 +7078,6 @@
             for (var k = 0; k < coreTokens.length; k++) {
               if (qTokSet[coreTokens[k]]) matched++;
             }
-            // Require every core token of a 2-token lift, or >= max(2, len-1) of a 3+ token lift
             var needed = coreTokens.length === 2 ? 2 : Math.max(2, coreTokens.length - 1);
             if (matched >= needed && (matched / coreTokens.length) >= 0.75) {
               score = matched * 20 + (matched === coreTokens.length ? 15 : 0) + item.activeBoost;
@@ -7578,7 +7118,6 @@
           saveMediaMetaEntry(cacheKey, data.match);
           return prepareVerifiedMediaForDisplay(data.match);
         }).catch(function () {
-          // Offline / zero-signal fallback: use cached verified metadata + offline Blob cache if seen before
           var cachedMeta = metaMap[cacheKey];
           if (!cachedMeta) return null;
           return prepareVerifiedMediaForDisplay(cachedMeta);
@@ -7841,7 +7380,6 @@
         if (!msg) return;
         closeAllPopovers();
         if (activeModal) closeModal();
-        if (customBuilderOpen) closeCustomWorkoutBuilder();
 
         if (coachBusy || window.__atlasNativeCoachBusy) {
           triggerHaptic("warning");
@@ -7875,7 +7413,6 @@
         saveCoachMessages();
         renderCoachMessages();
 
-        // Determine if this turn references a specific exercise ("How do I do this?" or clearly named in typed question)
         var targetEx = (explicitExerciseCtx && (explicitExerciseCtx.exerciseId || explicitExerciseCtx.exerciseName))
           ? explicitExerciseCtx
           : detectNamedProgrammeExercise(msg);
@@ -7888,7 +7425,6 @@
           ? requestExerciseMediaFromServer(targetEx).then(function (readyMedia) {
               mediaDone = true;
               resolvedMedia = readyMedia;
-              // If Coach's text reply already rendered first and media arrived slightly later, attach smoothly at the bottom
               if (assistantMsgRef && !assistantMsgRef.error && readyMedia) {
                 assistantMsgRef.media = readyMedia;
                 assistantMsgRef.mediaReady = true;
@@ -7926,7 +7462,6 @@
           coachMessages.push(turnObj);
           triggerHaptic("success");
         }).catch(function (err) {
-          // Even when offline with zero signal, if the exercise picture was cached from an earlier visit, attach it!
           return mediaPromise.then(function (offlineMedia) {
             var errTurn = {
               role: "assistant",
