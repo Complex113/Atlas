@@ -16,6 +16,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let allowedOrigin = "https://ppl-recomp.pages.dev"
     static let coachHost = "ppl-coach.ahmedkassab2009.workers.dev"
     static let handlerName = "pplCoachProxy"
+    static var shellInstalled = false
     #if DEBUG
     static let selfTestHandlerName = "pplCoachSelfTest"
     #endif
@@ -67,17 +68,23 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     })();
     """
 
-    override func capacitorDidLoad() {
-        super.capacitorDidLoad()
-        guard let webView = self.webView else { return }
-        let controller = webView.configuration.userContentController
-        controller.add(self, name: CoachBridgeViewController.handlerName)
-        #if DEBUG
-        controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
-        #endif
-        controller.addUserScript(WKUserScript(source: CoachBridgeViewController.shim,
-                                              injectionTime: .atDocumentStart,
-                                              forMainFrameOnly: true))
+    // Capacitor builds the WKWebViewConfiguration and swaps in its own
+    // WKUserContentController (CAPBridgeViewController.prepareWebView), then creates the
+    // web view. WKWebView.configuration hands back a copy, so the script and the handler
+    // have to go on the configuration here, before the web view exists.
+    override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
+        let controller = configuration.userContentController
+        if !CoachBridgeViewController.shellInstalled {
+            CoachBridgeViewController.shellInstalled = true
+            controller.add(self, name: CoachBridgeViewController.handlerName)
+            #if DEBUG
+            controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
+            #endif
+            controller.addUserScript(WKUserScript(source: CoachBridgeViewController.shim,
+                                                  injectionTime: .atDocumentStart,
+                                                  forMainFrameOnly: true))
+        }
+        return super.webView(with: frame, configuration: configuration)
     }
 
     func userContentController(_ userContentController: WKUserContentController,
@@ -143,10 +150,18 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 window.webkit.messageHandlers.pplCoachSelfTest.postMessage({
                   ok: true, status: x.status,
                   reply: (x.body && x.body.reply) || null,
-                  raw: JSON.stringify(x.body).slice(0, 400)
+                  raw: JSON.stringify(x.body).slice(0, 400),
+                  origin: String(location.origin),
+                  shimInstalled: !!window.__pplCoachProxyInstalled,
+                  handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy)
                 });
               }).catch(function (e) {
-                window.webkit.messageHandlers.pplCoachSelfTest.postMessage({ ok: false, error: String((e && e.message) || e) });
+                window.webkit.messageHandlers.pplCoachSelfTest.postMessage({
+                  ok: false, error: String((e && e.message) || e),
+                  origin: String(location.origin),
+                  shimInstalled: !!window.__pplCoachProxyInstalled,
+                  handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy)
+                });
               });
             })();
             """
