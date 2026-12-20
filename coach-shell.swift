@@ -16,6 +16,9 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let allowedOrigin = "https://ppl-recomp.pages.dev"
     static let coachHost = "ppl-coach.ahmedkassab2009.workers.dev"
     static let handlerName = "pplCoachProxy"
+    #if DEBUG
+    static let selfTestHandlerName = "pplCoachSelfTest"
+    #endif
 
     static let shim = """
     (function () {
@@ -69,6 +72,9 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         guard let webView = self.webView else { return }
         let controller = webView.configuration.userContentController
         controller.add(self, name: CoachBridgeViewController.handlerName)
+        #if DEBUG
+        controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
+        #endif
         controller.addUserScript(WKUserScript(source: CoachBridgeViewController.shim,
                                               injectionTime: .atDocumentStart,
                                               forMainFrameOnly: true))
@@ -76,6 +82,12 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
+        #if DEBUG
+        if message.name == CoachBridgeViewController.selfTestHandlerName {
+            CoachBridgeViewController.writeSelfTestResult(message.body)
+            return
+        }
+        #endif
         guard message.name == CoachBridgeViewController.handlerName,
               let payload = message.body as? [String: Any],
               let requestId = payload["id"] as? String,
@@ -105,6 +117,51 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             }
         }.resume()
     }
+
+    // Simulator-only smoke test. Inert unless the process was launched with
+    // PPL_COACH_SELFTEST=1 (simctl launch --setenv), which a normal device launch
+    // cannot do. It calls the Coach endpoint exactly as the dashboard does, so the
+    // full chain (page -> fetch shim -> message handler -> URLSession -> Worker) runs.
+    #if DEBUG
+    static var selfTestStarted = false
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard ProcessInfo.processInfo.environment["PPL_COACH_SELFTEST"] == "1",
+              !CoachBridgeViewController.selfTestStarted else { return }
+        CoachBridgeViewController.selfTestStarted = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            let js = """
+            (function () {
+              return fetch("https://ppl-coach.ahmedkassab2009.workers.dev/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "selftest: reply with the single word ok", snapshot: { selftest: true }, history: [] })
+              }).then(function (r) {
+                return r.json().then(function (d) { return { status: r.status, body: d }; });
+              }).then(function (x) {
+                window.webkit.messageHandlers.pplCoachSelfTest.postMessage({
+                  ok: true, status: x.status,
+                  reply: (x.body && x.body.reply) || null,
+                  raw: JSON.stringify(x.body).slice(0, 400)
+                });
+              }).catch(function (e) {
+                window.webkit.messageHandlers.pplCoachSelfTest.postMessage({ ok: false, error: String((e && e.message) || e) });
+              });
+            })();
+            """
+            self?.webView?.evaluateJavaScript(js, completionHandler: nil)
+        }
+    }
+
+    static func writeSelfTestResult(_ body: Any) {
+        var payload: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date())]
+        if let dict = body as? [String: Any] { payload.merge(dict) { _, new in new } }
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
+              let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) else { return }
+        try? data.write(to: docs.appendingPathComponent("coach-selftest.json"))
+    }
+    #endif
 
     static func jsString(_ value: String) -> String {
         guard let data = try? JSONSerialization.data(withJSONObject: [value], options: []),
