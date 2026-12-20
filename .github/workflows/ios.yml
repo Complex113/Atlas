@@ -1,6 +1,8 @@
-name: Build unsigned IPA
+name: Build Atlas unsigned IPA
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -40,7 +42,7 @@ jobs:
       - name: Prepare web assets
         run: |
           set -euo pipefail
-          EXPECTED=7d1bcd4b2885e11b3076dda85ba2ca834624d7c38ff02667fafc3d2c2f3cecd6
+          EXPECTED=bcec034fd1a9cd3548fe1fdd3a8e6effc4118f1097f952bdf739c6c424faf9ee
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
@@ -90,9 +92,10 @@ jobs:
           PLIST=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Atlas" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleName string Atlas" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.1.0" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.1.0" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 2" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 2" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.2.0" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.2.0" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 3" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 3" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :NSSupportsLiveActivities bool true" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSSupportsLiveActivities true" "$PLIST"
           plutil -p "$PLIST"
 
       - name: Ensure shared scheme
@@ -133,6 +136,18 @@ jobs:
           SCHEME
           xcodebuild -list -project App.xcodeproj
 
+      - name: Build widget extension (Live Activity)
+        run: |
+          set -euo pipefail
+          brew install xcodegen > /dev/null 2>&1 || true
+          cd widget
+          xcodegen generate
+          xcodebuild -project AtlasWidget.xcodeproj -scheme AtlasWidgetExtension -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+          find build/Build/Products -name '*.appex' -maxdepth 4
+
       - name: Build unsigned app
         run: |
           set -euo pipefail
@@ -151,6 +166,12 @@ jobs:
           rm -rf out
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/App.app
+          APPEX=$(find widget/build/Build/Products -name 'AtlasWidgetExtension.appex' | head -1)
+          test -n "$APPEX"
+          mkdir -p out/Payload/App.app/PlugIns
+          cp -R "$APPEX" out/Payload/App.app/PlugIns/AtlasWidgetExtension.appex
+          echo "embedded extension: $(basename "$APPEX")"
+          /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" out/Payload/App.app/PlugIns/AtlasWidgetExtension.appex/Info.plist
           cd out
           zip -qry Atlas.ipa Payload
           ls -l Atlas.ipa
@@ -171,6 +192,11 @@ jobs:
           echo "--- bundled web assets ---"
           find /tmp/ipa-check/Payload/App.app -name 'index.html' -exec ls -l {} \;
           find /tmp/ipa-check/Payload/App.app -name 'index.html' -exec shasum -a 256 {} \;
+          echo "--- live activities + extension ---"
+          /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" /tmp/ipa-check/Payload/App.app/Info.plist
+          ls -l /tmp/ipa-check/Payload/App.app/PlugIns/
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" /tmp/ipa-check/Payload/App.app/PlugIns/AtlasWidgetExtension.appex/Info.plist
+          file /tmp/ipa-check/Payload/App.app/PlugIns/AtlasWidgetExtension.appex/AtlasWidgetExtension
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -184,11 +210,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=v1.1.0
+          TAG=v1.2.0
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" out/Atlas.ipa --clobber
           else
-            gh release create "$TAG" out/Atlas.ipa --title "Atlas 1.1.0 (unsigned IPA)" --notes "Unsigned iOS build of the Atlas gym dashboard. Sign it yourself (SideStore/AltStore) before installing."
+            gh release create "$TAG" out/Atlas.ipa --title "Atlas 1.2.0 (unsigned IPA)" --notes "Unsigned iOS build of the Atlas gym dashboard. Sign it yourself (SideStore/AltStore) before installing."
           fi
 
       - name: Simulator smoke test
