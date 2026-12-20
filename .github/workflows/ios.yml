@@ -42,7 +42,7 @@ jobs:
       - name: Prepare web assets
         run: |
           set -euo pipefail
-          EXPECTED=bcec034fd1a9cd3548fe1fdd3a8e6effc4118f1097f952bdf739c6c424faf9ee
+          EXPECTED=babf5825b14b6215b62385e5de3d7ecdf65fada88e3919678e3bb7cd0c32e552
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
