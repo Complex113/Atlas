@@ -12,6 +12,10 @@ concurrency:
   group: ios-unsigned-ipa
   cancel-in-progress: true
 
+env:
+  APP_VERSION: '1.4.1'
+  BUILD_NUMBER: '8'
+
 jobs:
   build:
     runs-on: macos-26
@@ -39,15 +43,22 @@ jobs:
           npm install --no-audit --no-fund --loglevel=error @capacitor/core@9 @capacitor/cli@9 @capacitor/ios@9
           npx cap --version
 
-      - name: Prepare web assets
+      - name: Prepare web assets and verify version sync
         run: |
           set -euo pipefail
-          EXPECTED=c33df69ff5e0d33845537a5f54542c02feda83041a610d76ad76a1df10ba582b
+          EXPECTED=f67ac59ad4109934d5e875e2786e154d4c8f1405cf63e13f4b3e8d44349266c6
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
           if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "::error::index.html does not match the verified live build"
+            exit 1
+          fi
+          HTML_VER=$(python3 -c 'import re; m=re.search(r"name=\"app-version\"\s+content=\"([^\"]+)\"", open("index.html",encoding="utf-8").read()); print(m.group(1) if m else "")')
+          WIDGET_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" widget/Info.plist)
+          echo "build version check: workflow=$APP_VERSION html=$HTML_VER widget=$WIDGET_VER"
+          if [ "$HTML_VER" != "$APP_VERSION" ] || [ "$WIDGET_VER" != "$APP_VERSION" ]; then
+            echo "::error::Version mismatch across workflow ($APP_VERSION), index.html ($HTML_VER), and widget/Info.plist ($WIDGET_VER)"
             exit 1
           fi
           mkdir -p www
@@ -108,8 +119,8 @@ jobs:
           PLIST=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Atlas" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleName string Atlas" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.4.0" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.4.0" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 7" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 7" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $APP_VERSION" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $BUILD_NUMBER" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
           /usr/libexec/PlistBuddy -c "Add :NSSupportsLiveActivities bool true" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSSupportsLiveActivities true" "$PLIST"
           plutil -p "$PLIST"
@@ -230,11 +241,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=v1.4.0
+          TAG="v${APP_VERSION}"
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" out/Atlas.ipa --clobber
           else
-            gh release create "$TAG" out/Atlas.ipa --title "Atlas 1.4.0 (unsigned IPA)" --notes "Unsigned iOS build of the Atlas Liquid Glass gym dashboard (bottom navigation bar, analytics studio, gym tools, themes, and 6 alternate Liquid Glass app icons). Sign it yourself (SideStore/AltStore) before installing."
+            gh release create "$TAG" out/Atlas.ipa --title "Atlas ${APP_VERSION} (unsigned IPA)" --notes "Unsigned iOS build of the Atlas ${APP_VERSION} gym dashboard. Sign it yourself (SideStore/AltStore) before installing."
           fi
 
       - name: Simulator smoke test

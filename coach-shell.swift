@@ -119,6 +119,72 @@ struct AtlasCoachMessage: Codable, Identifiable {
     enum CodingKeys: String, CodingKey { case role, content }
 }
 
+@MainActor
+final class AtlasCoachViewModel: ObservableObject {
+    @Published var messages: [AtlasCoachMessage]
+    @Published var input: String = ""
+    @Published var busy: Bool = false
+    @Published var errorText: String?
+    var snapshot: String
+    var onSync: (([AtlasCoachMessage], Bool) -> Void)?
+    private var firedInitialPrompt = false
+
+    init(snapshot: String, initial: [AtlasCoachMessage], onSync: (([AtlasCoachMessage], Bool) -> Void)? = nil) {
+        self.snapshot = snapshot
+        self.messages = initial
+        self.onSync = onSync
+    }
+
+    func fireInitialAutoPromptIfNeeded(_ prompt: String?) {
+        guard !firedInitialPrompt else { return }
+        firedInitialPrompt = true
+        guard let prompt = prompt?.trimmingCharacters(in: .whitespacesAndNewlines), !prompt.isEmpty else { return }
+        Task { await sendPrompt(prompt) }
+    }
+
+    func clearMessages() {
+        guard !busy else { return }
+        AtlasHaptics.fire("light")
+        messages.removeAll()
+        errorText = nil
+        onSync?(messages, busy)
+    }
+
+    func sendCurrentInput() async {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !busy else { return }
+        input = ""
+        await sendPrompt(text)
+    }
+
+    func sendPrompt(_ text: String) async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        guard !busy else {
+            errorText = "Coach is still answering — wait a moment."
+            AtlasHaptics.fire("warning")
+            return
+        }
+        AtlasHaptics.fire("light")
+        errorText = nil
+        messages.append(AtlasCoachMessage(role: "user", content: trimmed))
+        busy = true
+        onSync?(messages, true)
+
+        let history = messages.dropLast().suffix(8).map { ["role": $0.role, "content": $0.content] }
+        do {
+            let reply = try await CoachClient.send(message: trimmed, snapshot: snapshot, history: history)
+            messages.append(AtlasCoachMessage(role: "assistant", content: reply))
+            AtlasHaptics.fire("success")
+        } catch {
+            errorText = "Coach unavailable: \(error.localizedDescription.prefix(140))"
+            AtlasHaptics.fire("warning")
+        }
+        busy = false
+        onSync?(messages, false)
+    }
+}
+
 struct GlassSurface: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
@@ -150,13 +216,10 @@ struct SheetChrome: ViewModifier {
 }
 
 struct AtlasCoachSheet: View {
-    let snapshot: String
+    @ObservedObject var vm: AtlasCoachViewModel
+    let initialAutoPrompt: String?
     let onClose: ([AtlasCoachMessage]) -> Void
 
-    @State private var messages: [AtlasCoachMessage]
-    @State private var input: String = ""
-    @State private var busy = false
-    @State private var errorText: String?
     @State private var dragOffset: CGFloat = 0
     @State private var appeared = false
     @Environment(\.dismiss) private var dismiss
@@ -175,18 +238,12 @@ struct AtlasCoachSheet: View {
             }
             .onEnded { value in
                 if value.translation.height > 120 {
-                    onClose(messages)
+                    onClose(vm.messages)
                     dismiss()
                 } else {
                     withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) { dragOffset = 0 }
                 }
             }
-    }
-
-    init(snapshot: String, initial: [AtlasCoachMessage], onClose: @escaping ([AtlasCoachMessage]) -> Void) {
-        self.snapshot = snapshot
-        self.onClose = onClose
-        _messages = State(initialValue: initial)
     }
 
     var body: some View {
@@ -220,12 +277,10 @@ struct AtlasCoachSheet: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                if !messages.isEmpty {
+                if !vm.messages.isEmpty {
                     Button {
-                        AtlasHaptics.fire("light")
                         withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
-                            messages.removeAll()
-                            errorText = nil
+                            vm.clearMessages()
                         }
                     } label: {
                         Image(systemName: "trash")
@@ -234,10 +289,10 @@ struct AtlasCoachSheet: View {
                             .frame(width: 32, height: 32)
                             .background(Color.white.opacity(0.08), in: Circle())
                     }
-                    .disabled(busy)
+                    .disabled(vm.busy)
                 }
                 Button {
-                    onClose(messages)
+                    onClose(vm.messages)
                     dismiss()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
@@ -257,7 +312,7 @@ struct AtlasCoachSheet: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
-                        if messages.isEmpty {
+                        if vm.messages.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
                                 Text("Ask about today's working sets, progression targets, form faults, or post-shift adjustments.")
                                     .font(.callout)
@@ -267,7 +322,7 @@ struct AtlasCoachSheet: View {
                                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                                     ForEach(quickPrompts, id: \.0) { item in
                                         Button {
-                                            Task { await sendPrompt(item.1) }
+                                            Task { await vm.sendPrompt(item.1) }
                                         } label: {
                                             Text(item.0)
                                                 .font(.caption.weight(.semibold))
@@ -278,12 +333,12 @@ struct AtlasCoachSheet: View {
                                                 .modifier(GlassChipSurface())
                                                 .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.7))
                                         }
-                                        .disabled(busy)
+                                        .disabled(vm.busy)
                                     }
                                 }
                             }
                         }
-                        ForEach(messages) { message in
+                        ForEach(vm.messages) { message in
                             HStack {
                                 if message.role == "user" { Spacer(minLength: 32) }
                                 Text(message.content)
@@ -314,14 +369,14 @@ struct AtlasCoachSheet: View {
                             .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
                                                     removal: .opacity))
                         }
-                        if busy {
+                        if vm.busy {
                             HStack(spacing: 8) {
                                 ProgressView().controlSize(.small)
                                 Text("Reading live session…").font(.caption).foregroundStyle(.secondary)
                             }
                             .padding(.top, 2)
                         }
-                        if let errorText {
+                        if let errorText = vm.errorText {
                             Text(errorText)
                                 .font(.caption)
                                 .foregroundStyle(Color(red: 1.0, green: 0.62, blue: 0.62))
@@ -330,15 +385,15 @@ struct AtlasCoachSheet: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                 }
-                .onChange(of: messages.count) { _ in
-                    if let last = messages.last {
+                .onChange(of: vm.messages.count) { _ in
+                    if let last = vm.messages.last {
                         withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
                     }
                 }
             }
 
             HStack(spacing: 10) {
-                TextField("Ask your coach…", text: $input, axis: .vertical)
+                TextField("Ask your coach…", text: $vm.input, axis: .vertical)
                     .lineLimit(1...4)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -351,17 +406,17 @@ struct AtlasCoachSheet: View {
                             .stroke(Color.white.opacity(0.16), lineWidth: 0.8)
                     )
                 Button {
-                    Task { await send() }
+                    Task { await vm.sendCurrentInput() }
                 } label: {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 32))
                         .foregroundStyle(
-                            (busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            (vm.busy || vm.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             ? Color.white.opacity(0.28)
                             : Color(red: 0.43, green: 0.91, blue: 0.72)
                         )
                 }
-                .disabled(busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(vm.busy || vm.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 18)
@@ -378,36 +433,12 @@ struct AtlasCoachSheet: View {
         .scaleEffect(appeared ? (dragOffset > 0 ? 1 - min(0.05, dragOffset / 2400) : 1) : 0.97)
         .opacity(appeared ? 1 : 0)
         .blur(radius: min(8, max(0, dragOffset) / 22))
-        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: messages.count)
-        .animation(.spring(response: 0.34, dampingFraction: 0.85), value: busy)
+        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: vm.messages.count)
+        .animation(.spring(response: 0.34, dampingFraction: 0.85), value: vm.busy)
         .onAppear {
             withAnimation(.spring(response: 0.42, dampingFraction: 0.85)) { appeared = true }
+            vm.fireInitialAutoPromptIfNeeded(initialAutoPrompt)
         }
-    }
-
-    private func send() async {
-        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        input = ""
-        await sendPrompt(text)
-    }
-
-    private func sendPrompt(_ text: String) async {
-        guard !text.isEmpty, !busy else { return }
-        AtlasHaptics.fire("light")
-        errorText = nil
-        messages.append(AtlasCoachMessage(role: "user", content: text))
-        busy = true
-        let history = messages.dropLast().suffix(8).map { ["role": $0.role, "content": $0.content] }
-        do {
-            let reply = try await CoachClient.send(message: text, snapshot: snapshot, history: history)
-            messages.append(AtlasCoachMessage(role: "assistant", content: reply))
-            AtlasHaptics.fire("success")
-        } catch {
-            errorText = "Coach unavailable: \(error.localizedDescription.prefix(140))"
-            AtlasHaptics.fire("warning")
-        }
-        busy = false
     }
 }
 
@@ -423,69 +454,78 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         "AtlasCrystal", "AtlasEmerald", "AtlasCobalt", "AtlasAmethyst", "AtlasTitanium", "AtlasCrimson"
     ]
     static var shellInstalled = false
+    private var activeCoachVM: AtlasCoachViewModel?
+    private weak var activeCoachHost: UIViewController?
 
     #if DEBUG
     static let selfTestHandlerName = "pplCoachSelfTest"
     #endif
 
-    static let shim = """
-    (function () {
-      if (window.__pplCoachProxyInstalled) { return; }
-      window.__pplCoachProxyInstalled = true;
-      window.__atlasNativeShell = true;
-      var pending = {};
-      var seq = 0;
-      window.__pplCoachResolve = function (id, res) {
-        var p = pending[id];
-        if (!p) { return; }
-        delete pending[id];
-        if (p.timer) { clearTimeout(p.timer); }
-        if (!res || res.error) {
-          p.reject(new TypeError((res && res.error) || "coach_proxy_error"));
-          return;
-        }
-        var status = (res.status && res.status >= 200 && res.status <= 599) ? res.status : 502;
-        p.resolve(new Response(res.body || "", {
-          status: status,
-          headers: { "Content-Type": "application/json" }
-        }));
-      };
-      window.__atlasCoachSync = function (list) {
-        try {
-          if (typeof coachMessages !== "undefined" && Array.isArray(list)) {
-            coachMessages = list.filter(function (m) {
-              return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string";
-            }).slice(-40);
-            if (typeof saveCoachMessages === "function") { saveCoachMessages(); }
-            if (typeof renderCoachMessages === "function") { renderCoachMessages(); }
-          }
-        } catch (e) {}
-      };
-      var origFetch = window.fetch.bind(window);
-      window.fetch = function (input, init) {
-        var url = "";
-        try { url = (typeof input === "string") ? input : ((input && input.url) || ""); } catch (e) { url = ""; }
-        if (url.indexOf("ppl-coach.ahmedkassab2009.workers.dev") === -1) {
-          return origFetch(input, init);
-        }
-        var body = (init && typeof init.body === "string") ? init.body : "";
-        var id = "c" + (++seq);
-        return new Promise(function (resolve, reject) {
-          pending[id] = { resolve: resolve, reject: reject };
-          try {
-            window.webkit.messageHandlers.pplCoachProxy.postMessage({ id: id, url: url, body: body });
-          } catch (e) {
+    static func buildShimScript() -> String {
+        let bundleVer = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
+        let verLiteral = jsString(bundleVer)
+        return """
+        (function () {
+          if (window.__pplCoachProxyInstalled) { return; }
+          window.__pplCoachProxyInstalled = true;
+          window.__atlasNativeShell = true;
+          window.__atlasAppVersion = \(verLiteral);
+          window.__atlasNativeCoachBusy = false;
+          var pending = {};
+          var seq = 0;
+          window.__pplCoachResolve = function (id, res) {
+            var p = pending[id];
+            if (!p) { return; }
             delete pending[id];
-            reject(new TypeError("coach_proxy_unavailable"));
-            return;
-          }
-          pending[id].timer = setTimeout(function () {
-            if (pending[id]) { delete pending[id]; reject(new TypeError("coach_proxy_timeout")); }
-          }, 120000);
-        });
-      };
-    })();
-    """
+            if (p.timer) { clearTimeout(p.timer); }
+            if (!res || res.error) {
+              p.reject(new TypeError((res && res.error) || "coach_proxy_error"));
+              return;
+            }
+            var status = (res.status && res.status >= 200 && res.status <= 599) ? res.status : 502;
+            p.resolve(new Response(res.body || "", {
+              status: status,
+              headers: { "Content-Type": "application/json" }
+            }));
+          };
+          window.__atlasCoachSync = function (list, isBusy) {
+            try {
+              window.__atlasNativeCoachBusy = !!isBusy;
+              if (typeof coachMessages !== "undefined" && Array.isArray(list)) {
+                coachMessages = list.filter(function (m) {
+                  return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string";
+                }).slice(-40);
+                if (typeof saveCoachMessages === "function") { saveCoachMessages(); }
+                if (typeof renderCoachMessages === "function") { renderCoachMessages(); }
+              }
+            } catch (e) {}
+          };
+          var origFetch = window.fetch.bind(window);
+          window.fetch = function (input, init) {
+            var url = "";
+            try { url = (typeof input === "string") ? input : ((input && input.url) || ""); } catch (e) { url = ""; }
+            if (url.indexOf("ppl-coach.ahmedkassab2009.workers.dev") === -1) {
+              return origFetch(input, init);
+            }
+            var body = (init && typeof init.body === "string") ? init.body : "";
+            var id = "c" + (++seq);
+            return new Promise(function (resolve, reject) {
+              pending[id] = { resolve: resolve, reject: reject };
+              try {
+                window.webkit.messageHandlers.pplCoachProxy.postMessage({ id: id, url: url, body: body });
+              } catch (e) {
+                delete pending[id];
+                reject(new TypeError("coach_proxy_unavailable"));
+                return;
+              }
+              pending[id].timer = setTimeout(function () {
+                if (pending[id]) { delete pending[id]; reject(new TypeError("coach_proxy_timeout")); }
+              }, 120000);
+            });
+          };
+        })();
+        """
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -525,7 +565,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             #if DEBUG
             controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
             #endif
-            controller.addUserScript(WKUserScript(source: CoachBridgeViewController.shim,
+            controller.addUserScript(WKUserScript(source: CoachBridgeViewController.buildShimScript(),
                                                   injectionTime: .atDocumentStart,
                                                   forMainFrameOnly: true))
         }
@@ -656,9 +696,18 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }
     }
 
+    private func syncCoachToWeb(messages: [AtlasCoachMessage], busy: Bool) {
+        let list = messages.map { ["role": $0.role, "content": $0.content] }
+        if let data = try? JSONSerialization.data(withJSONObject: list, options: []),
+           let json = String(data: data, encoding: .utf8) {
+            webView?.evaluateJavaScript("window.__atlasCoachSync(\(json), \(busy ? "true" : "false"));", completionHandler: nil)
+        }
+    }
+
     private func handleNativeCoach(_ body: Any) {
         guard let payload = body as? [String: Any] else { return }
         let snapshot = payload["snapshot"] as? String ?? ""
+        let autoPrompt = (payload["autoPrompt"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         var initial: [AtlasCoachMessage] = []
         if let raw = payload["history"] as? [[String: Any]] {
             initial = raw.compactMap { item in
@@ -666,25 +715,45 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 return AtlasCoachMessage(role: role, content: content)
             }
         }
-        AtlasHaptics.fire("soft")
-        let sheet = AtlasCoachSheet(snapshot: snapshot, initial: initial) { [weak self] messages in
-            let list = messages.map { ["role": $0.role, "content": $0.content] }
-            if let data = try? JSONSerialization.data(withJSONObject: list, options: []),
-               let json = String(data: data, encoding: .utf8) {
-                self?.webView?.evaluateJavaScript("window.__atlasCoachSync(\(json));", completionHandler: nil)
-            }
-        }
-        let host = UIHostingController(rootView: sheet)
-        host.view.backgroundColor = .clear
-        host.overrideUserInterfaceStyle = .dark
-        host.modalPresentationStyle = .pageSheet
-        if let presentation = host.sheetPresentationController {
-            presentation.detents = [.medium(), .large()]
-            presentation.prefersGrabberVisible = false
-            presentation.preferredCornerRadius = 30
-        }
+
         DispatchQueue.main.async { [weak self] in
-            self?.present(host, animated: true)
+            guard let self = self else { return }
+            if let existingHost = self.activeCoachHost, existingHost.presentingViewController != nil,
+               let existingVM = self.activeCoachVM {
+                existingVM.snapshot = snapshot
+                if let prompt = autoPrompt, !prompt.isEmpty {
+                    if existingVM.busy {
+                        existingVM.errorText = "Coach is still answering — wait a moment."
+                        AtlasHaptics.fire("warning")
+                        self.webView?.evaluateJavaScript("if(typeof window.__atlasCoachBusyNotice==='function'){window.__atlasCoachBusyNotice();}", completionHandler: nil)
+                    } else {
+                        Task { await existingVM.sendPrompt(prompt) }
+                    }
+                }
+                return
+            }
+
+            AtlasHaptics.fire("soft")
+            let vm = AtlasCoachViewModel(snapshot: snapshot, initial: initial) { [weak self] msgs, isBusy in
+                self?.syncCoachToWeb(messages: msgs, busy: isBusy)
+            }
+            self.activeCoachVM = vm
+            let sheet = AtlasCoachSheet(vm: vm, initialAutoPrompt: autoPrompt) { [weak self] messages in
+                self?.syncCoachToWeb(messages: messages, busy: false)
+                self?.activeCoachVM = nil
+                self?.activeCoachHost = nil
+            }
+            let host = UIHostingController(rootView: sheet)
+            host.view.backgroundColor = .clear
+            host.overrideUserInterfaceStyle = .dark
+            host.modalPresentationStyle = .pageSheet
+            if let presentation = host.sheetPresentationController {
+                presentation.detents = [.medium(), .large()]
+                presentation.prefersGrabberVisible = false
+                presentation.preferredCornerRadius = 30
+            }
+            self.activeCoachHost = host
+            self.present(host, animated: true)
         }
     }
 
@@ -717,6 +786,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                   reply: (x.body && x.body.reply) || null,
                   raw: JSON.stringify(x.body).slice(0, 400),
                   origin: String(location.origin),
+                  appVersion: String(window.__atlasAppVersion || ""),
                   shimInstalled: !!window.__pplCoachProxyInstalled,
                   handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy),
                   iconHandlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon)

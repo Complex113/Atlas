@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
+  <meta id="meta-app-version" name="app-version" content="1.4.1" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -217,6 +218,103 @@
     .specular-rim,
     .exercise-card::after {
       pointer-events: none !important;
+    }
+
+    /* ================= Native Launch Welcome Screen (Never blocks taps, self-clears) ================= */
+    #welcome-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9980;
+      pointer-events: none !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(85% 50% at 50% 42%, rgba(var(--accent-rgb), 0.16) 0%, rgba(5, 9, 18, 0.94) 62%, var(--bg-base) 100%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      backdrop-filter: blur(22px) saturate(185%);
+      animation: welcomeAutoClear 2.0s var(--spring-fluid) forwards;
+    }
+    #welcome-splash * {
+      pointer-events: none !important;
+    }
+    #welcome-splash.is-fast-exit {
+      animation: none !important;
+      opacity: 0 !important;
+      transition: opacity 0.16s ease-out !important;
+    }
+    #welcome-splash.is-gone {
+      display: none !important;
+    }
+    .welcome-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+    .welcome-logo-wrap {
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 18px 40px -10px rgba(0, 0, 0, 0.78),
+        0 0 28px -8px rgba(var(--accent-rgb), 0.36),
+        0 0 0 1px rgba(255, 255, 255, 0.22);
+      opacity: 0;
+      transform: translate3d(0, 12px, 0) scale(0.88);
+      animation: welcomeLogoSettle 0.58s var(--spring-fluid) 0.04s forwards;
+    }
+    .welcome-wordmark {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      margin-top: 2px;
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      animation: welcomeTextSettle 0.52s var(--spring-fluid) 0.16s forwards;
+    }
+    .welcome-tagline {
+      margin: -4px 0 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      color: rgba(226, 232, 240, 0.82);
+      opacity: 0;
+      transform: translate3d(0, 7px, 0);
+      animation: welcomeTextSettle 0.52s var(--spring-fluid) 0.28s forwards;
+    }
+    @keyframes welcomeLogoSettle {
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes welcomeTextSettle {
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes welcomeAutoClear {
+      0%, 78% { opacity: 1; visibility: visible; }
+      100% { opacity: 0; visibility: hidden; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #welcome-splash {
+        animation: welcomeReducedClear 0.85s ease forwards;
+      }
+      .welcome-logo-wrap,
+      .welcome-wordmark,
+      .welcome-tagline {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+      }
+      @keyframes welcomeReducedClear {
+        0%, 72% { opacity: 1; visibility: visible; }
+        100% { opacity: 0; visibility: hidden; }
+      }
     }
 
     /* Standardized Apple 44x44px Hit-Target Liquid Glass Close ("X") Button */
@@ -713,8 +811,15 @@
       color: #fef3c7;
     }
 
+    .card-corner-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+    }
     .swap-btn {
-      height: 35px;
+      height: 34px;
       padding: 0 11px;
       border-radius: 999px;
       display: flex; align-items: center; gap: 5px;
@@ -728,6 +833,28 @@
       background: rgba(255, 255, 255, 0.12);
       font-size: 10px; font-weight: 800;
       color: var(--accent-hex);
+    }
+    .how-to-btn {
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      white-space: nowrap;
+      color: rgba(203, 213, 225, 0.76);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.105);
+      transition: transform 0.18s var(--spring-bounce), background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .how-to-btn:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(var(--accent-rgb), 0.36);
+      color: #ffffff;
     }
 
     .rx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
@@ -977,7 +1104,7 @@
       flex-shrink: 0;
     }
 
-    /* ================= Stats, Tools & Settings Studio Layouts ================= */
+    /* ================= Stats, Tools & Settings Menu Layouts ================= */
     .studio-stack { display: flex; flex-direction: column; gap: 13px; }
     .studio-card { border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
     .studio-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -990,6 +1117,86 @@
     }
     .studio-title { font-size: 16.5px; font-weight: 800; color: #ffffff; margin: 2px 0 0; letter-spacing: -0.015em; }
     .studio-sub { font-size: 11.5px; color: rgba(203, 213, 225, 0.78); margin: 0; line-height: 1.4; }
+
+    /* Settings Menu & Drill-Down Sub-Screens */
+    .settings-menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .settings-menu-item {
+      width: 100%;
+      border-radius: 20px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+    .settings-menu-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+    .settings-menu-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%),
+        radial-gradient(120% 120% at 30% 15%, rgba(var(--accent-rgb), 0.24), transparent 78%);
+      border: 1px solid rgba(var(--accent-rgb), 0.36);
+      color: var(--accent-hex);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    }
+    .settings-menu-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+    .settings-menu-sub {
+      font-size: 11px;
+      color: rgba(203, 213, 225, 0.75);
+      margin-top: 2px;
+    }
+    .settings-menu-chev {
+      color: rgba(203, 213, 225, 0.58);
+      flex-shrink: 0;
+    }
+    .settings-sub-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 2px;
+    }
+    .settings-back-btn {
+      height: 36px;
+      padding: 0 13px 0 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .settings-version-foot {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: rgba(148, 163, 184, 0.72);
+      padding: 6px 0 2px;
+    }
 
     .kpi-grid {
       display: grid;
@@ -1539,6 +1746,26 @@
 </head>
 <body data-theme="push" data-shift="false">
 
+  <!-- Native Launch Welcome Screen (Pointer-events: none so first tap is never delayed or blocked) -->
+  <div id="welcome-splash" aria-hidden="true">
+    <div class="welcome-inner">
+      <div id="welcome-logo" class="welcome-logo-wrap">
+        <svg xmlns="http://www.w3.org/2000/svg" width="78" height="78" viewBox="0 0 180 180">
+          <defs>
+            <linearGradient id="w_bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1c2029"/><stop offset="100%" stop-color="#06080c"/></linearGradient>
+            <linearGradient id="w_arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="50%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>
+          </defs>
+          <rect width="180" height="180" rx="42" fill="url(#w_bg)"/>
+          <rect x="3" y="3" width="174" height="174" rx="40" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2"/>
+          <path d="M 45 104 A 51 51 0 1 1 135 104" fill="none" stroke="url(#w_arc)" stroke-width="10.5" stroke-linecap="round"/>
+          <path d="M 90 55 L 134 140 H 113.5 L 103.5 119.5 H 76.5 L 66.5 140 H 46 Z M 90 80 L 81.5 103.5 H 98.5 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="welcome-wordmark">Atlas</div>
+      <p class="welcome-tagline">Your smartest gym companion</p>
+    </div>
+  </div>
+
   <!-- Ambient GPU Optical Refraction Stage -->
   <div class="ambient-stage" aria-hidden="true">
     <div class="orb orb-a"></div>
@@ -1576,7 +1803,7 @@
   <!-- VISIBLE STATIC-FIRST APP SHELL -->
   <main id="app-shell">
     <div id="js-boot-banner" class="quicklook-banner">
-      <strong>Preview Mode Detected:</strong> iOS Files Quick Look blocks interactive scripts. Open your hosted <strong>https://</strong> link in <strong>Safari → Add to Home Screen</strong> or the <strong>Atlas iOS App</strong> for live logging, timers &amp; saved history.
+      <strong>Preview Mode Detected:</strong> iOS Files Quick Look blocks interactive scripts. Open your hosted <strong>https://</strong> link in <strong>Safari → Add to Home Screen</strong> or the <strong>Atlas App</strong> for live logging, timers &amp; saved history.
     </div>
 
     <!-- Persistent Liquid Glass Brand Card -->
@@ -1637,7 +1864,10 @@
                 </div>
               </div>
             </div>
-            <span class="swap-btn glass-pill">Swap <span class="swap-count">5</span></span>
+            <div class="card-corner-actions">
+              <span class="swap-btn glass-pill">Swap <span class="swap-count">5</span></span>
+              <span class="how-to-btn">How do I do this?</span>
+            </div>
           </div>
           <div class="rx-row tabular">
             <span class="rx-pill glass-well">4 × 6–8</span>
@@ -1657,7 +1887,7 @@
     <!-- TAB 3: TOOLS (Plate Loader, 1RM Matrix, Recomp Body/Waist Tracker, Warm-Up) -->
     <section id="view-tools" class="tab-view" aria-label="Gym Floor Tools"></section>
 
-    <!-- TAB 4: SETTINGS (Liquid Glass Themes, App Icons, Analytics Summary, Preferences & Vault) -->
+    <!-- TAB 4: SETTINGS (Menu + Sub-Screens) -->
     <section id="view-settings" class="tab-view" aria-label="Atlas Settings"></section>
   </main>
 
@@ -1668,7 +1898,7 @@
     <button type="button" data-action="quick-rest" data-sec="90" class="glass-btn-accent tabular" style="height:27px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:800;">90s</button>
   </aside>
 
-  <!-- Apple iOS 27 Floating Liquid Glass Bottom Bar -->
+  <!-- Floating Liquid Glass Bottom Bar: Train | Stats | Coach | Tools | Settings -->
   <nav id="bottom-bar" class="popover-glass" aria-label="Primary Navigation">
     <div id="bottom-bar-lens" style="--tab-idx:0;"></div>
     <button type="button" data-action="switch-tab" data-tab="train" class="nav-tab-btn is-active" aria-label="Train">
@@ -1679,13 +1909,13 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
       <span>Stats</span>
     </button>
-    <button type="button" data-action="switch-tab" data-tab="tools" class="nav-tab-btn" aria-label="Gym Tools">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/></svg>
-      <span>Tools</span>
-    </button>
     <button id="nav-coach-btn" type="button" data-action="coach-open" class="nav-tab-btn" aria-label="AI Coach">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.2L19.5 10.5l-5.3 2.2L12 18l-2.2-5.3L4.5 10.5l5.3-2.3L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>
       <span>Coach</span>
+    </button>
+    <button type="button" data-action="switch-tab" data-tab="tools" class="nav-tab-btn" aria-label="Gym Tools">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/></svg>
+      <span>Tools</span>
     </button>
     <button type="button" data-action="switch-tab" data-tab="settings" class="nav-tab-btn" aria-label="Settings">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1693,7 +1923,7 @@
     </button>
   </nav>
 
-  <!-- Coach Web Drawer (Used in browser/PWA; native iOS app hands off to SwiftUI AtlasCoachSheet) -->
+  <!-- Coach Web Drawer (Used in browser/PWA/Android; native iOS app hands off to SwiftUI AtlasCoachSheet) -->
   <div id="coach-backdrop" data-action="coach-close"></div>
   <div id="coach-drawer" aria-hidden="true">
     <div id="coach-panel" class="popover-glass" role="dialog" aria-modal="true" aria-label="Coach chat">
@@ -1752,6 +1982,35 @@
     (function () {
       "use strict";
 
+      // Fail-safe Welcome Splash controller (isolated at top of script so nothing can ever block or stick it)
+      var welcomeCleared = false;
+      function dismissWelcomeSplash(fast) {
+        if (welcomeCleared) return;
+        welcomeCleared = true;
+        try {
+          var sp = document.getElementById("welcome-splash");
+          if (!sp) return;
+          if (fast) {
+            sp.classList.add("is-fast-exit");
+            setTimeout(function () {
+              if (sp) sp.classList.add("is-gone");
+            }, 170);
+          } else {
+            sp.classList.add("is-gone");
+          }
+        } catch (e) {}
+      }
+      try {
+        var prefersReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        setTimeout(function () { dismissWelcomeSplash(false); }, prefersReduced ? 880 : 2020);
+        var clearOnFirstTouch = function () { dismissWelcomeSplash(true); };
+        window.addEventListener("pointerdown", clearOnFirstTouch, { once: true, capture: true, passive: true });
+        window.addEventListener("touchstart", clearOnFirstTouch, { once: true, capture: true, passive: true });
+        window.addEventListener("keydown", clearOnFirstTouch, { once: true, capture: true, passive: true });
+      } catch (e) {
+        dismissWelcomeSplash(false);
+      }
+
       var bootBanner = document.getElementById("js-boot-banner");
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
@@ -1767,6 +2026,25 @@
         alt3: "Alt 3"
       };
       var BW_EQUIP = { Bodyweight: 1 };
+
+      function resolveAppBuildVersion() {
+        try {
+          if (typeof window.__atlasAppVersion === "string" && window.__atlasAppVersion.trim()) {
+            return window.__atlasAppVersion.trim();
+          }
+          if (window.AtlasAndroid && typeof window.AtlasAndroid.getAppVersion === "function") {
+            var av = String(window.AtlasAndroid.getAppVersion() || "").trim();
+            if (av) return av;
+          }
+          var ua = (window.navigator && window.navigator.userAgent) ? String(window.navigator.userAgent) : "";
+          var uaMatch = /Atlas\/([0-9]+\.[0-9]+(?:\.[0-9]+)?)/i.exec(ua);
+          if (uaMatch && uaMatch[1]) return uaMatch[1];
+          var metaEl = document.getElementById("meta-app-version");
+          var metaVer = metaEl && metaEl.getAttribute ? String(metaEl.getAttribute("content") || "").trim() : "";
+          if (metaVer) return metaVer;
+        } catch (e) {}
+        return "";
+      }
 
       var THEME_PRESETS = [
         { id: "dynamic", name: "Dynamic Split", sub: "Emerald / Cobalt / Indigo", grad: "linear-gradient(135deg, #34d399 0%, #38bdf8 52%, #a78bfa 100%)", bg: "#050912" },
@@ -2210,8 +2488,6 @@
           exerciseNotes: {},
           setTags: {},
           bodyLog: [],
-          certSignedAt: null,
-          coachUsage: { day: "", count: 0 },
           sessionStartedAt: null,
           lastBackupAt: null,
           liss: { targetMin: 15, remSec: 900, modeByDay: {}, doneByDay: {} },
@@ -2279,10 +2555,6 @@
         if (p.exerciseNotes && typeof p.exerciseNotes === "object") base.exerciseNotes = p.exerciseNotes;
         if (p.setTags && typeof p.setTags === "object") base.setTags = p.setTags;
         if (Array.isArray(p.bodyLog)) base.bodyLog = p.bodyLog.slice(0, 120);
-        base.certSignedAt = typeof p.certSignedAt === "string" ? p.certSignedAt : null;
-        if (p.coachUsage && typeof p.coachUsage === "object") {
-          base.coachUsage = { day: String(p.coachUsage.day || ""), count: parseInt(p.coachUsage.count, 10) || 0 };
-        }
         base.sessionStartedAt = typeof p.sessionStartedAt === "number" ? p.sessionStartedAt : null;
         base.lastBackupAt = p.lastBackupAt || null;
         if (p.liss && typeof p.liss === "object") {
@@ -2316,6 +2588,7 @@
 
       var state = loadState();
       var activeTab = "train";
+      var settingsPage = "menu"; // menu | stats | appearance | training | feedback | vault
       var statsFilterDays = 0; // 0 = All, 30 = 30d, 7 = 7d
       var statsLiftTheme = "all"; // all | push | pull | legs
       var logFilter = "all"; // all | push | pull | legs | shift
@@ -2383,10 +2656,14 @@
 
       window.__atlasIconResult = function (res) {
         if (res && res.ok) {
-          showToast("iPhone Home Screen icon updated", false);
+          showToast("Home Screen icon updated", false);
         } else if (res && res.error) {
           showToast("In-app icon updated (" + res.error + ")", false);
         }
+      };
+
+      window.__atlasCoachBusyNotice = function () {
+        showToast("Coach is still answering — wait a moment", false);
       };
 
       function getIconSpec(iconId) {
@@ -2429,9 +2706,14 @@
 
       function syncAppleTouchIcon() {
         var link = document.getElementById("apple-touch-icon-link");
-        if (!link) return;
-        var svg = renderAtlasIconSVG(state.appIcon, 180, true);
-        link.setAttribute("href", "data:image/svg+xml," + encodeURIComponent(svg));
+        if (link) {
+          var svg = renderAtlasIconSVG(state.appIcon, 180, true);
+          link.setAttribute("href", "data:image/svg+xml," + encodeURIComponent(svg));
+        }
+        var wLogo = document.getElementById("welcome-logo");
+        if (wLogo && !welcomeCleared) {
+          wLogo.innerHTML = renderAtlasIconSVG(state.appIcon, 78, false);
+        }
       }
 
       function closeBtnHTML(kind, label, compact) {
@@ -2558,7 +2840,7 @@
             osc.frequency.setValueAtTime(freq, t0);
             gain.gain.setValueAtTime(0.001, t0);
             gain.gain.exponentialRampToValueAtTime(kind === "tick" ? 0.05 : 0.16, t0 + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+            gain.gain.exponentialRampToValueAtTime(kind === "tick" ? 0.001 : 0.001, t0 + dur);
             osc.connect(gain);
             gain.connect(ctx.destination);
             osc.onended = function () {
@@ -2755,6 +3037,13 @@
           .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
 
+      function buildExerciseHowToPrompt(ex, v) {
+        return (
+          "How do I do " + v.name + " (doing " + ex.sets + " sets of " + v.repsText + " reps at " + ex.rir + " today)? " +
+          "Give me step-by-step instructions: setup, body position, the movement, tempo and breathing, and the mistake people usually make."
+        );
+      }
+
       function computePlateBreakdown(targetKg, barKg) {
         var t = Math.max(0, parseFloat(targetKg) || 0);
         var b = Math.max(0, parseFloat(barKg) || 0);
@@ -2810,7 +3099,6 @@
           if (h.shiftMode) shiftCount++;
         });
 
-        // Weekly goal adherence (rolling 7 days) & consecutive active weeks streak
         var weekMs = 7 * 86400000;
         var thisWeekCount = allHist.filter(function (h) {
           var ts = h && h.timestamp ? new Date(h.timestamp).getTime() : 0;
@@ -2829,7 +3117,6 @@
           else break;
         }
 
-        // Recovery hours since last Push / Pull / Legs
         var lastByTheme = { push: null, pull: null, legs: null };
         allHist.forEach(function (h) {
           var wk = PROGRAM[h.workoutId];
@@ -2839,7 +3126,6 @@
           }
         });
 
-        // Weekly logged sets mapped onto the 8 muscle audit groups (from last 7 days history)
         var weeklyMuscleSets = [0, 0, 0, 0, 0, 0, 0, 0];
         var themeMuscleShare = {
           push: [7, 0, 7, 0, 0, 4, 4, 0],
@@ -2858,7 +3144,6 @@
           }
         });
 
-        // Fatigue & Deload readiness check
         var readiness = { status: "Prime to Push Overload", tone: "#6ee7b7", detail: "Recovery and volume look balanced. Attack top-of-range reps on Slot 1 & 2 compounds." };
         if (allHist.length >= 3) {
           var recent3 = allHist.slice(0, 3);
@@ -2880,7 +3165,6 @@
           }
         }
 
-        // Lift e1RM leaderboard from benchmarks
         var liftBoard = [];
         WORKOUT_ORDER.forEach(function (wid) {
           var wk = PROGRAM[wid];
@@ -2952,10 +3236,12 @@
         var metaTheme = document.getElementById("meta-theme-color");
         if (metaTheme) metaTheme.setAttribute("content", state.glass === "oled" ? "#000000" : presetObj.bg);
 
-        var isNative = !!window.__atlasNativeShell;
+        var isNativeIOS = !!window.__atlasNativeShell;
+        var ua = (window.navigator && window.navigator.userAgent) ? String(window.navigator.userAgent) : "";
+        var isAndroidApp = !!(window.AtlasAndroid || /;\s*wv\)|Atlas\//i.test(ua));
         var isStandalone = (window.navigator && window.navigator.standalone) || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
         var pwaEl = document.getElementById("pwa-badge");
-        if (pwaEl) pwaEl.textContent = isNative ? "iOS" : (isStandalone ? "PWA" : "WEB");
+        if (pwaEl) pwaEl.textContent = isNativeIOS ? "iOS" : (isAndroidApp ? "APP" : (isStandalone ? "PWA" : "WEB"));
 
         var iconHost = document.getElementById("hdr-brand-icon");
         if (iconHost) iconHost.innerHTML = renderAtlasIconSVG(state.appIcon, 44, false);
@@ -3002,7 +3288,6 @@
         var trig = document.getElementById("trig-workout");
         if (trig) trig.classList.toggle("is-open", openMenu === "workout");
 
-        // Quick Strip on Train View
         var qs = document.getElementById("train-quick-strip");
         if (qs) {
           var steps = WARMUPS[wk.theme] || WARMUPS.push;
@@ -3027,8 +3312,9 @@
       }
 
       function renderBottomBar() {
-        var tabMap = { train: 0, stats: 1, tools: 2, coach: 3, settings: 4 };
-        var idx = coachOpen ? 3 : (tabMap[activeTab] !== undefined ? tabMap[activeTab] : 0);
+        // Order: Train (0), Stats (1), Coach (2), Tools (3), Settings (4)
+        var tabMap = { train: 0, stats: 1, coach: 2, tools: 3, settings: 4 };
+        var idx = coachOpen ? 2 : (tabMap[activeTab] !== undefined ? tabMap[activeTab] : 0);
         var lens = document.getElementById("bottom-bar-lens");
         if (lens) lens.style.setProperty("--tab-idx", String(idx));
 
@@ -3127,7 +3413,6 @@
 
           var swapBadge = v.mode === "standard" ? "5" : VARIANT_LABELS[v.mode].replace("Post-12h ", "");
 
-          // Seed weight for quick Plate Calculator jump
           var seedKg = "";
           for (var k = 0; k < ex.sets; k++) {
             if (logs[k] && logs[k].kg) { seedKg = logs[k].kg; break; }
@@ -3217,10 +3502,13 @@
                     '<div class="ex-tags">' + tagsHTML + '</div>' +
                   '</div>' +
                 '</div>' +
-                '<button type="button" data-action="open-swap" data-slot="' + ex.slot + '" class="swap-btn glass-pill">' +
-                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
-                  '<span>Swap</span><span class="swap-count tabular">' + esc(swapBadge) + '</span>' +
-                '</button>' +
+                '<div class="card-corner-actions">' +
+                  '<button type="button" data-action="open-swap" data-slot="' + esc(ex.slot) + '" class="swap-btn glass-pill">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
+                    '<span>Swap</span><span class="swap-count tabular">' + esc(swapBadge) + '</span>' +
+                  '</button>' +
+                  '<button type="button" data-action="ask-how-to" data-slot="' + esc(ex.slot) + '" class="how-to-btn">How do I do this?</button>' +
+                '</div>' +
               '</div>' +
               '<div class="rx-row tabular">' +
                 '<span class="rx-pill glass-well">' + ex.sets + ' × ' + esc(v.repsText) + '</span>' +
@@ -3391,7 +3679,6 @@
 
         host.innerHTML =
           '<div class="studio-stack">' +
-            '<!-- Timeframe Selector -->' +
             '<div class="studio-card glass-panel">' +
               '<div class="studio-hdr">' +
                 '<div>' +
@@ -3414,7 +3701,7 @@
                     '<span class="kpi-val" style="color:var(--accent-hex);">' + an.thisWeekCount + ' / ' + state.weeklyGoal + '</span>' +
                     '<span style="font-size:11px;font-weight:700;color:#cbd5e1;">' + goalPct + '%</span>' +
                   '</div>' +
-                  '<span class="kpi-foot">' + (an.weekStreak > 0 ? an.weekStreak + "-week active streak" : "Start this week's block") + '</span>' +
+                  '<span class="kpi-foot">' + (an.weekStreak > 0 ? an.weekStreak + "-week active streak" : "Start this week\'s block") + '</span>' +
                 '</div>' +
                 '<div class="kpi-tile vibrancy-tile">' +
                   '<span class="kpi-label">Volume Lifted</span>' +
@@ -3434,7 +3721,6 @@
               '</div>' +
             '</div>' +
 
-            '<!-- Fatigue, Recovery & Deload Readiness -->' +
             '<div class="studio-card glass-panel">' +
               '<div>' +
                 '<span class="studio-kicker">CNS &amp; Split Recovery</span>' +
@@ -3457,7 +3743,6 @@
               '</div>' +
             '</div>' +
 
-            '<!-- Tonnage Trend Chart -->' +
             '<div class="studio-card glass-panel">' +
               '<div class="studio-hdr">' +
                 '<div>' +
@@ -3469,7 +3754,6 @@
               renderVolumeChartSVG(an.filteredHistory) +
             '</div>' +
 
-            '<!-- Estimated 1RM & Double-Progression Leaderboard -->' +
             '<div class="studio-card glass-panel">' +
               '<div class="studio-hdr">' +
                 '<div>' +
@@ -3506,7 +3790,6 @@
                 : '<div class="glass-well" style="padding:18px 13px;border-radius:16px;font-size:12px;color:#94a3b8;text-align:center;">Complete a session to benchmark your working weights and unlock e1RM tracking.</div>') +
             '</div>' +
 
-            '<!-- 360 Muscle Volume & 130-Set Blueprint -->' +
             '<div class="studio-card glass-panel">' +
               '<div>' +
                 '<span class="studio-kicker">Anatomical Volume Audit</span>' +
@@ -3534,7 +3817,6 @@
               }).join("") +
             '</div>' +
 
-            '<!-- Filterable Session Logbook -->' +
             '<div class="studio-card glass-panel">' +
               '<div class="studio-hdr">' +
                 '<div>' +
@@ -3598,7 +3880,6 @@
           return '<span class="rx-pill glass-btn-accent">' + plateSummary[k] + ' × ' + k + ' kg</span>';
         }).join("");
 
-        // Slot 1 Warm-up Ramp Sets
         var ramps = [0.5, 0.7, 0.85].map(function (pct, rIdx) {
           var reps = rIdx === 0 ? 8 : (rIdx === 1 ? 4 : 2);
           var rawW = Math.max(state.barWeightKg, Math.round((plateTargetKg * pct) / 2.5) * 2.5);
@@ -3612,7 +3893,6 @@
           );
         }).join("");
 
-        // 1RM Estimator
         var epley = calcE1RM(ormWeightKg, ormReps);
         var brzycki = (ormWeightKg > 0 && ormReps > 0 && ormReps < 37)
           ? (ormReps === 1 ? ormWeightKg : Math.round((ormWeightKg * (36 / (37 - ormReps))) * 10) / 10)
@@ -3635,7 +3915,6 @@
           );
         }).join("");
 
-        // Body Recomposition Log
         var bLog = Array.isArray(state.bodyLog) ? state.bodyLog : [];
         var latestBody = bLog[0] || null;
         var oldestBody = bLog.length > 1 ? bLog[bLog.length - 1] : null;
@@ -3653,13 +3932,11 @@
             '</div>';
         }
 
-        // Dynamic Warmup inline
         var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
         var wuSteps = WARMUPS[wk.theme] || WARMUPS.push;
 
         host.innerHTML =
           '<div class="studio-stack">' +
-            '<!-- 1. Barbell & Sled Plate Loader -->' +
             '<div class="studio-card glass-panel">' +
               '<div class="studio-hdr">' +
                 '<div>' +
@@ -3705,7 +3982,6 @@
               '</div>' +
             '</div>' +
 
-            '<!-- 2. 1RM & Working Load Percentage Calculator -->' +
             '<div class="studio-card glass-panel">' +
               '<div class="studio-hdr">' +
                 '<div>' +
@@ -3727,7 +4003,6 @@
               '<div class="grid-2">' + pctRows + '</div>' +
             '</div>' +
 
-            '<!-- 3. Recomp Bodyweight & Waist Tracker -->' +
             '<div class="studio-card glass-panel">' +
               '<div>' +
                 '<span class="studio-kicker">Body Recomposition Signal</span>' +
@@ -3760,7 +4035,6 @@
                 : '') +
             '</div>' +
 
-            '<!-- 4. Active Split Dynamic Warm-Up -->' +
             '<div class="studio-card glass-panel">' +
               '<div class="studio-hdr">' +
                 '<div>' +
@@ -3784,37 +4058,18 @@
       }
 
       // =====================================================================
-      // 5D. SETTINGS TAB — LIQUID GLASS THEMES, APP ICONS, STATS HUB & VAULT
+      // 5D. SETTINGS TAB — MENU + 5 SUB-SCREENS
       // =====================================================================
-      function getTodayUTCKey() {
-        return new Date().toISOString().slice(0, 10);
-      }
-
-      function getCairoResetCountdown() {
-        var now = new Date();
-        var nextUtcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
-        var diffMin = Math.max(1, Math.round((nextUtcMidnight - now.getTime()) / 60000));
-        var h = Math.floor(diffMin / 60);
-        var m = diffMin % 60;
-        return h + "h " + m + "m";
-      }
-
-      function getSideStoreCertStatus() {
-        if (!state.certSignedAt) {
-          return { label: "Not tracked yet", sub: "Tap after refreshing in SideStore to track your 7-day window", pct: 0, tone: "#94a3b8" };
-        }
-        var signedMs = new Date(state.certSignedAt).getTime();
-        if (isNaN(signedMs)) return { label: "Not tracked yet", sub: "Tap to start 7-day timer", pct: 0, tone: "#94a3b8" };
-        var expMs = signedMs + 7 * 86400000;
-        var remMs = expMs - Date.now();
-        if (remMs <= 0) {
-          return { label: "Expired — Refresh in SideStore", sub: "Last signed " + formatShortDate(state.certSignedAt), pct: 100, tone: "#fda4af" };
-        }
-        var d = Math.floor(remMs / 86400000);
-        var h = Math.floor((remMs % 86400000) / 3600000);
-        var pct = Math.max(6, Math.min(100, Math.round((remMs / (7 * 86400000)) * 100)));
-        var tone = remMs < 36 * 3600000 ? "#fda4af" : (remMs < 72 * 3600000 ? "#fcd34d" : "#6ee7b7");
-        return { label: d + "d " + h + "h remaining", sub: "Signed " + formatShortDate(state.certSignedAt) + " • Free 7-day Apple ID cert", pct: pct, tone: tone };
+      function renderSettingsBackBar(title) {
+        return (
+          '<div class="settings-sub-bar">' +
+            '<button type="button" data-action="settings-back" class="settings-back-btn glass-pill" aria-label="Back to Settings">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>' +
+              '<span>Settings</span>' +
+            '</button>' +
+            '<span class="studio-kicker">' + esc(title) + '</span>' +
+          '</div>'
+        );
       }
 
       function renderSettingsView() {
@@ -3822,237 +4077,317 @@
         if (!host) return;
         var wk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
         var an = computeAnalytics(0);
-        var gOrder = ["clear", "balanced", "frosted", "oled"];
-        var gIdx = Math.max(0, gOrder.indexOf(state.glass));
-        var scaleOrder = [0.75, 1, 1.25];
-        var scIdx = Math.max(0, scaleOrder.indexOf(state.restScale));
-        var qrOrder = [60, 90, 120, 150];
-        var qrIdx = Math.max(0, qrOrder.indexOf(state.quickRestSec));
-        var wgOrder = [3, 4, 5];
-        var wgIdx = wgOrder.indexOf(state.weeklyGoal) >= 0 ? wgOrder.indexOf(state.weeklyGoal) : 1;
-
         var isNative = !!window.__atlasNativeShell;
-        var cert = getSideStoreCertStatus();
-        var todayKey = getTodayUTCKey();
-        var coachTodayCount = (state.coachUsage && state.coachUsage.day === todayKey) ? state.coachUsage.count : 0;
 
-        var themesHTML = THEME_PRESETS.map(function (t) {
-          var sel = state.themePreset === t.id;
-          return (
-            '<button type="button" data-action="set-theme-preset" data-val="' + t.id + '" class="theme-card vibrancy-tile ' + (sel ? "is-selected" : "") + '">' +
-              '<span class="theme-orb-preview" style="background:' + t.grad + ';"></span>' +
-              '<div style="min-width:0;flex:1;">' +
-                '<div class="truncate" style="font-size:12px;font-weight:800;color:#ffffff;">' + esc(t.name) + '</div>' +
-                '<div class="truncate" style="font-size:10px;color:rgba(203,213,225,0.75);">' + esc(t.sub) + '</div>' +
+        var presetObj = THEME_PRESETS.find(function (t) { return t.id === state.themePreset; }) || THEME_PRESETS[0];
+        var iconObj = getIconSpec(state.appIcon);
+
+        // Root Menu Screen
+        if (settingsPage === "menu") {
+          var appVer = resolveAppBuildVersion();
+          var tonShort = an.totalTonnage >= 1000 ? (an.totalTonnage / 1000).toFixed(1) + "t" : an.totalTonnage + " kg";
+          var statsSub = an.sessions + " sessions • " + tonShort + " • " + an.thisWeekCount + "/" + state.weeklyGoal + " this week";
+          var appSub = presetObj.name + " • " + (state.glass.charAt(0).toUpperCase() + state.glass.slice(1)) + " • " + iconObj.name + " icon";
+          var trainSub = (state.shiftMode ? "Post-12h Shift" : "Fresh Track") + " • " + (state.density === "pro" ? "Pro Logger" : "Minimal") + " • " + state.restScale + "× rest";
+          var activeFb = [];
+          if (state.haptics) activeFb.push("Haptics");
+          if (wakeSentinel) activeFb.push("Awake");
+          if (state.strobe) activeFb.push("Strobe");
+          if (state.chime) activeFb.push("Chime");
+          var fbSub = activeFb.length ? activeFb.join(" • ") : "All feedback muted";
+          var vaultSub = "Last backup: " + formatShortDate(state.lastBackupAt) + " • v6 Storage";
+
+          var menuRows = [
+            {
+              page: "stats",
+              title: "Workout Statistics & Analysis",
+              sub: statsSub,
+              icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>'
+            },
+            {
+              page: "appearance",
+              title: "Appearance & App Icon",
+              sub: appSub,
+              icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.68-.75 1.68-1.68 0-.43-.17-.83-.44-1.13-.29-.3-.44-.69-.44-1.13 0-.93.75-1.68 1.68-1.68H16.5c3.04 0 5.5-2.46 5.5-5.5C22 6.03 17.52 2 12 2z"/></svg>'
+            },
+            {
+              page: "training",
+              title: "Training & Rest",
+              sub: trainSub,
+              icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>'
+            },
+            {
+              page: "feedback",
+              title: "Haptics, Audio & Display",
+              sub: fbSub,
+              icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+            },
+            {
+              page: "vault",
+              title: "Backup Vault",
+              sub: vaultSub,
+              icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>'
+            }
+          ];
+
+          host.innerHTML =
+            '<div class="studio-stack">' +
+              '<div class="studio-card glass-panel">' +
+                '<div>' +
+                  '<span class="studio-kicker">Configuration</span>' +
+                  '<h2 class="studio-title">Settings</h2>' +
+                '</div>' +
+                '<div class="settings-menu-list">' +
+                  menuRows.map(function (r) {
+                    return (
+                      '<button type="button" data-action="open-settings-page" data-page="' + r.page + '" class="settings-menu-item vibrancy-tile">' +
+                        '<div class="settings-menu-left">' +
+                          '<span class="settings-menu-icon" aria-hidden="true">' + r.icon + '</span>' +
+                          '<div style="min-width:0;">' +
+                            '<div class="settings-menu-title">' + esc(r.title) + '</div>' +
+                            '<div class="settings-menu-sub truncate tabular">' + esc(r.sub) + '</div>' +
+                          '</div>' +
+                        '</div>' +
+                        '<svg class="settings-menu-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
+                      '</button>'
+                    );
+                  }).join("") +
+                '</div>' +
               '</div>' +
-            '</button>'
-          );
-        }).join("");
+              (appVer ? '<div class="settings-version-foot tabular">Atlas ' + esc(appVer) + '</div>' : '') +
+            '</div>';
+          return;
+        }
 
-        var iconsHTML = APP_ICONS.map(function (ic) {
-          var sel = state.appIcon === ic.id;
-          return (
-            '<button type="button" data-action="set-app-icon" data-val="' + ic.id + '" class="icon-choice vibrancy-tile ' + (sel ? "is-selected" : "") + '">' +
-              '<span class="icon-squircle-wrap">' + renderAtlasIconSVG(ic.id, 56, false) + '</span>' +
-              '<span class="icon-name">' + esc(ic.name) + '</span>' +
-            '</button>'
-          );
-        }).join("");
+        // Sub-screen 1: Workout Statistics & Analysis
+        if (settingsPage === "stats") {
+          host.innerHTML =
+            '<div class="studio-stack">' +
+              renderSettingsBackBar("Analytics") +
+              '<div class="studio-card glass-panel">' +
+                '<div class="studio-hdr">' +
+                  '<div>' +
+                    '<span class="studio-kicker">Training Overview</span>' +
+                    '<h2 class="studio-title">Workout Statistics &amp; Analysis</h2>' +
+                  '</div>' +
+                  '<span class="pwa-pill tabular">' + an.thisWeekCount + '/' + state.weeklyGoal + ' This Wk</span>' +
+                '</div>' +
+                '<div class="grid-3 tabular">' +
+                  '<div class="glass-well" style="padding:10px;border-radius:15px;text-align:center;">' +
+                    '<div style="font-size:17px;font-weight:800;color:#ffffff;">' + an.sessions + '</div>' +
+                    '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Sessions</div>' +
+                  '</div>' +
+                  '<div class="glass-well" style="padding:10px;border-radius:15px;text-align:center;">' +
+                    '<div style="font-size:17px;font-weight:800;color:var(--accent-hex);">' + (an.totalTonnage >= 1000 ? (an.totalTonnage / 1000).toFixed(1) + "t" : an.totalTonnage + "kg") + '</div>' +
+                    '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Tonnage</div>' +
+                  '</div>' +
+                  '<div class="glass-well" style="padding:10px;border-radius:15px;text-align:center;">' +
+                    '<div style="font-size:17px;font-weight:800;color:#ffffff;">' + an.totalOverloads + '</div>' +
+                    '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Overloads</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="glass-well" style="padding:10px 12px;border-radius:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;">' +
+                  '<span style="color:#cbd5e1;">Readiness: <strong style="color:' + an.readiness.tone + ';">' + esc(an.readiness.status) + '</strong></span>' +
+                  '<span class="tabular" style="color:#94a3b8;font-size:10.5px;">' + Object.keys(state.benchmarks).length + ' PRs</span>' +
+                '</div>' +
+                '<div class="grid-2">' +
+                  '<button type="button" data-action="switch-tab" data-tab="stats" class="glass-btn-accent" style="height:41px;border-radius:999px;font-size:12px;font-weight:800;">Open Full Analytics →</button>' +
+                  '<button type="button" data-action="open-modal" data-modal="audit" class="glass-btn-neutral" style="height:41px;border-radius:999px;font-size:12px;font-weight:700;">130-Set Audit</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
 
+        // Sub-screen 2: Appearance & App Icon (combined into one screen)
+        if (settingsPage === "appearance") {
+          var gOrder = ["clear", "balanced", "frosted", "oled"];
+          var gIdx = Math.max(0, gOrder.indexOf(state.glass));
+          var themesHTML = THEME_PRESETS.map(function (t) {
+            var sel = state.themePreset === t.id;
+            return (
+              '<button type="button" data-action="set-theme-preset" data-val="' + t.id + '" class="theme-card vibrancy-tile ' + (sel ? "is-selected" : "") + '">' +
+                '<span class="theme-orb-preview" style="background:' + t.grad + ';"></span>' +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div class="truncate" style="font-size:12px;font-weight:800;color:#ffffff;">' + esc(t.name) + '</div>' +
+                  '<div class="truncate" style="font-size:10px;color:rgba(203,213,225,0.75);">' + esc(t.sub) + '</div>' +
+                '</div>' +
+              '</button>'
+            );
+          }).join("");
+
+          var iconsHTML = APP_ICONS.map(function (ic) {
+            var sel = state.appIcon === ic.id;
+            return (
+              '<button type="button" data-action="set-app-icon" data-val="' + ic.id + '" class="icon-choice vibrancy-tile ' + (sel ? "is-selected" : "") + '">' +
+                '<span class="icon-squircle-wrap">' + renderAtlasIconSVG(ic.id, 56, false) + '</span>' +
+                '<span class="icon-name">' + esc(ic.name) + '</span>' +
+              '</button>'
+            );
+          }).join("");
+
+          host.innerHTML =
+            '<div class="studio-stack">' +
+              renderSettingsBackBar("Appearance & Icon") +
+              '<div class="studio-card glass-panel">' +
+                '<div>' +
+                  '<span class="studio-kicker">Liquid Glass Finish</span>' +
+                  '<h2 class="studio-title">Appearance &amp; App Icon</h2>' +
+                  '<p class="studio-sub" style="margin-top:2px;">Choose Dynamic Split for workout-reactive colours or lock a custom optical glass theme and matching icon.</p>' +
+                '</div>' +
+                '<div class="theme-grid">' + themesHTML + '</div>' +
+                '<div>' +
+                  '<span class="section-cap">Optical Glass Refraction Density</span>' +
+                  '<div class="seg-track" data-cols="4">' +
+                    '<div class="seg-thumb" style="--idx:' + gIdx + ';"></div>' +
+                    '<button type="button" data-action="set-glass" data-val="clear" class="seg-btn ' + (gIdx === 0 ? "is-active" : "") + '">Clear</button>' +
+                    '<button type="button" data-action="set-glass" data-val="balanced" class="seg-btn ' + (gIdx === 1 ? "is-active" : "") + '">Balanced</button>' +
+                    '<button type="button" data-action="set-glass" data-val="frosted" class="seg-btn ' + (gIdx === 2 ? "is-active" : "") + '">Frosted</button>' +
+                    '<button type="button" data-action="set-glass" data-val="oled" class="seg-btn ' + (gIdx === 3 ? "is-active" : "") + '">OLED</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="divider"></div>' +
+                '<div class="studio-hdr">' +
+                  '<div>' +
+                    '<span class="studio-kicker">Home Screen Identity</span>' +
+                    '<h3 class="studio-title" style="font-size:15px;">Atlas App Icon</h3>' +
+                  '</div>' +
+                  '<span class="mini-tag">' + (isNative ? "Native Icon" : "Emblem &amp; Touch Icon") + '</span>' +
+                '</div>' +
+                '<p class="studio-sub">' + (isNative ? "Swaps your Home Screen icon natively while keeping the signature Atlas monogram." : "Updates the Atlas header emblem and Home Screen touch icon.") + '</p>' +
+                '<div class="icon-grid">' + iconsHTML + '</div>' +
+                '<div class="sheet-row vibrancy-tile">' +
+                  '<div><div class="sheet-label">Sync Theme When Switching Icon</div><div class="sheet-desc">Automatically pairs matching Liquid Glass accent</div></div>' +
+                  '<button type="button" data-action="toggle-sync-icon-theme" class="ios-switch ' + (state.syncIconTheme ? "is-on" : "") + '" aria-label="Toggle Icon Theme Sync"><span class="ios-knob"></span></button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        // Sub-screen 3: Training & Rest
+        if (settingsPage === "training") {
+          var scaleOrder = [0.75, 1, 1.25];
+          var scIdx = Math.max(0, scaleOrder.indexOf(state.restScale));
+          var qrOrder = [60, 90, 120, 150];
+          var qrIdx = Math.max(0, qrOrder.indexOf(state.quickRestSec));
+          var wgOrder = [3, 4, 5];
+          var wgIdx = wgOrder.indexOf(state.weeklyGoal) >= 0 ? wgOrder.indexOf(state.weeklyGoal) : 1;
+
+          host.innerHTML =
+            '<div class="studio-stack">' +
+              renderSettingsBackBar("Training & Rest") +
+              '<div class="studio-card glass-panel">' +
+                '<div>' +
+                  '<span class="studio-kicker">Programming &amp; Timers</span>' +
+                  '<h2 class="studio-title">Training &amp; Rest</h2>' +
+                '</div>' +
+
+                '<div>' +
+                  '<span class="section-cap">Shift Readiness (Auto Spine/CNS Machine Track)</span>' +
+                  '<div class="seg-track" data-cols="2">' +
+                    '<div class="seg-thumb" style="--idx:' + (state.shiftMode ? 1 : 0) + ';"></div>' +
+                    '<button type="button" data-action="set-shift" data-val="false" class="seg-btn ' + (!state.shiftMode ? "is-active" : "") + '">Fresh / Off-Day</button>' +
+                    '<button type="button" data-action="set-shift" data-val="true" class="seg-btn ' + (state.shiftMode ? "is-active" : "") + '">Post-12h Shift</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div>' +
+                  '<span class="section-cap">Workout Logger View Density</span>' +
+                  '<div class="seg-track" data-cols="2">' +
+                    '<div class="seg-thumb" style="--idx:' + (state.density === "minimal" ? 1 : 0) + ';"></div>' +
+                    '<button type="button" data-action="set-density" data-val="pro" class="seg-btn ' + (state.density === "pro" ? "is-active" : "") + '">Pro Logger (kg × rep)</button>' +
+                    '<button type="button" data-action="set-density" data-val="minimal" class="seg-btn ' + (state.density === "minimal" ? "is-active" : "") + '">Minimal Focus</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div>' +
+                  '<span class="section-cap">Weekly Session Target (Rotating Shift Goal)</span>' +
+                  '<div class="seg-track" data-cols="3">' +
+                    '<div class="seg-thumb" style="--idx:' + wgIdx + ';"></div>' +
+                    '<button type="button" data-action="set-weekly-goal" data-val="3" class="seg-btn ' + (wgIdx === 0 ? "is-active" : "") + '">3 Days / Wk</button>' +
+                    '<button type="button" data-action="set-weekly-goal" data-val="4" class="seg-btn ' + (wgIdx === 1 ? "is-active" : "") + '">4 Days / Wk</button>' +
+                    '<button type="button" data-action="set-weekly-goal" data-val="5" class="seg-btn ' + (wgIdx === 2 ? "is-active" : "") + '">5 Days / Wk</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="sheet-row vibrancy-tile">' +
+                  '<div><div class="sheet-label">Auto-Start Rest on Set Check</div><div class="sheet-desc">Starts countdown when a working set is marked done</div></div>' +
+                  '<button type="button" data-action="toggle-auto-rest" class="ios-switch ' + (state.autoStartRest ? "is-on" : "") + '" aria-label="Toggle Auto Rest"><span class="ios-knob"></span></button>' +
+                '</div>' +
+
+                '<div>' +
+                  '<span class="section-cap">Prescribed Rest Duration Multiplier</span>' +
+                  '<div class="seg-track" data-cols="3">' +
+                    '<div class="seg-thumb" style="--idx:' + scIdx + ';"></div>' +
+                    '<button type="button" data-action="set-rest-scale" data-val="0.75" class="seg-btn ' + (scIdx === 0 ? "is-active" : "") + '">0.75× Fast</button>' +
+                    '<button type="button" data-action="set-rest-scale" data-val="1" class="seg-btn ' + (scIdx === 1 ? "is-active" : "") + '">1.0× Standard</button>' +
+                    '<button type="button" data-action="set-rest-scale" data-val="1.25" class="seg-btn ' + (scIdx === 2 ? "is-active" : "") + '">1.25× Heavy</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div>' +
+                  '<span class="section-cap">Quick-Rest Pill Preset</span>' +
+                  '<div class="seg-track tabular" data-cols="4">' +
+                    '<div class="seg-thumb" style="--idx:' + qrIdx + ';"></div>' +
+                    '<button type="button" data-action="set-quick-rest" data-val="60" class="seg-btn ' + (qrIdx === 0 ? "is-active" : "") + '">60s</button>' +
+                    '<button type="button" data-action="set-quick-rest" data-val="90" class="seg-btn ' + (qrIdx === 1 ? "is-active" : "") + '">90s</button>' +
+                    '<button type="button" data-action="set-quick-rest" data-val="120" class="seg-btn ' + (qrIdx === 2 ? "is-active" : "") + '">120s</button>' +
+                    '<button type="button" data-action="set-quick-rest" data-val="150" class="seg-btn ' + (qrIdx === 3 ? "is-active" : "") + '">150s</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<button type="button" data-action="clear-day" class="glass-pill" style="height:41px;border-radius:999px;font-size:12px;font-weight:700;color:' + (confirmClearDay ? "#fda4af" : "#cbd5e1") + ';display:flex;align-items:center;justify-content:center;">' +
+                  (confirmClearDay ? "Tap Again to Confirm Clear " + esc(wk.shortTitle) : "Clear Today\'s " + esc(wk.shortTitle) + " Checkmarks") +
+                '</button>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        // Sub-screen 4: Haptics, Audio & Display
+        if (settingsPage === "feedback") {
+          host.innerHTML =
+            '<div class="studio-stack">' +
+              renderSettingsBackBar("Feedback & Display") +
+              '<div class="studio-card glass-panel">' +
+                '<div>' +
+                  '<span class="studio-kicker">Device Feedback</span>' +
+                  '<h2 class="studio-title">Haptics, Audio &amp; Display</h2>' +
+                '</div>' +
+                '<div class="sheet-row vibrancy-tile">' +
+                  '<div><div class="sheet-label">Haptic Feedback</div><div class="sheet-desc">Tactile tap on set completion, tabs &amp; PRs</div></div>' +
+                  '<button type="button" data-action="toggle-haptics" class="ios-switch ' + (state.haptics ? "is-on" : "") + '" aria-label="Toggle Haptics"><span class="ios-knob"></span></button>' +
+                '</div>' +
+                '<div class="sheet-row vibrancy-tile">' +
+                  '<div><div class="sheet-label">Keep 120Hz Screen Awake</div><div class="sheet-desc">Prevents auto-lock between working sets</div></div>' +
+                  '<button type="button" data-action="toggle-wake" class="ios-switch ' + (wakeSentinel ? "is-on" : "") + '" aria-label="Toggle Wake Lock"><span class="ios-knob"></span></button>' +
+                '</div>' +
+                '<div class="sheet-row vibrancy-tile">' +
+                  '<div><div class="sheet-label">Silent-Mode Edge Strobe</div><div class="sheet-desc">Luminous border pulse when rest timer finishes</div></div>' +
+                  '<div style="display:flex;align-items:center;gap:8px;">' +
+                    '<button type="button" data-action="test-strobe" class="glass-pill" style="height:28px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:var(--accent-hex);">Test</button>' +
+                    '<button type="button" data-action="toggle-strobe" class="ios-switch ' + (state.strobe ? "is-on" : "") + '" aria-label="Toggle Strobe"><span class="ios-knob"></span></button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="sheet-row vibrancy-tile">' +
+                  '<div><div class="sheet-label">Synthesized Timer Chime</div><div class="sheet-desc">Web Audio cue over headphones or speaker</div></div>' +
+                  '<button type="button" data-action="toggle-chime" class="ios-switch ' + (state.chime ? "is-on" : "") + '" aria-label="Toggle Chime"><span class="ios-knob"></span></button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        // Sub-screen 5: Backup Vault (preserved as today, including factory reset)
         host.innerHTML =
           '<div class="studio-stack">' +
-            '<!-- 1. Workout Statistics & Analysis Hub (Inside Settings) -->' +
-            '<div class="studio-card glass-panel">' +
-              '<div class="studio-hdr">' +
-                '<div>' +
-                  '<span class="studio-kicker">Training Overview</span>' +
-                  '<h2 class="studio-title">Workout Statistics &amp; Analysis</h2>' +
-                '</div>' +
-                '<span class="pwa-pill tabular">' + an.thisWeekCount + '/' + state.weeklyGoal + ' This Wk</span>' +
-              '</div>' +
-              '<div class="grid-3 tabular">' +
-                '<div class="glass-well" style="padding:10px;border-radius:15px;text-align:center;">' +
-                  '<div style="font-size:17px;font-weight:800;color:#ffffff;">' + an.sessions + '</div>' +
-                  '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Sessions</div>' +
-                '</div>' +
-                '<div class="glass-well" style="padding:10px;border-radius:15px;text-align:center;">' +
-                  '<div style="font-size:17px;font-weight:800;color:var(--accent-hex);">' + (an.totalTonnage >= 1000 ? (an.totalTonnage / 1000).toFixed(1) + "t" : an.totalTonnage + "kg") + '</div>' +
-                  '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Tonnage</div>' +
-                '</div>' +
-                '<div class="glass-well" style="padding:10px;border-radius:15px;text-align:center;">' +
-                  '<div style="font-size:17px;font-weight:800;color:#ffffff;">' + an.totalOverloads + '</div>' +
-                  '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Overloads</div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="glass-well" style="padding:10px 12px;border-radius:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;">' +
-                '<span style="color:#cbd5e1;">Readiness: <strong style="color:' + an.readiness.tone + ';">' + esc(an.readiness.status) + '</strong></span>' +
-                '<span class="tabular" style="color:#94a3b8;font-size:10.5px;">' + Object.keys(state.benchmarks).length + ' PRs</span>' +
-              '</div>' +
-              '<div class="grid-2">' +
-                '<button type="button" data-action="switch-tab" data-tab="stats" class="glass-btn-accent" style="height:41px;border-radius:999px;font-size:12px;font-weight:800;">Open Full Analytics →</button>' +
-                '<button type="button" data-action="open-modal" data-modal="audit" class="glass-btn-neutral" style="height:41px;border-radius:999px;font-size:12px;font-weight:700;">130-Set Audit</button>' +
-              '</div>' +
-            '</div>' +
-
-            '<!-- 2. Apple Liquid Glass Theme Studio -->' +
+            renderSettingsBackBar("Backup Vault") +
             '<div class="studio-card glass-panel">' +
               '<div>' +
-                '<span class="studio-kicker">Appearance</span>' +
-                '<h3 class="studio-title" style="font-size:15.5px;">Liquid Glass Themes</h3>' +
-                '<p class="studio-sub" style="margin-top:2px;">Choose Dynamic Split for workout-reactive colors or lock a custom optical glass finish across Atlas.</p>' +
+                '<span class="studio-kicker">Local Storage</span>' +
+                '<h2 class="studio-title">Backup Vault</h2>' +
               '</div>' +
-              '<div class="theme-grid">' + themesHTML + '</div>' +
-              '<div>' +
-                '<span class="section-cap">Optical Glass Refraction Density</span>' +
-                '<div class="seg-track" data-cols="4">' +
-                  '<div class="seg-thumb" style="--idx:' + gIdx + ';"></div>' +
-                  '<button type="button" data-action="set-glass" data-val="clear" class="seg-btn ' + (gIdx === 0 ? "is-active" : "") + '">Clear</button>' +
-                  '<button type="button" data-action="set-glass" data-val="balanced" class="seg-btn ' + (gIdx === 1 ? "is-active" : "") + '">Balanced</button>' +
-                  '<button type="button" data-action="set-glass" data-val="frosted" class="seg-btn ' + (gIdx === 2 ? "is-active" : "") + '">Frosted</button>' +
-                  '<button type="button" data-action="set-glass" data-val="oled" class="seg-btn ' + (gIdx === 3 ? "is-active" : "") + '">OLED</button>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-
-            '<!-- 3. App Icon Studio (Original Monogram Vibe) -->' +
-            '<div class="studio-card glass-panel">' +
-              '<div class="studio-hdr">' +
-                '<div>' +
-                  '<span class="studio-kicker">Home Screen Identity</span>' +
-                  '<h3 class="studio-title" style="font-size:15.5px;">Atlas App Icon</h3>' +
-                '</div>' +
-                '<span class="mini-tag">' + (isNative ? "Native iOS Icon" : "Header &amp; Touch Icon") + '</span>' +
-              '</div>' +
-              '<p class="studio-sub">' + (isNative ? "Swaps your real iPhone Home Screen icon natively while keeping the signature Atlas monogram." : "Updates your Atlas emblem &amp; Safari Home Screen touch icon (changes the iPhone Home Screen icon automatically inside the native iOS app).") + '</p>' +
-              '<div class="icon-grid">' + iconsHTML + '</div>' +
-              '<div class="sheet-row vibrancy-tile">' +
-                '<div><div class="sheet-label">Sync Theme When Switching Icon</div><div class="sheet-desc">Automatically pairs matching Liquid Glass accent</div></div>' +
-                '<button type="button" data-action="toggle-sync-icon-theme" class="ios-switch ' + (state.syncIconTheme ? "is-on" : "") + '" aria-label="Toggle Icon Theme Sync"><span class="ios-knob"></span></button>' +
-              '</div>' +
-            '</div>' +
-
-            '<!-- 4. Training, Shift & Rest Timer Controls -->' +
-            '<div class="studio-card glass-panel">' +
-              '<div>' +
-                '<span class="studio-kicker">Programming &amp; Timers</span>' +
-                '<h3 class="studio-title" style="font-size:15.5px;">Training &amp; Rest Preferences</h3>' +
-              '</div>' +
-
-              '<div>' +
-                '<span class="section-cap">Shift Readiness (Auto Spine/CNS Machine Track)</span>' +
-                '<div class="seg-track" data-cols="2">' +
-                  '<div class="seg-thumb" style="--idx:' + (state.shiftMode ? 1 : 0) + ';"></div>' +
-                  '<button type="button" data-action="set-shift" data-val="false" class="seg-btn ' + (!state.shiftMode ? "is-active" : "") + '">Fresh / Off-Day</button>' +
-                  '<button type="button" data-action="set-shift" data-val="true" class="seg-btn ' + (state.shiftMode ? "is-active" : "") + '">Post-12h Shift</button>' +
-                '</div>' +
-              '</div>' +
-
-              '<div>' +
-                '<span class="section-cap">Workout Logger View Density</span>' +
-                '<div class="seg-track" data-cols="2">' +
-                  '<div class="seg-thumb" style="--idx:' + (state.density === "minimal" ? 1 : 0) + ';"></div>' +
-                  '<button type="button" data-action="set-density" data-val="pro" class="seg-btn ' + (state.density === "pro" ? "is-active" : "") + '">Pro Logger (kg × rep)</button>' +
-                  '<button type="button" data-action="set-density" data-val="minimal" class="seg-btn ' + (state.density === "minimal" ? "is-active" : "") + '">Minimal Focus</button>' +
-                '</div>' +
-              '</div>' +
-
-              '<div>' +
-                '<span class="section-cap">Weekly Session Target (Rotating Shift Goal)</span>' +
-                '<div class="seg-track" data-cols="3">' +
-                  '<div class="seg-thumb" style="--idx:' + wgIdx + ';"></div>' +
-                  '<button type="button" data-action="set-weekly-goal" data-val="3" class="seg-btn ' + (wgIdx === 0 ? "is-active" : "") + '">3 Days / Wk</button>' +
-                  '<button type="button" data-action="set-weekly-goal" data-val="4" class="seg-btn ' + (wgIdx === 1 ? "is-active" : "") + '">4 Days / Wk</button>' +
-                  '<button type="button" data-action="set-weekly-goal" data-val="5" class="seg-btn ' + (wgIdx === 2 ? "is-active" : "") + '">5 Days / Wk</button>' +
-                '</div>' +
-              '</div>' +
-
-              '<div class="sheet-row vibrancy-tile">' +
-                '<div><div class="sheet-label">Auto-Start Rest on Set Check</div><div class="sheet-desc">Starts countdown &amp; Dynamic Island Live Activity</div></div>' +
-                '<button type="button" data-action="toggle-auto-rest" class="ios-switch ' + (state.autoStartRest ? "is-on" : "") + '" aria-label="Toggle Auto Rest"><span class="ios-knob"></span></button>' +
-              '</div>' +
-
-              '<div>' +
-                '<span class="section-cap">Prescribed Rest Duration Multiplier</span>' +
-                '<div class="seg-track" data-cols="3">' +
-                  '<div class="seg-thumb" style="--idx:' + scIdx + ';"></div>' +
-                  '<button type="button" data-action="set-rest-scale" data-val="0.75" class="seg-btn ' + (scIdx === 0 ? "is-active" : "") + '">0.75× Fast</button>' +
-                  '<button type="button" data-action="set-rest-scale" data-val="1" class="seg-btn ' + (scIdx === 1 ? "is-active" : "") + '">1.0× Standard</button>' +
-                  '<button type="button" data-action="set-rest-scale" data-val="1.25" class="seg-btn ' + (scIdx === 2 ? "is-active" : "") + '">1.25× Heavy</button>' +
-                '</div>' +
-              '</div>' +
-
-              '<div>' +
-                '<span class="section-cap">Quick-Rest Pill Preset</span>' +
-                '<div class="seg-track tabular" data-cols="4">' +
-                  '<div class="seg-thumb" style="--idx:' + qrIdx + ';"></div>' +
-                  '<button type="button" data-action="set-quick-rest" data-val="60" class="seg-btn ' + (qrIdx === 0 ? "is-active" : "") + '">60s</button>' +
-                  '<button type="button" data-action="set-quick-rest" data-val="90" class="seg-btn ' + (qrIdx === 1 ? "is-active" : "") + '">90s</button>' +
-                  '<button type="button" data-action="set-quick-rest" data-val="120" class="seg-btn ' + (qrIdx === 2 ? "is-active" : "") + '">120s</button>' +
-                  '<button type="button" data-action="set-quick-rest" data-val="150" class="seg-btn ' + (qrIdx === 3 ? "is-active" : "") + '">150s</button>' +
-                '</div>' +
-              '</div>' +
-
-              '<button type="button" data-action="clear-day" class="glass-pill" style="height:41px;border-radius:999px;font-size:12px;font-weight:700;color:' + (confirmClearDay ? "#fda4af" : "#cbd5e1") + ';display:flex;align-items:center;justify-content:center;">' +
-                (confirmClearDay ? "Tap Again to Confirm Clear " + esc(wk.shortTitle) : "Clear Today's " + esc(wk.shortTitle) + " Checkmarks") +
-              '</button>' +
-            '</div>' +
-
-            '<!-- 5. Haptics, Audio & Display -->' +
-            '<div class="studio-card glass-panel">' +
-              '<div>' +
-                '<span class="studio-kicker">Device Feedback</span>' +
-                '<h3 class="studio-title" style="font-size:15.5px;">Haptics, Audio &amp; Display</h3>' +
-              '</div>' +
-              '<div class="sheet-row vibrancy-tile">' +
-                '<div><div class="sheet-label">iPhone Taptic Feedback</div><div class="sheet-desc">Physical tap on set completion, tabs &amp; PRs</div></div>' +
-                '<button type="button" data-action="toggle-haptics" class="ios-switch ' + (state.haptics ? "is-on" : "") + '" aria-label="Toggle Haptics"><span class="ios-knob"></span></button>' +
-              '</div>' +
-              '<div class="sheet-row vibrancy-tile">' +
-                '<div><div class="sheet-label">Keep 120Hz Screen Awake</div><div class="sheet-desc">Prevents auto-lock between working sets</div></div>' +
-                '<button type="button" data-action="toggle-wake" class="ios-switch ' + (wakeSentinel ? "is-on" : "") + '" aria-label="Toggle Wake Lock"><span class="ios-knob"></span></button>' +
-              '</div>' +
-              '<div class="sheet-row vibrancy-tile">' +
-                '<div><div class="sheet-label">Silent-Mode Edge Strobe</div><div class="sheet-desc">Luminous border pulse when rest timer finishes</div></div>' +
-                '<div style="display:flex;align-items:center;gap:8px;">' +
-                  '<button type="button" data-action="test-strobe" class="glass-pill" style="height:28px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:var(--accent-hex);">Test</button>' +
-                  '<button type="button" data-action="toggle-strobe" class="ios-switch ' + (state.strobe ? "is-on" : "") + '" aria-label="Toggle Strobe"><span class="ios-knob"></span></button>' +
-                '</div>' +
-              '</div>' +
-              '<div class="sheet-row vibrancy-tile">' +
-                '<div><div class="sheet-label">Synthesized Timer Chime</div><div class="sheet-desc">Web Audio cue over AirPods or speaker</div></div>' +
-                '<button type="button" data-action="toggle-chime" class="ios-switch ' + (state.chime ? "is-on" : "") + '" aria-label="Toggle Chime"><span class="ios-knob"></span></button>' +
-              '</div>' +
-            '</div>' +
-
-            '<!-- 6. iPhone SideStore Cert, Coach Quota & Data Vault -->' +
-            '<div class="studio-card glass-panel">' +
-              '<div>' +
-                '<span class="studio-kicker">System &amp; Local Storage</span>' +
-                '<h3 class="studio-title" style="font-size:15.5px;">SideStore, Coach &amp; Backup Vault</h3>' +
-              '</div>' +
-
-              '<div class="glass-well tabular" style="padding:12px 13px;border-radius:17px;display:flex;flex-direction:column;gap:8px;">' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                  '<div>' +
-                    '<div style="font-size:12.5px;font-weight:800;color:#ffffff;">SideStore 7-Day Certificate</div>' +
-                    '<div style="font-size:10.5px;color:' + cert.tone + ';font-weight:700;margin-top:2px;">' + esc(cert.label) + '</div>' +
-                  '</div>' +
-                  '<button type="button" data-action="mark-cert-signed" class="glass-pill" style="height:32px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:700;color:#f8fafc;flex-shrink:0;">Re-Signed Today</button>' +
-                '</div>' +
-                (cert.pct > 0
-                  ? '<div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.09);overflow:hidden;"><div style="height:100%;width:' + cert.pct + '%;background:' + cert.tone + ';border-radius:999px;"></div></div>'
-                  : '') +
-                '<div style="font-size:10px;color:#94a3b8;">' + esc(cert.sub) + '</div>' +
-              '</div>' +
-
-              '<div class="sheet-row vibrancy-tile tabular">' +
-                '<div>' +
-                  '<div class="sheet-label">Workers AI Coach • ' + coachTodayCount + ' sent today</div>' +
-                  '<div class="sheet-desc">10k free neurons/day resets 02:00 Cairo (in ' + esc(getCairoResetCountdown()) + ')</div>' +
-                '</div>' +
-                '<button type="button" data-action="coach-clear" class="glass-pill" style="height:31px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:#cbd5e1;flex-shrink:0;">Clear Chat</button>' +
-              '</div>' +
-
               '<div class="glass-well tabular" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:10px;">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">' +
                   '<span style="color:#cbd5e1;">Last JSON Backup: <strong style="color:var(--accent-hex);">' + esc(formatShortDate(state.lastBackupAt)) + '</strong></span>' +
@@ -4063,7 +4398,6 @@
                   '<button type="button" data-action="backup-import" class="glass-btn-neutral" style="height:42px;border-radius:999px;font-size:12px;font-weight:700;">Restore .JSON</button>' +
                 '</div>' +
               '</div>' +
-
               '<div class="sheet-row glass-well">' +
                 '<div><div class="sheet-label" style="font-size:12.5px;">Factory Reset Local Data</div><div class="sheet-desc">Clears saved benchmarks &amp; history on this origin</div></div>' +
                 '<button type="button" data-action="reset-all" class="glass-btn-neutral" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fda4af;flex-shrink:0;">' + (confirmResetAll ? "Confirm Wipe" : "Reset All") + '</button>' +
@@ -4080,7 +4414,6 @@
         var timeStr = mm + ":" + ss;
 
         if (!restActive) {
-          // On non-Train tabs when idle, tuck away the idle rest pill cleanly so bottom views stay uncluttered
           if (activeTab !== "train") {
             dock.className = "popover-glass is-compact is-hidden-dock";
             return;
@@ -4155,6 +4488,11 @@
         if (["train", "stats", "tools", "settings"].indexOf(nextTab) < 0) return;
         closeAllPopovers();
         if (coachOpen) setCoachOpen(false);
+
+        if (nextTab === "settings") {
+          settingsPage = "menu";
+        }
+
         var changed = activeTab !== nextTab;
         activeTab = nextTab;
         confirmClearDay = false;
@@ -4166,6 +4504,8 @@
           triggerHaptic("selection");
           lens.classList.add("is-stretching");
           setTimeout(function () { lens.classList.remove("is-stretching"); }, 220);
+        } else if (!changed && nextTab === "settings") {
+          triggerHaptic("light");
         }
         renderBottomBar();
         if (nextTab === "stats") renderStatsView();
@@ -4177,7 +4517,7 @@
           renderLiss();
         }
         renderRestDock();
-        if (changed) window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: changed ? "smooth" : "auto" });
       }
 
       // =====================================================================
@@ -4424,7 +4764,6 @@
           return;
         }
 
-        // Biomechanical 130-Set Audit Modal
         hdr.innerHTML =
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
             '<h2 style="font-size:14.5px;font-weight:800;color:#ffffff;margin:0;">130-Set Cycle A+B Audit</h2>' +
@@ -4560,7 +4899,7 @@
           var file = new File([jsonStr], fname, { type: "application/json" });
           if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
             navigator.share({ files: [file], title: "Atlas Backup" }).then(function () {
-              showToast("Backup saved via iOS Share", false);
+              showToast("Backup saved via Share", false);
             }).catch(function () {});
             return;
           }
@@ -4614,6 +4953,27 @@
         var act = btn.getAttribute("data-action");
 
         if (act === "switch-tab") { switchTab(btn.getAttribute("data-tab")); return; }
+
+        if (act === "open-settings-page") {
+          var pg = btn.getAttribute("data-page") || "menu";
+          if (["stats", "appearance", "training", "feedback", "vault"].indexOf(pg) < 0) return;
+          triggerHaptic("light");
+          settingsPage = pg;
+          confirmClearDay = false;
+          confirmResetAll = false;
+          renderSettingsView();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        if (act === "settings-back") {
+          triggerHaptic("light");
+          settingsPage = "menu";
+          confirmClearDay = false;
+          confirmResetAll = false;
+          renderSettingsView();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
 
         if (act === "close-overlay") {
           handleCloseOverlayKind(btn.getAttribute("data-close-kind") || "any");
@@ -4722,8 +5082,7 @@
           renderHeader();
           renderSettingsView();
           applyNativeIconBridge(icId);
-          var hasNativeIcon = !!window.__atlasNativeShell;
-          if (!hasNativeIcon) {
+          if (!window.__atlasNativeShell) {
             showToast("Atlas Icon • " + icObj.name + " active", false);
           }
           return;
@@ -4792,15 +5151,6 @@
           return;
         }
 
-        if (act === "mark-cert-signed") {
-          triggerHaptic("success");
-          state.certSignedAt = new Date().toISOString();
-          saveState();
-          renderSettingsView();
-          showToast("7-Day SideStore timer reset", false);
-          return;
-        }
-
         if (act === "clear-day") {
           if (!confirmClearDay) { confirmClearDay = true; renderSettingsView(); return; }
           var wCur = PROGRAM[state.activeWorkoutId];
@@ -4836,7 +5186,17 @@
           return;
         }
 
-        // Exercise Card Utilities: Notes, Set Tags, Jump to Plate Calculator, Manual Rest
+        // Exercise Card Utilities: "How do I do this?", Notes, Set Tags, Jump to Plate Calculator, Manual Rest
+        if (act === "ask-how-to") {
+          var hSlot = btn.getAttribute("data-slot");
+          var hWk = PROGRAM[state.activeWorkoutId] || PROGRAM.pushA;
+          var hEx = hWk.exercises.find(function (x) { return x.slot === hSlot; });
+          if (!hEx) return;
+          var hVar = getSlotVariant(hWk.id, hEx);
+          var howToPrompt = buildExerciseHowToPrompt(hEx, hVar);
+          askCoachWithPrompt(howToPrompt);
+          return;
+        }
         if (act === "toggle-ex-note") {
           var nv = btn.getAttribute("data-var-id");
           openNoteVariantId = openNoteVariantId === nv ? null : nv;
@@ -5242,7 +5602,7 @@
         }
       });
 
-      // Live Input Sync (updates header, footer & tool calculators without blurring active iOS keyboard)
+      // Live Input Sync (updates header, footer & tool calculators without blurring active keyboard)
       document.addEventListener("input", function (e) {
         var inp = e.target;
         if (!inp) return;
@@ -5317,6 +5677,10 @@
         if (e.key === "Escape") {
           if (activeModal) closeModal();
           else if (openMenu) closeAllPopovers();
+          else if (activeTab === "settings" && settingsPage !== "menu") {
+            settingsPage = "menu";
+            renderSettingsView();
+          }
         }
       });
 
@@ -5384,16 +5748,6 @@
         try {
           safeStorageSet(COACH_KEY, JSON.stringify(coachMessages.slice(-40)));
         } catch (e) {}
-      }
-
-      function bumpCoachDailyCounter() {
-        var today = getTodayUTCKey();
-        if (!state.coachUsage || state.coachUsage.day !== today) {
-          state.coachUsage = { day: today, count: 1 };
-        } else {
-          state.coachUsage.count = (state.coachUsage.count || 0) + 1;
-        }
-        saveState();
       }
 
       // Compact, factual picture of the session the coach reasons over (contract preserved verbatim).
@@ -5502,7 +5856,13 @@
         var drawer = coachNode("coach-drawer");
         var backdrop = coachNode("coach-backdrop");
         if (!drawer) return;
+        var changed = coachOpen !== !!next;
         coachOpen = !!next;
+        var lens = document.getElementById("bottom-bar-lens");
+        if (lens && changed) {
+          lens.classList.add("is-stretching");
+          setTimeout(function () { lens.classList.remove("is-stretching"); }, 220);
+        }
         renderBottomBar();
         if (coachOpen) {
           triggerHaptic("soft");
@@ -5532,15 +5892,49 @@
         }
       }
 
+      function askCoachWithPrompt(promptText) {
+        var msg = String(promptText === undefined || promptText === null ? "" : promptText).trim();
+        if (!msg) return;
+        closeAllPopovers();
+        if (activeModal) closeModal();
+
+        if (coachBusy || window.__atlasNativeCoachBusy) {
+          triggerHaptic("warning");
+          if (!coachOpen && !window.__atlasNativeShell) {
+            setCoachOpen(true);
+          }
+          showToast("Coach is still answering — wait a moment", false);
+          return;
+        }
+
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasCoach) {
+          try {
+            window.webkit.messageHandlers.atlasCoach.postMessage({
+              snapshot: buildCoachSnapshot(),
+              history: coachMessages.slice(-40).map(function (m) { return { role: m.role, content: m.content }; }),
+              autoPrompt: msg
+            });
+            return;
+          } catch (e) {}
+        }
+        if (!coachOpen) {
+          setCoachOpen(true);
+        }
+        coachSend(msg);
+      }
+
       function coachSend(text) {
         var msg = String(text === undefined || text === null ? "" : text).trim();
-        if (!msg || coachBusy) return;
+        if (!msg) return;
+        if (coachBusy) {
+          showToast("Coach is still answering — wait a moment", false);
+          return;
+        }
         var input = coachNode("coach-input");
         if (input && input.value.trim() === msg) input.value = "";
         var priorTurns = coachMessages.slice(-8);
         coachMessages.push({ role: "user", content: msg });
         coachBusy = true;
-        bumpCoachDailyCounter();
         saveCoachMessages();
         renderCoachMessages();
 
@@ -5575,7 +5969,6 @@
           coachBusy = false;
           saveCoachMessages();
           renderCoachMessages();
-          if (activeTab === "settings") renderSettingsView();
         });
       }
 
@@ -5584,6 +5977,10 @@
         if (!input) return;
         var val = input.value;
         if (!val || !val.trim()) return;
+        if (coachBusy) {
+          showToast("Coach is still answering — wait a moment", false);
+          return;
+        }
         coachSend(val);
       }
 
@@ -5610,7 +6007,7 @@
               try {
                 window.webkit.messageHandlers.atlasCoach.postMessage({
                   snapshot: buildCoachSnapshot(),
-                  history: coachMessages.slice(-8).map(function (m) { return { role: m.role, content: m.content }; })
+                  history: coachMessages.slice(-40).map(function (m) { return { role: m.role, content: m.content }; })
                 });
                 return;
               } catch (e) {}
@@ -5619,12 +6016,22 @@
             return;
           }
           if (act === "coach-close") { setCoachOpen(false); return; }
-          if (act === "coach-chip") { coachSend(el.getAttribute("data-prompt")); return; }
+          if (act === "coach-chip") {
+            if (coachBusy) {
+              showToast("Coach is still answering — wait a moment", false);
+              return;
+            }
+            coachSend(el.getAttribute("data-prompt"));
+            return;
+          }
           if (act === "coach-clear") {
+            if (coachBusy) {
+              showToast("Coach is still answering — wait a moment", false);
+              return;
+            }
             coachMessages = [];
             saveCoachMessages();
             renderCoachMessages();
-            if (activeTab === "settings") renderSettingsView();
             showToast("Coach chat cleared", false);
             return;
           }
