@@ -1,12 +1,14 @@
-# PPL Recomp - iOS wrapper
+# Atlas - iOS wrapper (`v1.4.0`)
 
-Unsigned iOS build of the PPL A/B Recomp gym dashboard (https://ppl-recomp.pages.dev).
+Unsigned iOS build of the Atlas Liquid Glass gym dashboard (`https://ppl-recomp.pages.dev`).
 
-The page is bundled as-is in `index.html`; the app is a Capacitor 9 WKWebView shell.
+- `index.html` is bundled inside the Capacitor 9 `WKWebView` shell (`EXPECTED` SHA-256 verified at build time in `.github/workflows/ios.yml`).
+- `coach-shell.swift` is appended to the generated `ios/App/App/CapacitorView.swift` at build time and swaps `CAPBridgeViewController()` for `CoachBridgeViewController()`. It provides:
+  - `pplCoachProxy`: URLSession POST proxy to `https://ppl-coach.ahmedkassab2009.workers.dev/` with `Origin: https://ppl-recomp.pages.dev`.
+  - `atlasCoach`: Native SwiftUI iOS 26/27 `.glassEffect` Coach sheet with quick-prompt chips and bidirectional chat sync.
+  - `atlasRest`: Local rest-complete notification (`atlas.rest.end`) + local-only ActivityKit Live Activity (`pushType: nil`).
+  - `atlasIcon`: Dynamic iPhone Home Screen alternate app icon switching (`UIApplication.shared.setAlternateIconName`) across the primary Obsidian icon (`icon.png`) and 6 Liquid Glass icons (`icons/Atlas*.png`).
+  - `atlasHaptics`: Native iPhone Taptic Engine feedback (`UIImpactFeedbackGenerator` / `UINotificationFeedbackGenerator` / `UISelectionFeedbackGenerator`).
+- `widget/` builds `AtlasWidgetExtension.appex` via `xcodegen` for Lock Screen and Dynamic Island rest countdowns.
 
-`coach-shell.swift` is appended to the generated `ios/App/App/SceneDelegate.swift` at build time. It proxies the
-Coach drawer's POST through URLSession with `Origin: https://ppl-recomp.pages.dev`, because the Worker only answers
-that origin and a WKWebView cannot serve bundled content from an https origin on iOS.
-
-Built by `.github/workflows/ios.yml` on a macOS runner, unsigned (`CODE_SIGNING_ALLOWED=NO`), packaged as
-`Payload/App.app` -> `PPLRecomp.ipa`. Sign with SideStore/AltStore before installing.
+Built unsigned (`CODE_SIGNING_ALLOWED=NO`) on `macos-26` by `.github/workflows/ios.yml` and packaged as `Atlas.ipa`. Sign weekly on-device with SideStore or AltStore using a free Apple ID.
