@@ -42,7 +42,7 @@ jobs:
       - name: Prepare web assets
         run: |
           set -euo pipefail
-          EXPECTED=babf5825b14b6215b62385e5de3d7ecdf65fada88e3919678e3bb7cd0c32e552
+          EXPECTED=c33df69ff5e0d33845537a5f54542c02feda83041a610d76ad76a1df10ba582b
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
@@ -74,10 +74,11 @@ jobs:
           grep -q 'CoachBridgeViewController()' "$CV"
           grep -q 'import WebKit' "$CV"
 
-      - name: App icon and Info.plist
+      - name: App icon, alternate Liquid Glass icons, and Info.plist
         run: |
           set -euo pipefail
-          ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          XCASSETS=ios/App/App/Assets.xcassets
+          ICON_DIR="$XCASSETS/AppIcon.appiconset"
           mkdir -p "$ICON_DIR"
           rm -f "$ICON_DIR"/*.png
           cp icon.png "$ICON_DIR/AppIcon-1024.png"
@@ -89,11 +90,26 @@ jobs:
             "info": { "author": "xcode", "version": 1 }
           }
           JSON
+          for ALT in AtlasCrystal AtlasEmerald AtlasCobalt AtlasAmethyst AtlasTitanium AtlasCrimson; do
+            test -f "icons/${ALT}.png"
+            ALT_DIR="$XCASSETS/${ALT}.appiconset"
+            mkdir -p "$ALT_DIR"
+            cp "icons/${ALT}.png" "$ALT_DIR/${ALT}-1024.png"
+            cat > "$ALT_DIR/Contents.json" <<JSON
+          {
+            "images": [
+              { "filename": "${ALT}-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024" }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          JSON
+          done
+          ls -la "$XCASSETS"
           PLIST=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Atlas" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleName string Atlas" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.3.2" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.3.2" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 6" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 6" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.4.0" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.4.0" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 7" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 7" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
           /usr/libexec/PlistBuddy -c "Add :NSSupportsLiveActivities bool true" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSSupportsLiveActivities true" "$PLIST"
           plutil -p "$PLIST"
@@ -154,6 +170,8 @@ jobs:
           cd ios/App
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build" \
+            ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS=YES \
+            ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES="AtlasCrystal AtlasEmerald AtlasCobalt AtlasAmethyst AtlasTitanium AtlasCrimson" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_ENTITLEMENTS="" \
             build
           ls -la build/Build/Products/Release-iphoneos/
@@ -186,6 +204,8 @@ jobs:
           unzip -q Atlas.ipa -d /tmp/ipa-check
           echo "--- Info.plist ---"
           plutil -p /tmp/ipa-check/Payload/App.app/Info.plist
+          echo "--- CFBundleIcons (primary + alternate Liquid Glass icons) ---"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons" /tmp/ipa-check/Payload/App.app/Info.plist || true
           echo "--- executable ---"
           ls -l /tmp/ipa-check/Payload/App.app/App
           file /tmp/ipa-check/Payload/App.app/App
@@ -210,11 +230,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=v1.3.2
+          TAG=v1.4.0
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" out/Atlas.ipa --clobber
           else
-            gh release create "$TAG" out/Atlas.ipa --title "Atlas 1.3.2 (unsigned IPA)" --notes "Unsigned iOS build of the Atlas gym dashboard. Sign it yourself (SideStore/AltStore) before installing."
+            gh release create "$TAG" out/Atlas.ipa --title "Atlas 1.4.0 (unsigned IPA)" --notes "Unsigned iOS build of the Atlas Liquid Glass gym dashboard (bottom navigation bar, analytics studio, gym tools, themes, and 6 alternate Liquid Glass app icons). Sign it yourself (SideStore/AltStore) before installing."
           fi
 
       - name: Simulator smoke test
@@ -229,6 +249,8 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination "id=$UDID" -derivedDataPath "$PWD/build-sim" \
+            ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS=YES \
+            ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES="AtlasCrystal AtlasEmerald AtlasCobalt AtlasAmethyst AtlasTitanium AtlasCrimson" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
           APP=build-sim/Build/Products/Debug-iphonesimulator/App.app
           test -d "$APP"
