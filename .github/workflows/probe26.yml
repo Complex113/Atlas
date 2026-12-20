@@ -1,0 +1,15 @@
+name: Toolchain probe 26
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: macos-26
+    steps:
+      - name: What is on the image
+        run: |
+          set -x
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version || true
+          ls -d /Applications/Xcode*.app || true
