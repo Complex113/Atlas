@@ -5,6 +5,7 @@ import UIKit
 import WebKit
 import SwiftUI
 import ActivityKit
+import UserNotifications
 import Capacitor
 
 enum CoachClient {
@@ -33,6 +34,28 @@ enum CoachClient {
             return reply
         }
         throw NSError(domain: "AtlasCoach", code: 0, userInfo: [NSLocalizedDescriptionKey: "coach_empty_reply"])
+    }
+}
+
+enum RestAlerts {
+    static let identifier = "atlas.rest.end"
+
+    static func schedule(at date: Date, exercise: String) {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "Rest done"
+            content.body = exercise.isEmpty ? "Next set ready." : "\(exercise) - next set ready."
+            content.sound = .default
+            let interval = max(1, date.timeIntervalSinceNow)
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+            center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger), withCompletionHandler: nil)
+        }
+    }
+
+    static func cancel() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 }
 
@@ -238,7 +261,7 @@ struct AtlasCoachSheet: View {
     }
 }
 
-class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
+class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
 
     static let coachHost = "ppl-coach.ahmedkassab2009.workers.dev"
     static let handlerName = "pplCoachProxy"
@@ -307,6 +330,32 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
       };
     })();
     """
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        UNUserNotificationCenter.current().delegate = self
+        NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+
+    @objc private func appBecameActive() {
+        if #available(iOS 16.2, *) {
+            Task {
+                for activity in Activity<RestAttributes>.activities where activity.content.state.endsAt <= Date() {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+            }
+        }
+        UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
+            if !requests.contains(where: { $0.identifier == RestAlerts.identifier }) { return }
+        }
+    }
 
     override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
         let controller = configuration.userContentController
@@ -377,12 +426,14 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             if action == "start" {
                 let endsAtMs = (payload["endsAt"] as? NSNumber)?.doubleValue ?? 0
                 let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000.0)
+                RestAlerts.schedule(at: endsAt, exercise: payload["exercise"] as? String ?? "Rest")
                 RestActivity.start(exercise: payload["exercise"] as? String ?? "Rest",
                                    setLabel: payload["setLabel"] as? String ?? "",
                                    endsAt: endsAt,
                                    workout: payload["workout"] as? String ?? "",
                                    progress: payload["progress"] as? String ?? "")
             } else if action == "end" {
+                RestAlerts.cancel()
                 RestActivity.end()
             }
         }
