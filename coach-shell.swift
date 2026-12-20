@@ -173,6 +173,7 @@ struct AtlasCoachSheet: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .modifier(GlassSurface())
+        .preferredColorScheme(.dark)
     }
 
     private func send() async {
@@ -362,6 +363,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }
         let host = UIHostingController(rootView: sheet)
         host.view.backgroundColor = .clear
+        host.overrideUserInterfaceStyle = .dark
         host.modalPresentationStyle = .pageSheet
         if let presentation = host.sheetPresentationController {
             presentation.detents = [.medium(), .large()]
