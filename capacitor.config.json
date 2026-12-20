@@ -1,0 +1,11 @@
+{
+  "appId": "com.ahmedkassab.pplrecomp",
+  "appName": "PPL Recomp",
+  "webDir": "www",
+  "backgroundColor": "#060b14",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": true,
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
