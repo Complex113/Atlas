@@ -493,40 +493,65 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
             let js = """
             (function () {
-              function selftestReady() {
+              function post(o) {
+                try { window.webkit.messageHandlers.pplCoachSelfTest.postMessage(o); } catch (e) {}
+              }
+              function state() {
+                var st = {};
+                try { st.origin = String(location.origin); } catch (e) { st.origin = "err"; }
+                try { st.readyState = String(document.readyState); } catch (e) { st.readyState = "err"; }
+                st.shimInstalled = !!window.__pplCoachProxyInstalled;
+                st.handlerPresent = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy);
+                st.openWebCoach = (typeof window.__atlasOpenWebCoach);
+                st.hasFetch = (typeof window.fetch);
+                st.appVersion = String(window.__atlasAppVersion || "");
+                return st;
+              }
+              function done(o) { o.ok = (o.ok === true); post(o); }
+              var tries = 0;
+              function go() {
+                var st = state();
+                if ((st.origin === "null" || st.readyState === "loading" || !st.shimInstalled) && tries < 30) {
+                  tries += 1;
+                  setTimeout(go, 500);
+                  return;
+                }
+                st.stage = "prefetch"; st.tries = tries;
+                post(st);
+                var settled = false;
+                var guard = setTimeout(function () {
+                  if (settled) { return; }
+                  settled = true;
+                  var e = state(); e.ok = false; e.stage = "timeout"; e.error = "fetch did not settle in 25s";
+                  post(e);
+                }, 25000);
                 try {
-                  return document.readyState !== "loading" && String(location.origin) !== "null" && !!window.__pplCoachProxyInstalled;
-                } catch (e) { return false; }
+                  fetch("https://ppl-coach.ahmedkassab2009.workers.dev/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: "selftest: reply with the single word ok", snapshot: { selftest: true }, history: [] })
+                  }).then(function (r) {
+                    return r.text().then(function (t) { return { status: r.status, text: t }; });
+                  }).then(function (x) {
+                    if (settled) { return; }
+                    settled = true; clearTimeout(guard);
+                    var o = state(); o.ok = (x.status === 200); o.stage = "fetched"; o.status = x.status;
+                    o.reply = null;
+                    try { o.reply = (JSON.parse(x.text) || {}).reply || null; } catch (e) {}
+                    o.raw = String(x.text).slice(0, 300);
+                    post(o);
+                  }).catch(function (e) {
+                    if (settled) { return; }
+                    settled = true; clearTimeout(guard);
+                    var o = state(); o.ok = false; o.stage = "rejected";
+                    o.error = String((e && e.message) || e);
+                    post(o);
+                  });
+                } catch (e) {
+                  if (!settled) { settled = true; clearTimeout(guard); var o = state(); o.ok = false; o.stage = "threw"; o.error = String((e && e.message) || e); post(o); }
+                }
               }
-              function selftestAttempt(n) {
-                if (!selftestReady() && n < 80) { setTimeout(function () { selftestAttempt(n + 1); }, 500); return; }
-                return fetch("https://ppl-coach.ahmedkassab2009.workers.dev/", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ message: "selftest: reply with the single word ok", snapshot: { selftest: true }, history: [] })
-              }).then(function (r) {
-                return r.json().then(function (d) { return { status: r.status, body: d }; });
-              }).then(function (x) {
-                window.webkit.messageHandlers.pplCoachSelfTest.postMessage({
-                  ok: true, status: x.status,
-                  reply: (x.body && x.body.reply) || null,
-                  raw: JSON.stringify(x.body).slice(0, 400),
-                  origin: String(location.origin),
-                  appVersion: String(window.__atlasAppVersion || ""),
-                  shimInstalled: !!window.__pplCoachProxyInstalled,
-                  handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy),
-                  iconHandlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon)
-                });
-              }).catch(function (e) {
-                window.webkit.messageHandlers.pplCoachSelfTest.postMessage({
-                  ok: false, error: String((e && e.message) || e),
-                  origin: String(location.origin),
-                  shimInstalled: !!window.__pplCoachProxyInstalled,
-                  handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy)
-                });
-              });
-              }
-              selftestAttempt(0);
+              go();
             })();
             """
             self?.webView?.evaluateJavaScript(js, completionHandler: nil)
