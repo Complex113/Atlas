@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.6" />
+  <meta id="meta-app-version" name="app-version" content="1.4.7" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -702,7 +702,22 @@
       text-transform: uppercase;
       color: #ffffff;
     }
-    .cycle-sub { font-size: 11.5px; color: rgba(203, 213, 225, 0.82); margin: 3px 0 0; }
+    .cycle-track-sub {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(226, 232, 240, 0.88);
+      margin: 4px 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.3;
+    }
+    .track-tally-active { color: #ffffff; font-weight: 800; }
+    .track-tally-sep { color: rgba(148, 163, 184, 0.65); }
+    .track-tally-other { color: rgba(203, 213, 225, 0.78); font-weight: 600; }
+    .track-tally-other.has-logged { color: var(--accent-hex); font-weight: 800; }
+    .cycle-sub { font-size: 11px; color: rgba(203, 213, 225, 0.74); margin: 2px 0 0; }
     .chev-circle {
       width: 34px; height: 34px;
       border-radius: 50%;
@@ -1902,6 +1917,10 @@
       #rest-dock .rest-adj-btn { height: 29px !important; padding: 0 6px !important; font-size: 10px !important; }
       #rest-dock .rest-min-btn { width: 28px !important; height: 28px !important; }
       #rest-dock .glass-close-btn { width: 28px !important; height: 28px !important; }
+      #island-toast { left: 10px; right: 10px; }
+      .toast-pill { padding: 8px 10px; gap: 7px; }
+      .toast-action-btn { height: 27px; padding: 0 10px; font-size: 11px; }
+      .cycle-track-sub { font-size: 11px; }
       .popover-sheet { width: calc(100vw - 16px); padding: 12px; }
       .cycle-grid-3 { gap: 6px; }
       .cycle-tile { padding: 8px 7px 7px; }
@@ -2012,11 +2031,24 @@
     }
     .toast-pill {
       pointer-events: auto;
-      max-width: 420px;
+      max-width: 440px;
       width: 100%;
       border-radius: 999px;
-      padding: 9px 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px 9px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .toast-action-btn {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.01em;
     }
 
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -2269,6 +2301,7 @@
         </span>
         <span id="island-toast-text" class="truncate" style="font-size:12px;font-weight:700;color:#f8fafc;">Ready</span>
       </button>
+      <button id="island-toast-action" type="button" data-action="toast-undo" class="toast-action-btn glass-btn-accent hidden">Undo</button>
       <button type="button" class="glass-close-btn" data-action="close-overlay" data-close-kind="toast" aria-label="Dismiss notification" style="width:28px;height:28px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
@@ -2321,6 +2354,7 @@
               <span id="hdr-workout-title" class="cycle-name">Push A</span>
               <span id="hdr-next-badge" class="next-badge glass-btn-accent">NEXT UP</span>
             </div>
+            <p id="hdr-workout-tracks" class="cycle-track-sub tabular"><span class="track-tally-active">Fresh 0 sets</span><span class="track-tally-sep" aria-hidden="true"> • </span><span class="track-tally-other">Shift 0 sets</span></p>
             <p id="hdr-workout-sub" class="cycle-sub truncate">Upper/Mid Chest, Front/Side Delts, Triceps &amp; Upper Abs</p>
           </div>
           <span class="chev-circle glass-pill" aria-hidden="true">
@@ -3111,9 +3145,16 @@
         base.timerCollapsed = !!p.timerCollapsed;
 
         if (p.slotModes && typeof p.slotModes === "object") {
+          var hasShiftOverrideKey = Object.keys(p.slotModes).some(function (k) { return /__shift$/.test(k); });
           Object.keys(p.slotModes).forEach(function (k) {
             var val = p.slotModes[k] === "busy" ? "alt1" : p.slotModes[k];
-            if (VARIANT_KEYS.indexOf(val) >= 0) base.slotModes[k] = val;
+            if (VARIANT_KEYS.indexOf(val) >= 0) {
+              if (p.shiftMode && !hasShiftOverrideKey && !/__shift$/.test(k)) {
+                base.slotModes[k + "__shift"] = val;
+              } else {
+                base.slotModes[k] = val;
+              }
+            }
           });
         }
         if (p.warmupChecks && typeof p.warmupChecks === "object") base.warmupChecks = p.warmupChecks;
@@ -3189,7 +3230,7 @@
       var statsFilterDays = 0; // 0 = All, 30 = 30d, 7 = 7d
       var statsLiftTheme = "all"; // all | push | pull | legs
       var logFilter = "all"; // all | push | pull | legs | shift
-      var pendingDeleteHistoryId = null;
+      var pendingSwapConfirm = null;
       var addExerciseDraft = null;
       var addExerciseDupConfirmedKey = "";
       var addExerciseDupMatch = null;
@@ -3398,13 +3439,18 @@
         return true;
       }
 
+      function baseAddedVariantId(variantId) {
+        return String(variantId || "").replace(/__shift$/, "");
+      }
+
       function syncAddedExerciseNote(variantId, noteVal) {
-        if (!variantId || !state.addedExercises) return;
+        var cleanId = baseAddedVariantId(variantId);
+        if (!cleanId || !state.addedExercises) return;
         WORKOUT_ORDER.forEach(function (wid) {
           var list = state.addedExercises[wid];
           if (!Array.isArray(list)) return;
           list.forEach(function (item) {
-            if (item.id === variantId) {
+            if (item.id === cleanId) {
               item.setupNote = noteVal || "";
             }
           });
@@ -3445,6 +3491,7 @@
       var wakeWanted = false;
       var audioCtx = null;
       var toastTimer = null;
+      var toastUndoHandler = null;
       var strobeTimer = null;
 
       // =====================================================================
@@ -3805,6 +3852,9 @@
 
       function dismissToast() {
         clearTimeout(toastTimer);
+        toastUndoHandler = null;
+        var actBtn = document.getElementById("island-toast-action");
+        if (actBtn) actBtn.classList.add("hidden");
         var wrap = document.getElementById("island-toast");
         if (wrap) wrap.classList.remove("is-visible");
       }
@@ -3862,16 +3912,30 @@
         strobeTimer = setTimeout(function () { el.classList.remove("is-flashing"); }, 1200);
       }
 
-      function showToast(msg, withStrobe) {
+      function showToast(msg, withStrobe, opts) {
         var wrap = document.getElementById("island-toast");
         var txt = document.getElementById("island-toast-text");
+        var actBtn = document.getElementById("island-toast-action");
         if (txt) txt.textContent = msg;
+        if (opts && typeof opts.onUndo === "function") {
+          toastUndoHandler = opts.onUndo;
+          if (actBtn) {
+            actBtn.textContent = opts.actionLabel || "Undo";
+            actBtn.classList.remove("hidden");
+          }
+        } else {
+          toastUndoHandler = null;
+          if (actBtn) actBtn.classList.add("hidden");
+        }
         if (wrap) wrap.classList.add("is-visible");
         if (withStrobe) triggerStrobe();
         clearTimeout(toastTimer);
+        var durMs = (opts && typeof opts.durationMs === "number" && opts.durationMs > 0) ? opts.durationMs : 3200;
         toastTimer = setTimeout(function () {
+          toastUndoHandler = null;
+          if (actBtn) actBtn.classList.add("hidden");
           if (wrap) wrap.classList.remove("is-visible");
-        }, 3200);
+        }, durMs);
       }
 
       function toggleWakeLock() {
@@ -3907,10 +3971,27 @@
       // =====================================================================
       // 4. VARIANT, LOGS, E1RM, PLATE MATH & ANALYTICS ENGINE
       // =====================================================================
-      function getSlotVariant(workoutId, ex) {
-        var key = workoutId + "_" + ex.slot;
+      function getSlotModeKey(workoutId, slotStr, isShift) {
+        return workoutId + "_" + slotStr + (isShift ? "__shift" : "");
+      }
+
+      function getSlotVariantForTrack(workoutId, ex, isShift) {
+        var useShift = !!isShift;
+        if (ex && ex.isAddedExercise) {
+          var baseOpt = ex.variants.standard;
+          return {
+            mode: useShift ? "shift" : "standard",
+            id: useShift ? (baseOpt.id + "__shift") : baseOpt.id,
+            name: baseOpt.name,
+            equipment: baseOpt.equipment,
+            repsText: baseOpt.repsText,
+            maxReps: baseOpt.maxReps,
+            cue: baseOpt.cue
+          };
+        }
+        var key = getSlotModeKey(workoutId, ex.slot, useShift);
         var override = state.slotModes[key];
-        var mode = (override && ex.variants[override]) ? override : (state.shiftMode ? "shift" : "standard");
+        var mode = (override && ex.variants[override]) ? override : (useShift ? "shift" : "standard");
         if (!ex.variants[mode]) mode = "standard";
         var opt = ex.variants[mode];
         return {
@@ -3924,9 +4005,20 @@
         };
       }
 
+      function getSlotVariant(workoutId, ex) {
+        return getSlotVariantForTrack(workoutId, ex, !!state.shiftMode);
+      }
+
+      function getBenchmarkRowsForVariant(variantId) {
+        if (Array.isArray(state.benchmarks[variantId])) return state.benchmarks[variantId];
+        var baseId = baseAddedVariantId(variantId);
+        if (baseId !== variantId && Array.isArray(state.benchmarks[baseId])) return state.benchmarks[baseId];
+        return [];
+      }
+
       function getLogsForVariant(variantId, setsCount) {
         if (!Array.isArray(state.logs[variantId])) {
-          var prev = Array.isArray(state.benchmarks[variantId]) ? state.benchmarks[variantId] : [];
+          var prev = getBenchmarkRowsForVariant(variantId);
           var arr = [];
           for (var i = 0; i < setsCount; i++) {
             arr.push({
@@ -3965,7 +4057,7 @@
       }
 
       function hasLivePR(variantId, logs) {
-        var prevRows = state.benchmarks[variantId];
+        var prevRows = getBenchmarkRowsForVariant(variantId);
         if (!Array.isArray(prevRows) || !prevRows.length) return false;
         var prevBest = getVariantBestE1RM(prevRows).e1rm;
         if (prevBest <= 0) return false;
@@ -3990,13 +4082,13 @@
         return true;
       }
 
-      function getWorkoutStats(workoutId) {
+      function getWorkoutStatsForTrack(workoutId, isShift) {
         var wk = getWorkoutById(workoutId) || PROGRAM.pushA;
         var total = 0, done = 0, vol = 0;
         wk.exercises.forEach(function (ex) {
           total += ex.sets;
-          var v = getSlotVariant(workoutId, ex);
-          var logs = getLogsForVariant(v.id, ex.sets);
+          var v = getSlotVariantForTrack(workoutId, ex, !!isShift);
+          var logs = Array.isArray(state.logs[v.id]) ? state.logs[v.id] : [];
           for (var i = 0; i < ex.sets; i++) {
             var row = logs[i];
             if (row && row.done) {
@@ -4009,6 +4101,14 @@
         });
         var remMin = Math.max(4, Math.round(wk.estMin * (1 - done / Math.max(1, total))));
         return { total: total, done: done, vol: vol, remMin: done >= total ? 0 : remMin };
+      }
+
+      function getWorkoutStats(workoutId) {
+        return getWorkoutStatsForTrack(workoutId, !!state.shiftMode);
+      }
+
+      function formatSetCountText(n) {
+        return n === 1 ? "1 set" : (n + " sets");
       }
 
       function getBenchmarkSummary(variantId) {
@@ -4096,13 +4196,14 @@
       })();
 
       function findAddedExerciseMetaById(variantId) {
-        if (!variantId || !state || !state.addedExercises) return null;
+        var cleanId = baseAddedVariantId(variantId);
+        if (!cleanId || !state || !state.addedExercises) return null;
         for (var i = 0; i < WORKOUT_ORDER.length; i++) {
           var wid = WORKOUT_ORDER[i];
           var list = state.addedExercises[wid];
           if (!Array.isArray(list)) continue;
           for (var j = 0; j < list.length; j++) {
-            if (list[j] && list[j].id === variantId) {
+            if (list[j] && list[j].id === cleanId) {
               return {
                 name: list[j].name,
                 equipment: list[j].equipment,
@@ -4442,7 +4543,9 @@
       function renderHeader() {
         applyThemeAttributes();
         var wk = getActiveWorkout();
-        var st = getWorkoutStats(wk.id);
+        var activeIsShift = !!state.shiftMode;
+        var st = getWorkoutStatsForTrack(wk.id, activeIsShift);
+        var otherSt = getWorkoutStatsForTrack(wk.id, !activeIsShift);
         var pct = Math.min(100, Math.round((st.done / Math.max(1, st.total)) * 100));
 
         var setsEl = document.getElementById("hdr-sets");
@@ -4461,17 +4564,25 @@
         if (etaEl) etaEl.textContent = elapsedTxt + (st.remMin === 0 ? "Lift Complete" : "~" + st.remMin + "m left");
         if (barEl) barEl.style.width = pct + "%";
 
-        var presetObj = THEME_PRESETS.find(function (t) { return t.id === state.themePreset; }) || THEME_PRESETS[0];
         if (subEl) {
-          subEl.textContent = wk.shortTitle + " • " + (state.shiftMode ? "Post-12h Shift Track" : presetObj.name + " Glass");
+          subEl.textContent = wk.shortTitle + " • " + (activeIsShift ? "12h-Shift Track" : "Fresh Track");
         }
 
         var cycTag = document.getElementById("hdr-cycle-tag");
         var wTitle = document.getElementById("hdr-workout-title");
+        var wTracks = document.getElementById("hdr-workout-tracks");
         var wSub = document.getElementById("hdr-workout-sub");
         var nxtBadge = document.getElementById("hdr-next-badge");
         if (cycTag) cycTag.textContent = "CYCLE " + wk.cycle;
         if (wTitle) wTitle.textContent = wk.title;
+        if (wTracks) {
+          var activeTrackLbl = (activeIsShift ? "Shift " : "Fresh ") + formatSetCountText(st.done);
+          var otherTrackLbl = (activeIsShift ? "Fresh " : "Shift ") + formatSetCountText(otherSt.done);
+          wTracks.innerHTML =
+            '<span id="hdr-active-track-tally" class="track-tally-active">' + esc(activeTrackLbl) + '</span>' +
+            '<span class="track-tally-sep" aria-hidden="true"> • </span>' +
+            '<span id="hdr-other-track-tally" class="track-tally-other' + (otherSt.done > 0 ? " has-logged" : "") + '">' + esc(otherTrackLbl) + '</span>';
+        }
         if (wSub) wSub.textContent = wk.subtitle;
         if (nxtBadge) {
           nxtBadge.textContent = wk.id === state.nextWorkoutId ? "NEXT UP" : "QUEUE: " + PROGRAM[state.nextWorkoutId].shortTitle;
@@ -4561,14 +4672,16 @@
         var wk = getActiveWorkout();
         deck.innerHTML = wk.exercises.map(function (ex, idx) {
           var v = getSlotVariant(wk.id, ex);
+          var baseNoteId = baseAddedVariantId(v.id);
           var logs = getLogsForVariant(v.id, ex.sets);
-          var prev = Array.isArray(state.benchmarks[v.id]) ? state.benchmarks[v.id] : [];
+          var prev = getBenchmarkRowsForVariant(v.id);
           var overload = isOverloadUnlocked(ex, v, logs);
           var prHit = hasLivePR(v.id, logs);
           var allDone = logs.slice(0, ex.sets).every(function (r) { return r && r.done; });
           var slotKey = wk.id + "_" + ex.slot;
           var isBw = !!BW_EQUIP[v.equipment];
-          var noteText = String(state.exerciseNotes[v.id] !== undefined ? state.exerciseNotes[v.id] : (ex.setupNote || "")).trim();
+          var rawPinnedNote = state.exerciseNotes[v.id] !== undefined ? state.exerciseNotes[v.id] : state.exerciseNotes[baseNoteId];
+          var noteText = String(rawPinnedNote !== undefined ? rawPinnedNote : (ex.setupNote || "")).trim();
           var editingNote = openNoteVariantId === v.id;
 
           var tagsHTML = '<span class="target-label">' + esc(ex.target) + '</span><span class="mini-tag">' + esc(v.equipment) + '</span>';
@@ -4788,7 +4901,15 @@
                 '<span style="position:relative;z-index:2;">Complete ' + esc(wk.shortTitle) + '</span>' +
               '</button>' +
               (st.done === 0
-                ? '<div id="finish-empty-hint" class="finish-empty-hint' + (emptyFinishNudged ? " is-nudged" : "") + '">Log at least one set above before finishing ' + esc(wk.shortTitle) + '.</div>'
+                ? (function () {
+                    var otherTrackSt = getWorkoutStatsForTrack(wk.id, !state.shiftMode);
+                    var otherName = state.shiftMode ? "Fresh" : "Shift";
+                    var curName = state.shiftMode ? "Shift" : "Fresh";
+                    var hintMsg = otherTrackSt.done > 0
+                      ? ("0 sets logged on " + curName + " (" + otherName + " holds " + formatSetCountText(otherTrackSt.done) + "). Log a set or switch back to finish.")
+                      : ("Log at least one set above before finishing " + wk.shortTitle + ".");
+                    return '<div id="finish-empty-hint" class="finish-empty-hint' + (emptyFinishNudged ? " is-nudged" : "") + '">' + esc(hintMsg) + '</div>';
+                  })()
                 : '') +
             '</div>' +
           '</div>';
@@ -5033,9 +5154,8 @@
               '</div>' +
               (logsList.length
                 ? logsList.slice(0, 30).map(function (h) {
-                    var delConfirm = pendingDeleteHistoryId === String(h.id);
                     return (
-                      '<div class="glass-well tabular" style="padding:12px;border-radius:16px;display:flex;flex-direction:column;gap:5px;">' +
+                      '<div class="glass-well tabular" data-history-id="' + esc(String(h.id)) + '" style="padding:12px;border-radius:16px;display:flex;flex-direction:column;gap:5px;">' +
                         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
                           '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
                             '<strong style="font-size:13.5px;color:#ffffff;">' + esc(h.workoutName || h.workoutId) + '</strong>' +
@@ -5044,7 +5164,7 @@
                           '</div>' +
                           '<div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">' +
                             '<span style="font-size:11px;color:#94a3b8;">' + esc(formatShortDate(h.timestamp)) + '</span>' +
-                            '<button type="button" data-action="delete-history" data-id="' + esc(String(h.id)) + '" class="glass-pill" style="height:24px;padding:0 8px;border-radius:999px;font-size:10px;font-weight:700;color:' + (delConfirm ? "#fda4af" : "#94a3b8") + ';">' + (delConfirm ? "Confirm" : "×") + '</button>' +
+                            '<button type="button" data-action="delete-history" data-id="' + esc(String(h.id)) + '" aria-label="Delete ' + esc(h.workoutName || h.workoutId) + ' session" class="glass-pill" style="height:25px;min-width:25px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:800;color:#94a3b8;">×</button>' +
                           '</div>' +
                         '</div>' +
                         '<div style="font-size:11.5px;color:#e2e8f0;">Sets: <strong>' + h.completedSets + '/' + h.totalSets + '</strong> • Volume: <strong style="color:var(--accent-hex);">' + (h.tonnageKg || 0).toLocaleString() + ' kg</strong> • ' + (h.lissCompleted ? "Zone 2 LISS ✓" : "No LISS") + '</div>' +
@@ -5694,7 +5814,6 @@
         activeTab = nextTab;
         confirmClearDay = false;
         confirmResetAll = false;
-        pendingDeleteHistoryId = null;
 
         var lens = document.getElementById("bottom-bar-lens");
         if (lens && changed) {
@@ -5861,6 +5980,7 @@
       function closeModal() {
         activeModal = null;
         swapSlot = null;
+        pendingSwapConfirm = null;
         addExerciseDupConfirmedKey = "";
         addExerciseDupMatch = null;
         var mp = document.getElementById("modal-portal");
@@ -5981,6 +6101,38 @@
             );
           }).join("");
           bindCloseButtonsIn(hdr);
+          return;
+        }
+
+        if (activeModal === "swap-confirm" && pendingSwapConfirm) {
+          var sc = pendingSwapConfirm;
+          var clearQuestion = sc.loggedCount === 1
+            ? "Swapping clears 1 logged set."
+            : ("Swapping clears " + sc.loggedCount + " logged sets.");
+          var destLogs = Array.isArray(state.logs[sc.toVariantId]) ? state.logs[sc.toVariantId] : [];
+          var destDone = destLogs.filter(function (r) { return r && r.done; }).length;
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Slot ' + esc(sc.slot) + ' • Exercise Swap</span>' +
+                '<h2 id="swap-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(clearQuestion) + '</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel Swap") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              '<div>Switching Slot ' + esc(sc.slot) + ' from <strong style="color:#ffffff;">' + esc(sc.fromName) + '</strong> to <strong style="color:var(--accent-hex);">' + esc(sc.toName) + '</strong> ' +
+                (destDone > 0
+                  ? ('loads ' + formatSetCountText(destDone) + ' already logged on ' + esc(sc.toName) + '.')
+                  : 'starts the new variant at 0 sets.') +
+              '</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.82);">Your ' + formatSetCountText(sc.loggedCount) + ' stay saved on <strong style="color:#ffffff;">' + esc(sc.fromName) + '</strong> if you tap <strong>Undo</strong> or swap back.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-swap-confirm-btn" type="button" data-action="cancel-swap-confirm" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+              '<button id="confirm-swap-variant-btn" type="button" data-action="confirm-swap-variant" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Swap Variant</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
           return;
         }
 
@@ -6105,13 +6257,19 @@
             });
           }
 
-          var oldPrev = Array.isArray(state.benchmarks[v.id]) ? state.benchmarks[v.id] : [];
+          var oldPrev = getBenchmarkRowsForVariant(v.id);
           state.benchmarks[v.id] = lgs.slice(0, ex.sets).map(function (s, i) {
             return {
               kg: s.done && s.kg !== "" ? sanitizeKg(s.kg) : (oldPrev[i] && oldPrev[i].kg ? oldPrev[i].kg : sanitizeKg(s.kg)),
               reps: s.done && s.reps !== "" ? sanitizeReps(s.reps) : (oldPrev[i] && oldPrev[i].reps ? oldPrev[i].reps : sanitizeReps(s.reps))
             };
           });
+          var baseAddedId = baseAddedVariantId(v.id);
+          if (ex.isAddedExercise && baseAddedId !== v.id && doneSets.length) {
+            state.benchmarks[baseAddedId] = state.benchmarks[v.id].map(function (b) {
+              return { kg: b.kg || "", reps: b.reps || "" };
+            });
+          }
           state.logs[v.id] = state.benchmarks[v.id].map(function (b) {
             return { kg: b.kg || "", reps: b.reps || "", done: false };
           });
@@ -6267,6 +6425,14 @@
         if (act === "toggle-menu") { openPopover(btn.getAttribute("data-menu")); return; }
         if (act === "close-menus") { closeAllPopovers(); return; }
         if (act === "dismiss-toast") { dismissToast(); return; }
+        if (act === "toast-undo") {
+          var undoFn = toastUndoHandler;
+          dismissToast();
+          if (typeof undoFn === "function") {
+            undoFn();
+          }
+          return;
+        }
         if (act === "scroll-top") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
 
         if (act === "open-add-exercise") {
@@ -6570,10 +6736,16 @@
         }
         if (act === "save-ex-note") {
           var svId = btn.getAttribute("data-var-id");
+          var baseSvId = baseAddedVariantId(svId);
           var sinp = document.getElementById("note-inp-" + svId);
           var txtVal = sinp ? String(sinp.value || "").trim().slice(0, 180) : "";
-          if (txtVal) state.exerciseNotes[svId] = txtVal;
-          else delete state.exerciseNotes[svId];
+          if (txtVal) {
+            state.exerciseNotes[svId] = txtVal;
+            if (baseSvId !== svId) state.exerciseNotes[baseSvId] = txtVal;
+          } else {
+            delete state.exerciseNotes[svId];
+            if (baseSvId !== svId) delete state.exerciseNotes[baseSvId];
+          }
           syncAddedExerciseNote(svId, txtVal);
           openNoteVariantId = null;
           saveState();
@@ -6706,57 +6878,142 @@
         }
         if (act === "delete-history") {
           var hid = String(btn.getAttribute("data-id") || "");
-          if (pendingDeleteHistoryId !== hid) {
-            pendingDeleteHistoryId = hid;
-            triggerHaptic("warning");
-            renderStatsView();
-            return;
+          var delIdx = -1;
+          for (var hi = 0; hi < state.history.length; hi++) {
+            if (state.history[hi] && String(state.history[hi].id) === hid) {
+              delIdx = hi;
+              break;
+            }
           }
-          state.history = state.history.filter(function (h) { return String(h.id) !== hid; });
-          pendingDeleteHistoryId = null;
+          if (delIdx < 0) return;
+          var removedEntry = state.history[delIdx];
+          var removedIndex = delIdx;
+          state.history.splice(delIdx, 1);
+          triggerHaptic("medium");
           saveState();
-          renderStatsView();
-          showToast("Session entry removed", false);
+          renderHeader();
+          if (activeTab === "stats") renderStatsView();
+          if (activeTab === "settings") renderSettingsView();
+          var sessTitle = String(removedEntry.workoutName || removedEntry.workoutId || "Session");
+          var sessDate = formatShortDate(removedEntry.timestamp);
+          var delMsg = (sessDate && sessDate !== "Never")
+            ? ("Deleted " + sessTitle + " (" + sessDate + ")")
+            : ("Deleted " + sessTitle);
+          showToast(delMsg, false, {
+            durationMs: 5000,
+            actionLabel: "Undo",
+            onUndo: function () {
+              var alreadyBack = state.history.some(function (x) { return x && String(x.id) === String(removedEntry.id); });
+              if (!alreadyBack) {
+                var insertPos = Math.min(Math.max(0, removedIndex), state.history.length);
+                state.history.splice(insertPos, 0, removedEntry);
+              }
+              saveState();
+              renderHeader();
+              if (activeTab === "stats") renderStatsView();
+              if (activeTab === "settings") renderSettingsView();
+              triggerHaptic("success");
+            }
+          });
           return;
         }
 
         if (act === "open-swap") { openModal("swap", btn.getAttribute("data-slot")); return; }
 
-        if (act === "select-variant") {
+        if (act === "select-variant" || act === "cycle-swap-next") {
+          var isCycleNext = act === "cycle-swap-next";
           var sl = btn.getAttribute("data-slot");
-          var vk = btn.getAttribute("data-vkey");
           var wObj = getActiveWorkout();
           var exObj = wObj.exercises.find(function (x) { return x.slot === sl; });
-          if (!exObj || !exObj.variants[vk]) return;
-          var sKey = wObj.id + "_" + sl;
+          if (!exObj || exObj.isAddedExercise) return;
+          var curVar = getSlotVariant(wObj.id, exObj);
+          var vk = isCycleNext
+            ? VARIANT_KEYS[(VARIANT_KEYS.indexOf(curVar.mode) + 1) % VARIANT_KEYS.length]
+            : btn.getAttribute("data-vkey");
+          if (!vk || !exObj.variants[vk]) return;
+          if (vk === curVar.mode) {
+            if (!isCycleNext) closeModal();
+            return;
+          }
+          var sKey = getSlotModeKey(wObj.id, sl, !!state.shiftMode);
+          var sheenKey = wObj.id + "_" + sl;
+          var curLogs = getLogsForVariant(curVar.id, exObj.sets);
+          var loggedCnt = curLogs.slice(0, exObj.sets).filter(function (r) { return r && r.done; }).length;
+
+          if (loggedCnt > 0) {
+            pendingSwapConfirm = {
+              workoutId: wObj.id,
+              slot: sl,
+              sKey: sKey,
+              isShift: !!state.shiftMode,
+              fromMode: curVar.mode,
+              fromVariantId: curVar.id,
+              fromName: curVar.name,
+              hadOverride: Object.prototype.hasOwnProperty.call(state.slotModes, sKey),
+              prevOverrideVal: state.slotModes[sKey],
+              toMode: vk,
+              toVariantId: exObj.variants[vk].id,
+              toName: exObj.variants[vk].name,
+              loggedCount: loggedCnt
+            };
+            activeModal = "swap-confirm";
+            triggerHaptic("warning");
+            renderModal();
+            return;
+          }
+
           var defMode = state.shiftMode ? "shift" : "standard";
           if (vk === defMode) delete state.slotModes[sKey];
           else state.slotModes[sKey] = vk;
-          sheenSlot = sKey;
+          sheenSlot = sheenKey;
+          if (isCycleNext) {
+            triggerHaptic("selection");
+            saveState();
+            renderModal();
+            renderAll();
+          } else {
+            triggerHaptic("medium");
+            saveState();
+            closeModal();
+            renderAll();
+            showToast("Slot " + sl + " → " + exObj.variants[vk].name, false);
+          }
+          return;
+        }
+
+        if (act === "cancel-swap-confirm") {
+          pendingSwapConfirm = null;
+          closeModal();
+          return;
+        }
+
+        if (act === "confirm-swap-variant") {
+          if (!pendingSwapConfirm) { closeModal(); return; }
+          var scSnap = pendingSwapConfirm;
+          pendingSwapConfirm = null;
+          var defM2 = scSnap.isShift ? "shift" : "standard";
+          if (scSnap.toMode === defM2) delete state.slotModes[scSnap.sKey];
+          else state.slotModes[scSnap.sKey] = scSnap.toMode;
+          sheenSlot = scSnap.workoutId + "_" + scSnap.slot;
           triggerHaptic("medium");
           saveState();
           closeModal();
           renderAll();
-          showToast("Slot " + sl + " → " + exObj.variants[vk].name, false);
-          return;
-        }
-
-        if (act === "cycle-swap-next") {
-          var cSl = btn.getAttribute("data-slot");
-          var wC = getActiveWorkout();
-          var exC = wC.exercises.find(function (x) { return x.slot === cSl; });
-          if (!exC) return;
-          var cKey = wC.id + "_" + cSl;
-          var curM = getSlotVariant(wC.id, exC).mode;
-          var nxtM = VARIANT_KEYS[(VARIANT_KEYS.indexOf(curM) + 1) % VARIANT_KEYS.length];
-          var defM = state.shiftMode ? "shift" : "standard";
-          if (nxtM === defM) delete state.slotModes[cKey];
-          else state.slotModes[cKey] = nxtM;
-          sheenSlot = cKey;
-          triggerHaptic("selection");
-          saveState();
-          renderModal();
-          renderAll();
+          showToast("Slot " + scSnap.slot + " → " + scSnap.toName, false, {
+            durationMs: 5000,
+            actionLabel: "Undo",
+            onUndo: function () {
+              if (scSnap.hadOverride) {
+                state.slotModes[scSnap.sKey] = scSnap.prevOverrideVal;
+              } else {
+                delete state.slotModes[scSnap.sKey];
+              }
+              sheenSlot = scSnap.workoutId + "_" + scSnap.slot;
+              saveState();
+              renderAll();
+              triggerHaptic("success");
+            }
+          });
           return;
         }
 
@@ -6767,7 +7024,8 @@
           var exP = wP.exercises.find(function (x) { return x.slot === cpSlot; });
           if (!exP) return;
           var vrP = getSlotVariant(wP.id, exP);
-          var bmP = Array.isArray(state.benchmarks[vrP.id]) ? state.benchmarks[vrP.id][cpIdx] : null;
+          var prevArrP = getBenchmarkRowsForVariant(vrP.id);
+          var bmP = prevArrP[cpIdx] || null;
           if (!bmP || (!bmP.kg && !bmP.reps)) return;
           var lgP = getLogsForVariant(vrP.id, exP.sets);
           if (bmP.kg) lgP[cpIdx].kg = sanitizeKg(bmP.kg);
@@ -6788,7 +7046,7 @@
           if (!exT) return;
           var vrT = getSlotVariant(wT.id, exT);
           var lgT = getLogsForVariant(vrT.id, exT.sets);
-          var pvT = Array.isArray(state.benchmarks[vrT.id]) ? state.benchmarks[vrT.id] : [];
+          var pvT = getBenchmarkRowsForVariant(vrT.id);
           var row = lgT[tIdx];
           if (!row) return;
 
@@ -7539,7 +7797,8 @@
 
       function requestExerciseMediaFromServer(exCtx) {
         if (!exCtx || (!exCtx.exerciseId && !exCtx.exerciseName)) return Promise.resolve(null);
-        var cacheKey = (exCtx.exerciseId ? "id:" + exCtx.exerciseId : "") + "|name:" + String(exCtx.exerciseName || "").toLowerCase();
+        var cleanLookupId = baseAddedVariantId(exCtx.exerciseId || "");
+        var cacheKey = (cleanLookupId ? "id:" + cleanLookupId : "") + "|name:" + String(exCtx.exerciseName || "").toLowerCase();
         var metaMap = loadMediaMetaCache();
 
         return fetch(COACH_ENDPOINT, {
@@ -7547,7 +7806,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "media",
-            exerciseId: exCtx.exerciseId || "",
+            exerciseId: cleanLookupId,
             exerciseName: exCtx.exerciseName || ""
           })
         }).then(function (res) {
