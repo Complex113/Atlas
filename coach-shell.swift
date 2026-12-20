@@ -122,6 +122,8 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let hapticsHandlerName = "atlasHaptics"
     static var shellInstalled = false
     private var pendingActiveIconChange: (requested: String?, rawRequested: String, silent: Bool)?
+    private var iconChangeSeq: Int = 0
+    private var settlingIconChange: (seq: Int, rawRequested: String, silent: Bool)?
 
     #if DEBUG
     static let selfTestHandlerName = "pplCoachSelfTest"
@@ -230,7 +232,16 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     }
 
     @objc private func appBecameActive() {
-        syncActualIconToWeb()
+        if let settling = settlingIconChange, settling.seq == iconChangeSeq {
+            verifySettledAlternateIcon(
+                seq: settling.seq,
+                rawRequested: settling.rawRequested,
+                silent: settling.silent,
+                activeAttempt: 0
+            )
+        } else {
+            syncActualIconToWeb()
+        }
         if let queued = pendingActiveIconChange {
             pendingActiveIconChange = nil
             performAlternateIconChange(requested: queued.requested, rawRequested: queued.rawRequested, silent: queued.silent)
@@ -409,40 +420,80 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             notifyIconResult(ok: true, actualIcon: currentActual, requestedIcon: rawRequested, error: nil, silent: silent)
             return
         }
+        iconChangeSeq += 1
+        let reqSeq = iconChangeSeq
+        settlingIconChange = nil
+
         UIApplication.shared.setAlternateIconName(requested) { [weak self] err in
             DispatchQueue.main.async {
+                guard let self = self, self.iconChangeSeq == reqSeq else { return }
                 let actualAfter = CoachBridgeViewController.currentActualIconId()
                 if let err = err {
+                    self.settlingIconChange = nil
                     AtlasHaptics.fire("error")
-                    self?.notifyIconResult(
+                    self.notifyIconResult(
                         ok: false,
                         actualIcon: actualAfter,
                         requestedIcon: rawRequested,
                         error: err.localizedDescription,
                         silent: silent
                     )
-                } else if actualAfter != rawRequested {
-                    AtlasHaptics.fire("error")
-                    self?.notifyIconResult(
-                        ok: false,
-                        actualIcon: actualAfter,
-                        requestedIcon: rawRequested,
-                        error: "iOS kept the existing Home Screen icon.",
-                        silent: silent
-                    )
                 } else {
-                    if !silent {
-                        AtlasHaptics.fire("success")
-                    }
-                    self?.notifyIconResult(
-                        ok: true,
-                        actualIcon: actualAfter,
-                        requestedIcon: rawRequested,
-                        error: nil,
-                        silent: silent
+                    // err == nil means iOS accepted the icon change; UIApplication.shared.alternateIconName
+                    // can lag while iOS presents its confirmation alert or commits the SpringBoard change.
+                    self.verifySettledAlternateIcon(
+                        seq: reqSeq,
+                        rawRequested: rawRequested,
+                        silent: silent,
+                        activeAttempt: 0
                     )
                 }
             }
+        }
+    }
+
+    private func verifySettledAlternateIcon(seq: Int, rawRequested: String, silent: Bool, activeAttempt: Int) {
+        guard seq == iconChangeSeq else { return }
+        let actualNow = CoachBridgeViewController.currentActualIconId()
+        if actualNow == rawRequested {
+            settlingIconChange = nil
+            if !silent {
+                AtlasHaptics.fire("success")
+            }
+            notifyIconResult(
+                ok: true,
+                actualIcon: actualNow,
+                requestedIcon: rawRequested,
+                error: nil,
+                silent: silent
+            )
+            return
+        }
+        // Park while iOS's system icon-changed alert keeps applicationState .inactive,
+        // or poll across brief active ticks while SpringBoard updates alternateIconName.
+        settlingIconChange = (seq: seq, rawRequested: rawRequested, silent: silent)
+        guard UIApplication.shared.applicationState == .active else { return }
+        let settleDelays: [TimeInterval] = [0.12, 0.28, 0.55, 0.90, 1.40]
+        if activeAttempt < settleDelays.count {
+            let delay = settleDelays[activeAttempt]
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.verifySettledAlternateIcon(
+                    seq: seq,
+                    rawRequested: rawRequested,
+                    silent: silent,
+                    activeAttempt: activeAttempt + 1
+                )
+            }
+        } else {
+            settlingIconChange = nil
+            AtlasHaptics.fire("error")
+            notifyIconResult(
+                ok: false,
+                actualIcon: actualNow,
+                requestedIcon: rawRequested,
+                error: "iOS kept the existing Home Screen icon.",
+                silent: silent
+            )
         }
     }
 
@@ -473,7 +524,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 let endsAtMs = (payload["endsAt"] as? NSNumber)?.doubleValue ?? 0
                 let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000.0)
                 let exercise = payload["exercise"] as? String ?? "Rest"
-                let iconId = CoachBridgeViewController.currentActualIconId()
+                let iconId = settlingIconChange?.rawRequested ?? CoachBridgeViewController.currentActualIconId()
                 let accentHex = payload["accentHex"] as? String ?? "#6ee7b7"
                 RestAlerts.schedule(at: endsAt, exercise: exercise)
                 RestActivity.start(
