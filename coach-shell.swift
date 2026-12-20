@@ -217,71 +217,333 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        syncActualIconToWeb()
+        #if DEBUG
+        runDebugSelfTestIfRequested()
+        #endif
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+
+    @objc private func appBecameActive() {
+        syncActualIconToWeb()
+        if let queued = pendingActiveIconChange {
+            pendingActiveIconChange = nil
+            performAlternateIconChange(requested: queued.requested, rawRequested: queued.rawRequested, silent: queued.silent)
+        }
+        if #available(iOS 16.2, *) {
+            Task {
+                for activity in Activity<RestAttributes>.activities where activity.content.state.endsAt <= Date() {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+            }
+        }
+        UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
+            if !requests.contains(where: { $0.identifier == RestAlerts.identifier }) { return }
+        }
+    }
+
+    private func syncActualIconToWeb() {
+        DispatchQueue.main.async { [weak self] in
+            let actual = CoachBridgeViewController.currentActualIconId()
+            let supported = UIApplication.shared.supportsAlternateIcons
+            let actualLit = CoachBridgeViewController.jsString(actual)
+            let js = """
+            window.__atlasActualIcon = \(actualLit);
+            window.__atlasSupportsAlternateIcons = \(supported ? "true" : "false");
+            if (typeof window.__atlasSyncActualIcon === "function") {
+              window.__atlasSyncActualIcon(\(actualLit), \(supported ? "true" : "false"));
+            }
+            """
+            self?.webView?.evaluateJavaScript(js, completionHandler: nil)
+        }
+    }
+
+    override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
+        let controller = configuration.userContentController
+        if !CoachBridgeViewController.shellInstalled {
+            CoachBridgeViewController.shellInstalled = true
+            controller.add(self, name: CoachBridgeViewController.handlerName)
+            controller.add(self, name: CoachBridgeViewController.restHandlerName)
+            controller.add(self, name: CoachBridgeViewController.coachHandlerName)
+            controller.add(self, name: CoachBridgeViewController.iconHandlerName)
+            controller.add(self, name: CoachBridgeViewController.hapticsHandlerName)
+            #if DEBUG
+            controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
+            #endif
+            controller.addUserScript(WKUserScript(source: CoachBridgeViewController.buildShimScript(),
+                                                  injectionTime: .atDocumentStart,
+                                                  forMainFrameOnly: true))
+        }
+        return super.webView(with: frame, configuration: configuration)
+    }
+
+    func userContentController(_ userContentController: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        if message.name == CoachBridgeViewController.restHandlerName {
+            handleRest(message.body)
+            return
+        }
+        if message.name == CoachBridgeViewController.coachHandlerName {
+            handleNativeCoach(message.body)
+            return
+        }
+        if message.name == CoachBridgeViewController.iconHandlerName {
+            handleIconChange(message.body)
+            return
+        }
+        if message.name == CoachBridgeViewController.hapticsHandlerName {
+            handleHaptics(message.body)
+            return
+        }
+        #if DEBUG
+        if message.name == CoachBridgeViewController.selfTestHandlerName {
+            CoachBridgeViewController.writeSelfTestResult(message.body)
+            return
+        }
+        #endif
+        guard message.name == CoachBridgeViewController.handlerName,
+              let payload = message.body as? [String: Any],
+              let requestId = payload["id"] as? String,
+              let urlString = payload["url"] as? String,
+              let url = URL(string: urlString),
+              url.host == CoachBridgeViewController.coachHost else { return }
+
+        let method = ((payload["method"] as? String) ?? "POST").uppercased()
+        let bodyText = payload["body"] as? String ?? ""
+        var request = URLRequest(url: url)
+        request.httpMethod = (method == "GET") ? "GET" : "POST"
+        request.timeoutInterval = 100
+        request.setValue(CoachBridgeViewController.allowedOrigin, forHTTPHeaderField: "Origin")
+        if request.httpMethod == "POST" {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = bodyText.data(using: .utf8)
+        }
+
+        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let text = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let script: String
+            if let error = error {
+                script = "window.__pplCoachResolve(\(CoachBridgeViewController.jsString(requestId)), {error: \(CoachBridgeViewController.jsString(error.localizedDescription))});"
+            } else {
+                script = "window.__pplCoachResolve(\(CoachBridgeViewController.jsString(requestId)), {status: \(status), body: \(CoachBridgeViewController.jsString(text))});"
+            }
+            DispatchQueue.main.async {
+                self?.webView?.evaluateJavaScript(script, completionHandler: nil)
+            }
+        }.resume()
+    }
+
+    private func handleHaptics(_ body: Any) {
+        if let payload = body as? [String: Any], let style = payload["style"] as? String {
+            AtlasHaptics.fire(style)
+        } else if let style = body as? String {
+            AtlasHaptics.fire(style)
+        } else {
+            AtlasHaptics.fire("light")
+        }
+    }
+
+    private func handleIconChange(_ body: Any) {
+        guard let payload = body as? [String: Any] else {
+            syncActualIconToWeb()
+            return
+        }
+        if let action = payload["action"] as? String, action == "query" {
+            syncActualIconToWeb()
+            return
+        }
+        let rawIcon = (payload["icon"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
+        let silent = (payload["silent"] as? Bool) ?? false
+        let requested: String?
+        let normalizedTarget: String
+        if rawIcon.isEmpty || rawIcon == "default" {
+            requested = nil
+            normalizedTarget = "default"
+        } else if AtlasThemePalette.validIcons.contains(rawIcon) {
+            requested = rawIcon
+            normalizedTarget = rawIcon
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                let actual = CoachBridgeViewController.currentActualIconId()
+                self?.notifyIconResult(ok: false, actualIcon: actual, requestedIcon: rawIcon, error: "Unknown icon name (\(rawIcon)).", silent: silent)
+            }
+            return
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            let actualNow = CoachBridgeViewController.currentActualIconId()
+            if actualNow == normalizedTarget {
+                self.notifyIconResult(ok: true, actualIcon: actualNow, requestedIcon: normalizedTarget, error: nil, silent: silent)
+                return
+            }
+            if UIApplication.shared.applicationState != .active {
+                self.pendingActiveIconChange = (requested: requested, rawRequested: normalizedTarget, silent: silent)
+                self.syncActualIconToWeb()
+                return
+            }
+            self.performAlternateIconChange(requested: requested, rawRequested: normalizedTarget, silent: silent)
+        }
+    }
+
+    private func performAlternateIconChange(requested: String?, rawRequested: String, silent: Bool) {
+        let currentActual = CoachBridgeViewController.currentActualIconId()
+        guard UIApplication.shared.supportsAlternateIcons else {
+            AtlasHaptics.fire("error")
+            notifyIconResult(
+                ok: false,
+                actualIcon: currentActual,
+                requestedIcon: rawRequested,
+                error: "iOS does not allow alternate Home Screen icons on this build.",
+                silent: silent
+            )
+            return
+        }
+        if UIApplication.shared.alternateIconName == requested {
+            notifyIconResult(ok: true, actualIcon: currentActual, requestedIcon: rawRequested, error: nil, silent: silent)
+            return
+        }
+        UIApplication.shared.setAlternateIconName(requested) { [weak self] err in
+            DispatchQueue.main.async {
+                let actualAfter = CoachBridgeViewController.currentActualIconId()
+                if let err = err {
+                    AtlasHaptics.fire("error")
+                    self?.notifyIconResult(
+                        ok: false,
+                        actualIcon: actualAfter,
+                        requestedIcon: rawRequested,
+                        error: err.localizedDescription,
+                        silent: silent
+                    )
+                } else if actualAfter != rawRequested {
+                    AtlasHaptics.fire("error")
+                    self?.notifyIconResult(
+                        ok: false,
+                        actualIcon: actualAfter,
+                        requestedIcon: rawRequested,
+                        error: "iOS kept the existing Home Screen icon.",
+                        silent: silent
+                    )
+                } else {
+                    if !silent {
+                        AtlasHaptics.fire("success")
+                    }
+                    self?.notifyIconResult(
+                        ok: true,
+                        actualIcon: actualAfter,
+                        requestedIcon: rawRequested,
+                        error: nil,
+                        silent: silent
+                    )
+                }
+            }
+        }
+    }
+
+    private func notifyIconResult(ok: Bool, actualIcon: String, requestedIcon: String, error: String?, silent: Bool) {
+        let errLiteral = error.map { CoachBridgeViewController.jsString($0) } ?? "null"
+        let actualLiteral = CoachBridgeViewController.jsString(actualIcon)
+        let reqLiteral = CoachBridgeViewController.jsString(requestedIcon)
+        let js = """
+        window.__atlasActualIcon = \(actualLiteral);
+        if (typeof window.__atlasIconResult === "function") {
+          window.__atlasIconResult({
+            ok: \(ok ? "true" : "false"),
+            icon: \(actualLiteral),
+            actualIcon: \(actualLiteral),
+            requestedIcon: \(reqLiteral),
+            error: \(errLiteral),
+            silent: \(silent ? "true" : "false")
+          });
+        }
+        """
+        webView?.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    private func handleRest(_ body: Any) {
+        guard let payload = body as? [String: Any], let action = payload["action"] as? String else { return }
+        if #available(iOS 16.2, *) {
+            if action == "start" {
+                let endsAtMs = (payload["endsAt"] as? NSNumber)?.doubleValue ?? 0
+                let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000.0)
+                let exercise = payload["exercise"] as? String ?? "Rest"
+                let iconId = CoachBridgeViewController.currentActualIconId()
+                let accentHex = payload["accentHex"] as? String ?? "#6ee7b7"
+                RestAlerts.schedule(at: endsAt, exercise: exercise)
+                RestActivity.start(
+                    exercise: exercise,
+                    setLabel: payload["setLabel"] as? String ?? "",
+                    endsAt: endsAt,
+                    workout: payload["workout"] as? String ?? "",
+                    progress: payload["progress"] as? String ?? "",
+                    iconId: iconId,
+                    accentHex: accentHex
+                )
+            } else if action == "end" {
+                RestAlerts.cancel()
+                RestActivity.end()
+            }
+        }
+    }
+
+    private func handleNativeCoach(_ body: Any) {
+        let payload = body as? [String: Any]
+        let autoPrompt = (payload?["autoPrompt"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let promptLiteral = CoachBridgeViewController.jsString(autoPrompt)
+        DispatchQueue.main.async { [weak self] in
+            self?.webView?.evaluateJavaScript(
+                "if(typeof window.__atlasOpenWebCoach==='function'){window.__atlasOpenWebCoach(\(promptLiteral));}",
+                completionHandler: nil
+            )
+        }
+    }
+
+    static func jsString(_ value: String) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: [value], options: []),
+              let json = String(data: data, encoding: .utf8) else { return "\"\"" }
+        return String(json.dropFirst().dropLast())
+    }
+
+    #if DEBUG
+    private func runDebugSelfTestIfRequested() {
         guard ProcessInfo.processInfo.environment["PPL_COACH_SELFTEST"] == "1",
               !CoachBridgeViewController.selfTestStarted else { return }
         CoachBridgeViewController.selfTestStarted = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
             let js = """
             (function () {
-              function post(o) {
-                try { window.webkit.messageHandlers.pplCoachSelfTest.postMessage(o); } catch (e) {}
-              }
-              function state() {
-                var st = {};
-                try { st.origin = String(location.origin); } catch (e) { st.origin = "err"; }
-                try { st.readyState = String(document.readyState); } catch (e) { st.readyState = "err"; }
-                st.shimInstalled = !!window.__pplCoachProxyInstalled;
-                st.handlerPresent = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy);
-                st.openWebCoach = (typeof window.__atlasOpenWebCoach);
-                st.hasFetch = (typeof window.fetch);
-                st.appVersion = String(window.__atlasAppVersion || "");
-                return st;
-              }
-              function done(o) { o.ok = (o.ok === true); post(o); }
-              var tries = 0;
-              function go() {
-                var st = state();
-                if ((st.origin === "null" || st.readyState === "loading" || !st.shimInstalled) && tries < 30) {
-                  tries += 1;
-                  setTimeout(go, 500);
-                  return;
-                }
-                st.stage = "prefetch"; st.tries = tries;
-                post(st);
-                var settled = false;
-                var guard = setTimeout(function () {
-                  if (settled) { return; }
-                  settled = true;
-                  var e = state(); e.ok = false; e.stage = "timeout"; e.error = "fetch did not settle in 25s";
-                  post(e);
-                }, 25000);
-                try {
-                  fetch("https://ppl-coach.ahmedkassab2009.workers.dev/", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ message: "selftest: reply with the single word ok", snapshot: { selftest: true }, history: [] })
-                  }).then(function (r) {
-                    return r.text().then(function (t) { return { status: r.status, text: t }; });
-                  }).then(function (x) {
-                    if (settled) { return; }
-                    settled = true; clearTimeout(guard);
-                    var o = state(); o.ok = (x.status === 200); o.stage = "fetched"; o.status = x.status;
-                    o.reply = null;
-                    try { o.reply = (JSON.parse(x.text) || {}).reply || null; } catch (e) {}
-                    o.raw = String(x.text).slice(0, 300);
-                    post(o);
-                  }).catch(function (e) {
-                    if (settled) { return; }
-                    settled = true; clearTimeout(guard);
-                    var o = state(); o.ok = false; o.stage = "rejected";
-                    o.error = String((e && e.message) || e);
-                    post(o);
-                  });
-                } catch (e) {
-                  if (!settled) { settled = true; clearTimeout(guard); var o = state(); o.ok = false; o.stage = "threw"; o.error = String((e && e.message) || e); post(o); }
-                }
-              }
-              go();
+              return fetch("https://ppl-coach.ahmedkassab2009.workers.dev/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "selftest: reply with the single word ok", snapshot: { selftest: true }, history: [] })
+              }).then(function (r) {
+                return r.json().then(function (d) { return { status: r.status, body: d }; });
+              }).then(function (x) {
+                window.webkit.messageHandlers.pplCoachSelfTest.postMessage({
+                  ok: true, status: x.status,
+                  reply: (x.body && x.body.reply) || null,
+                  raw: JSON.stringify(x.body).slice(0, 400),
+                  origin: String(location.origin),
+                  appVersion: String(window.__atlasAppVersion || ""),
+                  actualIcon: String(window.__atlasActualIcon || ""),
+                  shimInstalled: !!window.__pplCoachProxyInstalled,
+                  handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy),
+                  iconHandlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon)
+                });
+              }).catch(function (e) {
+                window.webkit.messageHandlers.pplCoachSelfTest.postMessage({
+                  ok: false, error: String((e && e.message) || e),
+                  origin: String(location.origin),
+                  shimInstalled: !!window.__pplCoachProxyInstalled,
+                  handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy)
+                });
+              });
             })();
             """
             self?.webView?.evaluateJavaScript(js, completionHandler: nil)
@@ -289,7 +551,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 let open = """
                 (function () {
                   try {
-                    window.webkit.messageHandlers.atlasRest.postMessage({ action: "start", exercise: "Incline Dumbbell Press", setLabel: "Set 2 rest", endsAt: Date.now() + 90000, workout: "Push A", progress: "5/22 sets", iconId: "AtlasEmerald", accentHex: "#6ee7b7" });
+                    window.webkit.messageHandlers.atlasRest.postMessage({ action: "start", exercise: "Incline Dumbbell Press", setLabel: "Set 2 rest", endsAt: Date.now() + 90000, workout: "Push A", progress: "5/22 sets", iconId: String(window.__atlasActualIcon || "default"), accentHex: "#6ee7b7" });
                     if (typeof window.__atlasOpenWebCoach === "function") { window.__atlasOpenWebCoach(""); }
                     return "posted";
                   } catch (e) { return String(e); }
