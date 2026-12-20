@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: '1.4.2'
-  BUILD_NUMBER: '9'
+  APP_VERSION: '1.4.3'
+  BUILD_NUMBER: '10'
 
 jobs:
   build:
@@ -46,7 +46,7 @@ jobs:
       - name: Prepare web assets and verify version sync
         run: |
           set -euo pipefail
-          EXPECTED=223170701fe669cf1b8cab6911357323b6c6ef64008c3d8ab12fdfb47c633e68
+          EXPECTED=2d3f07a64b6b9234ca128943d6ad3f99eb37927b7e82bc8592effae0e9605323
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
@@ -85,7 +85,7 @@ jobs:
           grep -q 'CoachBridgeViewController()' "$CV"
           grep -q 'import WebKit' "$CV"
 
-      - name: App icon, alternate Liquid Glass icons, rest notification marks, and Info.plist
+      - name: App icon, alternate Liquid Glass icons, and Info.plist
         run: |
           set -euo pipefail
           XCASSETS=ios/App/App/Assets.xcassets
@@ -101,19 +101,6 @@ jobs:
             "info": { "author": "xcode", "version": 1 }
           }
           JSON
-          DEF_MARK_DIR="$XCASSETS/RestMark_default.imageset"
-          mkdir -p "$DEF_MARK_DIR"
-          cp widget/Resources/atlas-icon.png "$DEF_MARK_DIR/RestMark_default.png"
-          cat > "$DEF_MARK_DIR/Contents.json" <<'JSON'
-          {
-            "images": [
-              { "idiom": "universal", "scale": "1x" },
-              { "filename": "RestMark_default.png", "idiom": "universal", "scale": "2x" },
-              { "idiom": "universal", "scale": "3x" }
-            ],
-            "info": { "author": "xcode", "version": 1 }
-          }
-          JSON
           for ALT in AtlasCrystal AtlasEmerald AtlasCobalt AtlasAmethyst AtlasTitanium AtlasCrimson; do
             test -f "icons/${ALT}.png"
             test -f "widget/Resources/${ALT}.png"
@@ -124,19 +111,6 @@ jobs:
           {
             "images": [
               { "filename": "${ALT}-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024" }
-            ],
-            "info": { "author": "xcode", "version": 1 }
-          }
-          JSON
-            MARK_DIR="$XCASSETS/RestMark_${ALT}.imageset"
-            mkdir -p "$MARK_DIR"
-            cp "widget/Resources/${ALT}.png" "$MARK_DIR/RestMark_${ALT}.png"
-            cat > "$MARK_DIR/Contents.json" <<JSON
-          {
-            "images": [
-              { "idiom": "universal", "scale": "1x" },
-              { "filename": "RestMark_${ALT}.png", "idiom": "universal", "scale": "2x" },
-              { "idiom": "universal", "scale": "3x" }
             ],
             "info": { "author": "xcode", "version": 1 }
           }

@@ -1,5 +1,5 @@
 
-// MARK: - Atlas shell: Coach proxy, unified Web Coach bridge, alternate icons, haptics, themed rest alerts & Live Activity
+// MARK: - Atlas shell: Coach proxy, unified Web Coach bridge, alternate icons, haptics, rest alerts & themed Live Activity
 
 import UIKit
 import WebKit
@@ -12,18 +12,6 @@ enum AtlasThemePalette {
     static let validIcons: Set<String> = [
         "AtlasCrystal", "AtlasEmerald", "AtlasCobalt", "AtlasAmethyst", "AtlasTitanium", "AtlasCrimson"
     ]
-
-    static func uiColor(hex: String) -> UIColor {
-        var cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-        if cleaned.hasPrefix("#") { cleaned.removeFirst() }
-        guard cleaned.count == 6, let rgb = UInt64(cleaned, radix: 16) else {
-            return UIColor(red: 110.0 / 255.0, green: 231.0 / 255.0, blue: 183.0 / 255.0, alpha: 1.0)
-        }
-        let r = CGFloat((rgb >> 16) & 0xFF) / 255.0
-        let g = CGFloat((rgb >> 8) & 0xFF) / 255.0
-        let b = CGFloat(rgb & 0xFF) / 255.0
-        return UIColor(red: r, green: g, blue: b, alpha: 1.0)
-    }
 
     static func normalizedIconKey(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -61,102 +49,7 @@ enum AtlasHaptics {
 enum RestAlerts {
     static let identifier = "atlas.rest.end"
 
-    private static func makeThemedAttachment(iconId: String, accentHex: String) -> UNNotificationAttachment? {
-        let iconKey = AtlasThemePalette.normalizedIconKey(iconId)
-        let accent = AtlasThemePalette.uiColor(hex: accentHex)
-        let canvasSize = CGSize(width: 180, height: 180)
-        let format = UIGraphicsImageRendererFormat.default()
-        format.scale = 2.0
-        format.opaque = false
-
-        let image = UIGraphicsImageRenderer(size: canvasSize, format: format).image { ctx in
-            let rect = CGRect(origin: .zero, size: canvasSize)
-            let corner: CGFloat = 42.0
-            let clipPath = UIBezierPath(roundedRect: rect, cornerRadius: corner)
-            clipPath.addClip()
-
-            if let bundled = UIImage(named: "RestMark_\(iconKey)") ?? UIImage(named: "RestMark_default") {
-                bundled.draw(in: rect)
-                if iconKey == "default" {
-                    // Subtle theme radial wash so Dynamic Split / OLED carries the active accent tint on Obsidian too
-                    let cg = ctx.cgContext
-                    let comps = accent.cgColor.components ?? [0.43, 0.91, 0.72, 1.0]
-                    let r = comps.count >= 3 ? comps[0] : 0.43
-                    let g = comps.count >= 3 ? comps[1] : 0.91
-                    let b = comps.count >= 3 ? comps[2] : 0.72
-                    let colors = [
-                        UIColor(red: r, green: g, blue: b, alpha: 0.24).cgColor,
-                        UIColor(red: r, green: g, blue: b, alpha: 0.0).cgColor
-                    ] as CFArray
-                    if let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0.0, 1.0]) {
-                        cg.drawRadialGradient(
-                            grad,
-                            startCenter: CGPoint(x: 90, y: 74),
-                            startRadius: 4,
-                            endCenter: CGPoint(x: 90, y: 90),
-                            endRadius: 92,
-                            options: []
-                        )
-                    }
-                }
-            } else {
-                UIColor(red: 0.04, green: 0.06, blue: 0.10, alpha: 1.0).setFill()
-                UIRectFill(rect)
-
-                let arc = UIBezierPath(
-                    arcCenter: CGPoint(x: 90, y: 96),
-                    radius: 51,
-                    startAngle: CGFloat.pi * 0.95,
-                    endAngle: CGFloat.pi * 0.05,
-                    clockwise: true
-                )
-                arc.lineWidth = 10.5
-                arc.lineCapStyle = .round
-                accent.setStroke()
-                arc.stroke()
-
-                let aPath = UIBezierPath()
-                aPath.move(to: CGPoint(x: 90, y: 55))
-                aPath.addLine(to: CGPoint(x: 134, y: 140))
-                aPath.addLine(to: CGPoint(x: 113.5, y: 140))
-                aPath.addLine(to: CGPoint(x: 103.5, y: 119.5))
-                aPath.addLine(to: CGPoint(x: 76.5, y: 119.5))
-                aPath.addLine(to: CGPoint(x: 66.5, y: 140))
-                aPath.addLine(to: CGPoint(x: 46, y: 140))
-                aPath.close()
-
-                let cutout = UIBezierPath()
-                cutout.move(to: CGPoint(x: 90, y: 80))
-                cutout.addLine(to: CGPoint(x: 81.5, y: 103.5))
-                cutout.addLine(to: CGPoint(x: 98.5, y: 103.5))
-                cutout.close()
-                aPath.append(cutout)
-                aPath.usesEvenOddFillRule = true
-
-                UIColor.white.setFill()
-                aPath.fill()
-            }
-
-            let borderRect = rect.insetBy(dx: 2.0, dy: 2.0)
-            let borderPath = UIBezierPath(roundedRect: borderRect, cornerRadius: corner - 1.5)
-            borderPath.lineWidth = 3.2
-            accent.withAlphaComponent(0.78).setStroke()
-            borderPath.stroke()
-        }
-
-        guard let pngData = image.pngData() else { return nil }
-        let tempDir = FileManager.default.temporaryDirectory
-        let fileURL = tempDir.appendingPathComponent("atlas-rest-\(UUID().uuidString).png")
-        do {
-            try pngData.write(to: fileURL, options: .atomic)
-            return try UNNotificationAttachment(identifier: "atlas.rest.mark", url: fileURL, options: nil)
-        } catch {
-            try? FileManager.default.removeItem(at: fileURL)
-            return nil
-        }
-    }
-
-    static func schedule(at date: Date, exercise: String, iconId: String, accentHex: String) {
+    static func schedule(at date: Date, exercise: String) {
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
@@ -164,9 +57,6 @@ enum RestAlerts {
             content.title = "Rest done"
             content.body = exercise.isEmpty ? "Next set ready." : "\(exercise) - next set ready."
             content.sound = .default
-            if let attachment = makeThemedAttachment(iconId: iconId, accentHex: accentHex) {
-                content.attachments = [attachment]
-            }
             let interval = max(1, date.timeIntervalSinceNow)
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
             center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger), withCompletionHandler: nil)
@@ -400,6 +290,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     private func handleIconChange(_ body: Any) {
         guard let payload = body as? [String: Any] else { return }
         let rawIcon = (payload["icon"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
+        let silent = (payload["silent"] as? Bool) ?? false
         let requested: String?
         if rawIcon.isEmpty || rawIcon == "default" {
             requested = nil
@@ -411,30 +302,38 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
         DispatchQueue.main.async { [weak self] in
             guard UIApplication.shared.supportsAlternateIcons else {
-                self?.notifyIconResult(ok: false, icon: rawIcon, error: "Alternate icons unsupported on this runtime")
+                if !silent {
+                    self?.notifyIconResult(ok: false, icon: rawIcon, error: "Alternate icons unsupported on this runtime", silent: false)
+                }
                 return
             }
             if UIApplication.shared.alternateIconName == requested {
-                self?.notifyIconResult(ok: true, icon: requested ?? "default", error: nil)
+                if !silent {
+                    self?.notifyIconResult(ok: true, icon: requested ?? "default", error: nil, silent: false)
+                }
                 return
             }
             UIApplication.shared.setAlternateIconName(requested) { [weak self] err in
                 DispatchQueue.main.async {
                     if let err = err {
-                        self?.notifyIconResult(ok: false, icon: rawIcon, error: err.localizedDescription)
+                        if !silent {
+                            self?.notifyIconResult(ok: false, icon: rawIcon, error: err.localizedDescription, silent: false)
+                        }
                     } else {
-                        AtlasHaptics.fire("success")
-                        self?.notifyIconResult(ok: true, icon: requested ?? "default", error: nil)
+                        if !silent {
+                            AtlasHaptics.fire("success")
+                        }
+                        self?.notifyIconResult(ok: true, icon: requested ?? "default", error: nil, silent: silent)
                     }
                 }
             }
         }
     }
 
-    private func notifyIconResult(ok: Bool, icon: String, error: String?) {
+    private func notifyIconResult(ok: Bool, icon: String, error: String?, silent: Bool) {
         let errLiteral = error.map { CoachBridgeViewController.jsString($0) } ?? "null"
         let iconLiteral = CoachBridgeViewController.jsString(icon)
-        let js = "if(typeof window.__atlasIconResult==='function'){window.__atlasIconResult({ok:\(ok ? "true" : "false"),icon:\(iconLiteral),error:\(errLiteral)});}"
+        let js = "if(typeof window.__atlasIconResult==='function'){window.__atlasIconResult({ok:\(ok ? "true" : "false"),icon:\(iconLiteral),error:\(errLiteral),silent:\(silent ? "true" : "false")});}"
         webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
@@ -447,7 +346,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 let exercise = payload["exercise"] as? String ?? "Rest"
                 let iconId = payload["iconId"] as? String ?? "default"
                 let accentHex = payload["accentHex"] as? String ?? "#6ee7b7"
-                RestAlerts.schedule(at: endsAt, exercise: exercise, iconId: iconId, accentHex: accentHex)
+                RestAlerts.schedule(at: endsAt, exercise: exercise)
                 RestActivity.start(
                     exercise: exercise,
                     setLabel: payload["setLabel"] as? String ?? "",

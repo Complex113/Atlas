@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.2" />
+  <meta id="meta-app-version" name="app-version" content="1.4.3" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -1636,13 +1636,17 @@
       margin: 0;
     }
 
-    /* 2x3 Cycle Grid & Sliding 2D Selection Lens */
+    /* 2x3 Cycle Grid — Fixed In-Bounds Card Highlight (Zero Movement, Resize, or Overlap) */
     .cycle-grid-wrap { position: relative; display: flex; flex-direction: column; gap: 11px; }
     .cycle-row-hdr { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
-    .cycle-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .cycle-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
     .cycle-tile {
       position: relative;
-      z-index: 2;
+      z-index: 1;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      overflow: hidden;
       border-radius: 16px;
       padding: 10px;
       text-align: left;
@@ -1651,27 +1655,21 @@
       justify-content: space-between;
       gap: 6px;
       min-height: 78px;
+      transform: none !important;
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .cycle-tile:hover,
+    .cycle-tile:focus,
+    .cycle-tile:active {
+      transform: none !important;
     }
     .cycle-tile.is-active {
-      background: transparent;
-      border-color: transparent;
-      box-shadow: none;
-    }
-    #cycle-selection-lens {
-      position: absolute;
-      z-index: 1;
-      top: 0; left: 0;
-      border-radius: 16px;
-      pointer-events: none;
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.05) 100%),
         radial-gradient(120% 130% at 50% 0%, rgba(var(--accent-rgb), 0.34), rgba(var(--accent-rgb), 0.11));
-      border: 1px solid rgba(var(--accent-rgb), 0.65);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 8px 20px -6px rgba(0, 0, 0, 0.55);
-      transition: transform 0.25s var(--spring-bounce), width 0.25s var(--spring-fluid), height 0.25s var(--spring-fluid), opacity 0.18s ease;
-      opacity: 0;
+      border-color: rgba(var(--accent-rgb), 0.68);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
     }
-    #cycle-selection-lens.is-stretching { filter: brightness(1.14); }
 
     .sheet-stack { display: flex; flex-direction: column; gap: 11px; }
     .sheet-row {
@@ -2110,7 +2108,6 @@
         </button>
       </div>
       <div class="cycle-grid-wrap" id="workout-grid-wrap">
-        <div id="cycle-selection-lens"></div>
         <div id="workout-grid-body" style="display:flex;flex-direction:column;gap:11px;"></div>
       </div>
     </div>
@@ -2681,6 +2678,19 @@
         var validIcons = APP_ICONS.map(function (ic) { return ic.id; });
         base.appIcon = validIcons.indexOf(p.appIcon) >= 0 ? p.appIcon : "default";
         base.syncIconTheme = p.syncIconTheme !== false;
+        if (base.syncIconTheme) {
+          var hydratedMappedIcon = {
+            dynamic: "default",
+            crystal: "AtlasCrystal",
+            emerald: "AtlasEmerald",
+            cobalt: "AtlasCobalt",
+            amethyst: "AtlasAmethyst",
+            titanium: "AtlasTitanium",
+            crimson: "AtlasCrimson",
+            oled: "AtlasEmerald"
+          }[base.themePreset] || "default";
+          base.appIcon = hydratedMappedIcon;
+        }
 
         base.haptics = p.haptics !== false;
         base.strobe = p.strobe !== false;
@@ -2816,15 +2826,16 @@
         } catch (e) {}
       }
 
-      function applyNativeIconBridge(iconId) {
+      function applyNativeIconBridge(iconId, silent) {
         try {
           if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon) {
-            window.webkit.messageHandlers.atlasIcon.postMessage({ icon: iconId || "default" });
+            window.webkit.messageHandlers.atlasIcon.postMessage({ icon: iconId || "default", silent: !!silent });
           }
         } catch (e) {}
       }
 
       window.__atlasIconResult = function (res) {
+        if (res && res.silent) return;
         if (res && res.ok) {
           showToast("Home Screen icon updated", false);
         } else if (res && res.error) {
@@ -2844,13 +2855,19 @@
       }
 
       var THEME_TO_ICON_MAP = {
+        dynamic: "default",
         crystal: "AtlasCrystal",
         emerald: "AtlasEmerald",
         cobalt: "AtlasCobalt",
         amethyst: "AtlasAmethyst",
         titanium: "AtlasTitanium",
-        crimson: "AtlasCrimson"
+        crimson: "AtlasCrimson",
+        oled: "AtlasEmerald"
       };
+
+      function iconForThemePreset(preset) {
+        return THEME_TO_ICON_MAP[preset] || "default";
+      }
       var THEME_TO_ACCENT_HEX = {
         crystal: "#f1f5f9",
         emerald: "#6ee7b7",
@@ -2872,12 +2889,7 @@
         var accentHex = preset === "dynamic"
           ? (SPLIT_TO_ACCENT_HEX[wk.theme] || "#6ee7b7")
           : (THEME_TO_ACCENT_HEX[preset] || "#6ee7b7");
-        var iconId = state.appIcon || "default";
-        if (THEME_TO_ICON_MAP[preset]) {
-          if (state.syncIconTheme !== false || state.lastAppearanceFocus !== "icon" || iconId === "default") {
-            iconId = THEME_TO_ICON_MAP[preset];
-          }
-        }
+        var iconId = state.syncIconTheme !== false ? iconForThemePreset(preset) : (state.appIcon || "default");
         return { iconId: iconId, accentHex: accentHex };
       }
 
@@ -3570,29 +3582,6 @@
         });
       }
 
-      function positionCycleLens(targetId, stretch) {
-        var lens = document.getElementById("cycle-selection-lens");
-        var wrap = document.getElementById("workout-grid-wrap");
-        if (!lens || !wrap) return;
-        var tile = wrap.querySelector('[data-pick-workout="' + targetId + '"]');
-        if (!tile) { lens.style.opacity = "0"; return; }
-        var wRect = wrap.getBoundingClientRect();
-        var tRect = tile.getBoundingClientRect();
-        var x = tRect.left - wRect.left;
-        var y = tRect.top - wRect.top;
-        lens.style.width = tRect.width + "px";
-        lens.style.height = tRect.height + "px";
-        lens.style.opacity = "1";
-        lens.style.transform = "translate3d(" + x + "px, " + y + "px, 0)" + (stretch ? " scaleX(1.04) scaleY(0.96)" : "");
-        if (stretch) {
-          lens.classList.add("is-stretching");
-          setTimeout(function () {
-            lens.classList.remove("is-stretching");
-            lens.style.transform = "translate3d(" + x + "px, " + y + "px, 0)";
-          }, 190);
-        }
-      }
-
       function renderSheets() {
         var wg = document.getElementById("workout-grid-body");
         if (wg) {
@@ -3603,13 +3592,13 @@
               var isCur = id === state.activeWorkoutId;
               var isNext = id === state.nextWorkoutId;
               return '<button type="button" data-action="pick-workout" data-pick-workout="' + id + '" class="cycle-tile vibrancy-tile ' + (isCur ? "is-active" : "") + '">' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;">' +
-                  '<span style="font-size:12.5px;font-weight:800;color:#ffffff;">' + esc(w.title) + '</span>' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-width:0;">' +
+                  '<span class="truncate" style="font-size:12.5px;font-weight:800;color:#ffffff;min-width:0;">' + esc(w.title) + '</span>' +
                   (isNext
-                    ? '<span class="glass-btn-accent" style="padding:1px 6px;border-radius:999px;font-size:8px;font-weight:800;">NEXT</span>'
-                    : '<span class="tabular" style="font-size:9.5px;font-weight:700;color:#94a3b8;">' + tot + 's</span>') +
+                    ? '<span class="glass-btn-accent" style="padding:1px 6px;border-radius:999px;font-size:8px;font-weight:800;flex-shrink:0;">NEXT</span>'
+                    : '<span class="tabular" style="font-size:9.5px;font-weight:700;color:#94a3b8;flex-shrink:0;">' + tot + 's</span>') +
                 '</div>' +
-                '<span style="font-size:10px;line-height:1.28;color:rgba(203,213,225,0.85);">' + esc(w.shortDesc) + '</span>' +
+                '<span style="font-size:10px;line-height:1.28;color:rgba(203,213,225,0.85);width:100%;min-width:0;">' + esc(w.shortDesc) + '</span>' +
               '</button>';
             }).join("");
             return '<div>' +
@@ -3621,9 +3610,6 @@
             buildCycleBlock("Cycle A • Base Compounds", "#6ee7b7", ["pushA", "pullA", "legsA"]) +
             '<div class="divider"></div>' +
             buildCycleBlock("Cycle B • 5-Gap Anatomical Patches", "#7dd3fc", ["pushB", "pullB", "legsB"]);
-          if (openMenu === "workout") {
-            requestAnimationFrame(function () { positionCycleLens(state.activeWorkoutId, false); });
-          }
         }
         bindCloseButtonsIn(document.getElementById("popover-portal"));
       }
@@ -4507,8 +4493,8 @@
                 '<p class="studio-sub">' + (isNative ? "Swaps your Home Screen icon natively while keeping the signature Atlas monogram." : "Updates the Atlas header emblem and Home Screen touch icon.") + '</p>' +
                 '<div class="icon-grid">' + iconsHTML + '</div>' +
                 '<div class="sheet-row vibrancy-tile">' +
-                  '<div><div class="sheet-label">Sync Theme When Switching Icon</div><div class="sheet-desc">Automatically pairs matching Liquid Glass accent</div></div>' +
-                  '<button type="button" data-action="toggle-sync-icon-theme" class="ios-switch ' + (state.syncIconTheme ? "is-on" : "") + '" aria-label="Toggle Icon Theme Sync"><span class="ios-knob"></span></button>' +
+                  '<div><div class="sheet-label">Sync Theme &amp; App Icon</div><div class="sheet-desc">Keeps your theme accent and app icon matched both ways</div></div>' +
+                  '<button type="button" data-action="toggle-sync-icon-theme" class="ios-switch ' + (state.syncIconTheme ? "is-on" : "") + '" aria-label="Toggle Theme and App Icon Sync"><span class="ios-knob"></span></button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -4796,9 +4782,6 @@
         var shell = document.getElementById("app-shell");
         if (scrim) scrim.classList.add("is-open");
         if (shell) shell.classList.add("is-recessed");
-        if (menuName === "workout") {
-          requestAnimationFrame(function () { positionCycleLens(state.activeWorkoutId, false); });
-        }
       }
 
       function closeAllPopovers() {
@@ -5241,7 +5224,13 @@
           if (pickId === state.activeWorkoutId) { closeMenus(); return; }
           triggerHaptic("medium");
           switchingWorkout = true;
-          positionCycleLens(pickId, true);
+          var wgWrap = document.getElementById("workout-grid-wrap");
+          if (wgWrap && wgWrap.querySelectorAll) {
+            var allTiles = wgWrap.querySelectorAll("[data-pick-workout]");
+            for (var ti = 0; ti < allTiles.length; ti++) {
+              allTiles[ti].classList.toggle("is-active", allTiles[ti].getAttribute("data-pick-workout") === pickId);
+            }
+          }
           setTimeout(function () {
             state.activeWorkoutId = pickId;
             saveState();
@@ -5251,7 +5240,7 @@
               renderAll();
               switchingWorkout = false;
             });
-          }, 215);
+          }, 160);
           return;
         }
 
@@ -5305,16 +5294,36 @@
 
         if (act === "set-theme-preset") {
           var tp = btn.getAttribute("data-val");
-          if (!tp || tp === state.themePreset) return;
+          if (!tp) return;
+          if (tp === state.themePreset) {
+            if (state.syncIconTheme) {
+              var curMapped = iconForThemePreset(tp);
+              if (state.appIcon !== curMapped) {
+                state.appIcon = curMapped;
+                saveState();
+                syncAppleTouchIcon();
+                renderHeader();
+                renderSettingsView();
+              }
+              applyNativeIconBridge(state.appIcon, true);
+            }
+            return;
+          }
           triggerHaptic("medium");
           state.themePreset = tp;
           state.lastAppearanceFocus = "theme";
           if (tp === "oled") state.glass = "oled";
           else if (state.glass === "oled") state.glass = "balanced";
+          if (state.syncIconTheme) {
+            state.appIcon = iconForThemePreset(tp);
+          }
           saveState();
           syncAppleTouchIcon();
           renderHeader();
           renderSettingsView();
+          if (state.syncIconTheme) {
+            applyNativeIconBridge(state.appIcon, true);
+          }
           if (restActive && !restPaused) notifyNativeRestStart();
           var tObj = THEME_PRESETS.find(function (x) { return x.id === tp; });
           showToast("Theme • " + (tObj ? tObj.name : tp), false);
@@ -5335,7 +5344,7 @@
           syncAppleTouchIcon();
           renderHeader();
           renderSettingsView();
-          applyNativeIconBridge(icId);
+          applyNativeIconBridge(icId, false);
           if (restActive && !restPaused) notifyNativeRestStart();
           if (!window.__atlasNativeShell) {
             showToast("Atlas Icon • " + icObj.name + " active", false);
@@ -5346,6 +5355,13 @@
         if (act === "toggle-sync-icon-theme") {
           triggerHaptic("light");
           state.syncIconTheme = !state.syncIconTheme;
+          if (state.syncIconTheme) {
+            state.appIcon = iconForThemePreset(state.themePreset);
+            syncAppleTouchIcon();
+            renderHeader();
+            applyNativeIconBridge(state.appIcon, true);
+            if (restActive && !restPaused) notifyNativeRestStart();
+          }
           saveState();
           renderSettingsView();
           return;
@@ -6015,7 +6031,6 @@
       window.addEventListener("resize", function () {
         if (openMenu) {
           positionPopover(openMenu);
-          if (openMenu === "workout") positionCycleLens(state.activeWorkoutId, false);
         }
       }, { passive: true });
 
@@ -6405,6 +6420,10 @@
       // Boot Atlas Dashboard
       renderAll();
       initCoach();
+      if (state.syncIconTheme) {
+        saveState();
+        applyNativeIconBridge(state.appIcon, true);
+      }
     })();
   </script>
 </body>
