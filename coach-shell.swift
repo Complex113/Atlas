@@ -1,22 +1,206 @@
 
-// MARK: - PPL Recomp shell: Coach proxy
-//
-// The dashboard's Coach drawer POSTs to the Cloudflare Worker, which only answers
-// requests carrying Origin: https://ppl-recomp.pages.dev (everything else, including
-// no Origin, gets 403). A WKWebView cannot serve local content from an https origin:
-// Capacitor's InstanceDescriptor.normalize() resets server.iosScheme back to
-// "capacitor" whenever WKWebView.handlesURLScheme() is true, which it is for https.
-//
-// So the page keeps its normal capacitor://localhost origin and this shell proxies
-// the Coach call through URLSession, setting the allowlisted Origin header itself.
-// index.html stays byte-identical to the live site; only this one fetch is rerouted.
+// MARK: - Atlas shell: Coach proxy, native Coach sheet, rest Live Activity
+
+import UIKit
+import WebKit
+import SwiftUI
+import ActivityKit
+import Capacitor
+
+enum CoachClient {
+    static let endpoint = "https://ppl-coach.ahmedkassab2009.workers.dev/"
+    static let allowedOrigin = "https://ppl-recomp.pages.dev"
+
+    static func send(message: String, snapshot: String, history: [[String: String]]) async throws -> String {
+        guard let url = URL(string: endpoint) else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 100
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(allowedOrigin, forHTTPHeaderField: "Origin")
+        let body: [String: Any] = ["message": message, "snapshot": snapshot, "history": history]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else {
+            let text = String(data: data, encoding: .utf8) ?? ""
+            throw NSError(domain: "AtlasCoach", code: status,
+                          userInfo: [NSLocalizedDescriptionKey: text.isEmpty ? "coach_error_\(status)" : text])
+        }
+        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let reply = object["reply"] as? String, !reply.isEmpty {
+            return reply
+        }
+        throw NSError(domain: "AtlasCoach", code: 0, userInfo: [NSLocalizedDescriptionKey: "coach_empty_reply"])
+    }
+}
+
+@available(iOS 16.2, *)
+enum RestActivity {
+    static func start(exercise: String, setLabel: String, endsAt: Date, workout: String, progress: String) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        Task {
+            for activity in Activity<RestAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            let attributes = RestAttributes(id: UUID().uuidString)
+            let state = RestAttributes.ContentState(exercise: exercise, setLabel: setLabel,
+                                                   endsAt: endsAt, workout: workout, progress: progress)
+            let content = ActivityContent(state: state, staleDate: endsAt)
+            _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
+        }
+    }
+
+    static func end() {
+        Task {
+            for activity in Activity<RestAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+}
+
+struct AtlasCoachMessage: Codable, Identifiable {
+    var id = UUID()
+    var role: String
+    var content: String
+
+    enum CodingKeys: String, CodingKey { case role, content }
+}
+
+struct GlassSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: .rect(cornerRadius: 28))
+        } else {
+            content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+    }
+}
+
+struct AtlasCoachSheet: View {
+    let snapshot: String
+    let onClose: ([AtlasCoachMessage]) -> Void
+
+    @State private var messages: [AtlasCoachMessage]
+    @State private var input: String = ""
+    @State private var busy = false
+    @State private var errorText: String?
+    @Environment(\.dismiss) private var dismiss
+
+    init(snapshot: String, initial: [AtlasCoachMessage], onClose: @escaping ([AtlasCoachMessage]) -> Void) {
+        self.snapshot = snapshot
+        self.onClose = onClose
+        _messages = State(initialValue: initial)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Coach").font(.title3.weight(.bold))
+                    Text("Atlas • live session").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button {
+                    onClose(messages)
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 18)
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        if messages.isEmpty {
+                            Text("Ask about today's session, form, or what to do next.")
+                                .font(.callout).foregroundStyle(.secondary)
+                                .padding(.top, 8)
+                        }
+                        ForEach(messages) { message in
+                            HStack {
+                                if message.role == "user" { Spacer(minLength: 30) }
+                                Text(message.content)
+                                    .font(.callout)
+                                    .padding(.horizontal, 14).padding(.vertical, 10)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                            .fill(message.role == "user" ? Color.green.opacity(0.28) : Color.white.opacity(0.10))
+                                    )
+                                if message.role != "user" { Spacer(minLength: 30) }
+                            }
+                            .id(message.id)
+                        }
+                        if busy {
+                            HStack {
+                                ProgressView().controlSize(.small)
+                                Text("Thinking…").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        if let errorText {
+                            Text(errorText).font(.caption).foregroundStyle(.red)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+                .onChange(of: messages.count) { _ in
+                    if let last = messages.last {
+                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                    }
+                }
+            }
+
+            HStack(spacing: 10) {
+                TextField("Ask the coach…", text: $input, axis: .vertical)
+                    .lineLimit(1...4)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.10)))
+                Button {
+                    Task { await send() }
+                } label: {
+                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 30))
+                }
+                .disabled(busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 18)
+            .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(GlassSurface())
+    }
+
+    private func send() async {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        input = ""
+        errorText = nil
+        messages.append(AtlasCoachMessage(role: "user", content: text))
+        busy = true
+        let history = messages.dropLast().suffix(8).map { ["role": $0.role, "content": $0.content] }
+        do {
+            let reply = try await CoachClient.send(message: text, snapshot: snapshot, history: history)
+            messages.append(AtlasCoachMessage(role: "assistant", content: reply))
+        } catch {
+            errorText = "Coach unavailable: \(error.localizedDescription.prefix(140))"
+        }
+        busy = false
+    }
+}
 
 class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
 
-    static let allowedOrigin = "https://ppl-recomp.pages.dev"
     static let coachHost = "ppl-coach.ahmedkassab2009.workers.dev"
     static let handlerName = "pplCoachProxy"
+    static let restHandlerName = "atlasRest"
+    static let coachHandlerName = "atlasCoach"
     static var shellInstalled = false
+
     #if DEBUG
     static let selfTestHandlerName = "pplCoachSelfTest"
     #endif
@@ -41,6 +225,17 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
           status: status,
           headers: { "Content-Type": "application/json" }
         }));
+      };
+      window.__atlasCoachSync = function (list) {
+        try {
+          if (typeof coachMessages !== "undefined" && Array.isArray(list)) {
+            coachMessages = list.filter(function (m) {
+              return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string";
+            }).slice(-40);
+            if (typeof saveCoachMessages === "function") { saveCoachMessages(); }
+            if (typeof renderCoachMessages === "function") { renderCoachMessages(); }
+          }
+        } catch (e) {}
       };
       var origFetch = window.fetch.bind(window);
       window.fetch = function (input, init) {
@@ -68,15 +263,13 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     })();
     """
 
-    // Capacitor builds the WKWebViewConfiguration and swaps in its own
-    // WKUserContentController (CAPBridgeViewController.prepareWebView), then creates the
-    // web view. WKWebView.configuration hands back a copy, so the script and the handler
-    // have to go on the configuration here, before the web view exists.
     override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
         let controller = configuration.userContentController
         if !CoachBridgeViewController.shellInstalled {
             CoachBridgeViewController.shellInstalled = true
             controller.add(self, name: CoachBridgeViewController.handlerName)
+            controller.add(self, name: CoachBridgeViewController.restHandlerName)
+            controller.add(self, name: CoachBridgeViewController.coachHandlerName)
             #if DEBUG
             controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
             #endif
@@ -89,6 +282,14 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
+        if message.name == CoachBridgeViewController.restHandlerName {
+            handleRest(message.body)
+            return
+        }
+        if message.name == CoachBridgeViewController.coachHandlerName {
+            handleNativeCoach(message.body)
+            return
+        }
         #if DEBUG
         if message.name == CoachBridgeViewController.selfTestHandlerName {
             CoachBridgeViewController.writeSelfTestResult(message.body)
@@ -107,7 +308,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         request.httpMethod = "POST"
         request.timeoutInterval = 100
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(CoachBridgeViewController.allowedOrigin, forHTTPHeaderField: "Origin")
+        request.setValue(CoachClient.allowedOrigin, forHTTPHeaderField: "Origin")
         request.httpBody = bodyText.data(using: .utf8)
 
         URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
@@ -125,10 +326,59 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }.resume()
     }
 
-    // Simulator-only smoke test. Inert unless the process was launched with
-    // PPL_COACH_SELFTEST=1 (simctl launch --setenv), which a normal device launch
-    // cannot do. It calls the Coach endpoint exactly as the dashboard does, so the
-    // full chain (page -> fetch shim -> message handler -> URLSession -> Worker) runs.
+    private func handleRest(_ body: Any) {
+        guard let payload = body as? [String: Any], let action = payload["action"] as? String else { return }
+        if #available(iOS 16.2, *) {
+            if action == "start" {
+                let endsAtMs = (payload["endsAt"] as? NSNumber)?.doubleValue ?? 0
+                let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000.0)
+                RestActivity.start(exercise: payload["exercise"] as? String ?? "Rest",
+                                   setLabel: payload["setLabel"] as? String ?? "",
+                                   endsAt: endsAt,
+                                   workout: payload["workout"] as? String ?? "",
+                                   progress: payload["progress"] as? String ?? "")
+            } else if action == "end" {
+                RestActivity.end()
+            }
+        }
+    }
+
+    private func handleNativeCoach(_ body: Any) {
+        guard let payload = body as? [String: Any] else { return }
+        let snapshot = payload["snapshot"] as? String ?? ""
+        var initial: [AtlasCoachMessage] = []
+        if let raw = payload["history"] as? [[String: Any]] {
+            initial = raw.compactMap { item in
+                guard let role = item["role"] as? String, let content = item["content"] as? String else { return nil }
+                return AtlasCoachMessage(role: role, content: content)
+            }
+        }
+        let sheet = AtlasCoachSheet(snapshot: snapshot, initial: initial) { [weak self] messages in
+            let list = messages.map { ["role": $0.role, "content": $0.content] }
+            if let data = try? JSONSerialization.data(withJSONObject: list, options: []),
+               let json = String(data: data, encoding: .utf8) {
+                self?.webView?.evaluateJavaScript("window.__atlasCoachSync(\(json));", completionHandler: nil)
+            }
+        }
+        let host = UIHostingController(rootView: sheet)
+        host.view.backgroundColor = .clear
+        host.modalPresentationStyle = .pageSheet
+        if let presentation = host.sheetPresentationController {
+            presentation.detents = [.medium(), .large()]
+            presentation.prefersGrabberVisible = true
+            presentation.preferredCornerRadius = 28
+        }
+        DispatchQueue.main.async { [weak self] in
+            self?.present(host, animated: true)
+        }
+    }
+
+    static func jsString(_ value: String) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: [value], options: []),
+              let json = String(data: data, encoding: .utf8) else { return "\"\"" }
+        return String(json.dropFirst().dropLast())
+    }
+
     #if DEBUG
     static var selfTestStarted = false
 
@@ -166,6 +416,18 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             })();
             """
             self?.webView?.evaluateJavaScript(js, completionHandler: nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                let open = """
+                (function () {
+                  try {
+                    window.webkit.messageHandlers.atlasRest.postMessage({ action: "start", exercise: "Incline Dumbbell Press", setLabel: "Set 2 rest", endsAt: Date.now() + 90000, workout: "Push A", progress: "5/22 sets" });
+                    window.webkit.messageHandlers.atlasCoach.postMessage({ snapshot: "selftest snapshot: Push A, incline press 30kg x8", history: [] });
+                    return "posted";
+                  } catch (e) { return String(e); }
+                })();
+                """
+                self?.webView?.evaluateJavaScript(open, completionHandler: nil)
+            }
         }
     }
 
@@ -177,10 +439,32 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         try? data.write(to: docs.appendingPathComponent("coach-selftest.json"))
     }
     #endif
+}
 
-    static func jsString(_ value: String) -> String {
-        guard let data = try? JSONSerialization.data(withJSONObject: [value], options: []),
-              let json = String(data: data, encoding: .utf8) else { return "\"\"" }
-        return String(json.dropFirst().dropLast())
+// MARK: - Live Activity attributes (shared shape with the widget extension)
+import Foundation
+
+@available(iOS 16.1, *)
+public struct RestAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        public var exercise: String
+        public var setLabel: String
+        public var endsAt: Date
+        public var workout: String
+        public var progress: String
+
+        public init(exercise: String, setLabel: String, endsAt: Date, workout: String, progress: String) {
+            self.exercise = exercise
+            self.setLabel = setLabel
+            self.endsAt = endsAt
+            self.workout = workout
+            self.progress = progress
+        }
+    }
+
+    public var id: String
+
+    public init(id: String) {
+        self.id = id
     }
 }
