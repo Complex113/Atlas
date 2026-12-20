@@ -1,0 +1,28 @@
+name: AtlasWidget
+options:
+  bundleIdPrefix: com.ahmedkassab.pplrecomp
+  deploymentTarget:
+    iOS: "16.2"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+targets:
+  AtlasWidgetExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Sources
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ahmedkassab.pplrecomp.widget
+        PRODUCT_NAME: AtlasWidgetExtension
+        INFOPLIST_FILE: Info.plist
+        SKIP_INSTALL: "YES"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
