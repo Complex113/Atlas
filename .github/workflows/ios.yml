@@ -92,8 +92,8 @@ jobs:
           PLIST=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Atlas" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleName string Atlas" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.3.1" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.3.1" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 5" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 5" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.3.2" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.3.2" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 6" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 6" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
           /usr/libexec/PlistBuddy -c "Add :NSSupportsLiveActivities bool true" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSSupportsLiveActivities true" "$PLIST"
           plutil -p "$PLIST"
@@ -210,11 +210,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=v1.3.1
+          TAG=v1.3.2
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" out/Atlas.ipa --clobber
           else
-            gh release create "$TAG" out/Atlas.ipa --title "Atlas 1.3.1 (unsigned IPA)" --notes "Unsigned iOS build of the Atlas gym dashboard. Sign it yourself (SideStore/AltStore) before installing."
+            gh release create "$TAG" out/Atlas.ipa --title "Atlas 1.3.2 (unsigned IPA)" --notes "Unsigned iOS build of the Atlas gym dashboard. Sign it yourself (SideStore/AltStore) before installing."
           fi
 
       - name: Simulator smoke test
