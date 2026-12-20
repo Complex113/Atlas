@@ -490,10 +490,17 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         guard ProcessInfo.processInfo.environment["PPL_COACH_SELFTEST"] == "1",
               !CoachBridgeViewController.selfTestStarted else { return }
         CoachBridgeViewController.selfTestStarted = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
             let js = """
             (function () {
-              return fetch("https://ppl-coach.ahmedkassab2009.workers.dev/", {
+              function selftestReady() {
+                try {
+                  return document.readyState !== "loading" && String(location.origin) !== "null" && !!window.__pplCoachProxyInstalled;
+                } catch (e) { return false; }
+              }
+              function selftestAttempt(n) {
+                if (!selftestReady() && n < 80) { setTimeout(function () { selftestAttempt(n + 1); }, 500); return; }
+                return fetch("https://ppl-coach.ahmedkassab2009.workers.dev/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ message: "selftest: reply with the single word ok", snapshot: { selftest: true }, history: [] })
@@ -518,6 +525,8 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                   handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy)
                 });
               });
+              }
+              selftestAttempt(0);
             })();
             """
             self?.webView?.evaluateJavaScript(js, completionHandler: nil)
