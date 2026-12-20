@@ -2707,6 +2707,20 @@
         restEndMs = Date.now() + seconds * 1000;
         renderRestDock();
         restTick = setInterval(syncRestClock, 250);
+        try {
+          if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasRest) {
+            var wkName = (PROGRAM[state.activeWorkoutId] || PROGRAM.pushA || {}).title || "";
+            var wkStats = getWorkoutStats(state.activeWorkoutId);
+            window.webkit.messageHandlers.atlasRest.postMessage({
+              action: "start",
+              exercise: String(restLabel || "").replace(/\s*rest.*$/i, "") || "Rest",
+              setLabel: String(restLabel || ""),
+              endsAt: restEndMs,
+              workout: wkName,
+              progress: (wkStats && wkStats.done != null ? wkStats.done : 0) + "/" + (wkStats && wkStats.total != null ? wkStats.total : 0) + " sets"
+            });
+          }
+        } catch (e) {}
       }
 
       function syncRestClock() {
@@ -2718,6 +2732,11 @@
             clearInterval(restTick);
             restTick = null;
             restActive = false;
+            try {
+              if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasRest) {
+                window.webkit.messageHandlers.atlasRest.postMessage({ action: "end" });
+              }
+            } catch (e) {}
             playChime("done");
             showToast("REST COMPLETE — NEXT SET READY", true);
             renderRestDock();
@@ -3711,7 +3730,19 @@
           var el = ev.target && ev.target.closest ? ev.target.closest("[data-action]") : null;
           if (!el) return;
           var act = el.getAttribute("data-action");
-          if (act === "coach-open") { setCoachOpen(true); return; }
+          if (act === "coach-open") {
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasCoach) {
+              try {
+                window.webkit.messageHandlers.atlasCoach.postMessage({
+                  snapshot: buildCoachSnapshot(),
+                  history: coachMessages.slice(-8).map(function (m) { return { role: m.role, content: m.content }; })
+                });
+                return;
+              } catch (e) {}
+            }
+            setCoachOpen(true);
+            return;
+          }
           if (act === "coach-close") { setCoachOpen(false); return; }
           if (act === "coach-chip") { coachSend(el.getAttribute("data-prompt")); return; }
         });
