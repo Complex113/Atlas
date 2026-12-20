@@ -58,20 +58,21 @@ jobs:
         run: |
           set -euo pipefail
           npx cap add ios
-          ls -la ios/App
+          ls -la ios/App ios/App/App
 
       - name: Install coach proxy shell
         run: |
           set -euo pipefail
-          SD=ios/App/App/SceneDelegate.swift
-          test -f "$SD"
-          grep -q 'CAPBridgeViewController()' "$SD"
-          perl -0pi -e 's/^import Capacitor$/import Capacitor\nimport WebKit/m' "$SD"
-          cat coach-shell.swift >> "$SD"
-          perl -0pi -e 's/CAPBridgeViewController\(\)/CoachBridgeViewController()/' "$SD"
-          echo "--- instantiation sites ---"
-          grep -n 'BridgeViewController' "$SD"
-          grep -q 'CoachBridgeViewController()' "$SD"
+          CV=ios/App/App/CapacitorView.swift
+          test -f "$CV"
+          grep -q 'CAPBridgeViewController()' "$CV"
+          perl -0pi -e 's/^import Capacitor$/import Capacitor\nimport WebKit/m' "$CV"
+          cat coach-shell.swift >> "$CV"
+          perl -0pi -e 's/CAPBridgeViewController\(\)/CoachBridgeViewController()/' "$CV"
+          echo "--- bridge instantiation ---"
+          grep -n 'BridgeViewController' "$CV"
+          grep -q 'CoachBridgeViewController()' "$CV"
+          grep -q 'import WebKit' "$CV"
 
       - name: App icon and Info.plist
         run: |
@@ -95,21 +96,52 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
           plutil -p "$PLIST"
 
+      - name: Ensure shared scheme
+        run: |
+          set -euo pipefail
+          cd ios/App
+          if xcodebuild -list -project App.xcodeproj 2>/dev/null | sed -n '/Schemes:/,$p' | grep -qw App; then
+            echo "scheme App already present"
+            exit 0
+          fi
+          TARGET_ID=$(python3 - <<'PY'
+          import re
+          s = open('App.xcodeproj/project.pbxproj', encoding='utf-8').read()
+          for m in re.finditer(r'([0-9A-F]{24}) /\* App \*/ = \{\s*isa = PBXNativeTarget;', s):
+              print(m.group(1)); break
+          PY
+          )
+          echo "target id: $TARGET_ID"
+          test -n "$TARGET_ID"
+          mkdir -p App.xcodeproj/xcshareddata/xcschemes
+          cat > App.xcodeproj/xcshareddata/xcschemes/App.xcscheme <<SCHEME
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Scheme LastUpgradeVersion="1600" version="1.7">
+             <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+                <BuildActionEntries>
+                   <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+                      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="$TARGET_ID" BuildableName="App.app" BlueprintName="App" ReferencedContainer="container:App.xcodeproj"/>
+                   </BuildActionEntry>
+                </BuildActionEntries>
+             </BuildAction>
+             <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">
+                <BuildableProductRunnable runnableDebuggingMode="0">
+                   <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="$TARGET_ID" BuildableName="App.app" BlueprintName="App" ReferencedContainer="container:App.xcodeproj"/>
+                </BuildableProductRunnable>
+             </LaunchAction>
+             <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+          </Scheme>
+          SCHEME
+          xcodebuild -list -project App.xcodeproj
+
       - name: Build unsigned app
         run: |
           set -euo pipefail
           cd ios/App
-          xcodebuild -list -project App.xcodeproj || true
-          if ! xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
-              -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build" \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_ENTITLEMENTS="" \
-              build; then
-            echo "scheme build failed, retrying with -target"
-            xcodebuild -project App.xcodeproj -target App -configuration Release -sdk iphoneos \
-              -derivedDataPath "$PWD/build" \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_ENTITLEMENTS="" \
-              build
-          fi
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_ENTITLEMENTS="" \
+            build
           ls -la build/Build/Products/Release-iphoneos/
 
       - name: Package IPA
