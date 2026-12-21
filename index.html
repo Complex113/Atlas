@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.5.1" />
+  <meta id="meta-app-version" name="app-version" content="1.5.2" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -15,6 +15,8 @@
     :root {
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
       --spring-fluid: cubic-bezier(0.22, 1, 0.36, 1);
       --spring-bounce: cubic-bezier(0.32, 1.34, 0.62, 1);
       --mo-rise: 320ms cubic-bezier(0.22, 0.61, 0.24, 1);
@@ -732,6 +734,14 @@
       transition: transform 0.22s var(--spring-bounce);
     }
     .glass-btn-neutral:active { transform: scale(0.955); }
+
+    .glass-btn-neutral.cycle-btn-secondary {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: none;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
 
     /* ================= Top Brand & Session Status Header ================= */
     .header-stack { display: flex; flex-direction: column; gap: 10px; margin-bottom: 13px; }
@@ -1866,7 +1876,7 @@
     .popover-sheet {
       position: fixed;
       left: 50%;
-      width: min(512px, calc(100vw - 24px));
+      width: min(512px, calc(100vw - var(--safe-left) - var(--safe-right) - 24px));
       translate: -50% -14px;
       scale: 0.94;
       border-radius: 26px;
@@ -1874,7 +1884,8 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity var(--mo-sink), translate var(--mo-sink), scale var(--mo-sink);
-      max-height: calc(100vh - 140px);
+      max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 140px);
+      max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 140px);
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
@@ -1906,7 +1917,7 @@
 
     /* 2x3 Cycle Grid — Fixed In-Bounds Card Highlight & Full-Width Title Row */
     .cycle-grid-wrap { position: relative; display: flex; flex-direction: column; gap: 11px; }
-    .cycle-row-hdr { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
+    .cycle-row-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; padding: 0 2px; font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
     .cycle-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
     .cycle-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
     .cycle-switch-bar { padding: 10px 15px; gap: 10px; align-items: center; }
@@ -1964,7 +1975,7 @@
       background:
         radial-gradient(125% 90% at 50% -10%, rgba(var(--accent-rgb), 0.24), rgba(5, 9, 18, 0.98) 60%),
         linear-gradient(180deg, #070d1a 0%, #050912 100%);
-      padding: calc(max(var(--safe-top), 14px) + 10px) 16px calc(max(var(--safe-bottom), 16px) + 20px);
+      padding: calc(max(var(--safe-top), 14px) + 10px) calc(var(--safe-right) + 16px) calc(max(var(--safe-bottom), 16px) + 20px) calc(var(--safe-left) + 16px);
       color: #f8fafc;
     }
     .onboarding-screen.is-open { display: flex; }
@@ -2352,7 +2363,7 @@
       .toast-pill { padding: 8px 10px; gap: 7px; }
       .toast-action-btn { height: 27px; padding: 0 10px; font-size: 11px; }
       .cycle-track-sub { font-size: 11px; }
-      .popover-sheet { width: calc(100vw - 16px); padding: 12px; }
+      .popover-sheet { width: calc(100vw - var(--safe-left) - var(--safe-right) - 16px); padding: 12px; }
       .cycle-grid-3 { gap: 6px; }
       .cycle-tile { padding: 8px 7px 7px; }
       .cycle-tile-title { font-size: 11.5px; }
@@ -2386,6 +2397,7 @@
       display: flex;
       align-items: flex-end;
       justify-content: center;
+      padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
       opacity: 0;
       pointer-events: none;
       overscroll-behavior: none;
@@ -2393,14 +2405,17 @@
     }
     #modal-portal.is-centered {
       align-items: center;
-      padding: 16px;
+      padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px);
     }
     @media (min-width: 560px) {
-      #modal-portal { align-items: center; padding: 16px; }
+      #modal-portal {
+        align-items: center;
+        padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px);
+      }
     }
     #modal-portal.is-kb-tight {
       align-items: flex-start;
-      padding-top: 8px;
+      padding-top: calc(var(--safe-top) + 8px);
     }
     #modal-portal.is-open {
       opacity: 1;
@@ -2410,7 +2425,8 @@
     .modal-card {
       width: 100%;
       max-width: 520px;
-      max-height: 88vh;
+      max-height: min(88vh, calc(100vh - var(--safe-top) - 12px));
+      max-height: min(88dvh, calc(100dvh - var(--safe-top) - 12px));
       border-radius: 28px 28px 0 0;
       display: flex;
       flex-direction: column;
@@ -2422,13 +2438,17 @@
     }
     #modal-portal.is-centered .modal-card {
       border-radius: 28px;
-      max-height: calc(100vh - 32px);
-      max-height: calc(100dvh - 32px);
+      max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 32px);
+      max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px);
       transform-origin: center;
       translate: 0 28px;
     }
     @media (min-width: 560px) {
-      .modal-card { border-radius: 28px; }
+      .modal-card {
+        border-radius: 28px;
+        max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 32px);
+        max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px);
+      }
     }
     #modal-portal.is-open .modal-card {
       translate: 0 0;
@@ -2535,6 +2555,8 @@
 
     #coach-drawer {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
       translate: 0 106%;
       transition: translate 220ms cubic-bezier(0.40, 0, 0.90, 1);
       pointer-events: none;
@@ -2551,6 +2573,7 @@
       display: flex; flex-direction: column;
       height: min(64vh, 500px);
       max-height: calc(100vh - max(var(--safe-top), 14px) - 18px);
+      max-height: calc(100dvh - max(var(--safe-top), 14px) - 18px);
       padding: 8px 14px calc(max(var(--safe-bottom), 12px) + 8px);
       overflow: hidden;
     }
@@ -2751,6 +2774,7 @@
   </style>
 </head>
 <body data-theme="push" data-shift="false">
+  <div id="safe-area-probe" aria-hidden="true" style="position:fixed;top:0;left:0;width:0;height:0;pointer-events:none;visibility:hidden;padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);"></div>
 
   <!-- Native Launch Welcome Screen (Pointer-events: none so first tap is never delayed or blocked) -->
   <div id="welcome-splash" aria-hidden="true">
@@ -3222,6 +3246,13 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.5.2", date: "December 21, 2026", lines: [
+          "5/3/1 holds your wave week when you miss a prescribed rep target or run a deload session, and drops the training max 10% back to Week 1 after three straight misses.",
+          "The Muscle Volume Audit in Stats now counts only sessions from your active programme, so its set totals and percentages match the blueprint it compares against.",
+          "Starting Strength and StrongLifts 5×5 count their two workouts cleanly (2 workouts · 3d/wk) and show an A/B rotation checkpoint instead of announcing the programme complete.",
+          "Every pop-up, drawer, workout picker, and onboarding screen clears the Dynamic Island and home indicator in portrait and landscape, and a slight finger drift on a button tap still lands on the first try.",
+          "Repeat the block resets you cleanly to Day 1 with clear button priority against Deload, and every workout-picker block header fits on one line with its duration estimate."
+        ] },
         { version: "1.5.1", date: "December 21, 2026", lines: [
           "First-run setup is now a full-screen guide that recommends the right split for your training week, and you can run it again any time from the cycle picker.",
           "Seven more programmes are built in: Bro Split, Arnold Split, PHUL, PHAT, Starting Strength, StrongLifts 5×5, and 5/3/1, with automatic weight progression on Starting Strength, StrongLifts 5×5, and 5/3/1.",
@@ -3356,15 +3387,15 @@
           blurb: "Four days splitting heavy upper and lower power from higher-rep hypertrophy." },
         { id: "phat", name: "PHAT", short: "PHAT", days: 5,
           blurb: "Two heavy power days followed by three high-volume hypertrophy days." },
-        { id: "startingStrength", name: "Starting Strength", short: "Starting Strength", days: 3,
-          blurb: "Three days alternating two barbell workouts with session-by-session weight jumps.",
+        { id: "startingStrength", name: "Starting Strength", short: "Starting Strength", days: 2, daysPerWeek: 3, isRotation: true,
+          blurb: "Two alternating barbell workouts run three days a week with session-by-session weight jumps.",
           progression: {"mode": "linear", "deloadPct": 0.1, "failLimit": 3, "slots": {"ssA": {"1": "squat", "2": "bench", "3": "deadlift"}, "ssB": {"1": "squat", "2": "press", "3": "clean"}}, "lifts": {"squat": {"label": "Squat", "step": 5}, "bench": {"label": "Bench Press", "step": 2.5}, "deadlift": {"label": "Deadlift", "step": 5}, "press": {"label": "Overhead Press", "step": 2.5}, "clean": {"label": "Power Clean", "step": 5}}} },
-        { id: "strongLifts", name: "StrongLifts 5x5", short: "StrongLifts", days: 3,
-          blurb: "Three days alternating five-by-five barbell compounds with automatic progression.",
+        { id: "strongLifts", name: "StrongLifts 5x5", short: "StrongLifts", days: 2, daysPerWeek: 3, isRotation: true,
+          blurb: "Two alternating five-by-five barbell workouts run three days a week with automatic progression.",
           progression: {"mode": "linear", "deloadPct": 0.1, "failLimit": 3, "slots": {"slA": {"1": "squat", "2": "bench", "3": "row"}, "slB": {"1": "squat", "2": "press", "3": "deadlift"}}, "lifts": {"squat": {"label": "Squat", "step": 5}, "bench": {"label": "Bench Press", "step": 2.5}, "row": {"label": "Barbell Row", "step": 2.5}, "press": {"label": "Overhead Press", "step": 2.5}, "deadlift": {"label": "Deadlift", "step": 5}}} },
         { id: "fiveThreeOne", name: "5/3/1", short: "5/3/1", days: 4,
           blurb: "Four-week percentage waves on press, deadlift, bench and squat plus assistance.",
-          progression: {"mode": "wave", "slots": {"ftoPress": {"1": "press"}, "ftoDeadlift": {"1": "deadlift"}, "ftoBench": {"1": "bench"}, "ftoSquat": {"1": "squat"}}, "lifts": {"press": {"label": "Overhead Press", "step": 2.5}, "deadlift": {"label": "Deadlift", "step": 5}, "bench": {"label": "Bench Press", "step": 2.5}, "squat": {"label": "Squat", "step": 5}}, "weeks": [{"week": 1, "name": "5s Week", "sets": [{"pct": 0.65, "reps": "5"}, {"pct": 0.75, "reps": "5"}, {"pct": 0.85, "reps": "5+"}]}, {"week": 2, "name": "3s Week", "sets": [{"pct": 0.7, "reps": "3"}, {"pct": 0.8, "reps": "3"}, {"pct": 0.9, "reps": "3+"}]}, {"week": 3, "name": "5/3/1 Week", "sets": [{"pct": 0.75, "reps": "5"}, {"pct": 0.85, "reps": "3"}, {"pct": 0.95, "reps": "1+"}]}, {"week": 4, "name": "Deload", "sets": [{"pct": 0.4, "reps": "5"}, {"pct": 0.5, "reps": "5"}, {"pct": 0.6, "reps": "5"}]}]} }
+          progression: {"mode": "wave", "deloadPct": 0.1, "failLimit": 3, "slots": {"ftoPress": {"1": "press"}, "ftoDeadlift": {"1": "deadlift"}, "ftoBench": {"1": "bench"}, "ftoSquat": {"1": "squat"}}, "lifts": {"press": {"label": "Overhead Press", "step": 2.5}, "deadlift": {"label": "Deadlift", "step": 5}, "bench": {"label": "Bench Press", "step": 2.5}, "squat": {"label": "Squat", "step": 5}}, "weeks": [{"week": 1, "name": "5s Week", "sets": [{"pct": 0.65, "reps": "5"}, {"pct": 0.75, "reps": "5"}, {"pct": 0.85, "reps": "5+"}]}, {"week": 2, "name": "3s Week", "sets": [{"pct": 0.7, "reps": "3"}, {"pct": 0.8, "reps": "3"}, {"pct": 0.9, "reps": "3+"}]}, {"week": 3, "name": "5/3/1 Week", "sets": [{"pct": 0.75, "reps": "5"}, {"pct": 0.85, "reps": "3"}, {"pct": 0.95, "reps": "1+"}]}, {"week": 4, "name": "Deload", "sets": [{"pct": 0.4, "reps": "5"}, {"pct": 0.5, "reps": "5"}, {"pct": 0.6, "reps": "5"}]}]} }
       ];
       var SEED_DAY_IDS = ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB"];
       var CYCLE_DAY_IDS = {
@@ -3379,7 +3410,12 @@
         strongLifts: ["slA", "slB"],
         fiveThreeOne: ["ftoPress", "ftoDeadlift", "ftoBench", "ftoSquat"]
       };
-      var ALL_KNOWN_DAY_IDS = ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB", "upperA", "lowerA", "upperB", "lowerB", "fullA", "fullB", "fullC", "broChest", "broBack", "broShoulders", "broLegs", "broArms", "arnChestBackA", "arnShouldersArmsA", "arnLegsA", "arnChestBackB", "arnShouldersArmsB", "arnLegsB", "phulUpperPower", "phulLowerPower", "phulUpperHyper", "phulLowerHyper", "phatUpperPower", "phatLowerPower", "phatBackShoulders", "phatLowerHyper", "phatChestArms", "ssA", "ssB", "slA", "slB", "ftoPress", "ftoDeadlift", "ftoBench", "ftoSquat"];
+      var ALL_KNOWN_DAY_IDS = [];
+      CYCLES.forEach(function (c) {
+        (CYCLE_DAY_IDS[c.id] || []).forEach(function (widKey) {
+          if (ALL_KNOWN_DAY_IDS.indexOf(widKey) < 0) ALL_KNOWN_DAY_IDS.push(widKey);
+        });
+      });
       var WORKOUT_TO_CYCLE_MAP = {};
       Object.keys(CYCLE_DAY_IDS).forEach(function (cidKey) {
         (CYCLE_DAY_IDS[cidKey] || []).forEach(function (widKey) {
@@ -3399,6 +3435,48 @@
           if (CYCLES[i].id === norm) return CYCLES[i];
         }
         return CYCLES[0];
+      }
+
+      function formatCycleCountLabel(cycleMeta, nounOverride) {
+        var cm = cycleMeta || CYCLES[0];
+        var workoutCount = (CYCLE_DAY_IDS[cm.id] && CYCLE_DAY_IDS[cm.id].length) || cm.days || 1;
+        if (cm.isRotation && cm.daysPerWeek) {
+          return workoutCount + " " + (workoutCount === 1 ? "workout" : "workouts") + " · " + cm.daysPerWeek + "d/wk";
+        }
+        var noun = nounOverride || "days";
+        if (workoutCount === 1 && noun.slice(-1) === "s") noun = noun.slice(0, -1);
+        return workoutCount + " " + noun;
+      }
+
+      function readSafeInsetPx(edge) {
+        var prop = "--safe-" + edge;
+        var padKey = "padding" + edge.charAt(0).toUpperCase() + edge.slice(1);
+        try {
+          if (document.documentElement && document.documentElement.style) {
+            var inlineVal = document.documentElement.style.getPropertyValue ? document.documentElement.style.getPropertyValue(prop) : document.documentElement.style[prop];
+            if (inlineVal && inlineVal.indexOf("env(") < 0) {
+              var parsedInline = parseFloat(inlineVal);
+              if (!isNaN(parsedInline) && isFinite(parsedInline) && parsedInline >= 0) return parsedInline;
+            }
+          }
+          var probe = document.getElementById("safe-area-probe");
+          if (probe && window.getComputedStyle) {
+            var cs = window.getComputedStyle(probe);
+            var rawPad = cs && cs[padKey];
+            if (rawPad && String(rawPad).indexOf("var(") < 0 && String(rawPad).indexOf("env(") < 0) {
+              var parsedProbe = parseFloat(rawPad);
+              if (!isNaN(parsedProbe) && isFinite(parsedProbe) && parsedProbe >= 0) return parsedProbe;
+            }
+          }
+          if (document.documentElement && window.getComputedStyle) {
+            var rootVal = window.getComputedStyle(document.documentElement).getPropertyValue(prop);
+            if (rootVal && String(rootVal).indexOf("env(") < 0) {
+              var parsedRoot = parseFloat(rootVal);
+              if (!isNaN(parsedRoot) && isFinite(parsedRoot) && parsedRoot >= 0) return parsedRoot;
+            }
+          }
+        } catch (e) {}
+        return 0;
       }
       var VARIANT_KEYS = ["standard", "shift", "alt1", "alt2", "alt3"];
       var VARIANT_LABELS = {
@@ -6536,10 +6614,21 @@
               } else if (c.progression.mode === "wave") {
                 var tm = Number(rl.tm);
                 var wkNum = parseInt(rl.week, 10);
-                cleanLifts[lk] = {
+                var wFails = parseInt(rl.fails, 10);
+                var wPrevTm = Number(rl.prevTm);
+                var wOut = typeof rl.lastOutcome === "string" ? rl.lastOutcome.slice(0, 24) : "";
+                var wReason = typeof rl.lastReason === "string" ? rl.lastReason.slice(0, 96) : "";
+                var waveClean = {
                   tm: (!isNaN(tm) && isFinite(tm) && tm >= 0 && tm <= 1500) ? (Math.round(tm * 2) / 2) : 0,
-                  week: (!isNaN(wkNum) && wkNum >= 1 && wkNum <= 4) ? wkNum : 1
+                  week: (!isNaN(wkNum) && wkNum >= 1 && wkNum <= 4) ? wkNum : 1,
+                  fails: (!isNaN(wFails) && wFails >= 0 && wFails <= 20) ? wFails : 0
                 };
+                if (wOut === "hold" || wOut === "reset") waveClean.lastOutcome = wOut;
+                if (wReason) waveClean.lastReason = wReason;
+                if (!isNaN(wPrevTm) && isFinite(wPrevTm) && wPrevTm > 0 && wPrevTm <= 1500) {
+                  waveClean.prevTm = Math.round(wPrevTm * 2) / 2;
+                }
+                cleanLifts[lk] = waveClean;
               }
             });
             if (Object.keys(cleanLifts).length) {
@@ -7273,6 +7362,10 @@
         if (spec.mode === "wave") {
           var tm = storedLift && Number(storedLift.tm) > 0 ? roundToHalfKg(storedLift.tm) : 0;
           var weekNum = storedLift && storedLift.week >= 1 && storedLift.week <= 4 ? storedLift.week : 1;
+          var waveFails = storedLift ? (parseInt(storedLift.fails, 10) || 0) : 0;
+          var waveLastOutcome = storedLift && typeof storedLift.lastOutcome === "string" ? storedLift.lastOutcome : "";
+          var waveLastReason = storedLift && typeof storedLift.lastReason === "string" ? storedLift.lastReason : "";
+          var wavePrevTm = storedLift && Number(storedLift.prevTm) > 0 ? roundToHalfKg(storedLift.prevTm) : 0;
           var seededWave = false;
           if (tm <= 0) {
             var bestWaveE1 = findBestE1rmForProgressionLift(spec.cycleId, spec.liftKey);
@@ -7284,12 +7377,14 @@
           var weeksArr = Array.isArray(spec.prog.weeks) ? spec.prog.weeks : [];
           var weekObj = weeksArr[weekNum - 1] || weeksArr[0] || { week: 1, name: "5s Week", sets: [] };
           var setsRx = (weekObj.sets || []).map(function (st) {
-            var minR = parseInt(String(st.reps || "5").replace(/\+/g, ""), 10) || 5;
+            var repStr = String(st.reps || "5");
+            var minR = parseInt(repStr.replace(/\+/g, ""), 10) || 5;
             return {
               pct: st.pct,
               pctInt: Math.round(st.pct * 100),
-              repsLabel: String(st.reps || "5"),
+              repsLabel: repStr,
               minReps: minR,
+              isAmrap: repStr.indexOf("+") >= 0,
               kg: tm > 0 ? roundToHalfKg(tm * st.pct) : 0
             };
           });
@@ -7302,6 +7397,12 @@
             tm: tm,
             week: weekNum,
             weekName: weekObj.name,
+            fails: waveFails,
+            failLimit: spec.prog.failLimit || 3,
+            deloadPct: spec.prog.deloadPct || 0.10,
+            lastOutcome: waveLastOutcome,
+            lastReason: waveLastReason,
+            prevTm: wavePrevTm,
             setsRx: setsRx,
             seeded: seededWave
           };
@@ -7328,7 +7429,7 @@
         var meta = getCycleMeta(cid);
         var prog = meta && meta.progression;
         if (!prog || !fWk || !Array.isArray(fWk.exercises)) return;
-        if (state.deloadPending && prog.mode === "linear") return;
+        if (state.deloadPending) return;
         var bucket = ensureProgressionLiftBucket(cid);
 
         fWk.exercises.forEach(function (ex) {
@@ -7375,18 +7476,90 @@
 
           if (eff.mode === "wave") {
             var curTm = eff.tm;
+            var hadPrescribedTm = eff.tm > 0;
             if (curTm <= 0) {
               var bestSet = getVariantBestE1RM(doneRows);
               if (bestSet.e1rm > 0) curTm = roundTo2p5Kg(bestSet.e1rm * 0.9);
             }
             var curWk = eff.week || 1;
-            if (curWk < 4) {
-              bucket[eff.liftKey] = { tm: curTm, week: curWk + 1 };
-            } else {
+            if (curWk >= 4) {
+              // Week 4 is a prescribed 40/50/60% deload, not a test — completing it advances TM and starts Week 1.
               bucket[eff.liftKey] = {
                 tm: curTm > 0 ? roundToHalfKg(curTm + eff.step) : 0,
-                week: 1
+                week: 1,
+                fails: 0
               };
+              return;
+            }
+
+            // Weeks 1–3 require hitting the prescribed sets & top + set (5+, 3+, 1+).
+            var rxSets = Array.isArray(eff.setsRx) ? eff.setsRx : [];
+            var missReason = "";
+            if (rxSets.length > 0) {
+              var topIdx = rxSets.length - 1;
+              var topRx = rxSets[topIdx];
+              var topRow = rawLogs[topIdx];
+              var topReps = topRow && topRow.done ? (parseInt(topRow.reps, 10) || 0) : 0;
+              var topKg = topRow && topRow.done ? (parseFloat(topRow.kg) || 0) : 0;
+              if (!topRow || !topRow.done) {
+                missReason = "skipped " + topRx.repsLabel + " top set";
+              } else if (topReps < topRx.minReps) {
+                missReason = topReps + "/" + topRx.repsLabel + " reps on top set";
+              } else if (hadPrescribedTm && topRx.kg > 0 && topKg < topRx.kg - 1e-6) {
+                missReason = formatCleanNumber(topKg) + "/" + formatCleanNumber(topRx.kg) + " kg on " + topRx.repsLabel + " set";
+              } else if (!hadPrescribedTm && topKg <= 0) {
+                missReason = "no weight logged on " + topRx.repsLabel + " set";
+              }
+
+              if (!missReason) {
+                for (var wsi = 0; wsi < topIdx; wsi++) {
+                  var stRx = rxSets[wsi];
+                  var wRow = rawLogs[wsi];
+                  var wReps = wRow && wRow.done ? (parseInt(wRow.reps, 10) || 0) : 0;
+                  var wKg = wRow && wRow.done ? (parseFloat(wRow.kg) || 0) : 0;
+                  if (!wRow || !wRow.done) {
+                    missReason = "skipped set " + (wsi + 1) + " (" + stRx.repsLabel + " reps)";
+                    break;
+                  }
+                  if (wReps < stRx.minReps) {
+                    missReason = wReps + "/" + stRx.minReps + " reps on set " + (wsi + 1);
+                    break;
+                  }
+                  if (hadPrescribedTm && stRx.kg > 0 && wKg < stRx.kg - 1e-6) {
+                    missReason = formatCleanNumber(wKg) + "/" + formatCleanNumber(stRx.kg) + " kg on set " + (wsi + 1);
+                    break;
+                  }
+                }
+              }
+            }
+
+            if (!missReason) {
+              bucket[eff.liftKey] = {
+                tm: curTm,
+                week: curWk + 1,
+                fails: 0
+              };
+            } else {
+              var nextWaveFails = (eff.fails || 0) + 1;
+              if (nextWaveFails >= (eff.failLimit || 3)) {
+                var reducedTm = curTm > 0 ? roundToHalfKg(curTm * (1 - (eff.deloadPct || 0.10))) : 0;
+                bucket[eff.liftKey] = {
+                  tm: reducedTm,
+                  week: 1,
+                  fails: 0,
+                  lastOutcome: "reset",
+                  lastReason: missReason,
+                  prevTm: curTm
+                };
+              } else {
+                bucket[eff.liftKey] = {
+                  tm: curTm,
+                  week: curWk,
+                  fails: nextWaveFails,
+                  lastOutcome: "hold",
+                  lastReason: missReason
+                };
+              }
             }
           }
         });
@@ -7569,7 +7742,7 @@
               '<div class="onboard-rec-card glass-panel">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
                   '<span id="onboard-chosen-name" style="font-size:16px;font-weight:800;color:var(--accent-hex);">' + esc(recMeta.name) + '</span>' +
-                  '<span id="onboard-chosen-days" class="mini-tag is-shift tabular">' + recMeta.days + ' workouts</span>' +
+                  '<span id="onboard-chosen-days" class="mini-tag is-shift tabular">' + esc(formatCycleCountLabel(recMeta, "workouts")) + '</span>' +
                 '</div>' +
                 '<p id="onboard-chosen-reason" style="margin:0;font-size:13.5px;line-height:1.5;color:#f1f5f9;">' + esc(reasonLine) + '</p>' +
                 '<div class="tabular" style="font-size:11.5px;color:#94a3b8;padding-top:8px;border-top:1px solid rgba(255,255,255,0.10);">' +
@@ -9147,9 +9320,14 @@
           }
         });
 
+        var activeAuditCycleId = normalizeCycleId(state.activeCycle);
+        var auditFiltered = filtered.filter(function (h) {
+          return h && resolveHistoryCycleId(h) === activeAuditCycleId;
+        });
+        var auditCrossCycleCount = Math.max(0, filtered.length - auditFiltered.length);
         var muscleSets = [0, 0, 0, 0, 0, 0, 0, 0];
         var weeklyMuscleSets = [0, 0, 0, 0, 0, 0, 0, 0];
-        filtered.forEach(function (h) {
+        auditFiltered.forEach(function (h) {
           var th = resolveHistoryTheme(h);
           accumulateSessionMuscleSets(h, muscleSets, th);
         });
@@ -9556,6 +9734,8 @@
           lastByTheme: lastByTheme,
           muscleSets: muscleSets,
           totalMuscleSets: totalMuscleSets,
+          auditSessions: auditFiltered.length,
+          auditCrossCycleCount: auditCrossCycleCount,
           weeklyMuscleSets: weeklyMuscleSets,
           readiness: readiness,
           liftBoard: liftBoard,
@@ -9627,7 +9807,7 @@
         var cycSwName = document.getElementById("cycle-switch-name");
         var cycSwDays = document.getElementById("cycle-switch-days");
         if (cycSwName) cycSwName.textContent = activeCycMeta.name;
-        if (cycSwDays) cycSwDays.textContent = activeCycMeta.days + " days";
+        if (cycSwDays) cycSwDays.textContent = formatCycleCountLabel(activeCycMeta);
 
         var cycTag = document.getElementById("hdr-cycle-tag");
         var wTitle = document.getElementById("hdr-workout-title");
@@ -9718,55 +9898,55 @@
               '</button>';
             }).join("");
             return '<div>' +
-              '<div class="cycle-row-hdr" style="margin-bottom:6px;"><span style="color:' + colorHex + ';">' + heading + '</span><span style="color:#94a3b8;">' + (estLabel || "~50–56m") + '</span></div>' +
+              '<div class="cycle-row-hdr" style="margin-bottom:6px;"><span style="color:' + colorHex + ';">' + heading + '</span><span style="color:#94a3b8;flex-shrink:0;">' + (estLabel || "~50–56m") + '</span></div>' +
               '<div class="' + gridCls + '">' + cards + '</div>' +
             '</div>';
           };
           var actCyc = normalizeCycleId(state.activeCycle);
           if (actCyc === "upperLower") {
             wg.innerHTML =
-              buildCycleBlock("Cycle A • Horizontal & Squat Lead", "#67e8f9", ["upperA", "lowerA"], "~48–50m") +
+              buildCycleBlock("Cycle A • Press & Squat", "#67e8f9", ["upperA", "lowerA"], "~48–50m") +
               '<div class="divider"></div>' +
-              buildCycleBlock("Cycle B • Overhead & Hinge Lead", "#fcd34d", ["upperB", "lowerB"], "~48–50m");
+              buildCycleBlock("Cycle B • OHP & Hinge", "#fcd34d", ["upperB", "lowerB"], "~48–50m");
           } else if (actCyc === "fullBody") {
             wg.innerHTML =
-              buildCycleBlock("Full Body • 3-Day Rotation", "#67e8f9", ["fullA", "fullB", "fullC"], "~48–50m");
+              buildCycleBlock("Full Body • 3-Day Split", "#67e8f9", ["fullA", "fullB", "fullC"], "~48–50m");
           } else if (actCyc === "broSplit") {
             wg.innerHTML =
-              buildCycleBlock("Days 1–3 • Chest, Back & Shoulders", "#6ee7b7", ["broChest", "broBack", "broShoulders"], "~44–48m") +
+              buildCycleBlock("Days 1–3 • Torso & Delts", "#6ee7b7", ["broChest", "broBack", "broShoulders"], "~44–48m") +
               '<div class="divider"></div>' +
               buildCycleBlock("Days 4–5 • Legs & Arms", "#c4b5fd", ["broLegs", "broArms"], "~42–50m");
           } else if (actCyc === "arnoldSplit") {
             wg.innerHTML =
-              buildCycleBlock("Pass A • Antagonist Superset Lead", "#67e8f9", ["arnChestBackA", "arnShouldersArmsA", "arnLegsA"], "~50–54m") +
+              buildCycleBlock("Pass A • Antagonist Pairs", "#67e8f9", ["arnChestBackA", "arnShouldersArmsA", "arnLegsA"], "~50–54m") +
               '<div class="divider"></div>' +
-              buildCycleBlock("Pass B • Angle & Hinge Rotation", "#fdba74", ["arnChestBackB", "arnShouldersArmsB", "arnLegsB"], "~50–54m");
+              buildCycleBlock("Pass B • Angle & Hinge", "#fdba74", ["arnChestBackB", "arnShouldersArmsB", "arnLegsB"], "~50–54m");
           } else if (actCyc === "phul") {
             wg.innerHTML =
-              buildCycleBlock("Power Days • Heavy Strength", "#7dd3fc", ["phulUpperPower", "phulLowerPower"], "~48–50m") +
+              buildCycleBlock("Power • Heavy Strength", "#7dd3fc", ["phulUpperPower", "phulLowerPower"], "~48–50m") +
               '<div class="divider"></div>' +
-              buildCycleBlock("Hypertrophy Days • Volume & Lengthened Range", "#67e8f9", ["phulUpperHyper", "phulLowerHyper"], "~48–50m");
+              buildCycleBlock("Hypertrophy • Volume", "#67e8f9", ["phulUpperHyper", "phulLowerHyper"], "~48–50m");
           } else if (actCyc === "phat") {
             wg.innerHTML =
-              buildCycleBlock("Power Days • Upper & Lower Strength", "#7dd3fc", ["phatUpperPower", "phatLowerPower"], "~48–50m") +
+              buildCycleBlock("Power • Upper & Lower", "#7dd3fc", ["phatUpperPower", "phatLowerPower"], "~48–50m") +
               '<div class="divider"></div>' +
-              buildCycleBlock("Hypertrophy Days • 3-Way Body-Part Split", "#67e8f9", ["phatBackShoulders", "phatLowerHyper", "phatChestArms"], "~46–50m");
+              buildCycleBlock("Hypertrophy • 3-Way Split", "#67e8f9", ["phatBackShoulders", "phatLowerHyper", "phatChestArms"], "~46–50m");
           } else if (actCyc === "startingStrength") {
             wg.innerHTML =
-              buildCycleBlock("Starting Strength • Alternating A / B", "#6ee7b7", ["ssA", "ssB"], "~38–42m");
+              buildCycleBlock("Alternating A / B • 3d/wk", "#6ee7b7", ["ssA", "ssB"], "~38–42m");
           } else if (actCyc === "strongLifts") {
             wg.innerHTML =
-              buildCycleBlock("StrongLifts 5×5 • Alternating A / B", "#67e8f9", ["slA", "slB"], "~42–46m");
+              buildCycleBlock("5×5 Rotation • 3d/wk", "#67e8f9", ["slA", "slB"], "~42–46m");
           } else if (actCyc === "fiveThreeOne") {
             wg.innerHTML =
-              buildCycleBlock("Days 1–2 • Press & Deadlift Waves", "#fda4af", ["ftoPress", "ftoDeadlift"], "~42–45m") +
+              buildCycleBlock("Days 1–2 • Press & Hinge", "#fda4af", ["ftoPress", "ftoDeadlift"], "~42–45m") +
               '<div class="divider"></div>' +
-              buildCycleBlock("Days 3–4 • Bench & Squat Waves", "#6ee7b7", ["ftoBench", "ftoSquat"], "~42–45m");
+              buildCycleBlock("Days 3–4 • Bench & Squat", "#6ee7b7", ["ftoBench", "ftoSquat"], "~42–45m");
           } else {
             wg.innerHTML =
               buildCycleBlock("Cycle A • Base Compounds", "#6ee7b7", ["pushA", "pullA", "legsA"], "~56–58m") +
               '<div class="divider"></div>' +
-              buildCycleBlock("Cycle B • 5-Gap Anatomical Patches", "#7dd3fc", ["pushB", "pullB", "legsB"], "~56–58m");
+              buildCycleBlock("Cycle B • 5-Gap Patches", "#7dd3fc", ["pushB", "pullB", "legsB"], "~56–58m");
           }
         }
         bindCloseButtonsIn(document.getElementById("popover-portal"));
@@ -10098,12 +10278,25 @@
                 var waveSetsSummary = progRx.setsRx.map(function (ws) {
                   return formatCleanNumber(ws.kg) + "×" + ws.repsLabel;
                 }).join(", ");
-                progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ')</strong> · TM ' + esc(formatCleanNumber(progRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg</div>';
+                if (progRx.fails > 0) {
+                  var waveRetryReason = progRx.lastReason ? (" — " + progRx.lastReason) : "";
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ') · Held</strong> · Retry (' + progRx.fails + '/' + progRx.failLimit + ' misses' + esc(waveRetryReason) + ') · TM ' + esc(formatCleanNumber(progRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg</div>';
+                } else if (progRx.lastOutcome === "reset") {
+                  var prevTmPart = progRx.prevTm > 0 ? (formatCleanNumber(progRx.prevTm) + " → " + formatCleanNumber(progRx.tm) + " kg") : (formatCleanNumber(progRx.tm) + " kg");
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ') · TM −10%</strong> · Reset (' + esc(prevTmPart) + ' after ' + progRx.failLimit + '/' + progRx.failLimit + ' misses) → ' + esc(waveSetsSummary) + ' kg</div>';
+                } else {
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ')</strong> · TM ' + esc(formatCleanNumber(progRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg</div>';
+                }
               } else {
                 var wavePctSummary = progRx.setsRx.map(function (ws) {
                   return ws.pctInt + "%×" + ws.repsLabel;
                 }).join(", ");
-                progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ')</strong> · Set Training Max in Edit (' + esc(wavePctSummary) + ')</div>';
+                if (progRx.fails > 0) {
+                  var waveNoTmReason = progRx.lastReason ? (" — " + progRx.lastReason) : "";
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ') · Held</strong> · Retry (' + progRx.fails + '/' + progRx.failLimit + ' misses' + esc(waveNoTmReason) + ') · Set Training Max in Edit (' + esc(wavePctSummary) + ')</div>';
+                } else {
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ')</strong> · Set Training Max in Edit (' + esc(wavePctSummary) + ')</div>';
+                }
               }
             }
           }
@@ -10527,11 +10720,22 @@
         var bpNameDesc = normalizeCycleId(state.activeCycle) === "ppl"
           ? (bp.totalSets + "-set Cycle A+B blueprint")
           : (bp.totalSets + "-set " + actCycMetaStats.name + " blueprint");
-        var auditRangeSub = statsFilterDays === 7
-          ? ("Measured from the exact exercises logged in the last 7 days (" + an.totalMuscleSets + " sets across " + an.sessions + " " + (an.sessions === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
-          : (statsFilterDays === 30
-              ? ("Measured from the exact exercises logged in the last 30 days (" + an.totalMuscleSets + " sets across " + an.sessions + " " + (an.sessions === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
-              : ("Measured from the exact exercises logged across " + (an.sessions === 1 ? "1 completed session" : (an.sessions + " completed sessions")) + " (" + an.totalMuscleSets + " sets) against the " + bpNameDesc + "."));
+        var auditSessCnt = an.auditSessions !== undefined ? an.auditSessions : an.sessions;
+        var hasCrossCycleAudit = (an.auditCrossCycleCount || 0) > 0;
+        var auditRangeSub = "";
+        if (hasCrossCycleAudit) {
+          auditRangeSub = statsFilterDays === 7
+            ? ("Measured from " + actCycMetaStats.name + " sessions in the last 7 days (" + an.totalMuscleSets + " sets across " + auditSessCnt + " " + (auditSessCnt === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
+            : (statsFilterDays === 30
+                ? ("Measured from " + actCycMetaStats.name + " sessions in the last 30 days (" + an.totalMuscleSets + " sets across " + auditSessCnt + " " + (auditSessCnt === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
+                : ("Measured from " + (auditSessCnt === 1 ? ("1 completed " + actCycMetaStats.name + " session") : (auditSessCnt + " completed " + actCycMetaStats.name + " sessions")) + " (" + an.totalMuscleSets + " sets) against the " + bpNameDesc + "."));
+        } else {
+          auditRangeSub = statsFilterDays === 7
+            ? ("Measured from the exact exercises logged in the last 7 days (" + an.totalMuscleSets + " sets across " + auditSessCnt + " " + (auditSessCnt === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
+            : (statsFilterDays === 30
+                ? ("Measured from the exact exercises logged in the last 30 days (" + an.totalMuscleSets + " sets across " + auditSessCnt + " " + (auditSessCnt === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
+                : ("Measured from the exact exercises logged across " + (auditSessCnt === 1 ? "1 completed session" : (auditSessCnt + " completed sessions")) + " (" + an.totalMuscleSets + " sets) against the " + bpNameDesc + "."));
+        }
         var activeRecoveryThemes = getActiveProgramDistinctThemes();
         var recGridStyle = activeRecoveryThemes.length === 2
           ? "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"
@@ -11609,10 +11813,16 @@
         var sheet = document.getElementById("sheet-" + menuName);
         var trig = document.getElementById("trig-" + menuName);
         if (!sheet || !trig) return;
+        var safeTopPx = readSafeInsetPx("top");
+        var safeBottomPx = readSafeInsetPx("bottom");
         var rect = trig.getBoundingClientRect();
-        var topPx = Math.max(rect.bottom + 8, 64);
-        var maxTop = window.innerHeight - 230;
-        sheet.style.top = Math.min(topPx, Math.max(72, maxTop)) + "px";
+        var minTop = Math.max(64, safeTopPx + 12);
+        var minClamp = Math.max(72, safeTopPx + 12);
+        var topPx = Math.max(rect.bottom + 8, minTop);
+        var maxTop = window.innerHeight - safeBottomPx - 230;
+        var finalTop = Math.min(topPx, Math.max(minClamp, maxTop));
+        sheet.style.top = finalTop + "px";
+        sheet.style.maxHeight = Math.max(180, Math.round(window.innerHeight - finalTop - safeBottomPx - 12)) + "px";
       }
 
       function openPopover(menuName) {
@@ -12058,12 +12268,16 @@
         var blockOldestFirst = blockNewest.slice().reverse();
         var earlierSessions = cycleHist.slice(blockLen);
 
+        var actCycMeta = getCycleMeta(actCycNorm);
+        var isRotation = !!actCycMeta.isRotation;
         var coveredMap = {};
         blockNewest.forEach(function (h) {
           if (h && h.workoutId) coveredMap[h.workoutId] = true;
         });
         var isFullBlockCycle = blockNewest.length === blockLen && WORKOUT_ORDER.every(function (wid) { return !!coveredMap[wid]; });
-        var heading = isFullBlockCycle ? "CYCLE COMPLETE" : "BLOCK SUMMARY";
+        var heading = isRotation
+          ? (isFullBlockCycle ? "A / B PASS COMPLETE" : "ROTATION CHECKPOINT")
+          : (isFullBlockCycle ? "CYCLE COMPLETE" : "BLOCK SUMMARY");
 
         var totalTonnage = 0;
         var sessionRows = blockOldestFirst.map(function (h) {
@@ -12139,11 +12353,38 @@
           return a.order - b.order;
         });
 
+        var rotationLoads = [];
+        if (isRotation && actCycMeta.progression && actCycMeta.progression.lifts) {
+          var rotStored = state && state.progression && state.progression[actCycNorm] && state.progression[actCycNorm].lifts;
+          var failLim = actCycMeta.progression.failLimit || 3;
+          Object.keys(actCycMeta.progression.lifts).forEach(function (lk) {
+            var lMeta = actCycMeta.progression.lifts[lk];
+            var stEntry = rotStored && rotStored[lk];
+            var ld = stEntry && Number(stEntry.load) > 0 ? roundToHalfKg(stEntry.load) : 0;
+            var fl = stEntry ? (parseInt(stEntry.fails, 10) || 0) : 0;
+            if (ld <= 0) {
+              var seededE1 = findBestE1rmForProgressionLift(actCycNorm, lk);
+              if (seededE1 > 0) ld = roundTo2p5Kg(seededE1 * 0.9);
+            }
+            rotationLoads.push({
+              liftKey: lk,
+              label: lMeta.label,
+              load: ld,
+              step: Number(lMeta.step) || 2.5,
+              fails: fl,
+              failLimit: failLim
+            });
+          });
+        }
+
         var countLbl = sessionRows.length === 1 ? "1 session" : (sessionRows.length + " sessions");
+        var subPrefix = (isRotation && isFullBlockCycle) ? "1 pass through A / B · " : "";
         return {
+          isRotation: isRotation,
           heading: heading,
-          subtitle: countLbl + " · " + formatCommaInt(totalTonnage) + " kg",
+          subtitle: subPrefix + countLbl + " · " + formatCommaInt(totalTonnage) + " kg",
           sessions: sessionRows,
+          rotationLoads: rotationLoads,
           prsShown: prHits.slice(0, 4),
           prsExtraCount: Math.max(0, prHits.length - 4),
           totalPrs: prHits.length
@@ -12239,9 +12480,11 @@
           if (card) card.style.maxHeight = "";
           return;
         }
+        var safeTopPx = readSafeInsetPx("top");
+        var isTight = (window.visualViewport.height - safeTopPx) < 320;
         mp.style.paddingBottom = covered + "px";
-        if (card) card.style.maxHeight = Math.max(180, Math.round(window.visualViewport.height - 32)) + "px";
-        mp.classList.toggle("is-kb-tight", window.visualViewport.height < 320);
+        if (card) card.style.maxHeight = Math.max(180, Math.round(window.visualViewport.height - safeTopPx - 32)) + "px";
+        mp.classList.toggle("is-kb-tight", isTight);
       }
 
       function scheduleModalViewportSync() {
@@ -12423,7 +12666,7 @@
                       '<span style="font-size:14px;font-weight:800;color:#ffffff;">' + esc(c.name) + '</span>' +
                       '<span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
                         progTag +
-                        '<span class="mini-tag tabular">' + c.days + ' days</span>' +
+                        '<span class="mini-tag tabular">' + esc(formatCycleCountLabel(c)) + '</span>' +
                         (isCur ? '<span class="mini-tag" style="background:rgba(var(--accent-rgb),0.24);border-color:rgba(var(--accent-rgb),0.55);color:#ffffff;">' + badgeLabel + '</span>' : '') +
                       '</span>' +
                     '</div>' +
@@ -12496,7 +12739,7 @@
           var prsInnerHTML = "";
           if (cData.totalPrs === 0) {
             prsInnerHTML =
-              '<div id="cycle-prs-empty" class="glass-well" style="padding:10px 12px;border-radius:13px;font-size:12px;color:#cbd5e1;">No new e1RM PRs this block</div>';
+              '<div id="cycle-prs-empty" class="glass-well" style="padding:10px 12px;border-radius:13px;font-size:12px;color:#cbd5e1;">' + (cData.isRotation ? "No new e1RM PRs this pass" : "No new e1RM PRs this block") + '</div>';
           } else {
             prsInnerHTML =
               cData.prsShown.map(function (pr) {
@@ -12519,14 +12762,45 @@
               prsInnerHTML +
             '</div>';
 
-          body.innerHTML =
-            sessionsHTML +
-            prsHTML +
-            '<div class="cycle-question-line">Run the same block again, or take one lighter session first?</div>' +
-            '<div class="grid-2">' +
-              '<button id="cycle-repeat-btn" type="button" data-action="cycle-repeat-block" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Repeat the block</button>' +
-              '<button id="cycle-deload-btn" type="button" data-action="cycle-deload-next" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Deload next session</button>' +
-            '</div>';
+          if (cData.isRotation) {
+            var rotFirstWk = getWorkoutById(WORKOUT_ORDER[0]) || getActiveWorkout();
+            var rotLoadsHTML =
+              '<div id="cycle-rotation-loads" class="cycle-summary-section tabular">' +
+                '<span class="section-cap" style="margin-bottom:0;">Next Pass Working Loads</span>' +
+                cData.rotationLoads.map(function (rl) {
+                  var rightTxt = rl.load > 0
+                    ? (rl.fails > 0
+                        ? (formatCleanNumber(rl.load) + " kg · Retry " + rl.fails + "/" + rl.failLimit)
+                        : (formatCleanNumber(rl.load) + " kg (+" + formatCleanNumber(rl.step) + " kg)"))
+                    : ("+" + formatCleanNumber(rl.step) + " kg on first pass");
+                  return (
+                    '<div class="glass-well cycle-session-row">' +
+                      '<span style="font-weight:700;color:#ffffff;">' + esc(rl.label) + '</span>' +
+                      '<span style="font-size:11.5px;font-weight:800;color:' + (rl.load > 0 ? "var(--accent-hex)" : "#94a3b8") + ';flex-shrink:0;">' + esc(rightTxt) + '</span>' +
+                    '</div>'
+                  );
+                }).join("") +
+              '</div>';
+
+            body.innerHTML =
+              sessionsHTML +
+              rotLoadsHTML +
+              prsHTML +
+              '<div class="cycle-question-line">Continue into ' + esc(rotFirstWk.shortTitle) + ' at these loads, or take one 60% deload session first?</div>' +
+              '<div class="grid-2">' +
+                '<button id="cycle-continue-rotation-btn" type="button" data-action="cycle-continue-rotation" class="glass-btn-neutral cycle-btn-secondary" style="height:44px;border-radius:999px;font-size:12.5px;">Continue to ' + esc(rotFirstWk.shortTitle) + '</button>' +
+                '<button id="cycle-deload-btn" type="button" data-action="cycle-deload-next" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Deload next session</button>' +
+              '</div>';
+          } else {
+            body.innerHTML =
+              sessionsHTML +
+              prsHTML +
+              '<div class="cycle-question-line">Run the same block again from Day 1, or take one lighter session first?</div>' +
+              '<div class="grid-2">' +
+                '<button id="cycle-repeat-btn" type="button" data-action="cycle-repeat-block" class="glass-btn-neutral cycle-btn-secondary" style="height:44px;border-radius:999px;font-size:12.5px;">Repeat the block</button>' +
+                '<button id="cycle-deload-btn" type="button" data-action="cycle-deload-next" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Deload next session</button>' +
+              '</div>';
+          }
           bindCloseButtonsIn(hdr);
           return;
         }
@@ -13773,10 +14047,17 @@
               var cleanProgTm = sanitizeKg(editExerciseDraft.progTm);
               var parsedProgTm = cleanProgTm === "" ? 0 : roundToHalfKg(parseFloat(cleanProgTm) || 0);
               var parsedProgWk = Math.min(4, Math.max(1, parseInt(editExerciseDraft.progWeek, 10) || 1));
-              editBucket[editExerciseDraft.progLiftKey] = {
-                tm: parsedProgTm > 0 ? parsedProgTm : 0,
-                week: parsedProgWk
-              };
+              var prevWaveEntry = editBucket[editExerciseDraft.progLiftKey];
+              var sameWaveState = prevWaveEntry && Number(prevWaveEntry.tm) === (parsedProgTm > 0 ? parsedProgTm : 0) && Number(prevWaveEntry.week) === parsedProgWk;
+              if (sameWaveState) {
+                editBucket[editExerciseDraft.progLiftKey] = prevWaveEntry;
+              } else {
+                editBucket[editExerciseDraft.progLiftKey] = {
+                  tm: parsedProgTm > 0 ? parsedProgTm : 0,
+                  week: parsedProgWk,
+                  fails: 0
+                };
+              }
             }
           }
           getLogsForVariant(svCurV.id, svEx.sets);
@@ -15206,18 +15487,41 @@
         if (act === "finish-session") { requestFinishSession(); return; }
         if (act === "confirm-finish-session") { commitSessionLog(); return; }
         if (act === "cycle-repeat-block") {
-          var repNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "pushA");
-          var repNextWk = getWorkoutById(repNextId) || getActiveWorkout();
+          triggerHaptic("light");
+          var repFirstId = WORKOUT_ORDER[0] || "pushA";
+          var repFirstWk = getWorkoutById(repFirstId) || getActiveWorkout();
+          state.activeWorkoutId = repFirstId;
+          state.nextWorkoutId = repFirstId;
+          state.deloadPending = false;
+          syncCurrentCyclePosition();
+          saveState();
           closeModal();
-          showToast("Block complete · Up next: " + repNextWk.shortTitle, true);
+          renderAll();
+          showToast("Block restarted · Day 1: " + repFirstWk.shortTitle, true);
+          return;
+        }
+        if (act === "cycle-continue-rotation") {
+          var rotNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "ssA");
+          var rotNextWk = getWorkoutById(rotNextId) || getActiveWorkout();
+          if (state.activeWorkoutId !== rotNextId) {
+            state.activeWorkoutId = rotNextId;
+            syncCurrentCyclePosition();
+            saveState();
+            renderAll();
+          }
+          closeModal();
+          showToast("Next pass ready · Up next: " + rotNextWk.shortTitle, true);
           return;
         }
         if (act === "cycle-deload-next") {
           triggerHaptic("medium");
           var dldNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "pushA");
           var dldNextWk = getWorkoutById(dldNextId) || getActiveWorkout();
+          state.activeWorkoutId = dldNextId;
+          state.nextWorkoutId = dldNextId;
           applyNextWorkoutDeloadPrefill();
           state.deloadPending = true;
+          syncCurrentCyclePosition();
           saveState();
           closeModal();
           renderAll();
@@ -15635,17 +15939,56 @@
         return null;
       }
 
+      var OVERLAY_TAP_DRIFT_PX = 8;
+      var overlayTouchStartY = null;
+      var overlayTouchStartX = null;
       var overlayTouchLastY = null;
       var overlayTouchLastX = null;
+      var overlayTouchDragging = false;
+      var overlayTouchInsideSurface = false;
+
+      function isTargetInsideActiveOverlaySurface(target) {
+        if (!target) return false;
+        var surfaceRoot = null;
+        if (onboardingOpen) {
+          surfaceRoot = document.getElementById("onboarding-screen");
+        } else if (activeModal) {
+          var mpNode = document.getElementById("modal-portal");
+          surfaceRoot = mpNode && mpNode.querySelector ? mpNode.querySelector(".modal-card") : null;
+        } else if (coachOpen) {
+          surfaceRoot = document.getElementById("coach-panel");
+        } else if (openMenu) {
+          surfaceRoot = document.getElementById("sheet-workout");
+        }
+        if (!surfaceRoot) return false;
+        var cur = target;
+        while (cur) {
+          if (cur === surfaceRoot) return true;
+          cur = cur.parentNode;
+        }
+        return false;
+      }
+
+      function clearOverlayTouchState() {
+        overlayTouchStartY = null;
+        overlayTouchStartX = null;
+        overlayTouchLastY = null;
+        overlayTouchLastX = null;
+        overlayTouchDragging = false;
+        overlayTouchInsideSurface = false;
+      }
 
       document.addEventListener("touchstart", function (ev) {
         if (!isAnyOverlayOpen() || !ev.touches || ev.touches.length !== 1) {
-          overlayTouchLastY = null;
-          overlayTouchLastX = null;
+          clearOverlayTouchState();
           return;
         }
-        overlayTouchLastY = ev.touches[0].clientY;
-        overlayTouchLastX = ev.touches[0].clientX;
+        overlayTouchStartY = ev.touches[0].clientY;
+        overlayTouchStartX = ev.touches[0].clientX;
+        overlayTouchLastY = overlayTouchStartY;
+        overlayTouchLastX = overlayTouchStartX;
+        overlayTouchDragging = false;
+        overlayTouchInsideSurface = isTargetInsideActiveOverlaySurface(ev.target);
       }, { passive: true });
 
       document.addEventListener("touchmove", function (ev) {
@@ -15660,6 +16003,18 @@
         var dx = overlayTouchLastX === null ? 0 : (curX - overlayTouchLastX);
         overlayTouchLastY = curY;
         overlayTouchLastX = curX;
+
+        if (!overlayTouchDragging && overlayTouchStartX !== null && overlayTouchStartY !== null) {
+          var distSq = (curX - overlayTouchStartX) * (curX - overlayTouchStartX) + (curY - overlayTouchStartY) * (curY - overlayTouchStartY);
+          if (distSq >= OVERLAY_TAP_DRIFT_PX * OVERLAY_TAP_DRIFT_PX) {
+            overlayTouchDragging = true;
+          }
+        }
+
+        // Preserve native click synthesis for micro-drift taps (< 8px) inside the active overlay surface
+        if (!overlayTouchDragging && overlayTouchInsideSurface) {
+          return;
+        }
 
         var tTag = ev.target && ev.target.tagName ? String(ev.target.tagName).toUpperCase() : "";
         if ((tTag === "INPUT" || tTag === "TEXTAREA") && Math.abs(dx) > Math.abs(dy)) {
@@ -15678,15 +16033,8 @@
         }
       }, { passive: false });
 
-      document.addEventListener("touchend", function () {
-        overlayTouchLastY = null;
-        overlayTouchLastX = null;
-      }, { passive: true });
-
-      document.addEventListener("touchcancel", function () {
-        overlayTouchLastY = null;
-        overlayTouchLastX = null;
-      }, { passive: true });
+      document.addEventListener("touchend", clearOverlayTouchState, { passive: true });
+      document.addEventListener("touchcancel", clearOverlayTouchState, { passive: true });
 
       document.addEventListener("wheel", function (ev) {
         if (!isAnyOverlayOpen()) return;
@@ -16442,7 +16790,8 @@
         drawer.style.bottom = kbOpen ? covered + "px" : "0px";
         drawer.classList.toggle("is-kb-open", kbOpen);
         if (panel) {
-          panel.style.maxHeight = Math.max(220, Math.round(vv.height - 14)) + "px";
+          var coachSafeTop = Math.max(14, readSafeInsetPx("top"));
+          panel.style.maxHeight = Math.max(180, Math.round(vv.height - coachSafeTop - 14)) + "px";
         }
       }
 
