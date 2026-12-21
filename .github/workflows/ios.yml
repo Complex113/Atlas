@@ -3,6 +3,17 @@ name: Build Atlas unsigned IPA
 on:
   push:
     branches: [main]
+    # Mirror of android.yml: only the files the iOS build actually reads.
+    # A change under android/ (or to android.yml) never starts a macOS job.
+    paths:
+      - 'index.html'
+      - 'coach-shell.swift'
+      - 'capacitor.config.json'
+      - 'App.entitlements'
+      - 'icon.png'
+      - 'icons/**'
+      - 'widget/**'
+      - '.github/workflows/ios.yml'
   workflow_dispatch:
 
 permissions:

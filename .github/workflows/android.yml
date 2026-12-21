@@ -1,0 +1,108 @@
+name: Build Atlas Android APK
+
+# Android wrapper only. This workflow never touches the iOS build:
+# it triggers on main only when something under android/ changes (or by hand),
+# and ios.yml lists its own paths so an Android-only change never starts a macOS job.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK packages
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "sdk: $SDK"
+          SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1 || true)
+          echo "sdkmanager: $SDKM"
+          if [ -z "$SDKM" ]; then
+            echo "::error::no sdkmanager on this runner"
+            exit 1
+          fi
+          ls "$SDK/platforms" "$SDK/build-tools" || true
+          if [ ! -d "$SDK/platforms/android-34" ] || [ ! -d "$SDK/build-tools/34.0.0" ]; then
+            yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+            "$SDKM" "platforms;android-34" "build-tools;34.0.0"
+          fi
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ATLAS_VERSION_CODE: '22'
+          ATLAS_VERSION_NAME: '1.5.2'
+          ATLAS_KEYSTORE: atlas-release.jks
+          ATLAS_KEYSTORE_PASSWORD: ${{ secrets.ATLAS_KEYSTORE_PASSWORD }}
+          ATLAS_KEY_ALIAS: atlas
+          ATLAS_KEY_PASSWORD: ${{ secrets.ATLAS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -f "$APK"
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          echo "--- signature"
+          "$BT/apksigner" verify --print-certs "$APK"
+          echo "--- badging"
+          "$BT/aapt2" dump badging "$APK" | head -12
+          echo "--- contents"
+          unzip -l "$APK" | grep -E 'classes.dex|resources.arsc|ic_launcher' | head -8
+          echo "--- size and hash"
+          ls -l "$APK"
+          sha256sum "$APK"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-android-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=v1.5.2-android
+          VER="${TAG#v}"
+          VER="${VER%-android}"
+          cp android/app/build/outputs/apk/release/app-release.apk Atlas-Android.apk
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" Atlas-Android.apk --clobber
+          else
+            gh release create "$TAG" Atlas-Android.apk \
+              --title "Atlas Android ${VER} (sideload APK)" \
+              --notes "Android wrapper around the live Atlas web app at https://ppl-recomp.pages.dev. Sideload only: enable install from unknown sources. Same signing key as every future build, so updates install over the top."
+          fi
