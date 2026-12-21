@@ -1,12 +1,12 @@
 
-// MARK: - Atlas shell: Coach proxy, unified Web Coach bridge, silent Home Screen alternate icons, haptics, rest alerts & themed Live Activity
+// MARK: - Atlas shell: Coach proxy, unified Web Coach bridge, silent Home Screen alternate icons, haptics, rest alerts, themed Live Activity & Home Screen widget snapshot sync
 
 import UIKit
 import WebKit
 import SwiftUI
 import ActivityKit
 import UserNotifications
-import Capacitor
+import WidgetKit
 
 enum AtlasThemePalette {
     static let validIcons: Set<String> = [
@@ -120,6 +120,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let coachHandlerName = "atlasCoach"
     static let iconHandlerName = "atlasIcon"
     static let hapticsHandlerName = "atlasHaptics"
+    static let widgetHandlerName = "atlasWidget"
     static var shellInstalled = false
     private var pendingActiveIconChange: (hasPending: Bool, requested: String?) = (false, nil)
 
@@ -229,6 +230,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             controller.add(self, name: CoachBridgeViewController.coachHandlerName)
             controller.add(self, name: CoachBridgeViewController.iconHandlerName)
             controller.add(self, name: CoachBridgeViewController.hapticsHandlerName)
+            controller.add(self, name: CoachBridgeViewController.widgetHandlerName)
             #if DEBUG
             controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
             #endif
@@ -255,6 +257,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }
         if message.name == CoachBridgeViewController.hapticsHandlerName {
             handleHaptics(message.body)
+            return
+        }
+        if message.name == CoachBridgeViewController.widgetHandlerName {
+            handleWidget(message.body)
             return
         }
         #if DEBUG
@@ -304,6 +310,65 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         } else {
             AtlasHaptics.fire("light")
         }
+    }
+
+    private func handleWidget(_ body: Any) {
+        guard let dict = body as? [String: Any] else { return }
+        guard let defaults = UserDefaults(suiteName: AtlasWidgetSnapshot.appGroupId) else { return }
+
+        let snapshot: AtlasWidgetSnapshot
+        if JSONSerialization.isValidJSONObject(dict),
+           let rawData = try? JSONSerialization.data(withJSONObject: dict),
+           let decoded = try? JSONDecoder().decode(AtlasWidgetSnapshot.self, from: rawData) {
+            snapshot = decoded
+        } else {
+            guard let updatedAt = dict["updatedAt"] as? String,
+                  let nextTitle = dict["nextTitle"] as? String,
+                  let nextCycle = dict["nextCycle"] as? String,
+                  let iconId = dict["iconId"] as? String,
+                  let accentHex = dict["accentHex"] as? String else { return }
+            let v = (dict["v"] as? NSNumber)?.intValue ?? 1
+            let nextShift = (dict["nextShift"] as? Bool) ?? ((dict["nextShift"] as? NSNumber)?.boolValue ?? false)
+            let weekDone = (dict["weekDone"] as? NSNumber)?.intValue ?? 0
+            let weekGoal = (dict["weekGoal"] as? NSNumber)?.intValue ?? 4
+            let lastAt = dict["lastAt"] as? String
+            let lastTitle = dict["lastTitle"] as? String
+            let lastTonnageKg: Int? = (dict["lastTonnageKg"] is NSNull) ? nil : (dict["lastTonnageKg"] as? NSNumber)?.intValue
+            snapshot = AtlasWidgetSnapshot(
+                v: v,
+                updatedAt: updatedAt,
+                nextTitle: nextTitle,
+                nextCycle: nextCycle,
+                nextShift: nextShift,
+                weekDone: weekDone,
+                weekGoal: weekGoal,
+                lastAt: lastAt,
+                lastTitle: lastTitle,
+                lastTonnageKg: lastTonnageKg,
+                iconId: iconId,
+                accentHex: accentHex
+            )
+        }
+
+        guard let encoded = try? JSONEncoder().encode(snapshot) else { return }
+
+        let previous: AtlasWidgetSnapshot?
+        if let existingData = defaults.data(forKey: AtlasWidgetSnapshot.storageKey) {
+            previous = try? JSONDecoder().decode(AtlasWidgetSnapshot.self, from: existingData)
+        } else {
+            previous = nil
+        }
+
+        let now = Date()
+        let prevWasStale = previous?.isStale(at: now) ?? false
+        let nextIsStale = snapshot.isStale(at: now)
+
+        defaults.set(encoded, forKey: AtlasWidgetSnapshot.storageKey)
+
+        if let prev = previous, prev.hasSameContent(as: snapshot), prevWasStale == nextIsStale {
+            return
+        }
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func handleIconChange(_ body: Any) {
@@ -463,4 +528,69 @@ struct RestAttributes: ActivityAttributes {
         var accentHex: String
     }
     var id: String
+}
+
+// MARK: - Home Screen widget snapshot (shared shape with the widget extension)
+struct AtlasWidgetSnapshot: Codable, Equatable {
+    static let appGroupId = "group.com.ahmedkassab.pplrecomp"
+    static let storageKey = "atlas.widget.snapshot"
+    static let staleThresholdSeconds: TimeInterval = 86400
+
+    var v: Int
+    var updatedAt: String
+    var nextTitle: String
+    var nextCycle: String
+    var nextShift: Bool
+    var weekDone: Int
+    var weekGoal: Int
+    var lastAt: String?
+    var lastTitle: String?
+    var lastTonnageKg: Int?
+    var iconId: String
+    var accentHex: String
+
+    func hasSameContent(as other: AtlasWidgetSnapshot) -> Bool {
+        return v == other.v
+            && nextTitle == other.nextTitle
+            && nextCycle == other.nextCycle
+            && nextShift == other.nextShift
+            && weekDone == other.weekDone
+            && weekGoal == other.weekGoal
+            && lastAt == other.lastAt
+            && lastTitle == other.lastTitle
+            && lastTonnageKg == other.lastTonnageKg
+            && iconId == other.iconId
+            && accentHex == other.accentHex
+    }
+
+    static func parseISODate(_ raw: String?) -> Date? {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return nil
+        }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = fractional.date(from: raw) {
+            return d
+        }
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        return plain.date(from: raw)
+    }
+
+    func updatedDate() -> Date? {
+        return AtlasWidgetSnapshot.parseISODate(updatedAt)
+    }
+
+    func isStale(at referenceDate: Date) -> Bool {
+        guard let stamp = updatedDate() else { return false }
+        return referenceDate.timeIntervalSince(stamp) > AtlasWidgetSnapshot.staleThresholdSeconds
+    }
+
+    static func loadFromSharedDefaults() -> AtlasWidgetSnapshot? {
+        guard let defaults = UserDefaults(suiteName: appGroupId),
+              let data = defaults.data(forKey: storageKey) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(AtlasWidgetSnapshot.self, from: data)
+    }
 }

@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: '1.4.10'
-  BUILD_NUMBER: '17'
+  APP_VERSION: '1.4.11'
+  BUILD_NUMBER: '18'
 
 jobs:
   build:
@@ -46,7 +46,7 @@ jobs:
       - name: Prepare web assets and verify version sync
         run: |
           set -euo pipefail
-          EXPECTED=57e2340740505ba430d85e33a8e8a0e9871eab7019c158b12897d818e29a0d4e
+          EXPECTED=67997465da0b78a192c57d8e9fafa00ed2140e2af411d4d40d8a0535228e377f
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
@@ -179,12 +179,13 @@ jobs:
       - name: Build unsigned app
         run: |
           set -euo pipefail
+          cp App.entitlements ios/App/App.entitlements
           cd ios/App
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build" \
             ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS=YES \
             ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES="AtlasCrystal AtlasEmerald AtlasCobalt AtlasAmethyst AtlasTitanium AtlasCrimson" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_ENTITLEMENTS="" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS=App.entitlements \
             build
           ls -la build/Build/Products/Release-iphoneos/
 

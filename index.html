@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.10" />
+  <meta id="meta-app-version" name="app-version" content="1.4.11" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -3260,8 +3260,50 @@
         return createDefaultState();
       }
 
+      function widgetSnapshot() {
+        var nextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
+        var nextWk = PROGRAM[nextId] || PROGRAM.pushA;
+        var an = computeAnalytics(0);
+        var vis = resolveRestThemeVisuals();
+        var hist = Array.isArray(state.history) ? state.history : [];
+        var last = hist.length > 0 && hist[0] ? hist[0] : null;
+        var lastAt = null;
+        var lastTitle = null;
+        var lastTonnageKg = null;
+        if (last) {
+          lastAt = last.timestamp ? String(last.timestamp) : null;
+          var fbTitle = (last.workoutId && PROGRAM[last.workoutId]) ? PROGRAM[last.workoutId].title : (last.workoutId ? String(last.workoutId) : "Workout");
+          lastTitle = String(last.workoutName || fbTitle);
+          lastTonnageKg = Math.round(Number(last.tonnageKg) || 0);
+        }
+        return {
+          v: 1,
+          updatedAt: new Date().toISOString(),
+          nextTitle: String(nextWk.title),
+          nextCycle: String(nextWk.cycle),
+          nextShift: !!state.shiftMode,
+          weekDone: Number(an.thisWeekCount) || 0,
+          weekGoal: Number(state.weeklyGoal) || 4,
+          lastAt: lastAt,
+          lastTitle: lastTitle,
+          lastTonnageKg: lastTonnageKg,
+          iconId: String(vis.iconId || "default"),
+          accentHex: String(vis.accentHex || "#6ee7b7")
+        };
+      }
+
+      function pushWidgetSnapshot() {
+        if (!state || typeof computeAnalytics !== "function" || typeof resolveRestThemeVisuals !== "function") return;
+        try {
+          if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasWidget) {
+            window.webkit.messageHandlers.atlasWidget.postMessage(widgetSnapshot());
+          }
+        } catch (e) {}
+      }
+
       function saveState() {
         safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+        pushWidgetSnapshot();
       }
 
       var state = loadState();
@@ -8372,7 +8414,9 @@
           safeStorageRemove(STORAGE_KEY);
           LEGACY_KEYS.forEach(safeStorageRemove);
           state = createDefaultState();
+          unsavedNoteDrafts = {};
           confirmResetAll = false;
+          saveState();
           closeModal();
           cascadeCards = true;
           renderAll();
@@ -8755,6 +8799,7 @@
         if (!document.hidden) {
           syncRestClock();
           syncLissClock();
+          pushWidgetSnapshot();
           if (wakeWanted && !wakeSentinel && navigator.wakeLock && navigator.wakeLock.request) {
             navigator.wakeLock.request("screen").then(function (s) { wakeSentinel = s; }).catch(function () {});
           }
@@ -8764,6 +8809,7 @@
       window.addEventListener("pageshow", function () {
         syncRestClock();
         syncLissClock();
+        pushWidgetSnapshot();
       });
 
       window.addEventListener("pointermove", function (e) {
@@ -9660,6 +9706,7 @@
 
       // Boot Atlas Dashboard
       renderAll();
+      pushWidgetSnapshot();
       initCoach();
       hydrateOfflineMediaForStoredHistory();
     })();

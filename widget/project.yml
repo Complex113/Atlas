@@ -23,6 +23,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.ahmedkassab.pplrecomp.widget
         PRODUCT_NAME: AtlasWidgetExtension
         INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: AtlasWidget.entitlements
         SKIP_INSTALL: "YES"
         TARGETED_DEVICE_FAMILY: "1,2"
         APPLICATION_EXTENSION_API_ONLY: "YES"

@@ -140,10 +140,199 @@ struct RestTimerLiveActivity: Widget {
     }
 }
 
+private let atlasWidgetNearBlack = Color(red: 5.0 / 255.0, green: 9.0 / 255.0, blue: 18.0 / 255.0)
+
+private func formatWidgetDay(_ date: Date) -> String {
+    let df = DateFormatter()
+    df.locale = Locale(identifier: "en_US_POSIX")
+    df.calendar = Calendar(identifier: .gregorian)
+    df.timeZone = .current
+    df.dateFormat = "EEE d MMM"
+    return df.string(from: date)
+}
+
+private func formatWidgetTonnageKg(_ kg: Int) -> String {
+    let nf = NumberFormatter()
+    nf.locale = Locale(identifier: "en_US_POSIX")
+    nf.numberStyle = .decimal
+    nf.groupingSeparator = ","
+    nf.usesGroupingSeparator = true
+    nf.maximumFractionDigits = 0
+    let numStr = nf.string(from: NSNumber(value: max(0, kg))) ?? "\(max(0, kg))"
+    return "\(numStr) kg"
+}
+
+private extension View {
+    @ViewBuilder
+    func atlasHomeWidgetBackground() -> some View {
+        if #available(iOS 17.0, *) {
+            self.containerBackground(for: .widget) {
+                ZStack {
+                    atlasWidgetNearBlack
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.045), Color.clear],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
+            }
+        } else {
+            self
+                .padding(15)
+                .background(atlasWidgetNearBlack)
+        }
+    }
+}
+
+struct AtlasNextEntry: TimelineEntry {
+    let date: Date
+    let snapshot: AtlasWidgetSnapshot?
+}
+
+struct AtlasNextProvider: TimelineProvider {
+    func placeholder(in context: Context) -> AtlasNextEntry {
+        AtlasNextEntry(date: Date(), snapshot: AtlasWidgetSnapshot.loadFromSharedDefaults())
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (AtlasNextEntry) -> Void) {
+        completion(AtlasNextEntry(date: Date(), snapshot: AtlasWidgetSnapshot.loadFromSharedDefaults()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<AtlasNextEntry>) -> Void) {
+        let now = Date()
+        let snapshot = AtlasWidgetSnapshot.loadFromSharedDefaults()
+        let entry = AtlasNextEntry(date: now, snapshot: snapshot)
+        let cal = Calendar.current
+        let nextMidnight = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now))
+            ?? now.addingTimeInterval(3600)
+        completion(Timeline(entries: [entry], policy: .after(nextMidnight)))
+    }
+}
+
+struct AtlasNextWidgetView: View {
+    let entry: AtlasNextEntry
+
+    var body: some View {
+        Group {
+            if let snap = entry.snapshot {
+                let accent = atlasAccentColor(hex: snap.accentHex)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .center, spacing: 8) {
+                        atlasLogo(size: 24, iconId: snap.iconId, accent: accent)
+                        Text("NEXT UP")
+                            .font(.system(size: 11, weight: .heavy))
+                            .tracking(0.7)
+                            .foregroundStyle(accent)
+                        Spacer(minLength: 6)
+                        HStack(spacing: 6) {
+                            Text("Cycle \(snap.nextCycle)")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(accent)
+                            if snap.nextShift {
+                                Text("12H SHIFT")
+                                    .font(.system(size: 9.5, weight: .heavy))
+                                    .tracking(0.3)
+                                    .foregroundStyle(accent)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(accent.opacity(0.16), in: Capsule())
+                                    .overlay(
+                                        Capsule()
+                                            .stroke(accent.opacity(0.42), lineWidth: 0.6)
+                                    )
+                            }
+                        }
+                    }
+
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(snap.nextTitle)
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: 8)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("\(snap.weekDone) of \(snap.weekGoal) this week")
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.88))
+                                .lineLimit(1)
+                            if snap.isStale(at: entry.date), let updatedDate = snap.updatedDate() {
+                                Text("As of \(formatWidgetDay(updatedDate))")
+                                    .font(.system(size: 10.5, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.52))
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                    .padding(.top, 7)
+
+                    Spacer(minLength: 6)
+
+                    Rectangle()
+                        .fill(Color.white.opacity(0.10))
+                        .frame(height: 0.75)
+
+                    Group {
+                        if let lastTitle = snap.lastTitle, !lastTitle.isEmpty, let lastTonnage = snap.lastTonnageKg {
+                            if let lastDate = AtlasWidgetSnapshot.parseISODate(snap.lastAt) {
+                                Text("\(lastTitle) · \(formatWidgetTonnageKg(lastTonnage)) · \(formatWidgetDay(lastDate))")
+                            } else {
+                                Text("\(lastTitle) · \(formatWidgetTonnageKg(lastTonnage))")
+                            }
+                        } else {
+                            Text("No sessions yet")
+                        }
+                    }
+                    .font(.system(size: 13, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.76))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .padding(.top, 8)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                let defaultAccent = atlasAccentColor(hex: "#6ee7b7")
+                VStack(alignment: .leading, spacing: 0) {
+                    atlasLogo(size: 24, iconId: "default", accent: defaultAccent)
+                    Spacer(minLength: 8)
+                    Text("Open Atlas")
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text("Your next workout shows here.")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.66))
+                        .lineLimit(2)
+                        .padding(.top, 3)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
+        .atlasHomeWidgetBackground()
+    }
+}
+
+@available(iOS 16.1, *)
+struct AtlasNextWidget: Widget {
+    let kind: String = "AtlasNext"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: AtlasNextProvider()) { entry in
+            AtlasNextWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Atlas Next")
+        .description("Your next workout and last session.")
+        .supportedFamilies([.systemMedium])
+    }
+}
+
 @available(iOS 16.1, *)
 @main
 struct AtlasWidgetBundle: WidgetBundle {
     var body: some Widget {
         RestTimerLiveActivity()
+        AtlasNextWidget()
     }
 }
