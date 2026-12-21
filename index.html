@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.15" />
+  <meta id="meta-app-version" name="app-version" content="1.4.17" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -710,6 +710,9 @@
       border: 1px solid rgba(var(--accent-rgb), 0.42);
       color: var(--accent-hex);
     }
+    #pwa-badge {
+      text-transform: none;
+    }
     .brand-sub { font-size: 11px; color: rgba(203, 213, 225, 0.80); margin: 2px 0 0; }
     .brand-stats { text-align: right; flex-shrink: 0; }
     .brand-sets { font-size: 13px; font-weight: 800; color: #ffffff; }
@@ -984,12 +987,31 @@
       gap: 5px;
       flex-shrink: 0;
     }
+    .card-corner-top {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+    }
     .swap-btn {
-      height: 34px;
-      padding: 0 11px;
+      height: 32px;
+      padding: 0 9px;
       border-radius: 999px;
-      display: flex; align-items: center; gap: 5px;
-      font-size: 11.5px; font-weight: 700;
+      display: flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700;
+      color: #f8fafc;
+      flex-shrink: 0;
+    }
+    .edit-ex-btn {
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
       color: #f8fafc;
       flex-shrink: 0;
     }
@@ -1402,6 +1424,21 @@
     }
     .settings-menu-chev {
       color: rgba(203, 213, 225, 0.58);
+      flex-shrink: 0;
+    }
+    .settings-menu-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .whats-new-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent-hex);
+      box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.65);
+      display: inline-block;
       flex-shrink: 0;
     }
 
@@ -2849,8 +2886,107 @@
       var bootBanner = document.getElementById("js-boot-banner");
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
+      var WHATS_NEW = [
+        { version: "1.4.17", date: "December 21, 2026", lines: [
+          "You can now change the programme itself: rename an exercise, change its sets, reps or rest, move it up or down in the day, add one, or remove one.",
+          "Your changes are saved with your training, so they come back in a backup and on a new phone.",
+          "Settings has a What's New page at the bottom, which is this."
+        ] },
+        { version: "1.4.16", date: "December 21, 2026", lines: [
+          "Every workout now has its own warm-up, written for what that day actually trains.",
+          "The warm-up rows are plain sentences with a count or a time, so you can read them at a glance.",
+          "The error-report paragraph is gone from the backup screen."
+        ] },
+        { version: "1.4.15", date: "December 21, 2026", lines: [
+          "The app keeps five automatic backups of your training on the phone, so a bad edit or a wipe can be undone.",
+          "Restoring a backup now checks the file and tells you what is in it before it replaces anything.",
+          "A quiet reminder appears above the deck when it has been a long time since your last backup."
+        ] },
+        { version: "1.4.14", date: "December 21, 2026", lines: [
+          "Menus now rise and settle into place instead of appearing, and close with their own motion.",
+          "The keyboard no longer covers the buttons in a pop-up that has a text field.",
+          "The coach introduces itself as Atlas."
+        ] },
+        { version: "1.4.13", date: "December 21, 2026", lines: [
+          "A smoothness pass. Menus open without stutter and switching screens no longer redraws the whole app.",
+          "The animation work moved onto the parts of the screen that can move without the phone working hard."
+        ] },
+        { version: "1.4.12", date: "December 21, 2026", lines: [
+          "Finishing the sixth workout of a block now shows a card: the six sessions, the total weight moved, and the personal bests you hit.",
+          "From there you choose to repeat the block or to deload.",
+          "The home screen icons are now made from the app's own icon art, so the two match."
+        ] },
+        { version: "1.4.11", date: "December 21, 2026", lines: [
+          "Tap any lift in Stats to see its load over time as a line, with your personal bests marked on it.",
+          "The app now says plainly when a lift has stalled, or when you are adding volume faster than you can recover from.",
+          "A home screen widget shows your next workout and the volume of your last session."
+        ] },
+        { version: "1.4.10", date: "December 21, 2026", lines: [
+          "Moving between the weight and rep cells keeps the keyboard up, so it is one tap per cell instead of two."
+        ] },
+        { version: "1.4.9", date: "December 21, 2026", lines: [
+          "The app no longer tells you the icon did not change when it did. Changing the icon now just happens.",
+          "The screen behind an open sheet no longer scrolls while the sheet is up."
+        ] },
+        { version: "1.4.8", date: "December 21, 2026", lines: [
+          "If you swap an exercise after logging sets on it, the session can still be finished, and those sets are saved under the exercise you actually did."
+        ] },
+        { version: "1.4.7", date: "December 21, 2026", lines: [
+          "Swapping an exercise that has sets logged now asks first and tells you how many sets it will clear, with an undo.",
+          "Flipping the shift toggle in the middle of a session no longer shows zero sets.",
+          "Deleting a session from the logbook is one tap, with an undo."
+        ] },
+        { version: "1.4.6", date: "December 21, 2026", lines: [
+          "The muscle audit now counts what you actually logged, including exercises you added or swapped.",
+          "The app stops claiming the icon did not change when it did.",
+          "Finish is guarded so an empty session cannot be saved by accident, and adding an exercise with a name already in the day warns you."
+        ] },
+        { version: "1.4.5", date: "December 20, 2026", lines: [
+          "Exercise pictures now cover 119 of the 180 exercise options, and the rest say there is no picture instead of showing the wrong one."
+        ] },
+        { version: "1.4.4", date: "December 20, 2026", lines: [
+          "Every exercise can show a picture of the movement, with where it came from and its licence.",
+          "The NEXT badge on the workout picker is fixed.",
+          "The app reports the icon your phone is actually using instead of assuming the change worked."
+        ] },
+        { version: "1.4.3", date: "December 20, 2026", lines: [
+          "The extra picture on notifications is gone for good.",
+          "The small icon on a notification now follows your theme."
+        ] },
+        { version: "1.4.2", date: "December 20, 2026", lines: [
+          "The rest timer on the lock screen now takes the colours of your theme, with a mark for each one."
+        ] },
+        { version: "1.4.1", date: "December 20, 2026", lines: [
+          "Coach and Tools moved to the bottom bar.",
+          "Every exercise has an Ask Atlas button that asks the coach how to do that movement, step by step.",
+          "A welcome screen animates the Atlas mark and \"Your smartest gym companion\" when the app opens.",
+          "Settings became a menu with its own screen for each section, and the version shown is the one actually installed."
+        ] },
+        { version: "1.4.0", date: "December 20, 2026", lines: [
+          "A full visual rebuild in Apple's Liquid Glass style: eight themes, four glass densities and a floating bottom bar.",
+          "Stats became a studio with tonnage charts, estimated 1RM, and a weekly muscle volume audit.",
+          "Tools gained a plate loader, a 1RM matrix, and a bodyweight and waist tracker."
+        ] },
+        { version: "1.3.2", date: "December 20, 2026", lines: [
+          "The coach sheet now uses Apple's own sheet, so it slides and morphs the way the system does.",
+          "The rest timer shows the Atlas mark in the Dynamic Island and on the lock screen."
+        ] },
+        { version: "1.2.0", date: "December 20, 2026", lines: [
+          "The coach sheet inside the app is real Liquid Glass, not a drawing of it.",
+          "The rest timer became a Live Activity on the lock screen and in the Dynamic Island."
+        ] },
+        { version: "1.1.0", date: "December 20, 2026", lines: [
+          "The app is now called Atlas, with its own icon.",
+          "The coach moved to a cheaper model so it can run on the free plan."
+        ] },
+        { version: "1.0", date: "December 20, 2026", lines: [
+          "The first installable build: the whole training app, wrapped so it installs on the iPhone."
+        ] }
+      ];
+
       var STORAGE_KEY = "ppl_ab_recomp_state_v6";
       var LEGACY_KEYS = ["ppl_ab_recomp_state_v5", "ppl_ab_recomp_state_v4", "ppl_ab_recomp_state_v3"];
+      var SEED_DAY_IDS = ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB"];
       var WORKOUT_ORDER = ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB"];
       var VARIANT_KEYS = ["standard", "shift", "alt1", "alt2", "alt3"];
       var VARIANT_LABELS = {
@@ -2962,7 +3098,7 @@
         return { slot: slot, sets: sets, restSec: restSec, rir: rir, target: target, superset: superset, variants: variants };
       }
 
-      var PROGRAM = {
+      var PROGRAM_SEED = {
         pushA: {
           id: "pushA", title: "Push A", shortTitle: "Push A", cycle: "A", theme: "push", estMin: 56, defaultLiss: "walk",
           shortDesc: "Upper/Mid Chest, Delts & Upper Abs",
@@ -3265,23 +3401,41 @@
       };
 
       var WARMUPS = {
-        push: [
-          "2 min brisk incline treadmill walk or light row to elevate core temp",
-          "15 Band Dislocates + 15 Band Pull-Aparts (scapular upward rotation)",
-          "12/side Cable External Rotations (rotator cuff activation)",
-          "2 progressive ramp-up sets on Slot 1 (50% × 8, 75% × 4)"
+        pushA: [
+          "3 min brisk incline walk to raise your body temperature",
+          "10 slow arm circles in each direction to open the shoulders",
+          "12 slow band external rotations on each arm to wake up the rotator cuff",
+          "10 slow push-ups with your hands on a bench to rehearse the press"
         ],
-        pull: [
-          "2 min rowing ergometer or brisk incline walk",
-          "20s Active Dead Hang + 10 Scapular Pulls (lat & lower-trap prime)",
-          "10/side Thoracic Open-Book Rotations",
-          "2 progressive ramp-up sets on Slot 1 (50% × 8, 75% × 4)"
+        pullA: [
+          "3 min easy rowing machine to raise your body temperature",
+          "20 second hang from a pull-up bar with straight arms to open the shoulders",
+          "10 slow shoulder-blade pulls while hanging to switch on the lats",
+          "12 slow band pull-aparts to wake up the upper back"
         ],
-        legs: [
-          "3 min stationary bike (smooth 85 RPM cadence)",
-          "10/side Front-to-Back & Cross-Body Leg Swings (hips & adductors)",
-          "10 Deep Goblet Pry Squats (2s bottom pause) + 10 Glute Bridges",
-          "2–3 progressive ramp-up sets on Slot 1 (45% × 8, 70% × 4)"
+        legsA: [
+          "3 min easy stationary bike to raise your body temperature",
+          "10 slow bodyweight squats with a two-second pause at the bottom to open hips and knees",
+          "10 slow ankle rocks on each side to loosen the ankles",
+          "12 slow glute bridges to switch on the glutes"
+        ],
+        pushB: [
+          "3 min brisk incline walk to raise your body temperature",
+          "10 slow pass-throughs with a light band to open the shoulders overhead",
+          "10 slow overhead band extensions to warm up the elbows and triceps",
+          "10 slow standing trunk twists each side to warm up the waist"
+        ],
+        pullB: [
+          "3 min brisk incline walk to raise your body temperature",
+          "10 slow shoulder shrugs to wake up the upper traps",
+          "12 slow shoulder-blade squeezes to switch on the muscles between the shoulder blades",
+          "12 slow band curls to warm up the elbows and biceps"
+        ],
+        legsB: [
+          "3 min easy stationary bike to raise your body temperature",
+          "10 slow knee-to-chest raises on each side to open the hips and the front of the thigh",
+          "12 slow bodyweight hip thrusts on the floor to switch on the glutes",
+          "10 slow leg extensions with no weight to warm up the knees"
         ]
       };
 
@@ -3299,6 +3453,338 @@
       // =====================================================================
       // 2. STATE HYDRATION & BACKWARD-COMPATIBLE MIGRATION (ppl_ab_recomp_state_v6)
       // =====================================================================
+      var VALID_ADDED_EQUIP = ["Dumbbells", "Barbell", "Cable", "Machine", "Smith", "Bodyweight"];
+      var VALID_SPLIT_DAYS = ["push", "pull", "legs"];
+      var BUILTIN_VARIANT_META = {};
+      var knownVariantMeta = {};
+
+      function tryParseRepRangeMax(repRangeStr) {
+        var s = String(repRangeStr === null || repRangeStr === undefined ? "" : repRangeStr).trim();
+        if (!s) return null;
+        var matches = s.match(/\d+/g);
+        if (!matches || !matches.length) return null;
+        for (var i = 0; i < matches.length; i++) {
+          var v = parseInt(matches[i], 10);
+          if (isNaN(v) || v < 1 || v > 100) return null;
+        }
+        var last = parseInt(matches[matches.length - 1], 10);
+        return (!isNaN(last) && last >= 1 && last <= 100) ? last : null;
+      }
+
+      function parseRepRangeMax(repRangeStr) {
+        var parsed = tryParseRepRangeMax(repRangeStr);
+        return parsed !== null ? parsed : 10;
+      }
+
+      function computeDayEstMin(exercises) {
+        if (!Array.isArray(exercises) || !exercises.length) return 0;
+        var totalSets = 0;
+        for (var i = 0; i < exercises.length; i++) {
+          totalSets += Math.max(1, parseInt(exercises[i] && exercises[i].sets, 10) || 0);
+        }
+        return Math.round(totalSets * 2.4);
+      }
+
+      function cloneProgramVariant(v) {
+        var repsTxt = String((v && (v.repsText || v.repRange)) || "10–12").replace(/-/g, "–").trim().slice(0, 18) || "10–12";
+        return {
+          id: String(v.id).trim().slice(0, 80),
+          name: String(v.name).trim().slice(0, 64),
+          equipment: VALID_ADDED_EQUIP.indexOf(v.equipment) >= 0 ? v.equipment : "Dumbbells",
+          repsText: repsTxt,
+          maxReps: parseRepRangeMax(repsTxt),
+          cue: String(v.cue || "").trim().slice(0, 180)
+        };
+      }
+
+      function cloneProgramExercise(ex) {
+        var vMap = {};
+        VARIANT_KEYS.forEach(function (vk) {
+          var srcV = (ex.variants && ex.variants[vk]) || (ex.variants && ex.variants.standard);
+          vMap[vk] = cloneProgramVariant(srcV);
+        });
+        return {
+          slotId: String(ex.slotId !== undefined ? ex.slotId : ex.slot),
+          sets: ex.sets,
+          restSec: ex.restSec,
+          rir: ex.rir,
+          target: ex.target,
+          superset: (ex.superset === "A" || ex.superset === "B") ? ex.superset : null,
+          variants: vMap
+        };
+      }
+
+      function buildSeedDay(dayId) {
+        var src = PROGRAM_SEED[dayId];
+        if (!src) return null;
+        var exList = src.exercises.map(function (ex) {
+          var vMap = {};
+          VARIANT_KEYS.forEach(function (vk) {
+            vMap[vk] = cloneProgramVariant(ex.variants[vk]);
+          });
+          return {
+            slotId: String(ex.slot),
+            sets: ex.sets,
+            restSec: ex.restSec,
+            rir: ex.rir,
+            target: ex.target,
+            superset: (ex.superset === "A" || ex.superset === "B") ? ex.superset : null,
+            variants: vMap
+          };
+        });
+        return {
+          id: src.id,
+          title: src.title,
+          shortTitle: src.shortTitle,
+          cycle: src.cycle,
+          theme: src.theme,
+          shortDesc: src.shortDesc,
+          subtitle: src.subtitle,
+          defaultLiss: src.defaultLiss,
+          estMin: computeDayEstMin(exList),
+          exercises: exList
+        };
+      }
+
+      function buildDefaultProgram() {
+        return {
+          version: 1,
+          days: SEED_DAY_IDS.map(function (id) { return buildSeedDay(id); })
+        };
+      }
+
+      function computeDayLabels(day) {
+        var exs = (day && Array.isArray(day.exercises)) ? day.exercises : [];
+        var labels = [];
+        var groupNum = 0;
+        for (var i = 0; i < exs.length; i++) {
+          var cur = exs[i];
+          var nxt = (i + 1 < exs.length) ? exs[i + 1] : null;
+          if (cur && cur.superset === "A" && nxt && nxt.superset === "B") {
+            groupNum++;
+            labels.push(groupNum + "A");
+            labels.push(groupNum + "B");
+            i++;
+          } else {
+            groupNum++;
+            labels.push(String(groupNum));
+          }
+        }
+        return labels;
+      }
+
+      function nextGroupNumberForDay(day) {
+        var exs = (day && Array.isArray(day.exercises)) ? day.exercises : [];
+        var groupNum = 0;
+        for (var i = 0; i < exs.length; i++) {
+          var cur = exs[i];
+          var nxt = (i + 1 < exs.length) ? exs[i + 1] : null;
+          if (cur && cur.superset === "A" && nxt && nxt.superset === "B") {
+            groupNum++;
+            i++;
+          } else {
+            groupNum++;
+          }
+        }
+        return groupNum + 1;
+      }
+
+      function nextAvailableSlotId(day) {
+        var used = {};
+        var exs = (day && Array.isArray(day.exercises)) ? day.exercises : [];
+        for (var i = 0; i < exs.length; i++) {
+          if (exs[i] && exs[i].slotId) used[String(exs[i].slotId)] = 1;
+        }
+        var n = Math.max(6, nextGroupNumberForDay(day));
+        while (used[String(n)]) n++;
+        return String(n);
+      }
+
+      function isSingleVariantSlot(ex) {
+        if (!ex || !ex.variants || !ex.variants.standard) return false;
+        var stdId = ex.variants.standard.id;
+        if (!stdId) return false;
+        for (var i = 1; i < VARIANT_KEYS.length; i++) {
+          var opt = ex.variants[VARIANT_KEYS[i]];
+          if (opt && opt.id && opt.id !== stdId) return false;
+        }
+        return true;
+      }
+
+      function dayContainsVariantId(day, targetVarId) {
+        if (!day || !Array.isArray(day.exercises) || !targetVarId) return false;
+        for (var i = 0; i < day.exercises.length; i++) {
+          var ex = day.exercises[i];
+          if (!ex || !ex.variants) continue;
+          for (var k = 0; k < VARIANT_KEYS.length; k++) {
+            var opt = ex.variants[VARIANT_KEYS[k]];
+            if (opt && opt.id === targetVarId) return true;
+          }
+        }
+        return false;
+      }
+
+      function buildProgramSlotFromAddedItem(item, day) {
+        var slotId = nextAvailableSlotId(day);
+        var groupNum = nextGroupNumberForDay(day);
+        var repTxt = normalizeRepRangeText(item.repRange);
+        var maxRp = parseRepRangeMax(repTxt);
+        var normRir = normalizeRirText(item.rir);
+        var dayLabel = day.theme === "pull" ? "Pull" : (day.theme === "legs" ? "Legs" : "Push");
+        var cueStr = "Added " + dayLabel + " exercise • " + item.sets + " × " + repTxt + " (" + normRir + ").";
+        var makeV = function () {
+          return {
+            id: item.id,
+            name: item.name,
+            equipment: VALID_ADDED_EQUIP.indexOf(item.equipment) >= 0 ? item.equipment : "Dumbbells",
+            repsText: repTxt,
+            maxReps: maxRp,
+            cue: cueStr
+          };
+        };
+        return {
+          slotId: slotId,
+          sets: item.sets,
+          restSec: item.restSec,
+          rir: normRir,
+          target: "Added Exercise • Group " + groupNum,
+          superset: null,
+          variants: {
+            standard: makeV(),
+            shift: makeV(),
+            alt1: makeV(),
+            alt2: makeV(),
+            alt3: makeV()
+          }
+        };
+      }
+
+      function sanitizeProgramVariantEntry(rawV) {
+        if (!rawV || typeof rawV !== "object") return null;
+        var vid = String(rawV.id || "").trim().slice(0, 80);
+        var vname = String(rawV.name || "").trim().slice(0, 64);
+        if (!vid || !vname) return null;
+        var vequip = VALID_ADDED_EQUIP.indexOf(rawV.equipment) >= 0 ? rawV.equipment : "Dumbbells";
+        var vreps = normalizeRepRangeText(rawV.repsText !== undefined ? rawV.repsText : rawV.repRange);
+        return {
+          id: vid,
+          name: vname,
+          equipment: vequip,
+          repsText: vreps,
+          maxReps: parseRepRangeMax(vreps),
+          cue: String(rawV.cue || "").trim().slice(0, 180)
+        };
+      }
+
+      function sanitizeProgramExerciseEntry(rawEx, usedSlotIds, idx) {
+        if (!rawEx || typeof rawEx !== "object" || !rawEx.variants || typeof rawEx.variants !== "object") return null;
+        var cleanVariants = {};
+        var firstValid = null;
+        for (var i = 0; i < VARIANT_KEYS.length; i++) {
+          var vk = VARIANT_KEYS[i];
+          var cv = sanitizeProgramVariantEntry(rawEx.variants[vk]);
+          if (cv) {
+            cleanVariants[vk] = cv;
+            if (!firstValid) firstValid = cv;
+          }
+        }
+        if (!firstValid) return null;
+        for (var j = 0; j < VARIANT_KEYS.length; j++) {
+          var vkFill = VARIANT_KEYS[j];
+          if (!cleanVariants[vkFill]) {
+            cleanVariants[vkFill] = cloneProgramVariant(firstValid);
+          }
+        }
+        var rawSlotId = String(rawEx.slotId !== undefined ? rawEx.slotId : (rawEx.slot || "")).trim().slice(0, 40);
+        if (!rawSlotId || usedSlotIds[rawSlotId]) {
+          var candNum = idx + 1;
+          while (usedSlotIds[String(candNum)]) candNum++;
+          rawSlotId = String(candNum);
+        }
+        usedSlotIds[rawSlotId] = 1;
+
+        var setsNum = parseInt(rawEx.sets, 10);
+        if (isNaN(setsNum)) setsNum = 3;
+        setsNum = Math.min(12, Math.max(1, setsNum));
+
+        var restNum = parseInt(rawEx.restSec !== undefined ? rawEx.restSec : rawEx.rest, 10);
+        if (isNaN(restNum)) restNum = 90;
+        restNum = Math.min(600, Math.max(0, restNum));
+
+        var targetStr = String(rawEx.target || "").trim().slice(0, 80) || "Working Slot";
+        var supVal = (rawEx.superset === "A" || rawEx.superset === "B") ? rawEx.superset : null;
+
+        return {
+          slotId: rawSlotId,
+          sets: setsNum,
+          restSec: restNum,
+          rir: normalizeRirText(rawEx.rir),
+          target: targetStr,
+          superset: supVal,
+          variants: cleanVariants
+        };
+      }
+
+      function sanitizeProgram(rawProg) {
+        if (!rawProg || typeof rawProg !== "object" || Array.isArray(rawProg) || !Array.isArray(rawProg.days) || !rawProg.days.length) {
+          return buildDefaultProgram();
+        }
+        var cleanDays = [];
+        var seenDays = {};
+        for (var d = 0; d < rawProg.days.length; d++) {
+          var rd = rawProg.days[d];
+          if (!rd || typeof rd !== "object") continue;
+          var did = String(rd.id || "").trim();
+          if (SEED_DAY_IDS.indexOf(did) < 0 || seenDays[did]) continue;
+          seenDays[did] = 1;
+          var seedDay = buildSeedDay(did);
+          var cleanExs = [];
+          var usedSlotIds = {};
+          if (Array.isArray(rd.exercises)) {
+            for (var ei = 0; ei < rd.exercises.length && cleanExs.length < 30; ei++) {
+              var cex = sanitizeProgramExerciseEntry(rd.exercises[ei], usedSlotIds, ei);
+              if (cex) cleanExs.push(cex);
+            }
+          }
+          if (!cleanExs.length) {
+            cleanExs = seedDay.exercises;
+          }
+          cleanDays.push({
+            id: did,
+            title: String(rd.title || seedDay.title).trim().slice(0, 64) || seedDay.title,
+            shortTitle: String(rd.shortTitle || seedDay.shortTitle).trim().slice(0, 32) || seedDay.shortTitle,
+            cycle: (rd.cycle === "A" || rd.cycle === "B") ? rd.cycle : seedDay.cycle,
+            theme: VALID_SPLIT_DAYS.indexOf(rd.theme) >= 0 ? rd.theme : seedDay.theme,
+            shortDesc: String(rd.shortDesc || seedDay.shortDesc).trim().slice(0, 120) || seedDay.shortDesc,
+            subtitle: String(rd.subtitle || seedDay.subtitle).trim().slice(0, 140) || seedDay.subtitle,
+            defaultLiss: ["walk", "bike", "row"].indexOf(rd.defaultLiss) >= 0 ? rd.defaultLiss : seedDay.defaultLiss,
+            estMin: computeDayEstMin(cleanExs),
+            exercises: cleanExs
+          });
+        }
+        if (!cleanDays.length) {
+          return buildDefaultProgram();
+        }
+        SEED_DAY_IDS.forEach(function (sid) {
+          if (!seenDays[sid]) {
+            seenDays[sid] = 1;
+            cleanDays.push(buildSeedDay(sid));
+          }
+        });
+        var outProg = {
+          version: 1,
+          days: cleanDays
+        };
+        if (rawProg.foldedAddedIds && typeof rawProg.foldedAddedIds === "object" && !Array.isArray(rawProg.foldedAddedIds)) {
+          var cleanFolded = {};
+          Object.keys(rawProg.foldedAddedIds).forEach(function (fk) {
+            if (rawProg.foldedAddedIds[fk]) cleanFolded[String(fk).slice(0, 80)] = 1;
+          });
+          if (Object.keys(cleanFolded).length) outProg.foldedAddedIds = cleanFolded;
+        }
+        return outProg;
+      }
+
       function createDefaultState() {
         return {
           version: 6,
@@ -3335,19 +3821,10 @@
           variantTracks: {},
           deloadPending: false,
           dataNoticeSeen: false,
-          backupReminder: { enabled: true, lastShownAt: null, snoozedUntil: null }
+          backupReminder: { enabled: true, lastShownAt: null, snoozedUntil: null },
+          program: buildDefaultProgram(),
+          whatsNewSeen: ""
         };
-      }
-
-      var VALID_ADDED_EQUIP = ["Dumbbells", "Barbell", "Cable", "Machine", "Smith", "Bodyweight"];
-      var VALID_SPLIT_DAYS = ["push", "pull", "legs"];
-
-      function parseRepRangeMax(repRangeStr) {
-        var s = String(repRangeStr || "").trim();
-        var matches = s.match(/\d+/g);
-        if (!matches || !matches.length) return 10;
-        var last = parseInt(matches[matches.length - 1], 10);
-        return (!isNaN(last) && last >= 1 && last <= 100) ? last : 10;
       }
 
       function normalizeRepRangeText(repRangeStr) {
@@ -3539,15 +4016,36 @@
             snoozedUntil: (typeof p.backupReminder.snoozedUntil === "string" && p.backupReminder.snoozedUntil) ? p.backupReminder.snoozedUntil : null
           };
         }
-        WORKOUT_ORDER.forEach(function (wid) {
+        base.whatsNewSeen = typeof p.whatsNewSeen === "string" ? p.whatsNewSeen.trim().slice(0, 40) : "";
+        base.program = sanitizeProgram(p.program);
+
+        // Fold legacy state.addedExercises idempotently into base.program while preserving base.addedExercises untouched
+        var dayMapById = {};
+        base.program.days.forEach(function (d) { dayMapById[d.id] = d; });
+        var foldedMap = base.program.foldedAddedIds || {};
+        Object.keys(base.addedExercises).forEach(function (wid) {
           var list = base.addedExercises[wid];
-          if (!Array.isArray(list)) return;
+          var targetDay = dayMapById[wid];
+          if (!Array.isArray(list) || !targetDay) return;
           list.forEach(function (item) {
+            if (!item || !item.id) return;
             if (item.setupNote && base.exerciseNotes[item.id] === undefined) {
               base.exerciseNotes[item.id] = item.setupNote;
             }
+            if (!dayContainsVariantId(targetDay, item.id) && !foldedMap[item.id] && targetDay.exercises.length < 30) {
+              targetDay.exercises.push(buildProgramSlotFromAddedItem(item, targetDay));
+            }
+            foldedMap[item.id] = 1;
           });
+          targetDay.estMin = computeDayEstMin(targetDay.exercises);
         });
+        if (Object.keys(foldedMap).length) {
+          base.program.foldedAddedIds = foldedMap;
+        }
+
+        var progOrder = base.program.days.map(function (d) { return d.id; });
+        base.nextWorkoutId = progOrder.indexOf(base.nextWorkoutId) >= 0 ? base.nextWorkoutId : (progOrder[0] || "pushA");
+        base.activeWorkoutId = progOrder.indexOf(base.activeWorkoutId) >= 0 ? base.activeWorkoutId : base.nextWorkoutId;
         return base;
       }
 
@@ -3833,8 +4331,109 @@
         rawSnapStorageRemove(SNAP_INDEX_KEY);
       }
 
+      var fallbackDefaultProgram = buildDefaultProgram();
+
+      function seedKnownVariantMetaFromDefault() {
+        fallbackDefaultProgram.days.forEach(function (wk) {
+          var labels = computeDayLabels(wk);
+          wk.exercises.forEach(function (ex, exIdx) {
+            var dispSlot = labels[exIdx] || ex.slotId;
+            VARIANT_KEYS.forEach(function (vk) {
+              var opt = ex.variants && ex.variants[vk];
+              if (opt && opt.id && !knownVariantMeta[opt.id]) {
+                knownVariantMeta[opt.id] = {
+                  id: opt.id,
+                  name: opt.name,
+                  equipment: opt.equipment,
+                  workoutId: wk.id,
+                  workoutTitle: wk.shortTitle,
+                  theme: wk.theme,
+                  slot: dispSlot,
+                  slotId: ex.slotId,
+                  sets: ex.sets,
+                  repsText: opt.repsText,
+                  maxReps: opt.maxReps,
+                  isSingleVariant: false
+                };
+              }
+            });
+          });
+        });
+      }
+      seedKnownVariantMetaFromDefault();
+
+      function getProgram(stateOverride) {
+        var sObj = stateOverride || state;
+        if (sObj && sObj.program && Array.isArray(sObj.program.days) && sObj.program.days.length) {
+          return sObj.program;
+        }
+        return fallbackDefaultProgram;
+      }
+
+      function refreshProgramOrder(progOverride) {
+        var prog = (progOverride && Array.isArray(progOverride.days)) ? progOverride : getProgram();
+        WORKOUT_ORDER.length = 0;
+        for (var i = 0; i < prog.days.length; i++) {
+          WORKOUT_ORDER.push(prog.days[i].id);
+        }
+      }
+
+      function rebuildVariantMeta(stateOverride) {
+        var sObj = stateOverride || state;
+        var prog = getProgram(sObj);
+        Object.keys(BUILTIN_VARIANT_META).forEach(function (k) {
+          knownVariantMeta[k] = BUILTIN_VARIANT_META[k];
+          delete BUILTIN_VARIANT_META[k];
+        });
+        prog.days.forEach(function (wk) {
+          if (!wk || !Array.isArray(wk.exercises)) return;
+          wk.estMin = computeDayEstMin(wk.exercises);
+          var labels = computeDayLabels(wk);
+          wk.exercises.forEach(function (ex, exIdx) {
+            var single = isSingleVariantSlot(ex);
+            var dispSlot = labels[exIdx] || ex.slotId;
+            VARIANT_KEYS.forEach(function (vk) {
+              var opt = ex.variants && ex.variants[vk];
+              if (opt && opt.id) {
+                var entry = {
+                  id: opt.id,
+                  name: opt.name,
+                  equipment: opt.equipment,
+                  workoutId: wk.id,
+                  workoutTitle: wk.shortTitle,
+                  theme: wk.theme,
+                  slot: dispSlot,
+                  slotId: ex.slotId,
+                  sets: ex.sets,
+                  repsText: opt.repsText,
+                  maxReps: opt.maxReps,
+                  isSingleVariant: single
+                };
+                BUILTIN_VARIANT_META[opt.id] = entry;
+                knownVariantMeta[opt.id] = entry;
+              }
+            });
+          });
+        });
+        if (sObj && sObj.addedExercises && typeof sObj.addedExercises === "object") {
+          Object.keys(sObj.addedExercises).forEach(function (wid) {
+            var list = sObj.addedExercises[wid];
+            if (!Array.isArray(list)) return;
+            list.forEach(function (ax, j) {
+              if (!ax || !ax.id || BUILTIN_VARIANT_META[ax.id]) return;
+              var meta = findAddedExerciseMetaById(ax.id, sObj);
+              if (meta) {
+                BUILTIN_VARIANT_META[ax.id] = meta;
+                knownVariantMeta[ax.id] = meta;
+              }
+            });
+          });
+        }
+      }
+
       function loadState() {
         var curBuildVer = resolveAppBuildVersion();
+        var loadedState = null;
         try {
           var raw = safeStorageGet(STORAGE_KEY);
           if (raw) {
@@ -3844,7 +4443,13 @@
               takeSnapshot(parsedRaw, "before an upgrade", curBuildVer);
               writeSnapIndexVersion(curBuildVer);
             }
-            return hydrateState(parsedRaw);
+            loadedState = hydrateState(parsedRaw);
+            if (!parsedRaw || !parsedRaw.program || typeof parsedRaw.program !== "object") {
+              safeStorageSet(STORAGE_KEY, JSON.stringify(loadedState));
+            }
+            refreshProgramOrder(loadedState.program);
+            rebuildVariantMeta(loadedState);
+            return loadedState;
           }
           var legacy = safeFindLegacyKey();
           if (legacy) {
@@ -3856,6 +4461,8 @@
             }
             var migrated = hydrateState(parsedLegacy);
             safeStorageSet(STORAGE_KEY, JSON.stringify(migrated));
+            refreshProgramOrder(migrated.program);
+            rebuildVariantMeta(migrated);
             return migrated;
           }
           if (curBuildVer) {
@@ -3865,12 +4472,15 @@
             }
           }
         } catch (e) {}
-        return createDefaultState();
+        loadedState = createDefaultState();
+        refreshProgramOrder(loadedState.program);
+        rebuildVariantMeta(loadedState);
+        return loadedState;
       }
 
       function widgetSnapshot() {
-        var nextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
-        var nextWk = PROGRAM[nextId] || PROGRAM.pushA;
+        var nextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "pushA");
+        var nextWk = getWorkoutById(nextId) || getActiveWorkout();
         var an = computeAnalytics(0);
         var vis = resolveRestThemeVisuals();
         var hist = Array.isArray(state.history) ? state.history : [];
@@ -3880,7 +4490,8 @@
         var lastTonnageKg = null;
         if (last) {
           lastAt = last.timestamp ? String(last.timestamp) : null;
-          var fbTitle = (last.workoutId && PROGRAM[last.workoutId]) ? PROGRAM[last.workoutId].title : (last.workoutId ? String(last.workoutId) : "Workout");
+          var lastDay = last.workoutId ? getWorkoutById(last.workoutId) : null;
+          var fbTitle = lastDay ? lastDay.title : (last.workoutId ? String(last.workoutId) : "Workout");
           lastTitle = String(last.workoutName || fbTitle);
           lastTonnageKg = Math.round(Number(last.tonnageKg) || 0);
         }
@@ -3928,6 +4539,12 @@
       var addExerciseDraft = null;
       var addExerciseDupConfirmedKey = "";
       var addExerciseDupMatch = null;
+      var editExerciseDraft = null;
+      var editModalMode = "edit";
+      var pendingEditConfirm = null;
+      var lastEditIdTs = 0;
+      var confirmRestoreDay = false;
+      var confirmRestoreProgram = false;
       var emptyFinishNudged = false;
 
       function createDefaultAddExerciseDraft() {
@@ -3942,72 +4559,21 @@
         };
       }
 
-      function getAddedExercisesForWorkout(workoutId) {
-        if (!workoutId || !state.addedExercises || !Array.isArray(state.addedExercises[workoutId])) {
-          return [];
-        }
-        return state.addedExercises[workoutId];
-      }
-
-      function buildAddedExerciseSlot(item, idx, baseWk) {
-        var groupNum = 6 + idx;
-        var repTxt = normalizeRepRangeText(item.repRange);
-        var maxRp = parseRepRangeMax(repTxt);
-        var normRir = normalizeRirText(item.rir);
-        var dayLabel = baseWk.theme === "pull" ? "Pull" : (baseWk.theme === "legs" ? "Legs" : "Push");
-        var vObj = {
-          id: item.id,
-          name: item.name,
-          equipment: VALID_ADDED_EQUIP.indexOf(item.equipment) >= 0 ? item.equipment : "Dumbbells",
-          repsText: repTxt,
-          maxReps: maxRp,
-          cue: "Added " + dayLabel + " exercise • " + item.sets + " × " + repTxt + " (" + normRir + ")."
-        };
-        return {
-          slot: String(groupNum),
-          isAddedExercise: true,
-          addedId: item.id,
-          sets: item.sets,
-          restSec: item.restSec,
-          rir: normRir,
-          target: "Added Exercise • Group " + groupNum,
-          superset: null,
-          setupNote: item.setupNote || "",
-          variants: {
-            standard: vObj,
-            shift: vObj,
-            alt1: vObj,
-            alt2: vObj,
-            alt3: vObj
-          }
-        };
-      }
-
       function getWorkoutById(id) {
-        if (!id || !PROGRAM[id]) return null;
-        var baseWk = PROGRAM[id];
-        var extras = getAddedExercisesForWorkout(id);
-        if (!extras.length) return baseWk;
-        var extraSlots = extras.map(function (item, idx) {
-          return buildAddedExerciseSlot(item, idx, baseWk);
-        });
-        var extraSets = extras.reduce(function (acc, item) { return acc + (parseInt(item.sets, 10) || 3); }, 0);
-        return {
-          id: baseWk.id,
-          title: baseWk.title,
-          shortTitle: baseWk.shortTitle,
-          cycle: baseWk.cycle,
-          theme: baseWk.theme,
-          estMin: baseWk.estMin + Math.round(extraSets * 2.4),
-          defaultLiss: baseWk.defaultLiss,
-          shortDesc: baseWk.shortDesc,
-          subtitle: baseWk.subtitle,
-          exercises: baseWk.exercises.concat(extraSlots)
-        };
+        if (!id) return null;
+        var prog = getProgram();
+        for (var i = 0; i < prog.days.length; i++) {
+          var d = prog.days[i];
+          if (d && d.id === id) {
+            d.estMin = computeDayEstMin(d.exercises);
+            return d;
+          }
+        }
+        return null;
       }
 
       function getActiveWorkout() {
-        return getWorkoutById(state.activeWorkoutId) || getWorkoutById("pushA") || PROGRAM.pushA;
+        return getWorkoutById(state.activeWorkoutId) || getWorkoutById("pushA") || getProgram().days[0];
       }
 
       function normalizeDuplicateExerciseKey(rawName, stripParens) {
@@ -4033,6 +4599,7 @@
         if (!candExact) return null;
         var wk = getWorkoutById(workoutId);
         if (!wk || !Array.isArray(wk.exercises)) return null;
+        var labels = computeDayLabels(wk);
         for (var i = 0; i < wk.exercises.length; i++) {
           var ex = wk.exercises[i];
           var v = getSlotVariant(workoutId, ex);
@@ -4040,9 +4607,9 @@
           var vBase = normalizeDuplicateExerciseKey(v.name, true);
           if (candExact === vExact || (candBase.length >= 4 && candBase === vBase)) {
             return {
-              slot: ex.slot,
-              name: v.name,
-              isAdded: !!ex.isAddedExercise
+              slot: labels[i] || ex.slotId,
+              slotId: ex.slotId,
+              name: v.name
             };
           }
         }
@@ -4051,7 +4618,9 @@
 
       function addExtraExerciseToActiveWorkout() {
         if (!addExerciseDraft) return;
-        var wkId = WORKOUT_ORDER.indexOf(state.activeWorkoutId) >= 0 ? state.activeWorkoutId : "pushA";
+        var wk = getActiveWorkout();
+        if (!wk) return;
+        var wkId = wk.id;
         var exName = String(addExerciseDraft.name || "").trim();
         if (!exName) {
           triggerHaptic("warning");
@@ -4067,85 +4636,42 @@
           addExerciseDupMatch = dupHit;
           triggerHaptic("warning");
           renderModal();
-          var wkTitle = PROGRAM[wkId] ? PROGRAM[wkId].title : "this workout";
-          showToast('"' + dupHit.name + '" is already in ' + wkTitle, false);
+          showToast('"' + dupHit.name + '" is already in ' + wk.title, false);
           return;
         }
-        if (!state.addedExercises || typeof state.addedExercises !== "object" || Array.isArray(state.addedExercises)) {
-          state.addedExercises = {};
-        }
-        if (!Array.isArray(state.addedExercises[wkId])) {
-          state.addedExercises[wkId] = [];
-        }
-        if (state.addedExercises[wkId].length >= 24) {
-          showToast("Maximum 24 extra exercises per workout", false);
+        if (wk.exercises.length >= 30) {
+          showToast("Maximum 30 exercises per workout", false);
           return;
         }
-        var nextIdx = state.addedExercises[wkId].length;
-        var cleanItem = sanitizeAddedExerciseEntry(addExerciseDraft, wkId, nextIdx);
+        var cleanItem = sanitizeAddedExerciseEntry(addExerciseDraft, wkId, wk.exercises.length);
         if (!cleanItem) {
           showToast("Check exercise fields and try again", false);
           return;
         }
-        state.addedExercises[wkId].push(cleanItem);
+        var newSlot = buildProgramSlotFromAddedItem(cleanItem, wk);
+        wk.exercises.push(newSlot);
+        wk.estMin = computeDayEstMin(wk.exercises);
         if (cleanItem.setupNote) {
           state.exerciseNotes[cleanItem.id] = cleanItem.setupNote;
         }
         getLogsForVariant(cleanItem.id, cleanItem.sets);
-        var groupNum = 6 + nextIdx;
+        var labels = computeDayLabels(wk);
+        var dispGroup = labels[labels.length - 1] || newSlot.slotId;
         addExerciseDraft = null;
         addExerciseDupConfirmedKey = "";
         addExerciseDupMatch = null;
+        refreshProgramOrder();
+        rebuildVariantMeta();
         saveState();
         triggerHaptic("success");
         closeModal();
-        sheenSlot = wkId + "_" + groupNum;
+        sheenSlot = wkId + "_" + newSlot.slotId;
         renderAll();
-        showToast("Added Group " + groupNum + " • " + cleanItem.name, false);
-      }
-
-      function removeAddedExerciseFromWorkout(workoutId, addedId) {
-        if (!workoutId || WORKOUT_ORDER.indexOf(workoutId) < 0 || !addedId) return false;
-        if (!state.addedExercises || !Array.isArray(state.addedExercises[workoutId])) return false;
-        var list = state.addedExercises[workoutId];
-        var target = null;
-        for (var i = 0; i < list.length; i++) {
-          if (list[i].id === addedId) {
-            target = list[i];
-            break;
-          }
-        }
-        if (!target) return false;
-        var remaining = list.filter(function (item) { return item.id !== addedId; });
-        if (remaining.length) {
-          state.addedExercises[workoutId] = remaining;
-        } else {
-          delete state.addedExercises[workoutId];
-        }
-        if (openNoteVariantId === addedId) openNoteVariantId = null;
-        saveState();
-        triggerHaptic("medium");
-        renderAll();
-        showToast("Removed " + target.name, false);
-        return true;
+        showToast("Added Group " + dispGroup + " • " + cleanItem.name, false);
       }
 
       function baseAddedVariantId(variantId) {
         return String(variantId || "").replace(/__shift$/, "");
-      }
-
-      function syncAddedExerciseNote(variantId, noteVal) {
-        var cleanId = baseAddedVariantId(variantId);
-        if (!cleanId || !state.addedExercises) return;
-        WORKOUT_ORDER.forEach(function (wid) {
-          var list = state.addedExercises[wid];
-          if (!Array.isArray(list)) return;
-          list.forEach(function (item) {
-            if (item.id === cleanId) {
-              item.setupNote = noteVal || "";
-            }
-          });
-        });
       }
 
       // Tools Ephemeral UI State
@@ -4402,13 +4928,26 @@
       }
 
       function isCenteredModalKind(kind) {
-        return kind === "add-exercise" || kind === "swap" || kind === "restore-confirm";
+        return kind === "add-exercise" || kind === "swap" || kind === "restore-confirm" || kind === "edit-exercise";
       }
 
       function dismissSwapConfirmBackToSwap() {
         pendingSwapConfirm = null;
         if (swapSlot) {
           activeModal = "swap";
+          var mp = document.getElementById("modal-portal");
+          if (mp) mp.classList.toggle("is-centered", true);
+          renderModal();
+          syncBodyScrollLock();
+        } else {
+          closeModal();
+        }
+      }
+
+      function dismissEditConfirmBackToEdit() {
+        pendingEditConfirm = null;
+        if (editExerciseDraft && editExerciseDraft.slotId) {
+          activeModal = "edit-exercise";
           var mp = document.getElementById("modal-portal");
           if (mp) mp.classList.toggle("is-centered", true);
           renderModal();
@@ -4451,6 +4990,7 @@
           closeAllPopovers();
         } else if (kind === "modal") {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+          else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
           else closeModal();
         } else if (kind === "rest") {
           clearInterval(restTick);
@@ -4465,6 +5005,7 @@
           dismissToast();
         } else {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+          else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
           else if (activeModal) closeModal();
           if (openMenu) closeAllPopovers();
         }
@@ -4615,7 +5156,7 @@
 
       function getSlotVariantForTrack(workoutId, ex, isShift) {
         var useShift = !!isShift;
-        if (ex && ex.isAddedExercise) {
+        if (isSingleVariantSlot(ex)) {
           var baseOpt = ex.variants.standard;
           return {
             mode: useShift ? "shift" : "standard",
@@ -4627,7 +5168,7 @@
             cue: baseOpt.cue
           };
         }
-        var key = getSlotModeKey(workoutId, ex.slot, useShift);
+        var key = getSlotModeKey(workoutId, ex.slotId, useShift);
         var override = state.slotModes[key];
         var mode = (override && ex.variants[override]) ? override : (useShift ? "shift" : "standard");
         if (!ex.variants[mode]) mode = "standard";
@@ -4721,7 +5262,7 @@
       }
 
       function resolveVariantTrack(workoutId, ex, vk, optId) {
-        if (ex && ex.isAddedExercise) {
+        if (isSingleVariantSlot(ex)) {
           return /__shift$/.test(optId) ? "shift" : "fresh";
         }
         if (state.variantTracks && (state.variantTracks[optId] === "fresh" || state.variantTracks[optId] === "shift")) {
@@ -4733,8 +5274,8 @@
         if (optId === shiftId && optId !== freshId) return "shift";
         if (optId === freshId && optId === shiftId) return state.shiftMode ? "shift" : "fresh";
         if (vk === "shift") return "shift";
-        var freshModeKey = getSlotModeKey(workoutId, ex.slot, false);
-        var shiftModeKey = getSlotModeKey(workoutId, ex.slot, true);
+        var freshModeKey = getSlotModeKey(workoutId, ex.slotId, false);
+        var shiftModeKey = getSlotModeKey(workoutId, ex.slotId, true);
         if (
           state.shiftMode &&
           !Object.prototype.hasOwnProperty.call(state.slotModes, freshModeKey) &&
@@ -4745,20 +5286,44 @@
         return "fresh";
       }
 
+      function countLoggedSetsOnSlot(workoutId, ex) {
+        if (!ex || !ex.variants) return 0;
+        var seen = {};
+        var total = 0;
+        if (isSingleVariantSlot(ex)) {
+          var bId = ex.variants.standard.id;
+          [bId, bId + "__shift"].forEach(function (vid) {
+            var rows = Array.isArray(state.logs[vid]) ? state.logs[vid].slice(0, ex.sets) : [];
+            total += rows.filter(function (r) { return r && r.done; }).length;
+          });
+          return total;
+        }
+        VARIANT_KEYS.forEach(function (vk) {
+          var opt = ex.variants[vk];
+          if (!opt || !opt.id || seen[opt.id]) return;
+          seen[opt.id] = 1;
+          var rows = Array.isArray(state.logs[opt.id]) ? state.logs[opt.id].slice(0, ex.sets) : [];
+          total += rows.filter(function (r) { return r && r.done; }).length;
+        });
+        return total;
+      }
+
       function collectWorkoutPerformedExercises(workoutId, trackFilter) {
-        var wk = getWorkoutById(workoutId) || PROGRAM.pushA;
+        var wk = getWorkoutById(workoutId) || getActiveWorkout();
         var filterMode = trackFilter === "fresh" || trackFilter === "shift" ? trackFilter : "all";
         var list = [];
         wk.exercises.forEach(function (ex) {
           var candidates = [];
-          if (ex.isAddedExercise) {
+          if (isSingleVariantSlot(ex)) {
             var baseOpt = ex.variants.standard;
             candidates.push({ vk: "standard", opt: baseOpt, vid: baseOpt.id, track: "fresh" });
             candidates.push({ vk: "shift", opt: baseOpt, vid: baseOpt.id + "__shift", track: "shift" });
           } else {
+            var seenCandIds = {};
             VARIANT_KEYS.forEach(function (vk) {
               var opt = ex.variants[vk];
-              if (!opt || !opt.id) return;
+              if (!opt || !opt.id || seenCandIds[opt.id]) return;
+              seenCandIds[opt.id] = 1;
               candidates.push({
                 vk: vk,
                 opt: opt,
@@ -4791,7 +5356,7 @@
             var best = getVariantBestE1RM(doneSets);
             var onSlotId = getSlotVariantForTrack(workoutId, ex, cand.track === "shift").id;
             list.push({
-              slot: ex.slot,
+              slot: ex.slotId,
               ex: ex,
               variant: vObj,
               variantId: cand.vid,
@@ -4814,7 +5379,7 @@
       }
 
       function getWorkoutStatsForTrack(workoutId, isShift) {
-        var wk = getWorkoutById(workoutId) || PROGRAM.pushA;
+        var wk = getWorkoutById(workoutId) || getActiveWorkout();
         var total = 0, done = 0, vol = 0;
         wk.exercises.forEach(function (ex) {
           total += ex.sets;
@@ -4833,7 +5398,7 @@
       }
 
       function getWorkoutSessionStats(workoutId) {
-        var wk = getWorkoutById(workoutId) || PROGRAM.pushA;
+        var wk = getWorkoutById(workoutId) || getActiveWorkout();
         var total = 0, done = 0, vol = 0;
         wk.exercises.forEach(function (ex) {
           total += ex.sets;
@@ -4898,17 +5463,17 @@
       }
 
       function resetWorkoutAllVariantChecks(workoutId, syncFromBenchmarks) {
-        var wk = getWorkoutById(workoutId) || PROGRAM.pushA;
+        var wk = getWorkoutById(workoutId) || getActiveWorkout();
         wk.exercises.forEach(function (ex) {
           var vids = [];
-          if (ex.isAddedExercise) {
+          if (isSingleVariantSlot(ex)) {
             var bId = ex.variants.standard.id;
             vids.push(bId);
             vids.push(bId + "__shift");
           } else {
             VARIANT_KEYS.forEach(function (vk) {
               var opt = ex.variants[vk];
-              if (opt && opt.id) vids.push(opt.id);
+              if (opt && opt.id && vids.indexOf(opt.id) < 0) vids.push(opt.id);
             });
           }
           vids.forEach(function (vid) {
@@ -5044,56 +5609,60 @@
         return { perSide: list, loadedTotal: loadedTotal, remainder: Math.round((t - loadedTotal) * 100) / 100, belowBar: false };
       }
 
-      // Lookup table of all 180 built-in variants by ID -> { name, equipment, workoutId, workoutTitle, theme, slot, sets, repsText, maxReps }
-      var BUILTIN_VARIANT_META = (function () {
-        var map = {};
-        WORKOUT_ORDER.forEach(function (wid) {
-          var wk = PROGRAM[wid];
-          if (!wk || !Array.isArray(wk.exercises)) return;
-          wk.exercises.forEach(function (ex) {
-            VARIANT_KEYS.forEach(function (vk) {
-              var opt = ex.variants && ex.variants[vk];
-              if (opt && opt.id) {
-                map[opt.id] = {
-                  name: opt.name,
-                  equipment: opt.equipment,
+      function findAddedExerciseMetaById(variantId, stateOverride) {
+        var cleanId = baseAddedVariantId(variantId);
+        if (!cleanId) return null;
+        if (BUILTIN_VARIANT_META[cleanId]) return BUILTIN_VARIANT_META[cleanId];
+        if (knownVariantMeta[cleanId]) return knownVariantMeta[cleanId];
+        var sObj = stateOverride || state;
+        if (sObj && sObj.addedExercises) {
+          for (var i = 0; i < WORKOUT_ORDER.length; i++) {
+            var wid = WORKOUT_ORDER[i];
+            var list = sObj.addedExercises[wid];
+            if (!Array.isArray(list)) continue;
+            var wk = getWorkoutById(wid);
+            for (var j = 0; j < list.length; j++) {
+              if (list[j] && list[j].id === cleanId) {
+                var repTxt = normalizeRepRangeText(list[j].repRange);
+                return {
+                  id: cleanId,
+                  name: list[j].name,
+                  equipment: list[j].equipment,
                   workoutId: wid,
-                  workoutTitle: wk.shortTitle,
-                  theme: wk.theme,
-                  slot: ex.slot,
-                  sets: ex.sets,
-                  repsText: opt.repsText,
-                  maxReps: opt.maxReps
+                  workoutTitle: wk ? wk.shortTitle : wid,
+                  theme: wk ? wk.theme : "push",
+                  slot: String(6 + j),
+                  sets: Math.max(1, parseInt(list[j].sets, 10) || 3),
+                  repsText: repTxt,
+                  maxReps: parseRepRangeMax(repTxt),
+                  isSingleVariant: true
                 };
               }
-            });
-          });
-        });
-        return map;
-      })();
-
-      function findAddedExerciseMetaById(variantId) {
-        var cleanId = baseAddedVariantId(variantId);
-        if (!cleanId || !state || !state.addedExercises) return null;
-        for (var i = 0; i < WORKOUT_ORDER.length; i++) {
-          var wid = WORKOUT_ORDER[i];
-          var list = state.addedExercises[wid];
-          if (!Array.isArray(list)) continue;
-          for (var j = 0; j < list.length; j++) {
-            if (list[j] && list[j].id === cleanId) {
-              var repTxt = normalizeRepRangeText(list[j].repRange);
-              return {
-                id: cleanId,
-                name: list[j].name,
-                equipment: list[j].equipment,
-                workoutId: wid,
-                workoutTitle: PROGRAM[wid] ? PROGRAM[wid].shortTitle : wid,
-                theme: PROGRAM[wid] ? PROGRAM[wid].theme : "push",
-                slot: String(6 + j),
-                sets: Math.max(1, parseInt(list[j].sets, 10) || 3),
-                repsText: repTxt,
-                maxReps: parseRepRangeMax(repTxt)
-              };
+            }
+          }
+        }
+        if (sObj && Array.isArray(sObj.history)) {
+          for (var hi = 0; hi < sObj.history.length; hi++) {
+            var h = sObj.history[hi];
+            if (!h || !Array.isArray(h.setDetails)) continue;
+            for (var di = 0; di < h.setDetails.length; di++) {
+              var d = h.setDetails[di];
+              if (d && (d.variantId === variantId || baseAddedVariantId(d.variantId) === cleanId)) {
+                var hWk = h.workoutId ? getWorkoutById(h.workoutId) : null;
+                return {
+                  id: cleanId,
+                  name: String(d.name || cleanId),
+                  equipment: VALID_ADDED_EQUIP.indexOf(d.equipment) >= 0 ? d.equipment : "Dumbbells",
+                  workoutId: h.workoutId || "pushA",
+                  workoutTitle: (hWk && hWk.shortTitle) || h.workoutName || "Workout",
+                  theme: (hWk && hWk.theme) || h.workoutTheme || "push",
+                  slot: "1",
+                  sets: Math.max(1, parseInt(d.setsDone, 10) || 3),
+                  repsText: "8–10",
+                  maxReps: 10,
+                  isSingleVariant: baseAddedVariantId(d.variantId) !== d.variantId
+                };
+              }
             }
           }
         }
@@ -5181,7 +5750,7 @@
         // Graceful integer-exact fallback ONLY for legacy pre-setDetails backups
         var legacyTotal = Math.max(0, parseInt(h.completedSets, 10) || 0);
         if (legacyTotal <= 0) return;
-        var baseWk = h.workoutId ? PROGRAM[h.workoutId] : null;
+        var baseWk = h.workoutId ? getWorkoutById(h.workoutId) : null;
         if (baseWk && Array.isArray(baseWk.exercises) && baseWk.exercises.length) {
           var slotShares = [0, 0, 0, 0, 0, 0, 0, 0];
           var baseSum = 0;
@@ -5267,7 +5836,7 @@
 
         function resolveHistoryTheme(h) {
           if (h && VALID_SPLIT_DAYS.indexOf(h.workoutTheme) >= 0) return h.workoutTheme;
-          var wk = h ? PROGRAM[h.workoutId] : null;
+          var wk = (h && h.workoutId) ? getWorkoutById(h.workoutId) : null;
           if (wk && VALID_SPLIT_DAYS.indexOf(wk.theme) >= 0) return wk.theme;
           var wid = String((h && h.workoutId) || "");
           return wid.indexOf("pull") === 0 ? "pull" : (wid.indexOf("legs") === 0 ? "legs" : "push");
@@ -5318,13 +5887,17 @@
           // Signal 1: Stalled main lift (Slot 1 & Slot 2 across the 6 built-in workouts, same track, 2x14d windows)
           var stalledLifts = [];
           WORKOUT_ORDER.forEach(function (wid) {
-            var wk = PROGRAM[wid];
+            var wk = getWorkoutById(wid);
             if (!wk || !Array.isArray(wk.exercises)) return;
-            wk.exercises.forEach(function (ex) {
-              if (ex.slot !== "1" && ex.slot !== "2") return;
+            var dayLabels = computeDayLabels(wk);
+            wk.exercises.forEach(function (ex, exIdx) {
+              var dispSlot = dayLabels[exIdx] || ex.slotId;
+              if (dispSlot !== "1" && dispSlot !== "2") return;
+              var seenStallVar = {};
               VARIANT_KEYS.forEach(function (vk) {
                 var opt = ex.variants && ex.variants[vk];
-                if (!opt || !opt.id) return;
+                if (!opt || !opt.id || seenStallVar[opt.id]) return;
+                seenStallVar[opt.id] = 1;
                 var liftSess = [];
                 for (var hi = 0; hi < datedHist.length; hi++) {
                   var item = datedHist[hi];
@@ -5369,7 +5942,7 @@
                     fullName: opt.name,
                     shortName: stripTrailingParenLabel(opt.name) || opt.name,
                     workoutTitle: wk.shortTitle,
-                    slot: ex.slot,
+                    slot: dispSlot,
                     shiftMode: refShift,
                     recentBest: recBest.e1rm,
                     recentDate: formatShortDate(recBest.timestamp),
@@ -5457,7 +6030,7 @@
             if (prevTon > 0 && curTon < prevTon * 0.92) {
               tonnageDrops.push({
                 workoutId: wid,
-                title: PROGRAM[wid] ? PROGRAM[wid].shortTitle : wid,
+                title: getWorkoutById(wid) ? getWorkoutById(wid).shortTitle : wid,
                 curTon: Math.round(curTon),
                 prevTon: Math.round(prevTon),
                 curDate: formatShortDate(arr[0].h.timestamp),
@@ -5558,89 +6131,79 @@
         });
 
         var liftBoard = [];
+        var seenBoardIds = {};
+        function pushLiftBoardCandidate(vid, name, equipment, workoutTitle, slotLabel, theme, sets, repsText, maxReps) {
+          if (!vid || seenBoardIds[vid]) return;
+          var bm = state.benchmarks[vid];
+          var hasBm = Array.isArray(bm) && bm.length > 0;
+          var hFallback = histBestByVar[vid] || null;
+          if (!hasBm && !hFallback) return;
+          var best = hasBm ? getVariantBestE1RM(bm) : { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
+          if (best.e1rm <= 0 && !BW_EQUIP[equipment] && !(hFallback && hFallback.reps > 0)) return;
+          if (hasBm && best.e1rm <= 0 && hFallback && hFallback.e1rm > 0) {
+            best = { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
+          }
+          var hits = 0;
+          if (hasBm) {
+            for (var s = 0; s < Math.min(sets, bm.length); s++) {
+              if ((parseInt(bm[s].reps, 10) || 0) >= maxReps) hits++;
+            }
+          }
+          var ready = hasBm && hits >= sets;
+          var incTxt = equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
+          seenBoardIds[vid] = 1;
+          liftBoard.push({
+            variantId: vid,
+            name: name,
+            equipment: equipment,
+            workoutTitle: workoutTitle,
+            slotLabel: slotLabel,
+            theme: theme,
+            sets: sets,
+            repsText: repsText,
+            maxReps: maxReps,
+            bestKg: best.kg,
+            bestReps: best.reps,
+            e1rm: best.e1rm,
+            topHits: hits,
+            ready: ready,
+            nextAction: ready ? ("Add " + incTxt + " (" + (best.kg + (equipment === "Dumbbells" ? 2 : 2.5)) + " kg)") : ("Hold " + (best.kg ? best.kg + " kg" : "BW") + " • " + hits + "/" + sets + " at " + maxReps + " reps")
+          });
+        }
+
         WORKOUT_ORDER.forEach(function (wid) {
-          var wk = PROGRAM[wid];
-          wk.exercises.forEach(function (ex) {
+          var wk = getWorkoutById(wid);
+          if (!wk || !Array.isArray(wk.exercises)) return;
+          var labels = computeDayLabels(wk);
+          wk.exercises.forEach(function (ex, exIdx) {
+            var sLbl = "Slot " + (labels[exIdx] || ex.slotId);
             VARIANT_KEYS.forEach(function (vk) {
               var opt = ex.variants[vk];
-              var bm = state.benchmarks[opt.id];
-              var hasBm = Array.isArray(bm) && bm.length > 0;
-              var hFallback = histBestByVar[opt.id] || null;
-              if (!hasBm && !hFallback) return;
-              var best = hasBm ? getVariantBestE1RM(bm) : { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
-              if (best.e1rm <= 0 && !BW_EQUIP[opt.equipment] && !(hFallback && hFallback.reps > 0)) return;
-              if (hasBm && best.e1rm <= 0 && hFallback && hFallback.e1rm > 0) {
-                best = { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
-              }
-              var hits = 0;
-              if (hasBm) {
-                for (var s = 0; s < Math.min(ex.sets, bm.length); s++) {
-                  if ((parseInt(bm[s].reps, 10) || 0) >= opt.maxReps) hits++;
-                }
-              }
-              var ready = hasBm && hits >= ex.sets;
-              var incTxt = opt.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
-              liftBoard.push({
-                variantId: opt.id,
-                name: opt.name,
-                equipment: opt.equipment,
-                workoutTitle: wk.shortTitle,
-                slotLabel: "Slot " + ex.slot,
-                theme: wk.theme,
-                sets: ex.sets,
-                repsText: opt.repsText,
-                maxReps: opt.maxReps,
-                bestKg: best.kg,
-                bestReps: best.reps,
-                e1rm: best.e1rm,
-                topHits: hits,
-                ready: ready,
-                nextAction: ready ? ("Add " + incTxt + " (" + (best.kg + (opt.equipment === "Dumbbells" ? 2 : 2.5)) + " kg)") : ("Hold " + (best.kg ? best.kg + " kg" : "BW") + " • " + hits + "/" + ex.sets + " at " + opt.maxReps + " reps")
-              });
+              if (!opt || !opt.id) return;
+              pushLiftBoardCandidate(opt.id, opt.name, opt.equipment, wk.shortTitle, sLbl, wk.theme, ex.sets, opt.repsText, opt.maxReps);
             });
           });
         });
-        WORKOUT_ORDER.forEach(function (wid) {
-          var baseWk = PROGRAM[wid];
-          var extras = getAddedExercisesForWorkout(wid);
-          extras.forEach(function (item, extraIdx) {
-            var bm = state.benchmarks[item.id];
-            var hasBm = Array.isArray(bm) && bm.length > 0;
-            var hFallback = histBestByVar[item.id] || null;
-            if (!hasBm && !hFallback) return;
-            var best = hasBm ? getVariantBestE1RM(bm) : { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
-            if (best.e1rm <= 0 && !BW_EQUIP[item.equipment] && !(hFallback && hFallback.reps > 0)) return;
-            if (hasBm && best.e1rm <= 0 && hFallback && hFallback.e1rm > 0) {
-              best = { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
-            }
-            var repTxt = normalizeRepRangeText(item.repRange);
-            var maxRp = parseRepRangeMax(repTxt);
-            var hits = 0;
-            if (hasBm) {
-              for (var s = 0; s < Math.min(item.sets, bm.length); s++) {
-                if ((parseInt(bm[s].reps, 10) || 0) >= maxRp) hits++;
-              }
-            }
-            var ready = hasBm && hits >= item.sets;
-            var incTxt = item.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
-            liftBoard.push({
-              variantId: item.id,
-              name: item.name,
-              equipment: item.equipment,
-              workoutTitle: baseWk.shortTitle,
-              slotLabel: "Slot " + (6 + extraIdx),
-              theme: baseWk.theme,
-              sets: item.sets,
-              repsText: repTxt,
-              maxReps: maxRp,
-              bestKg: best.kg,
-              bestReps: best.reps,
-              e1rm: best.e1rm,
-              topHits: hits,
-              ready: ready,
-              nextAction: ready ? ("Add " + incTxt + " (" + (best.kg + (item.equipment === "Dumbbells" ? 2 : 2.5)) + " kg)") : ("Hold " + (best.kg ? best.kg + " kg" : "BW") + " • " + hits + "/" + item.sets + " at " + maxRp + " reps")
-            });
-          });
+
+        // Keep replaced or removed exercises visible in e1RM list & progression chart from stored benchmarks/history
+        var retiredIds = {};
+        Object.keys(state.benchmarks || {}).forEach(function (k) { retiredIds[baseAddedVariantId(k)] = 1; });
+        Object.keys(histBestByVar).forEach(function (k) { retiredIds[baseAddedVariantId(k)] = 1; });
+        Object.keys(retiredIds).forEach(function (rid) {
+          if (!rid || seenBoardIds[rid]) return;
+          var rMeta = findAddedExerciseMetaById(rid);
+          if (!rMeta) return;
+          pushLiftBoardCandidate(
+            rid,
+            rMeta.name,
+            rMeta.equipment,
+            rMeta.workoutTitle || "Workout",
+            "Slot " + (rMeta.slot || "1"),
+            rMeta.theme || "push",
+            rMeta.sets || 3,
+            rMeta.repsText || "8–10",
+            rMeta.maxReps || 10
+          );
         });
         liftBoard.sort(function (a, b) { return b.e1rm - a.e1rm; });
 
@@ -5691,6 +6254,13 @@
         if (iconHost) iconHost.innerHTML = renderAtlasIconSVG(resolveRestThemeVisuals().iconId, 44, false);
       }
 
+      function getWarmupStepsForWorkout(wk) {
+        var list = wk && wk.id && Array.isArray(WARMUPS[wk.id]) ? WARMUPS[wk.id] : null;
+        if (list) return list;
+        var keys = Object.keys(WARMUPS);
+        return keys.length && Array.isArray(WARMUPS[keys[0]]) ? WARMUPS[keys[0]] : [];
+      }
+
       function renderHeader() {
         applyThemeAttributes();
         var wk = getActiveWorkout();
@@ -5736,7 +6306,8 @@
         }
         if (wSub) wSub.textContent = wk.subtitle;
         if (nxtBadge) {
-          nxtBadge.textContent = wk.id === state.nextWorkoutId ? "NEXT UP" : "QUEUE: " + PROGRAM[state.nextWorkoutId].shortTitle;
+          var qWk = getWorkoutById(state.nextWorkoutId) || wk;
+          nxtBadge.textContent = wk.id === state.nextWorkoutId ? "NEXT UP" : "QUEUE: " + qWk.shortTitle;
         }
 
         var trig = document.getElementById("trig-workout");
@@ -5744,10 +6315,10 @@
 
         var qs = document.getElementById("train-quick-strip");
         if (qs) {
-          var steps = WARMUPS[wk.theme] || WARMUPS.push;
+          var steps = getWarmupStepsForWorkout(wk);
           var wuDone = 0;
           for (var i = 0; i < steps.length; i++) {
-            if (state.warmupChecks[wk.theme + "_" + i]) wuDone++;
+            if (state.warmupChecks[wk.id + "_" + i]) wuDone++;
           }
           qs.innerHTML =
             '<button type="button" data-action="quick-toggle-shift" class="quick-pill glass-pill ' + (state.shiftMode ? "is-shift-on" : "") + '">' +
@@ -5791,7 +6362,7 @@
         if (wg) {
           var buildCycleBlock = function (heading, colorHex, ids) {
             var cards = ids.map(function (id) {
-              var w = getWorkoutById(id) || PROGRAM[id];
+              var w = getWorkoutById(id);
               var tot = w.exercises.reduce(function (a, e) { return a + e.sets; }, 0);
               var isCur = id === state.activeWorkoutId;
               var isNext = id === state.nextWorkoutId;
@@ -5880,7 +6451,7 @@
           : (allDone ? "rgba(var(--accent-rgb),0.36)" : "");
 
         var slotBadge = card.querySelector(".slot-badge");
-        if (slotBadge && !ex.superset) {
+        if (slotBadge && !slotBadge.classList.contains("is-superset")) {
           slotBadge.classList.toggle("glass-btn-accent", allDone);
           slotBadge.classList.toggle("glass-pill", !allDone);
         }
@@ -6091,15 +6662,22 @@
         var deck = document.getElementById("exercise-deck");
         if (!deck) return;
         var wk = getActiveWorkout();
+        var dayLabels = computeDayLabels(wk);
+        var nextGroupNum = nextGroupNumberForDay(wk);
+
         deck.innerHTML = wk.exercises.map(function (ex, idx) {
           var v = getSlotVariant(wk.id, ex);
+          var dispLabel = dayLabels[idx] || ex.slotId;
+          var nextLabel = (idx + 1 < dayLabels.length) ? dayLabels[idx + 1] : "";
+          var isSupBadge = /[AB]$/.test(dispLabel);
+          var singleVar = isSingleVariantSlot(ex);
           var baseNoteId = baseAddedVariantId(v.id);
           var logs = getLogsForVariant(v.id, ex.sets);
           var prev = getBenchmarkRowsForVariant(v.id);
           var overload = isOverloadUnlocked(ex, v, logs);
           var prHit = hasLivePR(v.id, logs);
           var allDone = logs.slice(0, ex.sets).every(function (r) { return r && r.done; });
-          var slotKey = wk.id + "_" + ex.slot;
+          var slotKey = wk.id + "_" + ex.slotId;
           var isBw = !!BW_EQUIP[v.equipment];
           var rawPinnedNote = state.exerciseNotes[v.id] !== undefined ? state.exerciseNotes[v.id] : state.exerciseNotes[baseNoteId];
           var noteText = String(rawPinnedNote !== undefined ? rawPinnedNote : (ex.setupNote || "")).trim();
@@ -6107,8 +6685,8 @@
           var draftNoteVal = Object.prototype.hasOwnProperty.call(unsavedNoteDrafts, v.id) ? unsavedNoteDrafts[v.id] : noteText;
 
           var tagsHTML = '<span class="target-label">' + esc(ex.target) + '</span><span class="mini-tag">' + esc(v.equipment) + '</span>';
-          if (v.mode === "shift") tagsHTML += '<span class="mini-tag is-shift">12h-Shift</span>';
-          else if (v.mode !== "standard") tagsHTML += '<span class="mini-tag is-alt">' + esc(VARIANT_LABELS[v.mode]) + '</span>';
+          if (v.mode === "shift" && !singleVar) tagsHTML += '<span class="mini-tag is-shift">12h-Shift</span>';
+          else if (v.mode !== "standard" && !singleVar) tagsHTML += '<span class="mini-tag is-alt">' + esc(VARIANT_LABELS[v.mode]) + '</span>';
           if (prHit) tagsHTML += '<span class="mini-tag is-pr">★ NEW PR</span>';
 
           var swapBadge = v.mode === "standard" ? "5" : VARIANT_LABELS[v.mode].replace("Post-12h ", "");
@@ -6139,10 +6717,10 @@
                     '<span>S' + (i + 1) + '</span>' +
                     (sTag ? '<span class="set-tag-micro">' + esc(sTag) + '</span>' : '') +
                   '</button>' +
-                  '<button type="button" data-action="copy-prev" data-slot="' + ex.slot + '" data-idx="' + i + '" class="prev-btn truncate ' + (hasPrev ? "has-prev" : "") + '" title="Tap to fill previous">' + esc(prevTxt) + '</button>' +
+                  '<button type="button" data-action="copy-prev" data-slot="' + esc(ex.slotId) + '" data-idx="' + i + '" class="prev-btn truncate ' + (hasPrev ? "has-prev" : "") + '" title="Tap to fill previous">' + esc(prevTxt) + '</button>' +
                   '<input type="text" inputmode="decimal" aria-label="Set ' + (i + 1) + ' Load kg" data-input-field="kg" data-var-id="' + v.id + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(kgPh) + '" value="' + esc(s.kg) + '" class="glass-input" />' +
                   '<input type="text" inputmode="numeric" aria-label="Set ' + (i + 1) + ' Reps" data-input-field="reps" data-var-id="' + v.id + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(rpPh) + '" value="' + esc(s.reps) + '" class="glass-input" />' +
-                  '<button type="button" data-action="toggle-set" data-slot="' + ex.slot + '" data-idx="' + i + '" aria-label="Complete Set ' + (i + 1) + '" class="check-btn ' + (s.done ? "glass-btn-accent is-done" : "glass-pill") + '">' +
+                  '<button type="button" data-action="toggle-set" data-slot="' + esc(ex.slotId) + '" data-idx="' + i + '" aria-label="Complete Set ' + (i + 1) + '" class="check-btn ' + (s.done ? "glass-btn-accent is-done" : "glass-pill") + '">' +
                     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
                   '</button>' +
                 '</div>';
@@ -6157,7 +6735,7 @@
             for (var j = 0; j < ex.sets; j++) {
               var dn = !!(logs[j] && logs[j].done);
               bubbles +=
-                '<button type="button" data-action="toggle-set" data-slot="' + ex.slot + '" data-idx="' + j + '" class="min-bubble tabular ' + (dn ? "glass-btn-accent" : "glass-pill") + '">' +
+                '<button type="button" data-action="toggle-set" data-slot="' + esc(ex.slotId) + '" data-idx="' + j + '" class="min-bubble tabular ' + (dn ? "glass-btn-accent" : "glass-pill") + '">' +
                   (dn ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
                   '<span>S' + (j + 1) + '</span>' +
                 '</button>';
@@ -6192,33 +6770,38 @@
           var animCls = (cascadeCards ? "card-enter " : "") + (sheenSlot === slotKey ? "swap-sheen" : "");
           var borderStyle = overload ? "border-color:rgba(var(--accent-rgb),0.56);" : (allDone ? "border-color:rgba(var(--accent-rgb),0.36);" : "");
 
+          var zeroRestText = nextLabel ? ("0s → " + esc(nextLabel)) : "0s rest";
+
           return (
-            '<article class="exercise-card glass-panel ' + animCls + '" style="--delay:' + (idx * 24) + 'ms;' + borderStyle + '">' +
+            '<article class="exercise-card glass-panel ' + animCls + '" data-slot-id="' + esc(ex.slotId) + '" style="--delay:' + (idx * 24) + 'ms;' + borderStyle + '">' +
               '<div class="card-head">' +
                 '<div class="card-head-left">' +
-                  '<span class="slot-badge tabular ' + (ex.superset ? "is-superset" : (allDone ? "glass-btn-accent" : "glass-pill")) + '">' + esc(ex.slot) + '</span>' +
+                  '<span class="slot-badge tabular ' + (isSupBadge ? "is-superset" : (allDone ? "glass-btn-accent" : "glass-pill")) + '">' + esc(dispLabel) + '</span>' +
                   '<div style="min-width:0;">' +
                     '<h3 class="ex-title">' + esc(v.name) + '</h3>' +
                     '<div class="ex-tags">' + tagsHTML + '</div>' +
                   '</div>' +
                 '</div>' +
                 '<div class="card-corner-actions">' +
-                  (ex.isAddedExercise
-                    ? '<button type="button" data-action="remove-added-exercise" data-added-id="' + esc(ex.addedId) + '" class="swap-btn glass-pill remove-added-btn" aria-label="Remove added exercise ' + esc(v.name) + '">' +
-                        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
-                        '<span>Remove</span>' +
-                      '</button>'
-                    : '<button type="button" data-action="open-swap" data-slot="' + esc(ex.slot) + '" class="swap-btn glass-pill">' +
-                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
-                        '<span>Swap</span><span class="swap-count tabular">' + esc(swapBadge) + '</span>' +
-                      '</button>') +
-                  '<button type="button" data-action="ask-how-to" data-slot="' + esc(ex.slot) + '" class="how-to-btn">Ask Atlas</button>' +
+                  '<div class="card-corner-top">' +
+                    (!singleVar
+                      ? '<button type="button" data-action="open-swap" data-slot="' + esc(ex.slotId) + '" class="swap-btn glass-pill">' +
+                          '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
+                          '<span>Swap</span><span class="swap-count tabular">' + esc(swapBadge) + '</span>' +
+                        '</button>'
+                      : '') +
+                    '<button type="button" data-action="open-edit-exercise" data-slot="' + esc(ex.slotId) + '" class="edit-ex-btn glass-pill" aria-label="Edit ' + esc(v.name) + '">' +
+                      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' +
+                      '<span>Edit</span>' +
+                    '</button>' +
+                  '</div>' +
+                  '<button type="button" data-action="ask-how-to" data-slot="' + esc(ex.slotId) + '" class="how-to-btn">Ask Atlas</button>' +
                 '</div>' +
               '</div>' +
               '<div class="rx-row tabular">' +
                 '<span class="rx-pill glass-well">' + ex.sets + ' × ' + esc(v.repsText) + '</span>' +
                 (ex.restSec === 0
-                  ? '<span class="rx-pill glass-well is-rest">0s → 5B</span>'
+                  ? '<span class="rx-pill glass-well is-rest">' + zeroRestText + '</span>'
                   : '<button type="button" data-action="manual-card-rest" data-sec="' + scaledRest + '" data-label="' + esc(v.name) + '" class="rx-pill glass-well is-rest">' + scaledRest + 's rest</button>') +
                 '<span class="rx-pill glass-well">' + esc(ex.rir) + '</span>' +
                 (showPlatesBtn
@@ -6235,7 +6818,7 @@
         '<button type="button" data-action="open-add-exercise" class="add-exercise-cta">' +
           '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
           '<span>Add Exercise to ' + esc(wk.title) + '</span>' +
-          '<span class="mini-tag tabular" style="color:var(--accent-hex);border-color:rgba(var(--accent-rgb),0.36);">Group ' + (6 + getAddedExercisesForWorkout(wk.id).length) + '</span>' +
+          '<span class="mini-tag tabular" style="color:var(--accent-hex);border-color:rgba(var(--accent-rgb),0.36);">Group ' + nextGroupNum + '</span>' +
         '</button>';
 
         cascadeCards = false;
@@ -6248,7 +6831,7 @@
         var wk = getActiveWorkout();
         var st = getWorkoutSessionStats(wk.id);
         var nxtId = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(wk.id) + 1) % WORKOUT_ORDER.length];
-        var nxtWk = PROGRAM[nxtId];
+        var nxtWk = getWorkoutById(nxtId) || wk;
         var pct = Math.min(100, Math.round((st.done / Math.max(1, st.total)) * 100));
 
         var mode = state.liss.modeByDay[wk.id] || wk.defaultLiss || "walk";
@@ -6358,7 +6941,7 @@
           var x = Math.round(idx * colW + colW * 0.18);
           var bw = Math.max(14, Math.round(colW * 0.64));
           var y = h - padB - bh;
-          var wk = PROGRAM[s.workoutId];
+          var wk = s && s.workoutId ? getWorkoutById(s.workoutId) : null;
           var th = (s && VALID_SPLIT_DAYS.indexOf(s.workoutTheme) >= 0) ? s.workoutTheme : (wk ? wk.theme : "push");
           var fill = th === "pull" ? "#38bdf8" : (th === "legs" ? "#a78bfa" : "#34d399");
           var lbl = (s.workoutName || s.workoutId || "").replace("Push ", "Ps").replace("Pull ", "Pl").replace("Legs ", "Lg");
@@ -6398,7 +6981,7 @@
         var logsList = an.filteredHistory.filter(function (h) {
           if (logFilter === "all") return true;
           if (logFilter === "shift") return !!h.shiftMode;
-          var wk = PROGRAM[h.workoutId];
+          var wk = h && h.workoutId ? getWorkoutById(h.workoutId) : null;
           var th = (h && VALID_SPLIT_DAYS.indexOf(h.workoutTheme) >= 0) ? h.workoutTheme : (wk ? wk.theme : "");
           return th === logFilter;
         });
@@ -6715,7 +7298,7 @@
         }
 
         var wk = getActiveWorkout();
-        var wuSteps = WARMUPS[wk.theme] || WARMUPS.push;
+        var wuSteps = getWarmupStepsForWorkout(wk);
 
         host.innerHTML =
           '<div class="studio-stack">' +
@@ -6823,7 +7406,7 @@
                 '<button type="button" data-action="reset-warmup" class="glass-pill" style="height:30px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:#cbd5e1;">Reset</button>' +
               '</div>' +
               wuSteps.map(function (step, i) {
-                var k = wk.theme + "_" + i;
+                var k = wk.id + "_" + i;
                 var on = !!state.warmupChecks[k];
                 return (
                   '<button type="button" data-action="toggle-warmup" data-key="' + k + '" class="' + (on ? "glass-btn-accent" : "glass-well") + '" style="width:100%;text-align:left;padding:11px 12px;border-radius:15px;display:flex;align-items:center;gap:10px;font-size:12px;' + (on ? "text-decoration:line-through;opacity:0.88;" : "") + '">' +
@@ -6907,6 +7490,13 @@
               title: "Backup Vault",
               sub: vaultSub,
               icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>'
+            },
+            {
+              page: "whatsnew",
+              title: "What's New",
+              sub: "What changed in each version",
+              unread: WHATS_NEW.length > 0 && state.whatsNewSeen !== WHATS_NEW[0].version,
+              icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 16l.8 1.8L21.5 18.5l-1.7.8L19 21l-.8-1.7-1.7-.8 1.7-.7L19 16z"/></svg>'
             }
           ];
 
@@ -6928,7 +7518,10 @@
                             '<div class="settings-menu-sub truncate tabular">' + esc(r.sub) + '</div>' +
                           '</div>' +
                         '</div>' +
-                        '<svg class="settings-menu-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
+                        '<span class="settings-menu-right">' +
+                          (r.unread ? '<span id="whats-new-unread-dot" class="whats-new-dot" aria-label="Unread updates"></span>' : '') +
+                          '<svg class="settings-menu-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
+                        '</span>' +
                       '</button>'
                     );
                   }).join("") +
@@ -7120,6 +7713,45 @@
                 '<button type="button" data-action="clear-day" class="glass-pill" style="height:41px;border-radius:999px;font-size:12px;font-weight:700;color:' + (confirmClearDay ? "#fda4af" : "#cbd5e1") + ';display:flex;align-items:center;justify-content:center;">' +
                   (confirmClearDay ? "Tap Again to Confirm Clear " + esc(wk.shortTitle) : "Clear Today\'s " + esc(wk.shortTitle) + " Checkmarks") +
                 '</button>' +
+
+                '<div class="divider"></div>' +
+
+                '<div class="glass-well" style="padding:12px;border-radius:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                  '<div><div class="sheet-label" style="font-size:12.5px;">Restore this workout</div><div class="sheet-desc">Resets ' + esc(wk.title) + ' to its default exercises, sets and reps. Your sessions and history are not touched.</div></div>' +
+                  '<button type="button" data-action="restore-this-workout" class="glass-btn-neutral" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmRestoreDay ? "#fda4af" : "#e2e8f0") + ';flex-shrink:0;">' + (confirmRestoreDay ? "Confirm Restore" : "Restore") + '</button>' +
+                '</div>' +
+
+                '<div class="glass-well" style="padding:12px;border-radius:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                  '<div><div class="sheet-label" style="font-size:12.5px;">Restore the whole programme</div><div class="sheet-desc">Resets all six workouts to the default programme. Your sessions and history are not touched.</div></div>' +
+                  '<button type="button" data-action="restore-whole-program" class="glass-btn-neutral" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmRestoreProgram ? "#fda4af" : "#e2e8f0") + ';flex-shrink:0;">' + (confirmRestoreProgram ? "Confirm Restore" : "Restore All") + '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        if (settingsPage === "whatsnew") {
+          host.innerHTML =
+            '<div class="studio-stack">' +
+              renderSettingsBackBar("What's New") +
+              '<div class="studio-card glass-panel">' +
+                '<div>' +
+                  '<span class="studio-kicker">Version History</span>' +
+                  '<h2 class="studio-title">What\'s New</h2>' +
+                '</div>' +
+                WHATS_NEW.map(function (item) {
+                  return (
+                    '<div class="glass-well whats-new-entry" data-version="' + esc(item.version) + '" style="padding:12px 13px;border-radius:16px;display:flex;flex-direction:column;gap:6px;">' +
+                      '<div class="tabular" style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">' +
+                        '<span style="font-size:13px;font-weight:800;color:#ffffff;">' + esc(item.version) + '</span>' +
+                        '<span style="font-size:11px;font-weight:600;color:#94a3b8;">' + esc(item.date) + '</span>' +
+                      '</div>' +
+                      item.lines.map(function (ln) {
+                        return '<p style="margin:0;font-size:12px;line-height:1.48;color:#e2e8f0;">' + esc(ln) + '</p>';
+                      }).join("") +
+                    '</div>'
+                  );
+                }).join("") +
               '</div>' +
             '</div>';
           return;
@@ -7215,7 +7847,6 @@
                 '<div><div class="sheet-label">Remind me to back up</div><div class="sheet-desc">Quiet reminder above the deck after 5 sessions when due</div></div>' +
                 '<button type="button" data-action="toggle-backup-reminder" class="ios-switch ' + (remOn ? "is-on" : "") + '" aria-label="Remind me to back up"><span class="ios-knob"></span></button>' +
               '</div>' +
-              '<p id="vault-privacy-line" style="margin:2px 4px 0;font-size:11px;line-height:1.48;color:#94a3b8;">Error reports: if the app hits an error it sends the error message, where in the code it happened, the app version and a random install id to the app\'s server. Nothing about you or your training is sent, and the report fails silently with no network.</p>' +
             '</div>' +
           '</div>';
       }
@@ -7598,7 +8229,7 @@
         var bMeta = BUILTIN_VARIANT_META[variantId] || findAddedExerciseMetaById(variantId);
         if (!rowItem && !bMeta) return null;
 
-        var isAdded = !BUILTIN_VARIANT_META[variantId];
+        var isSinglePair = !!(bMeta && bMeta.isSingleVariant) || (baseAddedVariantId(variantId) !== variantId);
         var baseVarId = baseAddedVariantId(variantId);
         var name = (rowItem && rowItem.name) || (bMeta && bMeta.name) || variantId;
         var equipment = (rowItem && rowItem.equipment) || (bMeta && bMeta.equipment) || "Barbell";
@@ -7628,7 +8259,7 @@
           for (var dIdx = 0; dIdx < h.setDetails.length; dIdx++) {
             var d = h.setDetails[dIdx];
             if (!d || !d.variantId) continue;
-            var matches = isAdded ? (baseAddedVariantId(d.variantId) === baseVarId) : (d.variantId === variantId);
+            var matches = isSinglePair ? (baseAddedVariantId(d.variantId) === baseVarId) : (d.variantId === variantId);
             if (!matches) continue;
             var sd = parseInt(d.setsDone, 10) || 0;
             if (sd <= 0) continue;
@@ -7863,7 +8494,7 @@
 
       function prComparisonKey(variantId) {
         if (!variantId) return "";
-        return BUILTIN_VARIANT_META[variantId] ? variantId : baseAddedVariantId(variantId);
+        return baseAddedVariantId(variantId);
       }
 
       function buildCycleCompleteSummaryData() {
@@ -7883,8 +8514,9 @@
         var sessionRows = blockOldestFirst.map(function (h) {
           var ton = Math.round(Number(h && h.tonnageKg) || 0);
           totalTonnage += ton;
-          var shortTitle = (h && h.workoutId && PROGRAM[h.workoutId])
-            ? PROGRAM[h.workoutId].shortTitle
+          var hDay = (h && h.workoutId) ? getWorkoutById(h.workoutId) : null;
+          var shortTitle = hDay
+            ? hDay.shortTitle
             : String((h && (h.workoutName || h.workoutId)) || "Workout");
           return {
             shortTitle: shortTitle,
@@ -7974,7 +8606,7 @@
 
       function applyNextWorkoutDeloadPrefill() {
         var targetId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
-        var wk = getWorkoutById(targetId) || PROGRAM.pushA;
+        var wk = getWorkoutById(targetId) || getActiveWorkout();
         var useShift = !!state.shiftMode;
         wk.exercises.forEach(function (ex) {
           var v = getSlotVariantForTrack(wk.id, ex, useShift);
@@ -8390,7 +9022,7 @@
 
         if (activeModal === "add-exercise") {
           if (!addExerciseDraft) addExerciseDraft = createDefaultAddExerciseDraft();
-          var nextGroup = 6 + getAddedExercisesForWorkout(wk.id).length;
+          var nextGroup = nextGroupNumberForDay(wk);
           var eqOpts = VALID_ADDED_EQUIP.map(function (eq) {
             return '<option value="' + esc(eq) + '"' + (addExerciseDraft.equipment === eq ? ' selected' : '') + '>' + esc(eq) + '</option>';
           }).join("");
@@ -8450,18 +9082,164 @@
           return;
         }
 
+        if (activeModal === "edit-exercise") {
+          var editIdx = -1;
+          for (var eci = 0; eci < wk.exercises.length; eci++) {
+            if (wk.exercises[eci].slotId === (editExerciseDraft && editExerciseDraft.slotId ? editExerciseDraft.slotId : swapSlot)) {
+              editIdx = eci;
+              break;
+            }
+          }
+          if (editIdx < 0) editIdx = 0;
+          var editEx = wk.exercises[editIdx];
+          if (!editEx) { closeModal(); return; }
+          var editLabels = computeDayLabels(wk);
+          var editDispLbl = editLabels[editIdx] || editEx.slotId;
+          var editCurV = getSlotVariant(wk.id, editEx);
+          if (!editExerciseDraft || editExerciseDraft.slotId !== editEx.slotId || editExerciseDraft.workoutId !== wk.id) {
+            editModalMode = "edit";
+            editExerciseDraft = {
+              workoutId: wk.id,
+              slotId: editEx.slotId,
+              mode: editCurV.mode,
+              origName: editCurV.name,
+              name: editCurV.name,
+              equipment: VALID_ADDED_EQUIP.indexOf(editCurV.equipment) >= 0 ? editCurV.equipment : "Dumbbells",
+              sets: String(editEx.sets),
+              repsText: editCurV.repsText,
+              restSec: String(editEx.restSec),
+              rir: editEx.rir,
+              target: editEx.target,
+              cue: editCurV.cue
+            };
+          }
+          var edEqOpts = VALID_ADDED_EQUIP.map(function (eq) {
+            return '<option value="' + esc(eq) + '"' + (editExerciseDraft.equipment === eq ? ' selected' : '') + '>' + esc(eq) + '</option>';
+          }).join("");
+          var canMoveUp = editIdx > 0;
+          var canMoveDown = editIdx < wk.exercises.length - 1;
+          var canRemoveEx = wk.exercises.length > 1;
+          var isChangeMode = editModalMode === "change";
+
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-shift">' + esc(wk.title) + ' • Slot ' + esc(editDispLbl) + '</span>' +
+                '<h2 class="truncate" style="font-size:14.5px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(editCurV.name) + '</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Close Edit Exercise") +
+            '</div>';
+
+          body.innerHTML =
+            '<div class="add-ex-form">' +
+              '<p id="edit-ex-scope-line" style="margin:0;font-size:11.5px;line-height:1.44;color:#cbd5e1;">Sets and rest apply to the whole slot. Name, equipment and reps apply to this exercise.</p>' +
+              (isChangeMode
+                ? '<div class="glass-well" style="padding:9px 11px;border-radius:13px;font-size:11.5px;line-height:1.42;color:#bae6fd;">Replacing <strong style="color:#ffffff;">' + esc(editCurV.name) + '</strong> with a new exercise. Past history stays saved under ' + esc(editCurV.name) + '.</div>'
+                : '') +
+              '<div class="grid-2 add-ex-name-equip-grid" style="grid-template-columns:1.45fr 1fr;">' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="edit-ex-name">Name</label>' +
+                  '<input id="edit-ex-name" type="text" data-edit-ex-field="name" class="glass-input add-ex-input" placeholder="' + (isChangeMode ? "New exercise name" : "Exercise name") + '" value="' + esc(editExerciseDraft.name) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="edit-ex-equip">Equipment</label>' +
+                  '<select id="edit-ex-equip" data-edit-ex-field="equipment" class="glass-input add-ex-input">' + edEqOpts + '</select>' +
+                '</div>' +
+              '</div>' +
+              '<div class="add-ex-rx-grid tabular">' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="edit-ex-sets">Sets</label>' +
+                  '<input id="edit-ex-sets" type="text" inputmode="numeric" data-edit-ex-field="sets" class="glass-input add-ex-input is-center" value="' + esc(editExerciseDraft.sets) + '"' + (isChangeMode ? ' readonly style="opacity:0.62;"' : '') + ' />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="edit-ex-reps">Reps</label>' +
+                  '<input id="edit-ex-reps" type="text" data-edit-ex-field="repsText" class="glass-input add-ex-input is-center" placeholder="6–8" value="' + esc(editExerciseDraft.repsText) + '" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="edit-ex-rest">Rest (s)</label>' +
+                  '<input id="edit-ex-rest" type="text" inputmode="numeric" data-edit-ex-field="restSec" class="glass-input add-ex-input is-center" value="' + esc(editExerciseDraft.restSec) + '"' + (isChangeMode ? ' readonly style="opacity:0.62;"' : '') + ' />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="edit-ex-rir">RIR</label>' +
+                  '<input id="edit-ex-rir" type="text" data-edit-ex-field="rir" class="glass-input add-ex-input is-center" value="' + esc(editExerciseDraft.rir) + '"' + (isChangeMode ? ' readonly style="opacity:0.62;"' : '') + ' />' +
+                '</div>' +
+              '</div>' +
+              '<div>' +
+                '<label class="add-ex-field-lbl" for="edit-ex-target">Target</label>' +
+                '<input id="edit-ex-target" type="text" data-edit-ex-field="target" class="glass-input add-ex-input" placeholder="Muscle or movement focus" value="' + esc(editExerciseDraft.target) + '"' + (isChangeMode ? ' readonly style="opacity:0.62;"' : '') + ' />' +
+              '</div>' +
+              '<div>' +
+                '<label class="add-ex-field-lbl" for="edit-ex-cue">Cue</label>' +
+                '<input id="edit-ex-cue" type="text" data-edit-ex-field="cue" class="glass-input add-ex-input" placeholder="Setup or execution cue" value="' + esc(editExerciseDraft.cue) + '" />' +
+              '</div>' +
+              (!isChangeMode
+                ? '<div class="grid-2" style="margin-top:2px;">' +
+                    '<button id="move-ex-up-btn" type="button" data-action="move-exercise-up" class="glass-btn-neutral" aria-disabled="' + (!canMoveUp ? "true" : "false") + '" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;' + (!canMoveUp ? "opacity:0.42;" : "") + '">↑ Move up</button>' +
+                    '<button id="move-ex-down-btn" type="button" data-action="move-exercise-down" class="glass-btn-neutral" aria-disabled="' + (!canMoveDown ? "true" : "false") + '" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;' + (!canMoveDown ? "opacity:0.42;" : "") + '">↓ Move down</button>' +
+                  '</div>' +
+                  '<div class="grid-2">' +
+                    '<button id="change-exercise-btn" type="button" data-action="change-exercise" class="glass-btn-neutral" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;color:#bae6fd;">Change exercise</button>' +
+                    '<button id="remove-exercise-btn" type="button" data-action="remove-exercise" class="glass-btn-neutral" aria-disabled="' + (!canRemoveEx ? "true" : "false") + '" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (canRemoveEx ? "#fda4af" : "#64748b") + ';' + (!canRemoveEx ? "opacity:0.42;" : "") + '">Remove</button>' +
+                  '</div>' +
+                  '<div class="grid-2" style="margin-top:4px;">' +
+                    '<button type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+                    '<button id="save-edit-exercise-btn" type="button" data-action="save-edit-exercise" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Save</button>' +
+                  '</div>'
+                : '<div class="grid-2" style="margin-top:4px;">' +
+                    '<button id="cancel-change-mode-btn" type="button" data-action="cancel-change-mode" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+                    '<button id="confirm-change-exercise-btn" type="button" data-action="commit-change-exercise" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Change exercise</button>' +
+                  '</div>') +
+            '</div>';
+          bindCloseButtonsIn(hdr);
+          return;
+        }
+
+        if (activeModal === "edit-confirm" && pendingEditConfirm) {
+          var ec = pendingEditConfirm;
+          var isRem = ec.kind === "remove";
+          var ecHeadline = isRem
+            ? (ec.loggedCount === 1 ? "Removing clears 1 logged set." : ("Removing clears " + ec.loggedCount + " logged sets."))
+            : (ec.loggedCount === 1 ? "Changing exercise clears 1 logged set." : ("Changing exercise clears " + ec.loggedCount + " logged sets."));
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Slot ' + esc(ec.slotLabel) + ' • ' + (isRem ? "Remove Exercise" : "Change Exercise") + '</span>' +
+                '<h2 id="edit-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(ecHeadline) + '</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              (isRem
+                ? '<div>Removing <strong style="color:#ffffff;">' + esc(ec.fromName) + '</strong> drops it from today\'s workout (' + formatSetCountText(ec.loggedCount) + ' logged in this session).</div>'
+                : '<div>Replacing <strong style="color:#ffffff;">' + esc(ec.fromName) + '</strong> with <strong style="color:var(--accent-hex);">' + esc(ec.toVariantObj.name) + '</strong> starts the new exercise clean at 0 sets (' + formatSetCountText(ec.loggedCount) + ' logged on ' + esc(ec.fromName) + ').</div>') +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.82);">Past sessions and saved benchmarks on <strong style="color:#ffffff;">' + esc(ec.fromName) + '</strong> stay intact.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-edit-confirm-btn" type="button" data-action="cancel-edit-confirm" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+              '<button id="confirm-edit-action-btn" type="button" data-action="confirm-edit-action" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">' + (isRem ? "Remove Exercise" : "Change Exercise") + '</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
         if (activeModal === "swap") {
-          var ex = wk.exercises.find(function (x) { return x.slot === swapSlot; }) || wk.exercises[0];
+          var swapIdx = 0;
+          for (var swi = 0; swi < wk.exercises.length; swi++) {
+            if (wk.exercises[swi].slotId === swapSlot) { swapIdx = swi; break; }
+          }
+          var ex = wk.exercises[swapIdx] || wk.exercises[0];
+          var swapDispLbl = computeDayLabels(wk)[swapIdx] || ex.slotId;
           var curV = getSlotVariant(wk.id, ex);
 
           hdr.innerHTML =
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
               '<div style="min-width:0;">' +
-                '<span class="mini-tag is-shift">Slot ' + esc(ex.slot) + ' • 5 Joint-Matched Options</span>' +
+                '<span class="mini-tag is-shift">Slot ' + esc(swapDispLbl) + ' • 5 Joint-Matched Options</span>' +
                 '<h2 class="truncate" style="font-size:14.5px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(ex.target) + '</h2>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
-                '<button type="button" data-action="cycle-swap-next" data-slot="' + esc(ex.slot) + '" class="glass-btn-accent" style="height:34px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:700;">Next ↻</button>' +
+                '<button type="button" data-action="cycle-swap-next" data-slot="' + esc(ex.slotId) + '" class="glass-btn-accent" style="height:34px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:700;">Next ↻</button>' +
                 closeBtnHTML("modal", "Close Exercise Alternatives") +
               '</div>' +
             '</div>';
@@ -8477,7 +9255,7 @@
               : (bmSum ? '<span class="tabular" style="color:#bae6fd;">Prev: ' + esc(bmSum) + "</span>" : '<span style="color:#94a3b8;">Ready</span>');
 
             return (
-              '<button type="button" data-action="select-variant" data-slot="' + esc(ex.slot) + '" data-vkey="' + vKey + '" class="' + (isSel ? "glass-btn-accent" : "vibrancy-tile") + '" style="width:100%;text-align:left;padding:12px;border-radius:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<button type="button" data-action="select-variant" data-slot="' + esc(ex.slotId) + '" data-vkey="' + vKey + '" class="' + (isSel ? "glass-btn-accent" : "vibrancy-tile") + '" style="width:100%;text-align:left;padding:12px;border-radius:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
                 '<div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:4px;">' +
                   '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">' +
                     '<span class="mini-tag ' + (vKey === "shift" ? "is-shift" : "") + '" style="font-weight:800;">' + esc(VARIANT_LABELS[vKey]) + '</span>' +
@@ -8531,7 +9309,7 @@
         if (activeModal === "finish-confirm") {
           var fSt = getWorkoutSessionStats(wk.id);
           var nxtId = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(wk.id) + 1) % WORKOUT_ORDER.length];
-          var nxtWk = PROGRAM[nxtId] || PROGRAM.pushA;
+          var nxtWk = getWorkoutById(nxtId) || wk;
           var uncheckedCnt = Math.max(0, fSt.total - fSt.done);
           var lissDone = !!state.liss.doneByDay[wk.id];
           var perfLine = fSt.performed.map(function (p) {
@@ -8568,9 +9346,9 @@
               '<h2 style="font-size:14.5px;font-weight:800;color:#ffffff;margin:0;">5-Min ' + esc(wk.title) + ' Dynamic Warm-Up</h2>' +
               closeBtnHTML("modal", "Close Dynamic Warm-Up") +
             '</div>';
-          var steps = WARMUPS[wk.theme] || WARMUPS.push;
+          var steps = getWarmupStepsForWorkout(wk);
           body.innerHTML = steps.map(function (step, i) {
-            var k = wk.theme + "_" + i;
+            var k = wk.id + "_" + i;
             var on = !!state.warmupChecks[k];
             return '<button type="button" data-action="toggle-warmup" data-key="' + k + '" class="' + (on ? "glass-btn-accent" : "glass-well") + '" style="width:100%;text-align:left;padding:12px;border-radius:15px;display:flex;align-items:center;gap:10px;font-size:12px;' + (on ? "text-decoration:line-through;opacity:0.86;" : "") + '">' +
               '<span style="width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,0.28);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;">' + (on ? "✓" : "") + '</span>' +
@@ -8610,7 +9388,7 @@
       // =====================================================================
       function requestFinishSession() {
         var fId = state.activeWorkoutId;
-        var fWk = getWorkoutById(fId) || PROGRAM.pushA;
+        var fWk = getWorkoutById(fId) || getActiveWorkout();
         var fSt = getWorkoutSessionStats(fId);
         if (fSt.done === 0) {
           emptyFinishNudged = true;
@@ -8624,7 +9402,7 @@
 
       function commitSessionLog() {
         var fId = state.activeWorkoutId;
-        var fWk = getWorkoutById(fId) || PROGRAM.pushA;
+        var fWk = getWorkoutById(fId) || getActiveWorkout();
         var fSt = getWorkoutSessionStats(fId);
         if (fSt.done === 0) {
           requestFinishSession();
@@ -8657,7 +9435,7 @@
             };
           });
           var baseAddedId = baseAddedVariantId(p.variantId);
-          if (p.ex && p.ex.isAddedExercise && baseAddedId !== p.variantId) {
+          if (p.ex && isSingleVariantSlot(p.ex) && baseAddedId !== p.variantId) {
             state.benchmarks[baseAddedId] = state.benchmarks[p.variantId].map(function (b) {
               return { kg: b.kg || "", reps: b.reps || "" };
             });
@@ -8714,7 +9492,8 @@
         if (fId === "legsB") {
           openModal("cycle-complete");
         } else {
-          showToast(fWk.shortTitle + " logged • Up Next: " + PROGRAM[nxt].shortTitle, true);
+          var nxtLoggedWk = getWorkoutById(nxt) || fWk;
+          showToast(fWk.shortTitle + " logged • Up Next: " + nxtLoggedWk.shortTitle, true);
         }
       }
 
@@ -8927,6 +9706,8 @@
         var rawToRestore = (snapObj && snapObj.state) ? snapObj.state : undoRef.fallbackState;
         if (!rawToRestore) return;
         state = hydrateState(rawToRestore);
+        refreshProgramOrder(state.program);
+        rebuildVariantMeta(state);
         clearAllS1AutoFillLinks();
         unsavedNoteDrafts = {};
         confirmResetAll = false;
@@ -8948,6 +9729,8 @@
         pendingRestoreConfirm = null;
         var preRestoreSnap = takeSnapshot(state, "before a restore");
         state = hydrateState(target.incoming);
+        refreshProgramOrder(state.program);
+        rebuildVariantMeta(state);
         state.deloadPending = false;
         clearAllS1AutoFillLinks();
         unsavedNoteDrafts = {};
@@ -9005,6 +9788,7 @@
           if (ev.target === modBackdropEl) {
             if (ev.stopPropagation) ev.stopPropagation();
             if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+            else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
             else closeModal();
           }
         });
@@ -9089,6 +9873,7 @@
         if (e.target === modBackdropEl) {
           blurActiveTextInput();
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+          else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
           else closeModal();
           return;
         }
@@ -9118,12 +9903,18 @@
 
         if (act === "open-settings-page") {
           var pg = btn.getAttribute("data-page") || "menu";
-          if (["stats", "appearance", "training", "feedback", "vault"].indexOf(pg) < 0) return;
+          if (["stats", "appearance", "training", "feedback", "vault", "whatsnew"].indexOf(pg) < 0) return;
           triggerHaptic("light");
           settingsPage = pg;
           confirmClearDay = false;
+          confirmRestoreDay = false;
+          confirmRestoreProgram = false;
           confirmResetAll = false;
           confirmDeleteSnapshots = false;
+          if (pg === "whatsnew" && WHATS_NEW.length > 0 && state.whatsNewSeen !== WHATS_NEW[0].version) {
+            state.whatsNewSeen = WHATS_NEW[0].version;
+            saveState();
+          }
           renderSettingsView();
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
@@ -9132,6 +9923,8 @@
           triggerHaptic("light");
           settingsPage = "menu";
           confirmClearDay = false;
+          confirmRestoreDay = false;
+          confirmRestoreProgram = false;
           confirmResetAll = false;
           confirmDeleteSnapshots = false;
           renderSettingsView();
@@ -9169,16 +9962,510 @@
           addExtraExerciseToActiveWorkout();
           return;
         }
-        if (act === "remove-added-exercise") {
-          var remId = btn.getAttribute("data-added-id");
-          removeAddedExerciseFromWorkout(state.activeWorkoutId, remId);
+
+        if (act === "open-edit-exercise") {
+          var edSlot = btn.getAttribute("data-slot");
+          var edWk = getActiveWorkout();
+          var edEx = edWk && edWk.exercises.find(function (x) { return x.slotId === edSlot; });
+          if (!edEx) return;
+          var edCurV = getSlotVariant(edWk.id, edEx);
+          editModalMode = "edit";
+          pendingEditConfirm = null;
+          editExerciseDraft = {
+            workoutId: edWk.id,
+            slotId: edEx.slotId,
+            mode: edCurV.mode,
+            origName: edCurV.name,
+            name: edCurV.name,
+            equipment: VALID_ADDED_EQUIP.indexOf(edCurV.equipment) >= 0 ? edCurV.equipment : "Dumbbells",
+            sets: String(edEx.sets),
+            repsText: edCurV.repsText,
+            restSec: String(edEx.restSec),
+            rir: edEx.rir,
+            target: edEx.target,
+            cue: edCurV.cue
+          };
+          openModal("edit-exercise", edEx.slotId);
+          return;
+        }
+
+        if (act === "save-edit-exercise") {
+          if (!editExerciseDraft) { closeModal(); return; }
+          var svWk = getWorkoutById(editExerciseDraft.workoutId) || getActiveWorkout();
+          var svEx = svWk && svWk.exercises.find(function (x) { return x.slotId === editExerciseDraft.slotId; });
+          if (!svEx) { closeModal(); return; }
+          var svName = String(editExerciseDraft.name || "").trim().slice(0, 64);
+          if (!svName) {
+            triggerHaptic("warning");
+            showToast("Enter an exercise name", false);
+            var svNameInp = document.getElementById("edit-ex-name");
+            if (svNameInp) svNameInp.focus();
+            return;
+          }
+          var svMaxReps = tryParseRepRangeMax(editExerciseDraft.repsText);
+          if (svMaxReps === null) {
+            triggerHaptic("warning");
+            showToast("Enter a valid rep range (e.g. 6–8)", false);
+            var svRepsInp = document.getElementById("edit-ex-reps");
+            if (svRepsInp) svRepsInp.focus();
+            return;
+          }
+          var svSetsRaw = String(editExerciseDraft.sets || "").trim();
+          var svSetsParsed = parseInt(svSetsRaw, 10);
+          if (!/^-?\d+$/.test(svSetsRaw) || isNaN(svSetsParsed)) {
+            triggerHaptic("warning");
+            showToast("Enter sets between 1 and 12", false);
+            return;
+          }
+          var svSets = Math.min(12, Math.max(1, svSetsParsed));
+          var svRestRaw = String(editExerciseDraft.restSec === undefined ? "" : editExerciseDraft.restSec).trim();
+          var svRestParsed = svRestRaw === "" ? svEx.restSec : parseInt(svRestRaw, 10);
+          if (isNaN(svRestParsed)) svRestParsed = svEx.restSec;
+          var svRest = Math.min(600, Math.max(0, svRestParsed));
+
+          var svReps = String(editExerciseDraft.repsText || "").replace(/-/g, "–").trim().slice(0, 18);
+          var svEquip = VALID_ADDED_EQUIP.indexOf(editExerciseDraft.equipment) >= 0 ? editExerciseDraft.equipment : "Dumbbells";
+          var svRir = normalizeRirText(editExerciseDraft.rir);
+          var svTarget = String(editExerciseDraft.target || "").trim().slice(0, 80) || svEx.target;
+          var svCue = String(editExerciseDraft.cue || "").trim().slice(0, 180);
+
+          svEx.sets = svSets;
+          svEx.restSec = svRest;
+          svEx.rir = svRir;
+          svEx.target = svTarget;
+
+          var svCurV = getSlotVariant(svWk.id, svEx);
+          if (isSingleVariantSlot(svEx)) {
+            VARIANT_KEYS.forEach(function (vk) {
+              var vo = svEx.variants[vk];
+              if (vo) {
+                vo.name = svName;
+                vo.equipment = svEquip;
+                vo.repsText = svReps;
+                vo.maxReps = svMaxReps;
+                vo.cue = svCue;
+              }
+            });
+          } else {
+            var targetOpt = svEx.variants[svCurV.mode] || svEx.variants.standard;
+            targetOpt.name = svName;
+            targetOpt.equipment = svEquip;
+            targetOpt.repsText = svReps;
+            targetOpt.maxReps = svMaxReps;
+            targetOpt.cue = svCue;
+          }
+          getLogsForVariant(svCurV.id, svEx.sets);
+          svWk.estMin = computeDayEstMin(svWk.exercises);
+          editExerciseDraft = null;
+          editModalMode = "edit";
+          sheenSlot = svWk.id + "_" + svEx.slotId;
+          refreshProgramOrder();
+          rebuildVariantMeta();
+          saveState();
+          triggerHaptic("success");
+          closeModal();
+          renderAll();
+          showToast("Updated " + svName, false);
+          return;
+        }
+
+        if (act === "move-exercise-up" || act === "move-exercise-down") {
+          if (!editExerciseDraft) return;
+          var mvWk = getWorkoutById(editExerciseDraft.workoutId) || getActiveWorkout();
+          if (!mvWk || !Array.isArray(mvWk.exercises)) return;
+          var mvIdx = -1;
+          for (var mi = 0; mi < mvWk.exercises.length; mi++) {
+            if (mvWk.exercises[mi].slotId === editExerciseDraft.slotId) { mvIdx = mi; break; }
+          }
+          if (mvIdx < 0) return;
+          var destIdx = act === "move-exercise-up" ? (mvIdx - 1) : (mvIdx + 1);
+          if (destIdx < 0 || destIdx >= mvWk.exercises.length) return;
+          var prevOrder = mvWk.exercises.slice();
+          var movedEx = mvWk.exercises[mvIdx];
+          mvWk.exercises[mvIdx] = mvWk.exercises[destIdx];
+          mvWk.exercises[destIdx] = movedEx;
+          var mvCurV = getSlotVariant(mvWk.id, movedEx);
+          var newLabels = computeDayLabels(mvWk);
+          var newLbl = newLabels[destIdx] || movedEx.slotId;
+          sheenSlot = mvWk.id + "_" + movedEx.slotId;
+          triggerHaptic("selection");
+          rebuildVariantMeta();
+          saveState();
+          renderAll();
+          if (activeModal === "edit-exercise") renderModal();
+          showToast("Moved " + mvCurV.name + " to Slot " + newLbl, false, {
+            durationMs: 5000,
+            actionLabel: "Undo",
+            onUndo: function () {
+              mvWk.exercises = prevOrder;
+              sheenSlot = mvWk.id + "_" + movedEx.slotId;
+              rebuildVariantMeta();
+              saveState();
+              renderAll();
+              if (activeModal === "edit-exercise") renderModal();
+              triggerHaptic("success");
+            }
+          });
+          return;
+        }
+
+        if (act === "cancel-change-mode") {
+          if (!editExerciseDraft) { closeModal(); return; }
+          var ccWk = getWorkoutById(editExerciseDraft.workoutId) || getActiveWorkout();
+          var ccEx = ccWk && ccWk.exercises.find(function (x) { return x.slotId === editExerciseDraft.slotId; });
+          if (ccEx) {
+            var ccV = getSlotVariant(ccWk.id, ccEx);
+            editExerciseDraft.name = ccV.name;
+            editExerciseDraft.equipment = VALID_ADDED_EQUIP.indexOf(ccV.equipment) >= 0 ? ccV.equipment : "Dumbbells";
+            editExerciseDraft.repsText = ccV.repsText;
+            editExerciseDraft.cue = ccV.cue;
+          }
+          editModalMode = "edit";
+          renderModal();
+          return;
+        }
+
+        if (act === "change-exercise" || act === "commit-change-exercise") {
+          if (!editExerciseDraft) return;
+          var chWk = getWorkoutById(editExerciseDraft.workoutId) || getActiveWorkout();
+          var chIdx = -1;
+          for (var chi = 0; chi < (chWk ? chWk.exercises.length : 0); chi++) {
+            if (chWk.exercises[chi].slotId === editExerciseDraft.slotId) { chIdx = chi; break; }
+          }
+          var chEx = chIdx >= 0 ? chWk.exercises[chIdx] : null;
+          if (!chEx) return;
+          var chCurV = getSlotVariant(chWk.id, chEx);
+          var trimmedCandName = String(editExerciseDraft.name || "").trim();
+
+          if (act === "change-exercise" && editModalMode === "edit" && trimmedCandName === chCurV.name) {
+            editModalMode = "change";
+            editExerciseDraft.name = "";
+            editExerciseDraft.cue = "";
+            triggerHaptic("light");
+            renderModal();
+            var chNameInp = document.getElementById("edit-ex-name");
+            if (chNameInp) chNameInp.focus();
+            return;
+          }
+
+          var chCleanName = trimmedCandName.slice(0, 64);
+          if (!chCleanName) {
+            triggerHaptic("warning");
+            showToast("Enter an exercise name", false);
+            var chInp2 = document.getElementById("edit-ex-name");
+            if (chInp2) chInp2.focus();
+            return;
+          }
+          var chParsedMax = tryParseRepRangeMax(editExerciseDraft.repsText);
+          if (chParsedMax === null) {
+            triggerHaptic("warning");
+            showToast("Enter a valid rep range (e.g. 6–8)", false);
+            var chRepInp = document.getElementById("edit-ex-reps");
+            if (chRepInp) chRepInp.focus();
+            return;
+          }
+          var chReps = String(editExerciseDraft.repsText || "").replace(/-/g, "–").trim().slice(0, 18);
+          var chEquip = VALID_ADDED_EQUIP.indexOf(editExerciseDraft.equipment) >= 0 ? editExerciseDraft.equipment : "Dumbbells";
+          var chCue = String(editExerciseDraft.cue || "").trim().slice(0, 180);
+          var chTs = Date.now();
+          if (chTs <= lastEditIdTs) chTs = lastEditIdTs + 1;
+          lastEditIdTs = chTs;
+          var newEditId = "edit_" + chWk.id + "_" + chEx.slotId + "_" + chTs;
+          var newVarObj = {
+            id: newEditId,
+            name: chCleanName,
+            equipment: chEquip,
+            repsText: chReps,
+            maxReps: chParsedMax,
+            cue: chCue
+          };
+
+          var curSlotLogs = Array.isArray(state.logs[chCurV.id]) ? state.logs[chCurV.id].slice(0, chEx.sets) : [];
+          var chLoggedCnt = curSlotLogs.filter(function (r) { return r && r.done; }).length;
+          var chDispLbl = computeDayLabels(chWk)[chIdx] || chEx.slotId;
+
+          if (chLoggedCnt > 0) {
+            pendingEditConfirm = {
+              kind: "change",
+              workoutId: chWk.id,
+              slotId: chEx.slotId,
+              slotLabel: chDispLbl,
+              fromMode: chCurV.mode,
+              fromVariantId: chCurV.id,
+              fromName: chCurV.name,
+              toVariantObj: newVarObj,
+              loggedCount: chLoggedCnt,
+              isShift: !!state.shiftMode
+            };
+            activeModal = "edit-confirm";
+            triggerHaptic("warning");
+            var mpCh = document.getElementById("modal-portal");
+            if (mpCh) mpCh.classList.remove("is-centered");
+            renderModal();
+            return;
+          }
+
+          var prevVariantsSnap = JSON.parse(JSON.stringify(chEx.variants));
+          if (isSingleVariantSlot(chEx)) {
+            VARIANT_KEYS.forEach(function (vk) { chEx.variants[vk] = cloneProgramVariant(newVarObj); });
+          } else {
+            chEx.variants[chCurV.mode] = cloneProgramVariant(newVarObj);
+          }
+          editExerciseDraft = null;
+          editModalMode = "edit";
+          sheenSlot = chWk.id + "_" + chEx.slotId;
+          rebuildVariantMeta();
+          saveState();
+          triggerHaptic("success");
+          closeModal();
+          renderAll();
+          showToast("Slot " + chDispLbl + " → " + newVarObj.name, false, {
+            durationMs: 5000,
+            actionLabel: "Undo",
+            onUndo: function () {
+              chEx.variants = prevVariantsSnap;
+              sheenSlot = chWk.id + "_" + chEx.slotId;
+              rebuildVariantMeta();
+              saveState();
+              renderAll();
+              triggerHaptic("success");
+            }
+          });
+          return;
+        }
+
+        if (act === "remove-exercise") {
+          if (!editExerciseDraft) return;
+          var rmWk = getWorkoutById(editExerciseDraft.workoutId) || getActiveWorkout();
+          if (!rmWk || !Array.isArray(rmWk.exercises)) return;
+          if (rmWk.exercises.length <= 1) {
+            triggerHaptic("warning");
+            showToast("A workout must keep at least one exercise", false);
+            return;
+          }
+          var rmIdx = -1;
+          for (var rmi = 0; rmi < rmWk.exercises.length; rmi++) {
+            if (rmWk.exercises[rmi].slotId === editExerciseDraft.slotId) { rmIdx = rmi; break; }
+          }
+          if (rmIdx < 0) return;
+          var rmEx = rmWk.exercises[rmIdx];
+          var rmCurV = getSlotVariant(rmWk.id, rmEx);
+          var rmLoggedCnt = countLoggedSetsOnSlot(rmWk.id, rmEx);
+          var rmDispLbl = computeDayLabels(rmWk)[rmIdx] || rmEx.slotId;
+
+          if (rmLoggedCnt > 0) {
+            pendingEditConfirm = {
+              kind: "remove",
+              workoutId: rmWk.id,
+              slotId: rmEx.slotId,
+              slotLabel: rmDispLbl,
+              fromMode: rmCurV.mode,
+              fromVariantId: rmCurV.id,
+              fromName: rmCurV.name,
+              toVariantObj: null,
+              loggedCount: rmLoggedCnt,
+              isShift: !!state.shiftMode
+            };
+            activeModal = "edit-confirm";
+            triggerHaptic("warning");
+            var mpRm = document.getElementById("modal-portal");
+            if (mpRm) mpRm.classList.remove("is-centered");
+            renderModal();
+            return;
+          }
+
+          var removedClone = cloneProgramExercise(rmEx);
+          var removedPos = rmIdx;
+          rmWk.exercises.splice(rmIdx, 1);
+          rmWk.estMin = computeDayEstMin(rmWk.exercises);
+          if (openNoteVariantId === rmCurV.id) openNoteVariantId = null;
+          editExerciseDraft = null;
+          editModalMode = "edit";
+          rebuildVariantMeta();
+          saveState();
+          triggerHaptic("medium");
+          closeModal();
+          renderAll();
+          showToast("Removed " + rmCurV.name, false, {
+            durationMs: 5000,
+            actionLabel: "Undo",
+            onUndo: function () {
+              var insAt = Math.min(Math.max(0, removedPos), rmWk.exercises.length);
+              rmWk.exercises.splice(insAt, 0, removedClone);
+              rmWk.estMin = computeDayEstMin(rmWk.exercises);
+              sheenSlot = rmWk.id + "_" + removedClone.slotId;
+              rebuildVariantMeta();
+              saveState();
+              renderAll();
+              triggerHaptic("success");
+            }
+          });
+          return;
+        }
+
+        if (act === "cancel-edit-confirm") {
+          dismissEditConfirmBackToEdit();
+          return;
+        }
+
+        if (act === "confirm-edit-action") {
+          if (!pendingEditConfirm) { closeModal(); return; }
+          var ecSnap = pendingEditConfirm;
+          pendingEditConfirm = null;
+          var ecWk = getWorkoutById(ecSnap.workoutId) || getActiveWorkout();
+          if (!ecWk || !Array.isArray(ecWk.exercises)) { closeModal(); return; }
+          var ecIdx = -1;
+          for (var eci2 = 0; eci2 < ecWk.exercises.length; eci2++) {
+            if (ecWk.exercises[eci2].slotId === ecSnap.slotId) { ecIdx = eci2; break; }
+          }
+          if (ecIdx < 0) { closeModal(); return; }
+          var ecEx = ecWk.exercises[ecIdx];
+
+          if (ecSnap.kind === "remove") {
+            if (ecWk.exercises.length <= 1) { closeModal(); return; }
+            var remClone2 = cloneProgramExercise(ecEx);
+            var remPos2 = ecIdx;
+            ecWk.exercises.splice(ecIdx, 1);
+            ecWk.estMin = computeDayEstMin(ecWk.exercises);
+            if (openNoteVariantId === ecSnap.fromVariantId) openNoteVariantId = null;
+            editExerciseDraft = null;
+            editModalMode = "edit";
+            rebuildVariantMeta();
+            saveState();
+            triggerHaptic("medium");
+            closeModal();
+            renderAll();
+            showToast("Removed " + ecSnap.fromName, false, {
+              durationMs: 5000,
+              actionLabel: "Undo",
+              onUndo: function () {
+                var insAt2 = Math.min(Math.max(0, remPos2), ecWk.exercises.length);
+                ecWk.exercises.splice(insAt2, 0, remClone2);
+                ecWk.estMin = computeDayEstMin(ecWk.exercises);
+                sheenSlot = ecWk.id + "_" + remClone2.slotId;
+                rebuildVariantMeta();
+                saveState();
+                renderAll();
+                triggerHaptic("success");
+              }
+            });
+            return;
+          }
+
+          // kind === "change"
+          var prevVars2 = JSON.parse(JSON.stringify(ecEx.variants));
+          if (!state.variantTracks || typeof state.variantTracks !== "object") state.variantTracks = {};
+          state.variantTracks[ecSnap.fromVariantId] = ecSnap.isShift ? "shift" : "fresh";
+          if (isSingleVariantSlot(ecEx)) {
+            VARIANT_KEYS.forEach(function (vk) { ecEx.variants[vk] = cloneProgramVariant(ecSnap.toVariantObj); });
+          } else {
+            ecEx.variants[ecSnap.fromMode] = cloneProgramVariant(ecSnap.toVariantObj);
+          }
+          editExerciseDraft = null;
+          editModalMode = "edit";
+          sheenSlot = ecWk.id + "_" + ecEx.slotId;
+          rebuildVariantMeta();
+          saveState();
+          triggerHaptic("medium");
+          closeModal();
+          renderAll();
+          showToast("Slot " + ecSnap.slotLabel + " → " + ecSnap.toVariantObj.name, false, {
+            durationMs: 5000,
+            actionLabel: "Undo",
+            onUndo: function () {
+              ecEx.variants = prevVars2;
+              sheenSlot = ecWk.id + "_" + ecEx.slotId;
+              rebuildVariantMeta();
+              saveState();
+              renderAll();
+              triggerHaptic("success");
+            }
+          });
+          return;
+        }
+
+        if (act === "restore-this-workout") {
+          confirmClearDay = false;
+          confirmRestoreProgram = false;
+          if (!confirmRestoreDay) {
+            confirmRestoreDay = true;
+            triggerHaptic("warning");
+            renderSettingsView();
+            return;
+          }
+          var rwCur = getActiveWorkout();
+          if (!rwCur) return;
+          var prevDaySnap = JSON.parse(JSON.stringify(rwCur));
+          var freshSeedDay = buildSeedDay(rwCur.id);
+          if (!freshSeedDay) return;
+          for (var di = 0; di < state.program.days.length; di++) {
+            if (state.program.days[di].id === rwCur.id) {
+              state.program.days[di] = freshSeedDay;
+              break;
+            }
+          }
+          confirmRestoreDay = false;
+          refreshProgramOrder();
+          rebuildVariantMeta();
+          saveState();
+          triggerHaptic("medium");
+          renderAll();
+          showToast(freshSeedDay.title + " restored to default", false, {
+            durationMs: 5000,
+            actionLabel: "Undo",
+            onUndo: function () {
+              for (var udi = 0; udi < state.program.days.length; udi++) {
+                if (state.program.days[udi].id === prevDaySnap.id) {
+                  state.program.days[udi] = prevDaySnap;
+                  break;
+                }
+              }
+              refreshProgramOrder();
+              rebuildVariantMeta();
+              saveState();
+              renderAll();
+              triggerHaptic("success");
+            }
+          });
+          return;
+        }
+
+        if (act === "restore-whole-program") {
+          confirmClearDay = false;
+          confirmRestoreDay = false;
+          if (!confirmRestoreProgram) {
+            confirmRestoreProgram = true;
+            triggerHaptic("warning");
+            renderSettingsView();
+            return;
+          }
+          var prevProgSnap = JSON.parse(JSON.stringify(state.program));
+          state.program = buildDefaultProgram();
+          confirmRestoreProgram = false;
+          refreshProgramOrder();
+          rebuildVariantMeta();
+          saveState();
+          triggerHaptic("medium");
+          renderAll();
+          showToast("Programme restored to default", false, {
+            durationMs: 5000,
+            actionLabel: "Undo",
+            onUndo: function () {
+              state.program = prevProgSnap;
+              refreshProgramOrder();
+              rebuildVariantMeta();
+              saveState();
+              renderAll();
+              triggerHaptic("success");
+            }
+          });
           return;
         }
 
         if (act === "pick-workout") {
           if (switchingWorkout) return;
           var pickId = btn.getAttribute("data-pick-workout");
-          if (!PROGRAM[pickId]) return;
+          if (!getWorkoutById(pickId)) return;
           if (pickId === state.activeWorkoutId) { closeMenus(); return; }
           triggerHaptic("medium");
           switchingWorkout = true;
@@ -9413,7 +10700,7 @@
         if (act === "ask-how-to") {
           var hSlot = btn.getAttribute("data-slot");
           var hWk = getActiveWorkout();
-          var hEx = hWk.exercises.find(function (x) { return x.slot === hSlot; });
+          var hEx = hWk.exercises.find(function (x) { return x.slotId === hSlot; });
           if (!hEx) return;
           var hVar = getSlotVariant(hWk.id, hEx);
           var howToPrompt = buildExerciseHowToPrompt(hEx, hVar);
@@ -9455,7 +10742,6 @@
             delete state.exerciseNotes[svId];
             if (baseSvId !== svId) delete state.exerciseNotes[baseSvId];
           }
-          syncAddedExerciseNote(svId, txtVal);
           triggerHaptic("light");
           openNoteVariantId = null;
           blurActiveTextInput();
@@ -9596,9 +10882,9 @@
           return;
         }
         if (act === "reset-warmup") {
-          var curTh = getActiveWorkout().theme;
+          var curWkPrefix = getActiveWorkout().id + "_";
           Object.keys(state.warmupChecks).forEach(function (k) {
-            if (k.indexOf(curTh + "_") === 0) delete state.warmupChecks[k];
+            if (k.indexOf(curWkPrefix) === 0) delete state.warmupChecks[k];
           });
           saveState();
           renderHeader();
@@ -9689,8 +10975,13 @@
           var isCycleNext = act === "cycle-swap-next";
           var sl = btn.getAttribute("data-slot");
           var wObj = getActiveWorkout();
-          var exObj = wObj.exercises.find(function (x) { return x.slot === sl; });
-          if (!exObj || exObj.isAddedExercise) return;
+          var exIdxObj = -1;
+          for (var svi = 0; svi < wObj.exercises.length; svi++) {
+            if (wObj.exercises[svi].slotId === sl) { exIdxObj = svi; break; }
+          }
+          var exObj = exIdxObj >= 0 ? wObj.exercises[exIdxObj] : null;
+          if (!exObj || isSingleVariantSlot(exObj)) return;
+          var dispSlotLbl = computeDayLabels(wObj)[exIdxObj] || sl;
           var curVar = getSlotVariant(wObj.id, exObj);
           var vk = isCycleNext
             ? VARIANT_KEYS[(VARIANT_KEYS.indexOf(curVar.mode) + 1) % VARIANT_KEYS.length]
@@ -9743,7 +11034,7 @@
             saveState();
             closeModal();
             renderAll();
-            showToast("Slot " + sl + " → " + exObj.variants[vk].name, false);
+            showToast("Slot " + dispSlotLbl + " → " + exObj.variants[vk].name, false);
           }
           return;
         }
@@ -9789,7 +11080,7 @@
           var cpSlot = btn.getAttribute("data-slot");
           var cpIdx = parseInt(btn.getAttribute("data-idx"), 10);
           var wP = getActiveWorkout();
-          var exP = wP.exercises.find(function (x) { return x.slot === cpSlot; });
+          var exP = wP.exercises.find(function (x) { return x.slotId === cpSlot; });
           if (!exP) { restorePreservedCellFocus(null); return; }
           var vrP = getSlotVariant(wP.id, exP);
           var prevArrP = getBenchmarkRowsForVariant(vrP.id);
@@ -9831,7 +11122,11 @@
           var tSlot = btn.getAttribute("data-slot");
           var tIdx = parseInt(btn.getAttribute("data-idx"), 10);
           var wT = getActiveWorkout();
-          var exT = wT.exercises.find(function (x) { return x.slot === tSlot; });
+          var exTIdx = -1;
+          for (var tsi = 0; tsi < wT.exercises.length; tsi++) {
+            if (wT.exercises[tsi].slotId === tSlot) { exTIdx = tsi; break; }
+          }
+          var exT = exTIdx >= 0 ? wT.exercises[exTIdx] : null;
           if (!exT) return;
           var vrT = getSlotVariant(wT.id, exT);
           var lgT = getLogsForVariant(vrT.id, exT.sets);
@@ -9863,7 +11158,9 @@
 
             if (state.autoStartRest) {
               if (exT.restSec === 0 && exT.superset === "A") {
-                showToast("SUPERSET: Move straight to 5B (0s rest)", false);
+                var tDayLabels = computeDayLabels(wT);
+                var nxtSupLabel = (exTIdx + 1 < tDayLabels.length) ? tDayLabels[exTIdx + 1] : "next";
+                showToast("SUPERSET: Move straight to " + nxtSupLabel + " (0s rest)", false);
               } else if (exT.restSec > 0) {
                 var effSec = Math.max(15, Math.round(exT.restSec * state.restScale));
                 startRest(effSec, vrT.name + " • S" + (tIdx + 1) + "/" + exT.sets);
@@ -10014,7 +11311,7 @@
         if (act === "confirm-finish-session") { commitSessionLog(); return; }
         if (act === "cycle-repeat-block") {
           var repNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
-          var repNextWk = PROGRAM[repNextId] || PROGRAM.pushA;
+          var repNextWk = getWorkoutById(repNextId) || getActiveWorkout();
           closeModal();
           showToast("Block complete · Up next: " + repNextWk.shortTitle, true);
           return;
@@ -10022,7 +11319,7 @@
         if (act === "cycle-deload-next") {
           triggerHaptic("medium");
           var dldNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
-          var dldNextWk = PROGRAM[dldNextId] || PROGRAM.pushA;
+          var dldNextWk = getWorkoutById(dldNextId) || getActiveWorkout();
           applyNextWorkoutDeloadPrefill();
           state.deloadPending = true;
           saveState();
@@ -10135,9 +11432,13 @@
           safeStorageRemove(STORAGE_KEY);
           LEGACY_KEYS.forEach(safeStorageRemove);
           state = createDefaultState();
+          refreshProgramOrder(state.program);
+          rebuildVariantMeta(state);
           clearAllS1AutoFillLinks();
           unsavedNoteDrafts = {};
           confirmResetAll = false;
+          confirmRestoreDay = false;
+          confirmRestoreProgram = false;
           confirmDeleteSnapshots = false;
           backupReminderDue = false;
           backupReminderShownThisLoad = false;
@@ -10204,6 +11505,14 @@
         syncLissClockAndToggleInPlace(mins);
       }
 
+      function syncEditExerciseFieldElement(el) {
+        if (!editExerciseDraft || activeModal !== "edit-exercise" || !el || !el.getAttribute) return false;
+        var f = el.getAttribute("data-edit-ex-field");
+        if (!f) return false;
+        editExerciseDraft[f] = el.value;
+        return true;
+      }
+
       function syncAddExerciseFieldElement(el) {
         if (!addExerciseDraft || activeModal !== "add-exercise" || !el || !el.getAttribute) return false;
         var f = el.getAttribute("data-add-ex-field");
@@ -10227,6 +11536,7 @@
         var inp = e.target;
         if (!inp) return;
         if (syncAddExerciseFieldElement(inp)) return;
+        if (syncEditExerciseFieldElement(inp)) return;
         if (inp.id && inp.id.indexOf("note-inp-") === 0) {
           unsavedNoteDrafts[inp.id.slice(9)] = inp.value;
           return;
@@ -10309,6 +11619,7 @@
       document.addEventListener("change", function (e) {
         var inp = e.target;
         if (syncAddExerciseFieldElement(inp)) return;
+        if (syncEditExerciseFieldElement(inp)) return;
         if (inp && inp.id === "restore-file-input") {
           var file = inp.files && inp.files[0];
           if (!file) return;
@@ -10913,14 +12224,16 @@
           catalog.push({ id: v.id, name: v.name, activeBoost: 2 });
         });
         WORKOUT_ORDER.forEach(function (wid) {
-          PROGRAM[wid].exercises.forEach(function (ex) {
+          var cWk = getWorkoutById(wid);
+          if (!cWk || !Array.isArray(cWk.exercises)) return;
+          cWk.exercises.forEach(function (ex) {
+            var seenCat = {};
             VARIANT_KEYS.forEach(function (vk) {
               var opt = ex.variants[vk];
+              if (!opt || !opt.id || seenCat[opt.id]) return;
+              seenCat[opt.id] = 1;
               catalog.push({ id: opt.id, name: opt.name, activeBoost: wid === activeWk.id ? 1 : 0 });
             });
-          });
-          getAddedExercisesForWorkout(wid).forEach(function (ax) {
-            catalog.push({ id: ax.id, name: ax.name, activeBoost: wid === activeWk.id ? 2 : 0 });
           });
         });
 
@@ -11083,15 +12396,17 @@
       function buildCoachSnapshot() {
         var wk = getActiveWorkout();
         var st = getWorkoutStats(wk.id);
-        var nextWk = getWorkoutById(state.nextWorkoutId) || PROGRAM.pushA;
+        var nextWk = getWorkoutById(state.nextWorkoutId) || wk;
+        var snapLabels = computeDayLabels(wk);
         var lines = [];
         lines.push("Date: " + new Date().toDateString());
-        lines.push("Workout open: " + wk.title + " (cycle " + wk.cycle + "). Next in the queue after this: " + nextWk.title + ". Order: " + WORKOUT_ORDER.map(function (id) { return PROGRAM[id].title; }).join(" -> ") + ".");
+        lines.push("Workout open: " + wk.title + " (cycle " + wk.cycle + "). Next in the queue after this: " + nextWk.title + ". Order: " + WORKOUT_ORDER.map(function (id) { var d = getWorkoutById(id); return d ? d.title : id; }).join(" -> ") + ".");
         lines.push("Track: " + (state.shiftMode ? "post-12h shift (machine track)" : "fresh / off-day (standard track)"));
         lines.push("Logged today: " + st.done + " of " + st.total + " sets, " + st.vol + " kg tonnage, about " + st.remMin + " min left.");
         lines.push("");
-        wk.exercises.forEach(function (ex) {
+        wk.exercises.forEach(function (ex, exIdx) {
           var v = getSlotVariant(wk.id, ex);
+          var dispLbl = snapLabels[exIdx] || ex.slotId;
           var logs = getLogsForVariant(v.id, ex.sets);
           var bm = Array.isArray(state.benchmarks[v.id]) ? state.benchmarks[v.id] : [];
           var today = [];
@@ -11113,13 +12428,13 @@
             if (b && (b.kg || b.reps)) prev.push((b.kg ? b.kg + "kg" : "BW") + " x " + (b.reps || "?"));
           }
           lines.push(
-            "SLOT " + ex.slot + " | " + v.name + " [" + v.equipment + "] | target: " + ex.target +
+            "SLOT " + dispLbl + " | " + v.name + " [" + v.equipment + "] | target: " + ex.target +
             " | " + ex.sets + " sets x " + v.repsText + " reps | " + ex.rir + " | rest " + ex.restSec + "s" +
             (ex.superset ? " | superset " + ex.superset : "")
           );
           lines.push("  cue: " + v.cue);
           lines.push("  today: " + (anyToday ? today.join("; ") : "nothing logged yet"));
-          if (!ex.isAddedExercise) {
+          if (!isSingleVariantSlot(ex)) {
             VARIANT_KEYS.forEach(function (ovk) {
               var oOpt = ex.variants[ovk];
               if (!oOpt || oOpt.id === v.id) return;
