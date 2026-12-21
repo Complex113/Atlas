@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.17" />
+  <meta id="meta-app-version" name="app-version" content="1.4.18" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -991,36 +991,48 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 5px;
+      gap: 10px;
     }
-    .swap-btn {
-      height: 32px;
-      padding: 0 9px;
-      border-radius: 999px;
-      display: flex; align-items: center; gap: 4px;
-      font-size: 11px; font-weight: 700;
-      color: #f8fafc;
-      flex-shrink: 0;
-    }
+    .swap-btn,
     .edit-ex-btn {
-      height: 32px;
-      padding: 0 9px;
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      padding: 0;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 700;
+      position: relative;
+      overflow: visible;
       color: #f8fafc;
       flex-shrink: 0;
     }
-    .swap-count {
-      padding: 1px 6px;
+    .swap-btn::after,
+    .edit-ex-btn::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      font-size: 10px; font-weight: 800;
-      color: var(--accent-hex);
+    }
+    .swap-count {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 3px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5px;
+      line-height: 15px;
+      font-weight: 800;
+      background: var(--accent-hex);
+      color: #0b1220;
+      border: 1.5px solid rgba(10, 12, 16, 0.55);
+      pointer-events: none;
     }
     .how-to-btn {
       height: 25px;
@@ -1440,6 +1452,23 @@
       box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.65);
       display: inline-block;
       flex-shrink: 0;
+    }
+    .whats-new-list {
+      margin: 2px 0 0;
+      padding-left: 16px;
+      list-style: disc outside;
+    }
+    .whats-new-list li {
+      margin: 0 0 4px;
+      font-size: 12px;
+      line-height: 1.48;
+      color: #e2e8f0;
+    }
+    .whats-new-list li:last-child {
+      margin-bottom: 0;
+    }
+    .whats-new-list li::marker {
+      color: var(--accent-hex);
     }
 
     .lift-board-row {
@@ -2015,7 +2044,7 @@
       }
       .slot-badge { width: 30px; height: 30px; border-radius: 10px; font-size: 11px; }
       .ex-title { font-size: 14.5px; }
-      .swap-btn { height: 31px; padding: 0 9px; font-size: 11px; }
+      .swap-btn, .edit-ex-btn { width: 36px; height: 36px; min-width: 36px; padding: 0; }
       .how-to-btn { height: 24px; padding: 0 7.5px; font-size: 9.5px; }
       .rx-row { gap: 5px; }
       .rx-pill { padding: 3.5px 8px; font-size: 10.5px; }
@@ -2587,7 +2616,15 @@
               </div>
             </div>
             <div class="card-corner-actions">
-              <span class="swap-btn glass-pill">Swap <span class="swap-count">5</span></span>
+              <div class="card-corner-top">
+                <span class="swap-btn glass-pill" aria-label="Swap Incline Dumbbell Press (30°), 5 options">
+                  <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
+                  <span class="swap-count tabular" aria-hidden="true">5</span>
+                </span>
+                <span class="edit-ex-btn glass-pill" aria-label="Edit Incline Dumbbell Press (30°)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </span>
+              </div>
               <span class="how-to-btn">Ask Atlas</span>
             </div>
           </div>
@@ -6689,7 +6726,8 @@
           else if (v.mode !== "standard" && !singleVar) tagsHTML += '<span class="mini-tag is-alt">' + esc(VARIANT_LABELS[v.mode]) + '</span>';
           if (prHit) tagsHTML += '<span class="mini-tag is-pr">★ NEW PR</span>';
 
-          var swapBadge = v.mode === "standard" ? "5" : VARIANT_LABELS[v.mode].replace("Post-12h ", "");
+          var rawVariantCount = ex.variants ? Object.keys(ex.variants).length : 0;
+          var swapBadge = rawVariantCount > 9 ? "9+" : String(rawVariantCount);
 
           var seedKg = "";
           for (var k = 0; k < ex.sets; k++) {
@@ -6785,14 +6823,13 @@
                 '<div class="card-corner-actions">' +
                   '<div class="card-corner-top">' +
                     (!singleVar
-                      ? '<button type="button" data-action="open-swap" data-slot="' + esc(ex.slotId) + '" class="swap-btn glass-pill">' +
-                          '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
-                          '<span>Swap</span><span class="swap-count tabular">' + esc(swapBadge) + '</span>' +
+                      ? '<button type="button" data-action="open-swap" data-slot="' + esc(ex.slotId) + '" class="swap-btn glass-pill" aria-label="Swap ' + esc(v.name) + ', ' + esc(swapBadge) + ' options">' +
+                          '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
+                          '<span class="swap-count tabular" aria-hidden="true">' + esc(swapBadge) + '</span>' +
                         '</button>'
                       : '') +
                     '<button type="button" data-action="open-edit-exercise" data-slot="' + esc(ex.slotId) + '" class="edit-ex-btn glass-pill" aria-label="Edit ' + esc(v.name) + '">' +
                       '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' +
-                      '<span>Edit</span>' +
                     '</button>' +
                   '</div>' +
                   '<button type="button" data-action="ask-how-to" data-slot="' + esc(ex.slotId) + '" class="how-to-btn">Ask Atlas</button>' +
@@ -7746,9 +7783,11 @@
                         '<span style="font-size:13px;font-weight:800;color:#ffffff;">' + esc(item.version) + '</span>' +
                         '<span style="font-size:11px;font-weight:600;color:#94a3b8;">' + esc(item.date) + '</span>' +
                       '</div>' +
-                      item.lines.map(function (ln) {
-                        return '<p style="margin:0;font-size:12px;line-height:1.48;color:#e2e8f0;">' + esc(ln) + '</p>';
-                      }).join("") +
+                      '<ul class="whats-new-list">' +
+                        item.lines.map(function (ln) {
+                          return '<li>' + esc(ln) + '</li>';
+                        }).join("") +
+                      '</ul>' +
                     '</div>'
                   );
                 }).join("") +
