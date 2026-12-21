@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.9" />
+  <meta id="meta-app-version" name="app-version" content="1.4.10" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -1350,6 +1350,28 @@
     .settings-menu-chev {
       color: rgba(203, 213, 225, 0.58);
       flex-shrink: 0;
+    }
+
+    .lift-board-row {
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.16s var(--spring-fluid), border-color 0.2s ease, background 0.2s ease;
+    }
+    .lift-board-row:active {
+      transform: scale(0.992);
+    }
+    .lift-chart-svg-wrap {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 16px;
+      padding: 10px 10px 8px;
+    }
+    .lift-chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
     }
     .settings-sub-bar {
       display: flex;
@@ -4286,7 +4308,7 @@
         return { perSide: list, loadedTotal: loadedTotal, remainder: Math.round((t - loadedTotal) * 100) / 100, belowBar: false };
       }
 
-      // Lookup table of all 180 built-in variants by ID -> { name, equipment, workoutId, theme, slot }
+      // Lookup table of all 180 built-in variants by ID -> { name, equipment, workoutId, workoutTitle, theme, slot, sets, repsText, maxReps }
       var BUILTIN_VARIANT_META = (function () {
         var map = {};
         WORKOUT_ORDER.forEach(function (wid) {
@@ -4300,8 +4322,12 @@
                   name: opt.name,
                   equipment: opt.equipment,
                   workoutId: wid,
+                  workoutTitle: wk.shortTitle,
                   theme: wk.theme,
-                  slot: ex.slot
+                  slot: ex.slot,
+                  sets: ex.sets,
+                  repsText: opt.repsText,
+                  maxReps: opt.maxReps
                 };
               }
             });
@@ -4319,15 +4345,32 @@
           if (!Array.isArray(list)) continue;
           for (var j = 0; j < list.length; j++) {
             if (list[j] && list[j].id === cleanId) {
+              var repTxt = normalizeRepRangeText(list[j].repRange);
               return {
+                id: cleanId,
                 name: list[j].name,
                 equipment: list[j].equipment,
-                theme: PROGRAM[wid] ? PROGRAM[wid].theme : "push"
+                workoutId: wid,
+                workoutTitle: PROGRAM[wid] ? PROGRAM[wid].shortTitle : wid,
+                theme: PROGRAM[wid] ? PROGRAM[wid].theme : "push",
+                slot: String(6 + j),
+                sets: Math.max(1, parseInt(list[j].sets, 10) || 3),
+                repsText: repTxt,
+                maxReps: parseRepRangeMax(repTxt)
               };
             }
           }
         }
         return null;
+      }
+
+      function stripTrailingParenLabel(rawName) {
+        return String(rawName || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+      }
+
+      function formatCleanNumber(n) {
+        var v = Math.round((Number(n) || 0) * 10) / 10;
+        return Math.abs(v - Math.round(v)) < 0.001 ? String(Math.round(v)) : v.toFixed(1);
       }
 
       // Maps any performed exercise (built-in default, swapped variant, or user-added extra exercise)
@@ -4516,26 +4559,267 @@
         });
         var totalMuscleSets = muscleSets.reduce(function (acc, n) { return acc + n; }, 0);
 
+        var dayMs = 86400000;
+        var datedHist = [];
+        allHist.forEach(function (h, rawIdx) {
+          var ts = h && h.timestamp ? new Date(h.timestamp).getTime() : 0;
+          if (ts > 0 && !isNaN(ts)) {
+            datedHist.push({ h: h, ts: ts, rawIdx: rawIdx });
+          }
+        });
+        datedHist.sort(function (a, b) {
+          if (b.ts !== a.ts) return b.ts - a.ts;
+          return a.rawIdx - b.rawIdx;
+        });
+
         var readiness = { status: "Prime to Push Overload", tone: "#6ee7b7", detail: "Recovery and volume look balanced. Attack top-of-range reps on Slot 1 & 2 compounds." };
-        if (allHist.length >= 3) {
-          var recent3 = allHist.slice(0, 3);
-          var recentShift = recent3.filter(function (x) { return x.shiftMode; }).length;
+        var latestSessionTs = datedHist.length ? datedHist[0].ts : 0;
+        var sessionsLast6Weeks = datedHist.filter(function (x) { return x.ts >= now - 42 * dayMs; });
+        var hasRecentActivity = latestSessionTs > 0 && (now - latestSessionTs <= 10 * dayMs);
+        var canEvaluateDeload = datedHist.length >= 6 && sessionsLast6Weeks.length >= 6 && hasRecentActivity;
+
+        if (canEvaluateDeload) {
+          // Signal 1: Stalled main lift (Slot 1 & Slot 2 across the 6 built-in workouts, same track, 2x14d windows)
+          var stalledLifts = [];
+          WORKOUT_ORDER.forEach(function (wid) {
+            var wk = PROGRAM[wid];
+            if (!wk || !Array.isArray(wk.exercises)) return;
+            wk.exercises.forEach(function (ex) {
+              if (ex.slot !== "1" && ex.slot !== "2") return;
+              VARIANT_KEYS.forEach(function (vk) {
+                var opt = ex.variants && ex.variants[vk];
+                if (!opt || !opt.id) return;
+                var liftSess = [];
+                for (var hi = 0; hi < datedHist.length; hi++) {
+                  var item = datedHist[hi];
+                  var dets = item.h && Array.isArray(item.h.setDetails) ? item.h.setDetails : null;
+                  if (!dets) continue;
+                  for (var di = 0; di < dets.length; di++) {
+                    var det = dets[di];
+                    if (!det || det.variantId !== opt.id) continue;
+                    var sDone = parseInt(det.setsDone, 10) || 0;
+                    if (sDone <= 0) continue;
+                    var eVal = (Number(det.e1rm) > 0) ? (Math.round(Number(det.e1rm) * 10) / 10) : calcE1RM(det.bestKg, det.bestReps);
+                    if (eVal <= 0) continue;
+                    liftSess.push({
+                      ts: item.ts,
+                      timestamp: item.h.timestamp,
+                      shiftMode: !!item.h.shiftMode,
+                      e1rm: eVal,
+                      bestKg: Number(det.bestKg) || 0,
+                      bestReps: parseInt(det.bestReps, 10) || 0
+                    });
+                    break;
+                  }
+                }
+                if (liftSess.length < 3) return;
+                if (liftSess[0].ts < now - 14 * dayMs) return;
+                var refShift = !!liftSess[0].shiftMode;
+                var sameTrack = liftSess.filter(function (s) { return !!s.shiftMode === refShift; });
+                var recent14 = sameTrack.filter(function (s) { return s.ts >= now - 14 * dayMs; });
+                var prev14 = sameTrack.filter(function (s) { return s.ts >= now - 28 * dayMs && s.ts < now - 14 * dayMs; });
+                if (recent14.length < 2 || prev14.length < 2) return;
+                var recBest = recent14[0];
+                for (var r1 = 1; r1 < recent14.length; r1++) {
+                  if (recent14[r1].e1rm > recBest.e1rm) recBest = recent14[r1];
+                }
+                var prvBest = prev14[0];
+                for (var p1 = 1; p1 < prev14.length; p1++) {
+                  if (prev14[p1].e1rm > prvBest.e1rm) prvBest = prev14[p1];
+                }
+                if (recBest.e1rm <= prvBest.e1rm + 0.2001) {
+                  stalledLifts.push({
+                    variantId: opt.id,
+                    fullName: opt.name,
+                    shortName: stripTrailingParenLabel(opt.name) || opt.name,
+                    workoutTitle: wk.shortTitle,
+                    slot: ex.slot,
+                    shiftMode: refShift,
+                    recentBest: recBest.e1rm,
+                    recentDate: formatShortDate(recBest.timestamp),
+                    recentCount: recent14.length,
+                    prevBest: prvBest.e1rm,
+                    prevDate: formatShortDate(prvBest.timestamp),
+                    prevCount: prev14.length,
+                    latestTs: liftSess[0].ts
+                  });
+                }
+              });
+            });
+          });
+          stalledLifts.sort(function (a, b) {
+            if (a.slot !== b.slot) return a.slot === "1" ? -1 : 1;
+            return b.latestTs - a.latestTs;
+          });
+
+          // Signal 2: Per-muscle volume spike (>= 1.5x active 4-week average, >= 4 sets this week, >= 3 active prior weeks, not first week back after >10d break)
+          var ascHist = datedHist.slice().reverse();
+          var lastBreakReturnTs = 0;
+          for (var bi = 1; bi < ascHist.length; bi++) {
+            if (ascHist[bi].ts - ascHist[bi - 1].ts > 10 * dayMs) {
+              lastBreakReturnTs = ascHist[bi].ts;
+            }
+          }
+          var inFirstWeekAfterBreak = lastBreakReturnTs > 0 && (now - lastBreakReturnTs <= 7 * dayMs);
+          var volumeSpikes = [];
+          if (!inFirstWeekAfterBreak) {
+            var activePriorWeekArrays = [];
+            for (var pw = 1; pw <= 4; pw++) {
+              var pwEnd = now - pw * 7 * dayMs;
+              var pwStart = pwEnd - 7 * dayMs;
+              var pwSessions = datedHist.filter(function (x) { return x.ts >= pwStart && x.ts < pwEnd; });
+              if (pwSessions.length > 0) {
+                var pwMuscles = [0, 0, 0, 0, 0, 0, 0, 0];
+                pwSessions.forEach(function (x) {
+                  accumulateSessionMuscleSets(x.h, pwMuscles, resolveHistoryTheme(x.h));
+                });
+                activePriorWeekArrays.push(pwMuscles);
+              }
+            }
+            if (activePriorWeekArrays.length >= 3) {
+              for (var mi = 0; mi < AUDIT_ROWS.length; mi++) {
+                var curWkSets = weeklyMuscleSets[mi] || 0;
+                if (curWkSets < 4) continue;
+                var sumPrior = 0;
+                for (var aw = 0; aw < activePriorWeekArrays.length; aw++) {
+                  sumPrior += activePriorWeekArrays[aw][mi] || 0;
+                }
+                var avgPrior = sumPrior / activePriorWeekArrays.length;
+                if (avgPrior > 0 && curWkSets >= avgPrior * 1.5 - 1e-6) {
+                  volumeSpikes.push({
+                    muscleIdx: mi,
+                    muscleName: stripTrailingParenLabel(AUDIT_ROWS[mi].name) || AUDIT_ROWS[mi].name,
+                    curSets: curWkSets,
+                    avgSets: Math.round(avgPrior * 10) / 10,
+                    holdSets: Math.max(1, Math.round(avgPrior)),
+                    activeWeeks: activePriorWeekArrays.length,
+                    ratio: curWkSets / avgPrior
+                  });
+                }
+              }
+              volumeSpikes.sort(function (a, b) {
+                if (Math.abs(b.ratio - a.ratio) > 0.01) return b.ratio - a.ratio;
+                return b.curSets - a.curSets;
+              });
+            }
+          }
+
+          // Signal 3: Tonnage drop >8% across 2+ workouts
           var sameWk = {};
-          var drops = 0;
-          allHist.forEach(function (h) {
-            if (!sameWk[h.workoutId]) sameWk[h.workoutId] = [];
-            if (sameWk[h.workoutId].length < 3) sameWk[h.workoutId].push(h);
+          datedHist.forEach(function (x) {
+            var wid = x.h && x.h.workoutId;
+            if (!wid) return;
+            if (!sameWk[wid]) sameWk[wid] = [];
+            if (sameWk[wid].length < 3) sameWk[wid].push(x);
           });
-          Object.keys(sameWk).forEach(function (wid) {
+          var tonnageDrops = [];
+          WORKOUT_ORDER.forEach(function (wid) {
             var arr = sameWk[wid];
-            if (arr.length >= 2 && (arr[0].tonnageKg || 0) < (arr[1].tonnageKg || 0) * 0.92) drops++;
+            if (!arr || arr.length < 2) return;
+            var curTon = Number(arr[0].h.tonnageKg) || 0;
+            var prevTon = Number(arr[1].h.tonnageKg) || 0;
+            if (prevTon > 0 && curTon < prevTon * 0.92) {
+              tonnageDrops.push({
+                workoutId: wid,
+                title: PROGRAM[wid] ? PROGRAM[wid].shortTitle : wid,
+                curTon: Math.round(curTon),
+                prevTon: Math.round(prevTon),
+                curDate: formatShortDate(arr[0].h.timestamp),
+                prevDate: formatShortDate(arr[1].h.timestamp),
+                dropPct: Math.max(1, Math.round((1 - curTon / prevTon) * 100))
+              });
+            }
           });
-          if (drops >= 2) {
-            readiness = { status: "Deload Signal Detected", tone: "#fda4af", detail: "Tonnage dropped >8% across 2+ rotations. Consider a 1-week deload (50% sets @ 75% load) if sleep or joints feel beat up." };
-          } else if (recentShift >= 2) {
+
+          if (stalledLifts.length > 0) {
+            var topSt = stalledLifts.slice(0, 2);
+            var stHeadline = topSt.length === 1
+              ? ("Stalled: " + topSt[0].shortName + ", two weeks")
+              : ("Stalled: " + topSt[0].shortName + " + " + topSt[1].shortName + ", two weeks");
+            var stParts = topSt.map(function (sl) {
+              var trkTag = sl.shiftMode ? "Shift" : "Fresh";
+              return sl.shortName + " (" + trkTag + "): " + sl.recentBest.toFixed(1) + " kg e1RM (" + sl.recentDate + ", " + sl.recentCount + " sessions in 14d) vs " + sl.prevBest.toFixed(1) + " kg (" + sl.prevDate + ", " + sl.prevCount + " sessions prior 14d).";
+            });
+            if (volumeSpikes.length > 0) {
+              var v0 = volumeSpikes[0];
+              stParts.push(v0.muscleName + " volume: " + v0.curSets + " sets in 7d vs " + formatCleanNumber(v0.avgSets) + " avg (" + v0.activeWeeks + " active wks).");
+            }
+            if (tonnageDrops.length >= 2) {
+              stParts.push("Tonnage down on " + tonnageDrops.slice(0, 2).map(function (d) {
+                return d.title + " (-" + d.dropPct + "%, " + d.prevTon + " to " + d.curTon + " kg)";
+              }).join(" and ") + ".");
+            }
+            var namedLiftsTxt = topSt.map(function (sl) { return sl.shortName; }).join(" and ");
+            stParts.push("Run half the sets at 75% load on " + namedLiftsTxt + " for one week.");
+            readiness = { status: stHeadline, tone: "#fda4af", detail: stParts.join(" ") };
+          } else if (volumeSpikes.length > 0) {
+            var topVs = volumeSpikes.slice(0, 2);
+            var vsHeadline = topVs.length === 1
+              ? ("Volume: " + topVs[0].muscleName + ", " + topVs[0].curSets + " sets vs " + formatCleanNumber(topVs[0].avgSets) + " avg")
+              : ("Volume: " + topVs[0].muscleName + " + " + topVs[1].muscleName + " above 4-week average");
+            var vsParts = topVs.map(function (v) {
+              return v.muscleName + ": " + v.curSets + " sets in 7d vs " + formatCleanNumber(v.avgSets) + " set average across " + v.activeWeeks + " active weeks.";
+            });
+            if (tonnageDrops.length >= 2) {
+              var tdList = tonnageDrops.slice(0, 2);
+              vsParts.push("Tonnage down on " + tdList.map(function (d) {
+                return d.title + " (-" + d.dropPct + "%, " + d.prevTon + " kg on " + d.prevDate + " to " + d.curTon + " kg on " + d.curDate + ")";
+              }).join(" and ") + ".");
+              vsParts.push("Hold " + topVs[0].muscleName + " at " + topVs[0].holdSets + " sets next week and run half the sets at 75% load on " + tdList.map(function (d) { return d.title; }).join(" and ") + ".");
+            } else if (topVs.length === 1) {
+              vsParts.push("Hold " + topVs[0].muscleName + " at " + topVs[0].holdSets + " sets next week.");
+            } else {
+              vsParts.push("Hold " + topVs[0].muscleName + " at " + topVs[0].holdSets + " sets and " + topVs[1].muscleName + " at " + topVs[1].holdSets + " sets next week.");
+            }
+            readiness = { status: vsHeadline, tone: "#fda4af", detail: vsParts.join(" ") };
+          } else if (tonnageDrops.length >= 2) {
+            var topTd = tonnageDrops.slice(0, 2);
+            var tdHeadline = "Tonnage down: " + topTd.map(function (d) { return d.title; }).join(" + ");
+            var tdParts = topTd.map(function (d) {
+              return d.title + " dropped " + d.dropPct + "% (" + d.prevTon + " kg on " + d.prevDate + " to " + d.curTon + " kg on " + d.curDate + ").";
+            });
+            tdParts.push("Run half the sets at 75% load on " + topTd.map(function (d) { return d.title; }).join(" and ") + " for one week.");
+            readiness = { status: tdHeadline, tone: "#fda4af", detail: tdParts.join(" ") };
+          }
+        }
+
+        if (readiness.tone !== "#fda4af" && datedHist.length >= 3 && hasRecentActivity) {
+          var recent3 = datedHist.slice(0, 3);
+          var recentShift = recent3.filter(function (x) { return !!x.h.shiftMode; }).length;
+          if (recentShift >= 2) {
             readiness = { status: "Heavy Shift Week — Protect Recovery", tone: "#fcd34d", detail: "2+ of your last 3 sessions were Post-12h Shift. Prioritize sleep block first and keep compounds at 1–2 RIR." };
           }
         }
+
+        // Map per-exercise history fallback so exercises with setDetails history also appear in liftBoard even if benchmarks are absent
+        var histBestByVar = {};
+        datedHist.forEach(function (x) {
+          var dets = x.h && Array.isArray(x.h.setDetails) ? x.h.setDetails : null;
+          if (!dets) return;
+          dets.forEach(function (d) {
+            if (!d || !d.variantId) return;
+            var sDone = parseInt(d.setsDone, 10) || 0;
+            if (sDone <= 0) return;
+            var key = baseAddedVariantId(d.variantId);
+            var bKg = Number(d.bestKg) || 0;
+            var bReps = parseInt(d.bestReps, 10) || 0;
+            var eVal = (Number(d.e1rm) > 0) ? (Math.round(Number(d.e1rm) * 10) / 10) : calcE1RM(bKg, bReps);
+            var cur = histBestByVar[key];
+            if (!cur || eVal > cur.e1rm || (eVal === cur.e1rm && bReps > cur.reps)) {
+              histBestByVar[key] = { kg: bKg, reps: bReps, e1rm: eVal, count: (cur ? cur.count : 0) + 1 };
+            } else {
+              cur.count++;
+            }
+            if (key !== d.variantId) {
+              var curExact = histBestByVar[d.variantId];
+              if (!curExact || eVal > curExact.e1rm || (eVal === curExact.e1rm && bReps > curExact.reps)) {
+                histBestByVar[d.variantId] = { kg: bKg, reps: bReps, e1rm: eVal, count: (curExact ? curExact.count : 0) + 1 };
+              } else {
+                curExact.count++;
+              }
+            }
+          });
+        });
 
         var liftBoard = [];
         WORKOUT_ORDER.forEach(function (wid) {
@@ -4544,20 +4828,28 @@
             VARIANT_KEYS.forEach(function (vk) {
               var opt = ex.variants[vk];
               var bm = state.benchmarks[opt.id];
-              if (!Array.isArray(bm) || !bm.length) return;
-              var best = getVariantBestE1RM(bm);
-              if (best.e1rm <= 0 && !BW_EQUIP[opt.equipment]) return;
-              var hits = 0;
-              for (var s = 0; s < Math.min(ex.sets, bm.length); s++) {
-                if ((parseInt(bm[s].reps, 10) || 0) >= opt.maxReps) hits++;
+              var hasBm = Array.isArray(bm) && bm.length > 0;
+              var hFallback = histBestByVar[opt.id] || null;
+              if (!hasBm && !hFallback) return;
+              var best = hasBm ? getVariantBestE1RM(bm) : { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
+              if (best.e1rm <= 0 && !BW_EQUIP[opt.equipment] && !(hFallback && hFallback.reps > 0)) return;
+              if (hasBm && best.e1rm <= 0 && hFallback && hFallback.e1rm > 0) {
+                best = { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
               }
-              var ready = hits >= ex.sets;
+              var hits = 0;
+              if (hasBm) {
+                for (var s = 0; s < Math.min(ex.sets, bm.length); s++) {
+                  if ((parseInt(bm[s].reps, 10) || 0) >= opt.maxReps) hits++;
+                }
+              }
+              var ready = hasBm && hits >= ex.sets;
               var incTxt = opt.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
               liftBoard.push({
                 variantId: opt.id,
                 name: opt.name,
                 equipment: opt.equipment,
                 workoutTitle: wk.shortTitle,
+                slotLabel: "Slot " + ex.slot,
                 theme: wk.theme,
                 sets: ex.sets,
                 repsText: opt.repsText,
@@ -4575,24 +4867,32 @@
         WORKOUT_ORDER.forEach(function (wid) {
           var baseWk = PROGRAM[wid];
           var extras = getAddedExercisesForWorkout(wid);
-          extras.forEach(function (item) {
+          extras.forEach(function (item, extraIdx) {
             var bm = state.benchmarks[item.id];
-            if (!Array.isArray(bm) || !bm.length) return;
-            var best = getVariantBestE1RM(bm);
-            if (best.e1rm <= 0 && !BW_EQUIP[item.equipment]) return;
+            var hasBm = Array.isArray(bm) && bm.length > 0;
+            var hFallback = histBestByVar[item.id] || null;
+            if (!hasBm && !hFallback) return;
+            var best = hasBm ? getVariantBestE1RM(bm) : { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
+            if (best.e1rm <= 0 && !BW_EQUIP[item.equipment] && !(hFallback && hFallback.reps > 0)) return;
+            if (hasBm && best.e1rm <= 0 && hFallback && hFallback.e1rm > 0) {
+              best = { kg: hFallback.kg, reps: hFallback.reps, e1rm: hFallback.e1rm };
+            }
             var repTxt = normalizeRepRangeText(item.repRange);
             var maxRp = parseRepRangeMax(repTxt);
             var hits = 0;
-            for (var s = 0; s < Math.min(item.sets, bm.length); s++) {
-              if ((parseInt(bm[s].reps, 10) || 0) >= maxRp) hits++;
+            if (hasBm) {
+              for (var s = 0; s < Math.min(item.sets, bm.length); s++) {
+                if ((parseInt(bm[s].reps, 10) || 0) >= maxRp) hits++;
+              }
             }
-            var ready = hits >= item.sets;
+            var ready = hasBm && hits >= item.sets;
             var incTxt = item.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
             liftBoard.push({
               variantId: item.id,
               name: item.name,
               equipment: item.equipment,
               workoutTitle: baseWk.shortTitle,
+              slotLabel: "Slot " + (6 + extraIdx),
               theme: baseWk.theme,
               sets: item.sets,
               repsText: repTxt,
@@ -4781,6 +5081,183 @@
         bindCloseButtonsIn(document.getElementById("popover-portal"));
       }
 
+      var unsavedNoteDrafts = {};
+      var liftChartVariantId = null;
+
+      function isTextEntryElement(el) {
+        if (!el || !el.tagName) return false;
+        var tag = String(el.tagName).toUpperCase();
+        if (tag === "TEXTAREA") return true;
+        if (tag === "INPUT") {
+          var tp = String(el.type || "text").toLowerCase();
+          return tp !== "file" && tp !== "checkbox" && tp !== "radio" && tp !== "button" && tp !== "submit";
+        }
+        return false;
+      }
+
+      function blurActiveTextInput() {
+        var ae = document.activeElement;
+        if (isTextEntryElement(ae) && ae.blur) {
+          ae.blur();
+        }
+      }
+
+      function findDeckCardForVariant(variantId) {
+        var deck = document.getElementById("exercise-deck");
+        if (!deck || !variantId) return null;
+        var nodes = deck.querySelectorAll("[data-var-id]");
+        for (var i = 0; i < nodes.length; i++) {
+          if (nodes[i].getAttribute("data-var-id") === variantId) {
+            return nodes[i].closest ? nodes[i].closest(".exercise-card") : null;
+          }
+        }
+        return null;
+      }
+
+      function resolveActiveDeckExerciseByVariant(variantId) {
+        var wk = getActiveWorkout();
+        if (!wk || !Array.isArray(wk.exercises)) return null;
+        for (var i = 0; i < wk.exercises.length; i++) {
+          var ex = wk.exercises[i];
+          var v = getSlotVariant(wk.id, ex);
+          if (v && v.id === variantId) {
+            return { wk: wk, ex: ex, v: v };
+          }
+        }
+        return null;
+      }
+
+      function syncDeckCardDependentsInPlace(variantId) {
+        var match = resolveActiveDeckExerciseByVariant(variantId);
+        var card = findDeckCardForVariant(variantId);
+        if (!match || !card) return;
+        var ex = match.ex;
+        var v = match.v;
+        var logs = getLogsForVariant(v.id, ex.sets);
+        var prev = getBenchmarkRowsForVariant(v.id);
+        var overload = isOverloadUnlocked(ex, v, logs);
+        var prHit = hasLivePR(v.id, logs);
+        var allDone = logs.slice(0, ex.sets).every(function (r) { return r && r.done; });
+
+        card.style.borderColor = overload
+          ? "rgba(var(--accent-rgb),0.56)"
+          : (allDone ? "rgba(var(--accent-rgb),0.36)" : "");
+
+        var tagsHost = card.querySelector(".ex-tags");
+        if (tagsHost) {
+          var existingPr = tagsHost.querySelector(".mini-tag.is-pr");
+          if (prHit && !existingPr) {
+            var prSpan = document.createElement("span");
+            prSpan.className = "mini-tag is-pr";
+            prSpan.textContent = "★ NEW PR";
+            tagsHost.appendChild(prSpan);
+          } else if (!prHit && existingPr && existingPr.parentNode) {
+            existingPr.parentNode.removeChild(existingPr);
+          }
+        }
+
+        var platesBtn = card.querySelector('[data-action="jump-plates"]');
+        if (platesBtn) {
+          var seedKg = "";
+          for (var k = 0; k < ex.sets; k++) {
+            if (logs[k] && logs[k].kg) { seedKg = logs[k].kg; break; }
+            if (prev[k] && prev[k].kg) { seedKg = prev[k].kg; break; }
+          }
+          platesBtn.setAttribute("data-kg", seedKg || "60");
+        }
+
+        var jumpStep = v.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
+        var existingBanner = card.querySelector(".overload-banner");
+        if (overload) {
+          var bannerInner =
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' +
+            '<span><strong style="color:#ffffff;">OVERLOAD UNLOCKED (' + jumpStep + ' next time)</strong> — Top target reps hit across all ' + ex.sets + ' sets.</span>';
+          if (existingBanner) {
+            existingBanner.innerHTML = bannerInner;
+          } else {
+            var bDiv = document.createElement("div");
+            bDiv.className = "overload-banner";
+            bDiv.innerHTML = bannerInner;
+            card.appendChild(bDiv);
+          }
+        } else if (existingBanner && existingBanner.parentNode) {
+          existingBanner.parentNode.removeChild(existingBanner);
+        }
+      }
+
+      function syncDeckCardNoteInPlace(variantId) {
+        var match = resolveActiveDeckExerciseByVariant(variantId);
+        var card = findDeckCardForVariant(variantId);
+        if (!match || !card) return false;
+        var ex = match.ex;
+        var v = match.v;
+        var baseNoteId = baseAddedVariantId(v.id);
+        var rawPinnedNote = state.exerciseNotes[v.id] !== undefined ? state.exerciseNotes[v.id] : state.exerciseNotes[baseNoteId];
+        var noteText = String(rawPinnedNote !== undefined ? rawPinnedNote : (ex.setupNote || "")).trim();
+        var editingNote = openNoteVariantId === v.id;
+        var draftNoteVal = Object.prototype.hasOwnProperty.call(unsavedNoteDrafts, v.id) ? unsavedNoteDrafts[v.id] : noteText;
+
+        var rxNoteBtn = card.querySelector('.rx-row [data-action="toggle-ex-note"]');
+        if (rxNoteBtn) {
+          rxNoteBtn.classList.toggle("has-note", !!noteText);
+          rxNoteBtn.textContent = noteText ? "Note ✓" : "+ Note";
+        }
+
+        var oldNoteEl = card.querySelector(".note-editor, .note-box");
+        if (oldNoteEl && oldNoteEl.parentNode) {
+          oldNoteEl.parentNode.removeChild(oldNoteEl);
+        }
+
+        var anchorAfterCue = card.querySelector(".cue-line");
+        var setContainer = card.querySelector(".set-table, .minimal-grid");
+        var wrapper = document.createElement("div");
+        if (editingNote) {
+          wrapper.innerHTML =
+            '<div class="note-editor">' +
+              '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input" style="text-align:left;padding:0 12px;height:38px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
+              '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:38px;padding:0 13px;border-radius:12px;font-size:11.5px;font-weight:800;flex-shrink:0;">Save</button>' +
+            '</div>';
+        } else if (noteText) {
+          wrapper.innerHTML =
+            '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="note-box" style="width:100%;text-align:left;">' +
+              '<span class="truncate"><strong>Setup:</strong> ' + esc(noteText) + '</span>' +
+              '<span style="font-size:10px;opacity:0.75;flex-shrink:0;">Edit</span>' +
+            '</button>';
+        }
+        var newEl = wrapper.firstElementChild;
+        if (newEl) {
+          if (setContainer && setContainer.parentNode === card) {
+            card.insertBefore(newEl, setContainer);
+          } else if (anchorAfterCue && anchorAfterCue.nextSibling) {
+            card.insertBefore(newEl, anchorAfterCue.nextSibling);
+          } else {
+            card.appendChild(newEl);
+          }
+        }
+        return true;
+      }
+
+      function syncLissFooterInPlace() {
+        var wk = getActiveWorkout();
+        var st = getWorkoutSessionStats(wk.id);
+        var pct = Math.min(100, Math.round((st.done / Math.max(1, st.total)) * 100));
+        var fSets = document.getElementById("footer-sets-count");
+        if (fSets) fSets.textContent = st.done + " / " + st.total;
+        var fVol = document.getElementById("footer-vol-count");
+        if (fVol) fVol.textContent = st.vol > 0 ? " • " + st.vol.toLocaleString() + " kg" : "";
+        var fBtn = document.getElementById("finish-session-btn");
+        if (fBtn) {
+          fBtn.classList.toggle("is-empty-disabled", st.done === 0);
+          fBtn.setAttribute("aria-disabled", st.done === 0 ? "true" : "false");
+        }
+        var fSheen = document.getElementById("finish-session-sheen");
+        if (fSheen) fSheen.style.width = pct + "%";
+        var fHint = document.getElementById("finish-empty-hint");
+        if (st.done > 0 && fHint && fHint.parentNode) {
+          fHint.parentNode.removeChild(fHint);
+        }
+      }
+
       function renderDeck() {
         var deck = document.getElementById("exercise-deck");
         if (!deck) return;
@@ -4798,6 +5275,7 @@
           var rawPinnedNote = state.exerciseNotes[v.id] !== undefined ? state.exerciseNotes[v.id] : state.exerciseNotes[baseNoteId];
           var noteText = String(rawPinnedNote !== undefined ? rawPinnedNote : (ex.setupNote || "")).trim();
           var editingNote = openNoteVariantId === v.id;
+          var draftNoteVal = Object.prototype.hasOwnProperty.call(unsavedNoteDrafts, v.id) ? unsavedNoteDrafts[v.id] : noteText;
 
           var tagsHTML = '<span class="target-label">' + esc(ex.target) + '</span><span class="mini-tag">' + esc(v.equipment) + '</span>';
           if (v.mode === "shift") tagsHTML += '<span class="mini-tag is-shift">12h-Shift</span>';
@@ -4870,7 +5348,7 @@
           if (editingNote) {
             noteHTML =
               '<div class="note-editor">' +
-                '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input" style="text-align:left;padding:0 12px;height:38px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(noteText) + '" />' +
+                '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input" style="text-align:left;padding:0 12px;height:38px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
                 '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:38px;padding:0 13px;border-radius:12px;font-size:11.5px;font-weight:800;flex-shrink:0;">Save</button>' +
               '</div>';
           } else if (noteText) {
@@ -5086,7 +5564,7 @@
 
         var lifts = an.liftBoard.filter(function (l) {
           return statsLiftTheme === "all" ? true : l.theme === statsLiftTheme;
-        }).slice(0, 12);
+        });
 
         var logsList = an.filteredHistory.filter(function (h) {
           if (logFilter === "all") return true;
@@ -5196,19 +5674,22 @@
                 ? lifts.map(function (l) {
                     var satPct = Math.min(100, Math.round((l.topHits / Math.max(1, l.sets)) * 100));
                     return (
-                      '<div class="glass-well tabular" style="padding:11px 12px;border-radius:16px;display:flex;flex-direction:column;gap:5px;">' +
-                        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                          '<strong class="truncate" style="font-size:13px;color:#ffffff;">' + esc(l.name) + '</strong>' +
-                          '<span style="font-size:12.5px;font-weight:800;color:var(--accent-hex);flex-shrink:0;">' + (l.e1rm > 0 ? l.e1rm + " kg e1RM" : "Bodyweight") + '</span>' +
+                      '<button type="button" data-action="open-lift-chart" data-var-id="' + esc(l.variantId) + '" class="glass-well tabular lift-board-row" style="padding:11px 12px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                        '<div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:5px;">' +
+                          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                            '<strong class="truncate" style="font-size:13px;color:#ffffff;">' + esc(l.name) + '</strong>' +
+                            '<span style="font-size:12.5px;font-weight:800;color:var(--accent-hex);flex-shrink:0;">' + (l.e1rm > 0 ? l.e1rm + " kg e1RM" : "Bodyweight") + '</span>' +
+                          '</div>' +
+                          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#cbd5e1;">' +
+                            '<span>Best: <strong>' + (l.bestKg ? l.bestKg + " kg" : "BW") + ' × ' + l.bestReps + '</strong> (' + esc(l.workoutTitle) + ')</span>' +
+                            '<span style="color:' + (l.ready ? "#6ee7b7" : "#94a3b8") + ';font-weight:700;">' + esc(l.nextAction) + '</span>' +
+                          '</div>' +
+                          '<div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">' +
+                            '<div style="height:100%;width:' + satPct + '%;background:' + (l.ready ? "#34d399" : "rgba(var(--accent-rgb),0.75)") + ';border-radius:999px;"></div>' +
+                          '</div>' +
                         '</div>' +
-                        '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#cbd5e1;">' +
-                          '<span>Best: <strong>' + (l.bestKg ? l.bestKg + " kg" : "BW") + ' × ' + l.bestReps + '</strong> (' + esc(l.workoutTitle) + ')</span>' +
-                          '<span style="color:' + (l.ready ? "#6ee7b7" : "#94a3b8") + ';font-weight:700;">' + esc(l.nextAction) + '</span>' +
-                        '</div>' +
-                        '<div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">' +
-                          '<div style="height:100%;width:' + satPct + '%;background:' + (l.ready ? "#34d399" : "rgba(var(--accent-rgb),0.75)") + ';border-radius:999px;"></div>' +
-                        '</div>' +
-                      '</div>'
+                        '<svg class="settings-menu-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
+                      '</button>'
                     );
                   }).join("")
                 : '<div class="glass-well" style="padding:18px 13px;border-radius:16px;font-size:12px;color:#94a3b8;text-align:center;">Complete a session to benchmark your working weights and unlock e1RM tracking.</div>') +
@@ -5289,13 +5770,8 @@
       // =====================================================================
       // 5C. TOOLS TAB — PLATE LOADER, 1RM MATRIX, BODY RECOMP & WARM-UP
       // =====================================================================
-      function renderToolsView() {
-        var host = document.getElementById("view-tools");
-        if (!host) return;
+      function buildToolsPlatePieces() {
         var pb = computePlateBreakdown(plateTargetKg, state.barWeightKg);
-        var barOpts = [20, 15, 10, 0];
-        var barIdx = Math.max(0, barOpts.indexOf(state.barWeightKg));
-
         var discsHTML = pb.perSide.length
           ? pb.perSide.map(function (p) {
               return '<div class="plate-disc" style="background:' + p.color + ';height:' + p.h + 'px;width:' + p.w + 'px;">' + p.kg + '</div>';
@@ -5307,6 +5783,11 @@
         var platePills = Object.keys(plateSummary).sort(function (a, b) { return parseFloat(b) - parseFloat(a); }).map(function (k) {
           return '<span class="rx-pill glass-btn-accent">' + plateSummary[k] + ' × ' + k + ' kg</span>';
         }).join("");
+
+        var pillsRowInner =
+          '<span style="font-size:11px;font-weight:700;color:#94a3b8;">Per side:</span>' +
+          (platePills || '<span style="font-size:11.5px;color:#cbd5e1;">No plates required</span>') +
+          (pb.remainder > 0 ? '<span class="mini-tag is-alt">Unloaded +' + pb.remainder + ' kg</span>' : '');
 
         var ramps = [0.5, 0.7, 0.85].map(function (pct, rIdx) {
           var reps = rIdx === 0 ? 8 : (rIdx === 1 ? 4 : 2);
@@ -5321,6 +5802,16 @@
           );
         }).join("");
 
+        return {
+          pb: pb,
+          totalText: "Total " + pb.loadedTotal + " kg",
+          stageInner: '<div class="bar-sleeve"></div><div class="bar-collar"></div>' + discsHTML,
+          pillsRowInner: pillsRowInner,
+          ramps: ramps
+        };
+      }
+
+      function buildToolsOrmPieces() {
         var epley = calcE1RM(ormWeightKg, ormReps);
         var brzycki = (ormWeightKg > 0 && ormReps > 0 && ormReps < 37)
           ? (ormReps === 1 ? ormWeightKg : Math.round((ormWeightKg * (36 / (37 - ormReps))) * 10) / 10)
@@ -5342,6 +5833,40 @@
             '</div>'
           );
         }).join("");
+        return {
+          avg1rm: avg1rm,
+          pillText: avg1rm > 0 ? (avg1rm + " kg 1RM") : "Enter set",
+          pctRows: pctRows
+        };
+      }
+
+      function syncToolsPlateOutputsInPlace() {
+        var pieces = buildToolsPlatePieces();
+        var totEl = document.getElementById("tool-plate-total-pill");
+        if (totEl) totEl.textContent = pieces.totalText;
+        var stgEl = document.getElementById("tool-plate-stage");
+        if (stgEl) stgEl.innerHTML = pieces.stageInner;
+        var pillsEl = document.getElementById("tool-plate-pills-row");
+        if (pillsEl) pillsEl.innerHTML = pieces.pillsRowInner;
+        var rmpEl = document.getElementById("tool-plate-ramps");
+        if (rmpEl) rmpEl.innerHTML = pieces.ramps;
+      }
+
+      function syncToolsOrmOutputsInPlace() {
+        var pieces = buildToolsOrmPieces();
+        var pillEl = document.getElementById("tool-orm-pill");
+        if (pillEl) pillEl.textContent = pieces.pillText;
+        var mtxEl = document.getElementById("tool-orm-matrix");
+        if (mtxEl) mtxEl.innerHTML = pieces.pctRows;
+      }
+
+      function renderToolsView() {
+        var host = document.getElementById("view-tools");
+        if (!host) return;
+        var barOpts = [20, 15, 10, 0];
+        var barIdx = Math.max(0, barOpts.indexOf(state.barWeightKg));
+        var platePieces = buildToolsPlatePieces();
+        var ormPieces = buildToolsOrmPieces();
 
         var bLog = Array.isArray(state.bodyLog) ? state.bodyLog : [];
         var latestBody = bLog[0] || null;
@@ -5371,7 +5896,7 @@
                   '<span class="studio-kicker">Gym Floor Loader</span>' +
                   '<h2 class="studio-title">Olympic Plate Calculator</h2>' +
                 '</div>' +
-                '<span class="mini-tag tabular">Total ' + pb.loadedTotal + ' kg</span>' +
+                '<span id="tool-plate-total-pill" class="mini-tag tabular">' + esc(platePieces.totalText) + '</span>' +
               '</div>' +
 
               '<div>' +
@@ -5393,20 +5918,17 @@
                 '<button type="button" data-action="step-plate-kg" data-delta="5" class="glass-pill" style="height:40px;padding:0 11px;border-radius:12px;font-size:12px;font-weight:800;">+5</button>' +
               '</div>' +
 
-              '<div class="barbell-stage glass-well">' +
-                '<div class="bar-sleeve"></div><div class="bar-collar"></div>' +
-                discsHTML +
+              '<div id="tool-plate-stage" class="barbell-stage glass-well">' +
+                platePieces.stageInner +
               '</div>' +
 
-              '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;" class="tabular">' +
-                '<span style="font-size:11px;font-weight:700;color:#94a3b8;">Per side:</span>' +
-                (platePills || '<span style="font-size:11.5px;color:#cbd5e1;">No plates required</span>') +
-                (pb.remainder > 0 ? '<span class="mini-tag is-alt">Unloaded +' + pb.remainder + ' kg</span>' : '') +
+              '<div id="tool-plate-pills-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;" class="tabular">' +
+                platePieces.pillsRowInner +
               '</div>' +
 
               '<div>' +
                 '<span class="section-cap">Slot 1 Progressive Ramp-Up Sets</span>' +
-                '<div style="display:flex;flex-direction:column;gap:5px;">' + ramps + '</div>' +
+                '<div id="tool-plate-ramps" style="display:flex;flex-direction:column;gap:5px;">' + platePieces.ramps + '</div>' +
               '</div>' +
             '</div>' +
 
@@ -5416,7 +5938,7 @@
                   '<span class="studio-kicker">Load Prescription</span>' +
                   '<h3 class="studio-title" style="font-size:15.5px;">1RM &amp; Rep-Max Matrix</h3>' +
                 '</div>' +
-                '<span class="pwa-pill tabular" style="font-size:11px;padding:3px 10px;">' + (avg1rm > 0 ? avg1rm + " kg 1RM" : "Enter set") + '</span>' +
+                '<span id="tool-orm-pill" class="pwa-pill tabular" style="font-size:11px;padding:3px 10px;">' + esc(ormPieces.pillText) + '</span>' +
               '</div>' +
               '<div class="grid-2 tabular">' +
                 '<div>' +
@@ -5428,7 +5950,7 @@
                   '<input id="tool-orm-reps" type="text" inputmode="numeric" value="' + esc(String(ormReps)) + '" class="glass-input" aria-label="1RM Calculator Reps" />' +
                 '</div>' +
               '</div>' +
-              '<div class="grid-2">' + pctRows + '</div>' +
+              '<div id="tool-orm-matrix" class="grid-2">' + ormPieces.pctRows + '</div>' +
             '</div>' +
 
             '<div class="studio-card glass-panel">' +
@@ -5940,6 +6462,7 @@
           renderDeck();
           renderLiss();
         }
+        blurActiveTextInput();
         renderRestDock();
         window.scrollTo({ top: 0, behavior: changed ? "smooth" : "auto" });
       }
@@ -5959,6 +6482,7 @@
 
       function openPopover(menuName) {
         if (openMenu === menuName) { closeAllPopovers(); return; }
+        blurActiveTextInput();
         triggerHaptic("light");
         openMenu = menuName;
         syncBodyScrollLock();
@@ -6076,10 +6600,286 @@
       // =====================================================================
       // 8. MODALS (5-VARIANT SWAP SHEET, 0-SET GUARD, WARMUP & AUDIT)
       // =====================================================================
+      function formatSinceLastSession(ms) {
+        if (!ms) return "No sessions yet";
+        var diffMs = Math.max(0, Date.now() - ms);
+        var hrs = Math.floor(diffMs / 3600000);
+        if (hrs < 1) return "Just now";
+        if (hrs < 24) return hrs + "h ago";
+        var days = Math.round(diffMs / 86400000);
+        if (days <= 1) return "1d ago";
+        return days + "d ago";
+      }
+
+      function buildLiftProgressionData(variantId) {
+        var allAn = computeAnalytics(0);
+        var rowItem = null;
+        for (var i = 0; i < allAn.liftBoard.length; i++) {
+          if (allAn.liftBoard[i].variantId === variantId) {
+            rowItem = allAn.liftBoard[i];
+            break;
+          }
+        }
+        var bMeta = BUILTIN_VARIANT_META[variantId] || findAddedExerciseMetaById(variantId);
+        if (!rowItem && !bMeta) return null;
+
+        var isAdded = !BUILTIN_VARIANT_META[variantId];
+        var baseVarId = baseAddedVariantId(variantId);
+        var name = (rowItem && rowItem.name) || (bMeta && bMeta.name) || variantId;
+        var equipment = (rowItem && rowItem.equipment) || (bMeta && bMeta.equipment) || "Barbell";
+        var workoutTitle = (rowItem && rowItem.workoutTitle) || (bMeta && bMeta.workoutTitle) || "Workout";
+        var slotLabel = (rowItem && rowItem.slotLabel) || (bMeta && ("Slot " + bMeta.slot)) || "Slot 1";
+        var theme = (rowItem && rowItem.theme) || (bMeta && bMeta.theme) || "push";
+        var prescribedSets = (rowItem && rowItem.sets) || (bMeta && bMeta.sets) || 3;
+
+        var allHist = Array.isArray(state.history) ? state.history : [];
+        var legacyNoDetailsCount = 0;
+        var chronEntries = [];
+
+        allHist.forEach(function (h, rawIdx) {
+          if (!h) return;
+          if (!Array.isArray(h.setDetails)) {
+            if ((parseInt(h.completedSets, 10) || 0) > 0 || (Number(h.tonnageKg) || 0) > 0 || h.workoutId) {
+              legacyNoDetailsCount++;
+            }
+            return;
+          }
+          var ts = h.timestamp ? new Date(h.timestamp).getTime() : 0;
+          var matchedSets = 0;
+          var bestKg = 0;
+          var bestReps = 0;
+          var bestE1rm = 0;
+          var hit = false;
+          for (var dIdx = 0; dIdx < h.setDetails.length; dIdx++) {
+            var d = h.setDetails[dIdx];
+            if (!d || !d.variantId) continue;
+            var matches = isAdded ? (baseAddedVariantId(d.variantId) === baseVarId) : (d.variantId === variantId);
+            if (!matches) continue;
+            var sd = parseInt(d.setsDone, 10) || 0;
+            if (sd <= 0) continue;
+            hit = true;
+            matchedSets += sd;
+            var dKg = Number(d.bestKg) || 0;
+            var dReps = parseInt(d.bestReps, 10) || 0;
+            var dE1 = (Number(d.e1rm) > 0) ? (Math.round(Number(d.e1rm) * 10) / 10) : calcE1RM(dKg, dReps);
+            if (dE1 > bestE1rm || (dE1 === bestE1rm && (dKg > bestKg || (dKg === bestKg && dReps > bestReps)))) {
+              bestE1rm = dE1;
+              bestKg = dKg;
+              bestReps = dReps;
+            }
+          }
+          if (hit) {
+            chronEntries.push({
+              id: h.id,
+              rawIdx: rawIdx,
+              timestamp: h.timestamp,
+              ts: ts > 0 && !isNaN(ts) ? ts : 0,
+              shiftMode: !!h.shiftMode,
+              setsDone: matchedSets,
+              prescribedSets: prescribedSets,
+              bestKg: bestKg,
+              bestReps: bestReps,
+              e1rm: bestE1rm,
+              isPR: false,
+              prLabel: ""
+            });
+          }
+        });
+
+        chronEntries.sort(function (a, b) {
+          if (a.ts !== b.ts) return a.ts - b.ts;
+          return b.rawIdx - a.rawIdx;
+        });
+
+        var loadedEntries = chronEntries.filter(function (s) { return s.bestKg > 0 && s.e1rm > 0; });
+        var zeroLoadEntries = chronEntries.filter(function (s) { return !(s.bestKg > 0 && s.e1rm > 0); });
+        var isBodyweightMode = chronEntries.length > 0 && loadedEntries.length === 0;
+        var plottable = isBodyweightMode ? chronEntries.slice() : loadedEntries.slice();
+        var skippedNoWeightCount = (!isBodyweightMode && chronEntries.length > 0) ? zeroLoadEntries.length : 0;
+
+        // Chronological PR detection across all plottable sessions (first session never gets a PR marker)
+        var runningBest = 0;
+        for (var pi = 0; pi < plottable.length; pi++) {
+          var pt = plottable[pi];
+          var metric = isBodyweightMode ? pt.bestReps : pt.e1rm;
+          pt.yVal = metric;
+          if (pi === 0) {
+            runningBest = metric;
+            pt.isPR = false;
+          } else if (metric > runningBest + 1e-6) {
+            runningBest = metric;
+            pt.isPR = true;
+            pt.prLabel = isBodyweightMode
+              ? ("BW × " + pt.bestReps)
+              : (formatCleanNumber(pt.bestKg) + " × " + pt.bestReps + " • " + pt.e1rm.toFixed(1));
+          }
+        }
+
+        var plotted = plottable.slice(-20);
+        var lastSessionTs = chronEntries.length ? chronEntries[chronEntries.length - 1].ts : 0;
+
+        var topBestKg = rowItem ? rowItem.bestKg : (chronEntries.length ? chronEntries[chronEntries.length - 1].bestKg : 0);
+        var topBestReps = rowItem ? rowItem.bestReps : (chronEntries.length ? chronEntries[chronEntries.length - 1].bestReps : 0);
+        var topE1rm = rowItem ? rowItem.e1rm : 0;
+
+        return {
+          variantId: variantId,
+          name: name,
+          equipment: equipment,
+          workoutTitle: workoutTitle,
+          slotLabel: slotLabel,
+          theme: theme,
+          prescribedSets: prescribedSets,
+          bestKg: topBestKg,
+          bestReps: topBestReps,
+          e1rm: topE1rm,
+          totalSessions: chronEntries.length,
+          lastSessionTs: lastSessionTs,
+          isBodyweightMode: isBodyweightMode,
+          plottableCount: plottable.length,
+          plotted: plotted,
+          recentFive: chronEntries.slice(-5).reverse(),
+          skippedNoWeightCount: skippedNoWeightCount,
+          legacyNoDetailsCount: legacyNoDetailsCount
+        };
+      }
+
+      function renderLiftProgressionChartSVG(data) {
+        var splitHex = data.theme === "pull" ? "#38bdf8" : (data.theme === "legs" ? "#a78bfa" : "#34d399");
+        var unit = data.isBodyweightMode ? "reps" : "kg";
+        var pts = data.plotted;
+        var n = pts.length;
+        if (n === 0) return "";
+
+        var W = 420, H = 192;
+        var padL = 14, padR = 54, padT = 30, padB = 28;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+
+        if (n === 1) {
+          var single = pts[0];
+          var cx1 = Math.round(padL + plotW / 2);
+          var cy1 = Math.round(padT + plotH / 2);
+          var yLbl1 = (data.isBodyweightMode ? Math.round(single.yVal) : formatCleanNumber(single.yVal)) + " " + unit;
+          var dot1 = single.shiftMode
+            ? '<circle class="chart-pt is-shift-pt" cx="' + cx1 + '" cy="' + cy1 + '" r="4.8" fill="#0b1220" stroke="#fbbf24" stroke-width="2.2" />'
+            : '<circle class="chart-pt is-fresh-pt" cx="' + cx1 + '" cy="' + cy1 + '" r="4.6" fill="' + splitHex + '" stroke="#0b1220" stroke-width="1.5" />';
+          return (
+            '<div class="glass-well lift-chart-svg-wrap">' +
+              '<svg class="lift-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(data.name) + ' progression chart">' +
+                '<line x1="' + padL + '" y1="' + cy1 + '" x2="' + (W - padR) + '" y2="' + cy1 + '" stroke="rgba(255,255,255,0.11)" stroke-width="1" stroke-dasharray="3 3" />' +
+                '<text x="' + (W - padR + 6) + '" y="' + (cy1 + 3.5) + '" fill="#94a3b8" font-size="10" font-weight="700">' + esc(yLbl1) + '</text>' +
+                dot1 +
+                '<text x="' + cx1 + '" y="' + (H - 7) + '" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">' + esc(formatShortDate(single.timestamp)) + '</text>' +
+              '</svg>' +
+              '<div style="text-align:center;font-size:11.5px;color:#cbd5e1;padding:2px 6px 4px;">One session logged. The line starts with the second.</div>' +
+            '</div>'
+          );
+        }
+
+        var minVal = pts[0].yVal, maxVal = pts[0].yVal;
+        for (var i = 1; i < n; i++) {
+          if (pts[i].yVal < minVal) minVal = pts[i].yVal;
+          if (pts[i].yVal > maxVal) maxVal = pts[i].yVal;
+        }
+        var topAxis = maxVal;
+        var botAxis = minVal;
+        var valSpan = topAxis - botAxis;
+
+        var minTs = pts[0].ts;
+        var maxTs = pts[n - 1].ts;
+        var tsSpan = maxTs - minTs;
+
+        var coords = pts.map(function (p, idx) {
+          var xRatio = tsSpan > 0 ? ((p.ts - minTs) / tsSpan) : (idx / Math.max(1, n - 1));
+          var x = Math.round((padL + xRatio * plotW) * 10) / 10;
+          var yRatio = valSpan > 1e-6 ? ((p.yVal - botAxis) / valSpan) : 0.5;
+          var y = Math.round((padT + plotH - yRatio * plotH) * 10) / 10;
+          return { x: x, y: y, p: p };
+        });
+
+        var pathD = coords.map(function (c, idx) {
+          return (idx === 0 ? "M " : "L ") + c.x + " " + c.y;
+        }).join(" ");
+        var baseLineY = padT + plotH;
+        var areaD = pathD + " L " + coords[n - 1].x + " " + baseLineY + " L " + coords[0].x + " " + baseLineY + " Z";
+
+        var topGridY = valSpan > 1e-6 ? padT : Math.round(padT + plotH * 0.25);
+        var botGridY = valSpan > 1e-6 ? (padT + plotH) : Math.round(padT + plotH * 0.75);
+        var topGridVal = valSpan > 1e-6 ? topAxis : (topAxis + (data.isBodyweightMode ? 1 : 2));
+        var botGridVal = valSpan > 1e-6 ? botAxis : Math.max(0, botAxis - (data.isBodyweightMode ? 1 : 2));
+        var topLbl = (data.isBodyweightMode ? Math.round(topGridVal) : formatCleanNumber(topGridVal)) + " " + unit;
+        var botLbl = (data.isBodyweightMode ? Math.round(botGridVal) : formatCleanNumber(botGridVal)) + " " + unit;
+
+        var dateIndices = n === 2 ? [0, 1] : [0, Math.floor((n - 1) / 2), n - 1];
+        var dateLabelsHTML = dateIndices.map(function (di, posIdx) {
+          var c = coords[di];
+          var anchor = posIdx === 0 ? "start" : (posIdx === dateIndices.length - 1 ? "end" : "middle");
+          var dx = c.x;
+          if (dateIndices.length === 3 && posIdx === 1) {
+            var leftGap = dx - coords[0].x;
+            var rightGap = coords[n - 1].x - dx;
+            if (leftGap < 44) dx = Math.min(coords[n - 1].x - 44, coords[0].x + 44);
+            else if (rightGap < 44) dx = Math.max(coords[0].x + 44, coords[n - 1].x - 44);
+          }
+          return '<text x="' + dx + '" y="' + (H - 6) + '" text-anchor="' + anchor + '" fill="#94a3b8" font-size="10" font-weight="700">' + esc(formatShortDate(c.p.timestamp)) + '</text>';
+        }).join("");
+
+        var prOrdinal = 0;
+        var pointsHTML = coords.map(function (c) {
+          var pt = c.p;
+          if (!pt.isPR) {
+            return pt.shiftMode
+              ? '<circle class="chart-pt is-shift-pt" cx="' + c.x + '" cy="' + c.y + '" r="4.4" fill="#0b1220" stroke="#fbbf24" stroke-width="2.1" />'
+              : '<circle class="chart-pt is-fresh-pt" cx="' + c.x + '" cy="' + c.y + '" r="4.1" fill="' + splitHex + '" stroke="#0b1220" stroke-width="1.4" />';
+          }
+          prOrdinal++;
+          var prBaseCircle = pt.shiftMode
+            ? '<circle class="chart-pt is-shift-pt" cx="' + c.x + '" cy="' + c.y + '" r="6.3" fill="#0b1220" stroke="#fbbf24" stroke-width="2.0" />'
+            : '<circle class="chart-pt is-fresh-pt" cx="' + c.x + '" cy="' + c.y + '" r="5.6" fill="#0b1220" stroke="none" />';
+          var starPts = [];
+          for (var si = 0; si < 10; si++) {
+            var ang = -Math.PI / 2 + si * (Math.PI / 5);
+            var rad = (si % 2 === 0) ? 5.4 : 2.3;
+            starPts.push((Math.round((c.x + Math.cos(ang) * rad) * 10) / 10) + "," + (Math.round((c.y + Math.sin(ang) * rad) * 10) / 10));
+          }
+          var anchor = c.x < padL + 56 ? "start" : (c.x > W - padR - 56 ? "end" : "middle");
+          var lx = anchor === "start" ? Math.max(padL, c.x - 4) : (anchor === "end" ? Math.min(W - padR + 4, c.x + 4) : c.x);
+          var ly = Math.max(11, c.y - (prOrdinal % 2 === 0 ? 18 : 10));
+          return (
+            '<g class="chart-pr-group">' +
+              prBaseCircle +
+              '<polygon class="chart-pr-star" points="' + starPts.join(" ") + '" fill="var(--accent-hex)" stroke="#0b1220" stroke-width="0.7" stroke-linejoin="round" />' +
+              '<text class="chart-pr-label" x="' + lx + '" y="' + ly + '" text-anchor="' + anchor + '" fill="#f8fafc" font-size="9.5" font-weight="800">' + esc(pt.prLabel) + '</text>' +
+            '</g>'
+          );
+        }).join("");
+
+        return (
+          '<div class="glass-well lift-chart-svg-wrap">' +
+            '<svg class="lift-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(data.name) + ' progression chart">' +
+              '<line x1="' + padL + '" y1="' + topGridY + '" x2="' + (W - padR) + '" y2="' + topGridY + '" stroke="rgba(255,255,255,0.10)" stroke-width="1" stroke-dasharray="3 3" />' +
+              '<line x1="' + padL + '" y1="' + botGridY + '" x2="' + (W - padR) + '" y2="' + botGridY + '" stroke="rgba(255,255,255,0.10)" stroke-width="1" stroke-dasharray="3 3" />' +
+              '<text x="' + (W - padR + 6) + '" y="' + (topGridY + 3.5) + '" fill="#94a3b8" font-size="10" font-weight="700">' + esc(topLbl) + '</text>' +
+              '<text x="' + (W - padR + 6) + '" y="' + (botGridY + 3.5) + '" fill="#94a3b8" font-size="10" font-weight="700">' + esc(botLbl) + '</text>' +
+              '<path class="chart-area" d="' + areaD + '" fill="' + splitHex + '" fill-opacity="0.14" stroke="none" />' +
+              '<path class="chart-line" d="' + pathD + '" fill="none" stroke="' + splitHex + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />' +
+              pointsHTML +
+              dateLabelsHTML +
+            '</svg>' +
+          '</div>'
+        );
+      }
+
       function openModal(kind, slotArg) {
+        blurActiveTextInput();
         triggerHaptic("light");
         activeModal = kind;
-        if (slotArg) swapSlot = slotArg;
+        if (kind === "lift-chart") {
+          liftChartVariantId = slotArg || null;
+        } else if (slotArg) {
+          swapSlot = slotArg;
+        }
         syncBodyScrollLock();
         if (openMenu) closeAllPopovers();
         if (coachOpen) setCoachOpen(false);
@@ -6100,6 +6900,7 @@
         }
         activeModal = null;
         swapSlot = null;
+        liftChartVariantId = null;
         pendingSwapConfirm = null;
         addExerciseDupConfirmedKey = "";
         addExerciseDupMatch = null;
@@ -6114,6 +6915,121 @@
         var body = document.getElementById("modal-body");
         if (!hdr || !body || !activeModal) return;
         var wk = getActiveWorkout();
+
+        if (activeModal === "lift-chart") {
+          var pData = liftChartVariantId ? buildLiftProgressionData(liftChartVariantId) : null;
+          if (!pData) {
+            closeModal();
+            return;
+          }
+          var capBadge = pData.plottableCount > 20
+            ? '<span class="mini-tag tabular">20 of ' + pData.totalSessions + ' sessions</span>'
+            : '';
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">' +
+                  '<span class="mini-tag is-shift">' + esc(pData.workoutTitle + " • " + pData.slotLabel) + '</span>' +
+                  '<span class="mini-tag">' + esc(pData.equipment) + '</span>' +
+                  capBadge +
+                '</div>' +
+                '<h2 style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(pData.name) + '</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Close Progression Chart") +
+            '</div>';
+
+          var bestSetTxt = (pData.bestKg > 0 ? (pData.bestKg + " kg") : "BW") + " × " + pData.bestReps;
+          var bestE1Txt = pData.e1rm > 0 ? (pData.e1rm + " kg e1RM") : "Bodyweight";
+          var sessCntTxt = pData.totalSessions === 1 ? "1 session" : (pData.totalSessions + " sessions");
+          var sinceTxt = pData.lastSessionTs ? formatSinceLastSession(pData.lastSessionTs) : "—";
+
+          var topSummaryHTML =
+            '<div class="grid-2 tabular" style="gap:7px;">' +
+              '<div class="glass-well" style="padding:9px 11px;border-radius:14px;">' +
+                '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Best Set &amp; e1RM</div>' +
+                '<div style="font-size:12.5px;font-weight:800;color:#ffffff;margin-top:2px;">' + esc(bestSetTxt) + ' <span style="color:var(--accent-hex);">• ' + esc(bestE1Txt) + '</span></div>' +
+              '</div>' +
+              '<div class="glass-well" style="padding:9px 11px;border-radius:14px;">' +
+                '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Logged History</div>' +
+                '<div style="font-size:12.5px;font-weight:800;color:#ffffff;margin-top:2px;">' + esc(sessCntTxt) + ' <span style="color:#cbd5e1;font-weight:700;">• ' + esc(sinceTxt) + '</span></div>' +
+              '</div>' +
+            '</div>';
+
+          var chartBlockHTML = "";
+          if (pData.totalSessions === 0) {
+            chartBlockHTML =
+              '<div class="glass-well" style="padding:18px 14px;border-radius:16px;text-align:center;font-size:12px;color:#cbd5e1;">No session history saved for this exercise yet</div>';
+          } else if (pData.plotted.length === 0) {
+            chartBlockHTML =
+              '<div class="glass-well" style="padding:18px 14px;border-radius:16px;text-align:center;font-size:12px;color:#cbd5e1;">No weighted sessions to plot on the load line yet.</div>';
+          } else {
+            var bwNoticeHTML = pData.isBodyweightMode
+              ? '<div style="font-size:11px;font-weight:700;color:#cbd5e1;padding:0 2px;">Bodyweight: reps, not load</div>'
+              : '';
+            var legendHTML =
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#94a3b8;padding:0 2px;">' +
+                '<span style="display:inline-flex;align-items:center;gap:5px;">' +
+                  '<span style="width:8px;height:8px;border-radius:50%;border:2px solid #fbbf24;background:#0b1220;display:inline-block;flex-shrink:0;"></span>' +
+                  '<span>Amber = logged after a 12h shift</span>' +
+                '</span>' +
+                (pData.plotted.some(function (x) { return x.isPR; })
+                  ? '<span style="color:var(--accent-hex);font-weight:700;">★ e1RM PR</span>'
+                  : '') +
+              '</div>';
+            chartBlockHTML = bwNoticeHTML + renderLiftProgressionChartSVG(pData) + legendHTML;
+          }
+
+          var recentRowsHTML = pData.recentFive.length
+            ? '<div style="display:flex;flex-direction:column;gap:5px;" class="tabular">' +
+                '<span class="section-cap" style="margin-bottom:1px;">Recent Sessions</span>' +
+                pData.recentFive.map(function (s) {
+                  var setStr = (s.bestKg > 0 ? (formatCleanNumber(s.bestKg) + " kg") : "BW") + " × " + s.bestReps;
+                  var e1Str = s.e1rm > 0 ? (s.e1rm.toFixed(1) + " kg e1RM") : "Bodyweight";
+                  var setsCountStr = s.setsDone < s.prescribedSets
+                    ? (s.setsDone + " of " + s.prescribedSets + " sets")
+                    : formatSetCountText(s.setsDone);
+                  return (
+                    '<div class="glass-well lift-recent-row" style="padding:9px 11px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;">' +
+                      '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
+                        '<strong style="color:#ffffff;">' + esc(formatShortDate(s.timestamp)) + '</strong>' +
+                        (s.shiftMode ? '<span class="mini-tag is-shift">12h-Shift</span>' : '') +
+                        (s.isPR ? '<span style="color:var(--accent-hex);font-weight:800;">★</span>' : '') +
+                      '</div>' +
+                      '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;color:#e2e8f0;">' +
+                        '<span><strong>' + esc(setStr) + '</strong> • <span style="color:var(--accent-hex);font-weight:700;">' + esc(e1Str) + '</span></span>' +
+                        '<span style="color:#94a3b8;font-size:10.5px;">' + esc(setsCountStr) + '</span>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join("") +
+              '</div>'
+            : '';
+
+          var footnotes = [];
+          if (pData.skippedNoWeightCount > 0) {
+            footnotes.push(
+              pData.skippedNoWeightCount === 1
+                ? "1 session with no added weight is not on the line"
+                : (pData.skippedNoWeightCount + " sessions with no added weight are not on the line")
+            );
+          }
+          if (pData.legacyNoDetailsCount > 0) {
+            footnotes.push(
+              pData.legacyNoDetailsCount === 1
+                ? "1 earlier session was logged before per-exercise history and is not on the line"
+                : (pData.legacyNoDetailsCount + " earlier sessions were logged before per-exercise history and are not on the line")
+            );
+          }
+          var footnotesHTML = footnotes.length
+            ? '<div class="lift-chart-footnotes" style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:#94a3b8;padding:2px 2px 0;">' +
+                footnotes.map(function (fn) { return '<div>' + esc(fn) + '</div>'; }).join("") +
+              '</div>'
+            : '';
+
+          body.innerHTML = topSummaryHTML + chartBlockHTML + recentRowsHTML + footnotesHTML;
+          bindCloseButtonsIn(hdr);
+          return;
+        }
 
         if (activeModal === "add-exercise") {
           if (!addExerciseDraft) addExerciseDraft = createDefaultAddExerciseDraft();
@@ -6513,18 +7429,85 @@
         });
       }
 
+      var preservedCellFocus = null;
+
+      function capturePreservedCellFocus(evTarget) {
+        var keepBtn = evTarget && evTarget.closest ? evTarget.closest('[data-action="cycle-set-tag"], [data-action="copy-prev"]') : null;
+        var ae = document.activeElement;
+        if (keepBtn && isTextEntryElement(ae)) {
+          var sStart = null, sEnd = null;
+          try {
+            sStart = ae.selectionStart;
+            sEnd = ae.selectionEnd;
+          } catch (err) {}
+          preservedCellFocus = { el: ae, start: sStart, end: sEnd };
+          return true;
+        }
+        preservedCellFocus = null;
+        return false;
+      }
+
+      function restorePreservedCellFocus(preferInputEl) {
+        var snap = preservedCellFocus;
+        preservedCellFocus = null;
+        var target = preferInputEl || (snap && snap.el);
+        if (!target || !document.body.contains(target)) return;
+        if (document.activeElement !== target && target.focus) {
+          try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+        }
+        if (snap && snap.el === target && typeof snap.start === "number" && typeof snap.end === "number") {
+          try {
+            var maxLen = String(target.value || "").length;
+            target.setSelectionRange(Math.min(snap.start, maxLen), Math.min(snap.end, maxLen));
+          } catch (e) {}
+        }
+      }
+
+      document.addEventListener("pointerdown", function (ev) {
+        if (capturePreservedCellFocus(ev.target)) {
+          if (ev.cancelable !== false) ev.preventDefault();
+        }
+      }, false);
+
+      document.addEventListener("mousedown", function (ev) {
+        if (capturePreservedCellFocus(ev.target)) {
+          if (ev.cancelable !== false) ev.preventDefault();
+        }
+      }, false);
+
+      document.addEventListener("touchstart", function (ev) {
+        capturePreservedCellFocus(ev.target);
+      }, { passive: true });
+
       document.addEventListener("click", function (e) {
-        if (e.target === popScrimEl) { closeAllPopovers(); return; }
+        if (e.target === popScrimEl) { blurActiveTextInput(); closeAllPopovers(); return; }
         if (e.target === modBackdropEl) {
+          blurActiveTextInput();
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else closeModal();
           return;
         }
 
         var btn = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
-        if (!btn) return;
+        if (!btn) {
+          var clickedField = e.target && e.target.closest ? e.target.closest("input, textarea, select, label") : null;
+          if (!clickedField) {
+            blurActiveTextInput();
+          }
+          return;
+        }
         unlockAudio();
         var act = btn.getAttribute("data-action");
+        if (
+          act !== "cycle-set-tag" &&
+          act !== "copy-prev" &&
+          act !== "toggle-ex-note" &&
+          act !== "save-ex-note" &&
+          act !== "open-add-exercise" &&
+          act !== "liss-dur"
+        ) {
+          blurActiveTextInput();
+        }
 
         if (act === "switch-tab") { switchTab(btn.getAttribute("data-tab")); return; }
 
@@ -6832,11 +7815,23 @@
         }
         if (act === "toggle-ex-note") {
           var nv = btn.getAttribute("data-var-id");
-          openNoteVariantId = openNoteVariantId === nv ? null : nv;
-          renderDeck();
+          var prevOpenNote = openNoteVariantId;
+          if (prevOpenNote) {
+            var prevInp = document.getElementById("note-inp-" + prevOpenNote);
+            if (prevInp) unsavedNoteDrafts[prevOpenNote] = prevInp.value;
+          }
+          openNoteVariantId = prevOpenNote === nv ? null : nv;
+          if (prevOpenNote && prevOpenNote !== nv) {
+            syncDeckCardNoteInPlace(prevOpenNote);
+          }
+          if (!syncDeckCardNoteInPlace(nv)) {
+            renderDeck();
+          }
           if (openNoteVariantId) {
             var ninp = document.getElementById("note-inp-" + openNoteVariantId);
             if (ninp) ninp.focus();
+          } else {
+            blurActiveTextInput();
           }
           return;
         }
@@ -6845,6 +7840,7 @@
           var baseSvId = baseAddedVariantId(svId);
           var sinp = document.getElementById("note-inp-" + svId);
           var txtVal = sinp ? String(sinp.value || "").trim().slice(0, 180) : "";
+          delete unsavedNoteDrafts[svId];
           if (txtVal) {
             state.exerciseNotes[svId] = txtVal;
             if (baseSvId !== svId) state.exerciseNotes[baseSvId] = txtVal;
@@ -6854,9 +7850,12 @@
           }
           syncAddedExerciseNote(svId, txtVal);
           openNoteVariantId = null;
+          blurActiveTextInput();
           saveState();
           triggerHaptic("light");
-          renderDeck();
+          if (!syncDeckCardNoteInPlace(svId)) {
+            renderDeck();
+          }
           showToast(txtVal ? "Setup note pinned" : "Setup note cleared", false);
           return;
         }
@@ -6871,7 +7870,20 @@
           else delete state.setTags[tKey];
           triggerHaptic("selection");
           saveState();
-          renderDeck();
+          var microEl = btn.querySelector ? btn.querySelector(".set-tag-micro") : null;
+          if (nxtTag) {
+            if (microEl) {
+              microEl.textContent = nxtTag;
+            } else {
+              var newMicro = document.createElement("span");
+              newMicro.className = "set-tag-micro";
+              newMicro.textContent = nxtTag;
+              btn.appendChild(newMicro);
+            }
+          } else if (microEl && microEl.parentNode) {
+            microEl.parentNode.removeChild(microEl);
+          }
+          restorePreservedCellFocus(null);
           return;
         }
         if (act === "jump-plates") {
@@ -6970,6 +7982,11 @@
             statsLiftTheme = lf;
             renderStatsView();
           });
+          return;
+        }
+        if (act === "open-lift-chart") {
+          var chartVid = btn.getAttribute("data-var-id");
+          if (chartVid) openModal("lift-chart", chartVid);
           return;
         }
         if (act === "log-filter") {
@@ -7129,19 +8146,35 @@
           var cpIdx = parseInt(btn.getAttribute("data-idx"), 10);
           var wP = getActiveWorkout();
           var exP = wP.exercises.find(function (x) { return x.slot === cpSlot; });
-          if (!exP) return;
+          if (!exP) { restorePreservedCellFocus(null); return; }
           var vrP = getSlotVariant(wP.id, exP);
           var prevArrP = getBenchmarkRowsForVariant(vrP.id);
           var bmP = prevArrP[cpIdx] || null;
-          if (!bmP || (!bmP.kg && !bmP.reps)) return;
+          if (!bmP || (!bmP.kg && !bmP.reps)) { restorePreservedCellFocus(null); return; }
           var lgP = getLogsForVariant(vrP.id, exP.sets);
           if (bmP.kg) lgP[cpIdx].kg = sanitizeKg(bmP.kg);
           if (bmP.reps) lgP[cpIdx].reps = sanitizeReps(bmP.reps);
           triggerHaptic("light");
           saveState();
-          renderDeck();
+          var rowEl = btn.closest ? btn.closest(".set-row") : null;
+          if (rowEl) {
+            var kgInp = rowEl.querySelector('[data-input-field="kg"]');
+            var rpInp = rowEl.querySelector('[data-input-field="reps"]');
+            if (kgInp && bmP.kg) kgInp.value = lgP[cpIdx].kg;
+            if (rpInp && bmP.reps) rpInp.value = lgP[cpIdx].reps;
+          }
           renderHeader();
-          renderLiss();
+          syncLissFooterInPlace();
+          syncDeckCardDependentsInPlace(vrP.id);
+          if (preservedCellFocus && preservedCellFocus.el) {
+            var pEl = preservedCellFocus.el;
+            if (rowEl && rowEl.contains(pEl)) {
+              var endPos = String(pEl.value || "").length;
+              preservedCellFocus.start = endPos;
+              preservedCellFocus.end = endPos;
+            }
+          }
+          restorePreservedCellFocus(null);
           return;
         }
 
@@ -7348,6 +8381,16 @@
       });
 
       // Live Input Sync (updates header, footer & tool calculators without blurring active keyboard)
+      function syncLissClockAndToggleInPlace(mins) {
+        var clk = document.getElementById("liss-clock");
+        if (clk) clk.textContent = String(mins).padStart(2, "0") + ":00";
+        var tBtn = document.querySelector('[data-action="liss-toggle"]');
+        if (tBtn) {
+          tBtn.textContent = lissRunning ? "Pause" : "Start";
+          tBtn.className = lissRunning ? "glass-btn-neutral" : "glass-btn-accent";
+        }
+      }
+
       function applyCustomLissMinutes(rawStr, finalize) {
         var digits = String(rawStr === null || rawStr === undefined ? "" : rawStr).replace(/[^0-9]/g, "");
         if (!digits) {
@@ -7356,7 +8399,11 @@
             state.liss.targetMin = state.liss.customMin;
             if (!lissRunning) state.liss.remSec = state.liss.targetMin * 60;
             saveState();
-            renderLiss();
+            var cInpEmpty = document.getElementById("liss-custom-input");
+            if (cInpEmpty && cInpEmpty.value !== String(state.liss.customMin)) {
+              cInpEmpty.value = String(state.liss.customMin);
+            }
+            if (!lissRunning) syncLissClockAndToggleInPlace(state.liss.targetMin);
           }
           return;
         }
@@ -7376,16 +8423,10 @@
         state.liss.remSec = mins * 60;
         saveState();
         if (finalize) {
-          renderLiss();
-        } else {
-          var clk = document.getElementById("liss-clock");
-          if (clk) clk.textContent = String(mins).padStart(2, "0") + ":00";
-          var tBtn = document.querySelector('[data-action="liss-toggle"]');
-          if (tBtn) {
-            tBtn.textContent = "Start";
-            tBtn.className = "glass-btn-accent";
-          }
+          var cInp = document.getElementById("liss-custom-input");
+          if (cInp && cInp.value !== String(mins)) cInp.value = String(mins);
         }
+        syncLissClockAndToggleInPlace(mins);
       }
 
       function syncAddExerciseFieldElement(el) {
@@ -7411,23 +8452,39 @@
         var inp = e.target;
         if (!inp) return;
         if (syncAddExerciseFieldElement(inp)) return;
+        if (inp.id && inp.id.indexOf("note-inp-") === 0) {
+          unsavedNoteDrafts[inp.id.slice(9)] = inp.value;
+          return;
+        }
         if (inp.id === "liss-custom-input") {
           applyCustomLissMinutes(inp.value, false);
           return;
         }
         if (inp.id === "tool-plate-input") {
-          var pv = parseFloat(sanitizeKg(inp.value));
-          if (!isNaN(pv)) plateTargetKg = pv;
+          var cleanPlate = sanitizeKg(inp.value);
+          var pv = cleanPlate === "" ? 0 : parseFloat(cleanPlate);
+          if (!isNaN(pv)) {
+            plateTargetKg = pv;
+            syncToolsPlateOutputsInPlace();
+          }
           return;
         }
         if (inp.id === "tool-orm-kg") {
-          var okv = parseFloat(sanitizeKg(inp.value));
-          if (!isNaN(okv)) ormWeightKg = okv;
+          var cleanOrmKg = sanitizeKg(inp.value);
+          var okv = cleanOrmKg === "" ? 0 : parseFloat(cleanOrmKg);
+          if (!isNaN(okv)) {
+            ormWeightKg = okv;
+            syncToolsOrmOutputsInPlace();
+          }
           return;
         }
         if (inp.id === "tool-orm-reps") {
-          var orv = parseInt(sanitizeReps(inp.value), 10);
-          if (!isNaN(orv)) ormReps = Math.min(36, Math.max(1, orv));
+          var cleanOrmReps = sanitizeReps(inp.value);
+          var orv = cleanOrmReps === "" ? 0 : parseInt(cleanOrmReps, 10);
+          if (!isNaN(orv)) {
+            ormReps = orv > 0 ? Math.min(36, Math.max(1, orv)) : 0;
+            syncToolsOrmOutputsInPlace();
+          }
           return;
         }
 
@@ -7445,9 +8502,8 @@
         }
         saveState();
         renderHeader();
-        var st = getWorkoutSessionStats(state.activeWorkoutId);
-        var fVol = document.getElementById("footer-vol-count");
-        if (fVol) fVol.textContent = st.vol > 0 ? " • " + st.vol.toLocaleString() + " kg" : "";
+        syncLissFooterInPlace();
+        syncDeckCardDependentsInPlace(vId);
       });
 
       document.addEventListener("change", function (e) {
@@ -7463,6 +8519,7 @@
               var incoming = parsed.state || parsed.data || parsed;
               if (!incoming || typeof incoming !== "object") throw new Error("Invalid");
               state = hydrateState(incoming);
+              unsavedNoteDrafts = {};
               saveState();
               cascadeCards = true;
               renderAll();
@@ -7481,13 +8538,48 @@
           applyCustomLissMinutes(inp.value, true);
           return;
         }
-        if (inp && (inp.id === "tool-plate-input" || inp.id === "tool-orm-kg" || inp.id === "tool-orm-reps")) {
-          renderToolsView();
+        if (inp && inp.id === "tool-plate-input") {
+          var cleanP = sanitizeKg(inp.value);
+          var pNum = cleanP === "" ? 0 : parseFloat(cleanP);
+          if (!isNaN(pNum)) plateTargetKg = pNum;
+          var fmtP = String(plateTargetKg);
+          if (inp.value !== fmtP) inp.value = fmtP;
+          syncToolsPlateOutputsInPlace();
+          return;
+        }
+        if (inp && inp.id === "tool-orm-kg") {
+          var cleanK = sanitizeKg(inp.value);
+          var kNum = cleanK === "" ? 0 : parseFloat(cleanK);
+          if (!isNaN(kNum)) ormWeightKg = kNum;
+          var fmtK = String(ormWeightKg);
+          if (inp.value !== fmtK) inp.value = fmtK;
+          syncToolsOrmOutputsInPlace();
+          return;
+        }
+        if (inp && inp.id === "tool-orm-reps") {
+          var cleanR = sanitizeReps(inp.value);
+          var rNum = cleanR === "" ? 1 : Math.min(36, Math.max(1, parseInt(cleanR, 10) || 1));
+          ormReps = rNum;
+          var fmtR = String(ormReps);
+          if (inp.value !== fmtR) inp.value = fmtR;
+          syncToolsOrmOutputsInPlace();
           return;
         }
         if (inp && inp.getAttribute && inp.getAttribute("data-input-field")) {
-          renderDeck();
-          renderLiss();
+          var cField = inp.getAttribute("data-input-field");
+          var cVid = inp.getAttribute("data-var-id");
+          var cSets = parseInt(inp.getAttribute("data-sets"), 10) || 4;
+          var cIdx = parseInt(inp.getAttribute("data-idx"), 10) || 0;
+          var cLogs = getLogsForVariant(cVid, cSets);
+          if (cLogs[cIdx]) {
+            var cleanCell = cField === "kg" ? sanitizeKg(inp.value) : sanitizeReps(inp.value);
+            cLogs[cIdx][cField] = cleanCell;
+            if (inp.value !== cleanCell) inp.value = cleanCell;
+            saveState();
+          }
+          renderHeader();
+          syncLissFooterInPlace();
+          syncDeckCardDependentsInPlace(cVid);
         }
       });
 
@@ -8302,6 +9394,7 @@
         var wantOpen = !!next;
         var changed = coachOpen !== wantOpen;
         if (wantOpen) {
+          blurActiveTextInput();
           coachOpen = true;
           syncBodyScrollLock();
           if (openMenu) closeAllPopovers();
