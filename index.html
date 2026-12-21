@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.18" />
+  <meta id="meta-app-version" name="app-version" content="1.4.19" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -984,7 +984,7 @@
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 5px;
+      gap: 12px;
       flex-shrink: 0;
     }
     .card-corner-top {
@@ -1012,7 +1012,7 @@
     .edit-ex-btn::after {
       content: "";
       position: absolute;
-      inset: -4px;
+      inset: -5px;
       border-radius: 999px;
     }
     .swap-count {
@@ -1035,7 +1035,7 @@
       pointer-events: none;
     }
     .how-to-btn {
-      height: 25px;
+      height: 24px;
       padding: 0 9px;
       border-radius: 999px;
       display: inline-flex;
@@ -2044,6 +2044,7 @@
       }
       .slot-badge { width: 30px; height: 30px; border-radius: 10px; font-size: 11px; }
       .ex-title { font-size: 14.5px; }
+      .card-corner-actions { gap: 11px; }
       .swap-btn, .edit-ex-btn { width: 36px; height: 36px; min-width: 36px; padding: 0; }
       .how-to-btn { height: 24px; padding: 0 7.5px; font-size: 9.5px; }
       .rx-row { gap: 5px; }
@@ -2924,6 +2925,16 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.4.19", date: "December 21, 2026", lines: [
+          "Exercise names are shorter, so a name fits on two lines on a phone instead of three.",
+          "The icons on a workout card have more room around them, so they are easier to hit.",
+          "The setup note on a card uses a pencil instead of the word Edit."
+        ] },
+        { version: "1.4.18", date: "December 21, 2026", lines: [
+          "The Swap and Edit buttons on a workout card are two icons now, so the exercise name has more room.",
+          "The number of swaps available sits as a small badge on the swap icon.",
+          "Every line on this page starts with a bullet, so each change reads as its own item."
+        ] },
         { version: "1.4.17", date: "December 21, 2026", lines: [
           "You can now change the programme itself: rename an exercise, change its sets, reps or rest, move it up or down in the day, add one, or remove one.",
           "Your changes are saved with your training, so they come back in a backup and on a new phone.",
@@ -3144,9 +3155,9 @@
             S("1", 4, 150, "1–2 RIR", "Upper/Clavicular Pecs (30° Press)", null, [
               ["pa_1_std", "Incline Dumbbell Press (30°)", "Dumbbells", "6–8", "30° bench; 2s lower into deep clavicular stretch, drive smoothly without clanging weights."],
               ["pa_1_shf", "Incline Machine Chest Press", "Machine", "8–10", "Align handles with upper chest; retract scapulae and press smoothly near failure."],
-              ["pa_1_bsy", "Incline Smith Machine Press (30°)", "Smith", "6–8", "Set 30° bench so bar touches upper chest below clavicles; 2s controlled negative."],
+              ["pa_1_bsy", "Incline Smith Press (30°)", "Smith", "6–8", "Set 30° bench so bar touches upper chest below clavicles; 2s controlled negative."],
               ["pa_1_a2", "Incline Barbell Bench Press", "Barbell", "6–8", "Tuck elbows ~45°, lower bar under control to upper sternum, drive evenly through midfoot."],
-              ["pa_1_a3", "Low-to-High Cable Press (30° Bench)", "Cable", "8–10", "Anchor bench between low pulleys; press along clavicular angle with constant tension."]
+              ["pa_1_a3", "Low-to-High Cable Press", "Cable", "8–10", "Anchor 30° bench between low pulleys; press along clavicular angle with constant tension."]
             ]),
             S("2", 3, 120, "1–2 RIR", "Anterior & Medial Delts (Overhead Press)", null, [
               ["pa_2_std", "Seated Dumbbell Shoulder Press", "Dumbbells", "8–10", "75–80° backrest; keep ribs stacked down and lower dumbbells to ear height."],
@@ -3166,21 +3177,21 @@
               ["pa_4_std", "Cable Lateral Raise", "Cable", "12–15", "Set pulley at wrist height; sweep outward toward walls to keep upper traps quiet."],
               ["pa_4_shf", "Seated Machine Lateral Raise", "Machine", "12–15", "Drive elbows outward against pads up to shoulder level; control a 2s lowering phase."],
               ["pa_4_bsy", "Seated Dumbbell Lateral Raise", "Dumbbells", "12–15", "Sit tall to eliminate hip swing; raise slightly forward in the scapular plane."],
-              ["pa_4_a2", "Chest-Supported Incline DB Lateral Raise", "Dumbbells", "12–15", "Lean chest onto a 75° bench to lock out momentum and isolate medial deltoid fibers."],
-              ["pa_4_a3", "Behind-Back Cuff Cable Lateral Raise", "Cable", "12–15", "Attach wrist cuff at thigh height behind torso for stretched-position side-delt torque."]
+              ["pa_4_a2", "Incline DB Lateral Raise", "Dumbbells", "12–15", "Lean chest onto a 75° bench to lock out momentum and isolate medial deltoid fibers."],
+              ["pa_4_a3", "Behind-Back Lateral Raise", "Cable", "12–15", "Attach low-cable wrist cuff at thigh height behind torso for stretched-position side-delt torque."]
             ]),
             S("5A", 4, 0, "0–1 RIR", "Lateral & Medial Triceps", "A", [
               ["pa_5a_std", "Rope Tricep Pushdown", "Cable", "10–12", "Pin elbows tight to ribs and flare rope ends apart at full bottom lockout."],
               ["pa_5a_shf", "V-Bar Cable Tricep Pushdown", "Cable", "10–12", "Hinge slightly forward 15°, lock upper arms vertical, and press bar smoothly to thighs."],
-              ["pa_5a_bsy", "Cross-Body Dual-Cable Tricep Extension", "Cable", "10–12", "Cross high cables X-style; extend arms down-and-out along natural elbow path."],
-              ["pa_5a_a2", "Seated Tricep Dip Press Machine", "Machine", "10–12", "Keep torso upright and elbows tucked back to isolate lateral and medial triceps."],
-              ["pa_5a_a3", "Single-Arm Neutral Cable Pushdown", "Cable", "10–12", "Grip cable ball/handle neutrally and drive to full elbow extension beside hip."]
+              ["pa_5a_bsy", "Cross-Body Cable Tricep Ext", "Cable", "10–12", "Cross high cables X-style; extend arms down-and-out along natural elbow path."],
+              ["pa_5a_a2", "Seated Tricep Dip Machine", "Machine", "10–12", "Press handles down with torso upright and elbows tucked back to isolate lateral and medial triceps."],
+              ["pa_5a_a3", "Single-Arm Pushdown", "Cable", "10–12", "Grip cable ball/handle neutrally and drive to full elbow extension beside hip."]
             ]),
             S("5B", 4, 60, "0–1 RIR", "Upper Rectus Abdominis Flexion", "B", [
               ["pa_5b_std", "Kneeling Cable Crunch", "Cable", "12–15", "Freeze hips stationary over knees; curl sternum down toward pelvis and exhale fully."],
               ["pa_5b_shf", "Seated Machine Ab Crunch", "Machine", "12–15", "Round upper spine vertebrae-by-vertebrae rather than folding straight at hip flexors."],
-              ["pa_5b_bsy", "Weighted Decline Bench Crunch", "Bodyweight", "12–15", "Hold plate at upper chest; curl ribs toward pelvis and control the eccentric."],
-              ["pa_5b_a2", "Standing High-Pulley Rope Crunch", "Cable", "12–15", "Brace lower back against cable column and flex thoracic spine downward under load."],
+              ["pa_5b_bsy", "Weighted Decline Crunch", "Bodyweight", "12–15", "On decline bench, hold plate at upper chest; curl ribs toward pelvis and control the eccentric."],
+              ["pa_5b_a2", "Standing High-Pulley Crunch", "Cable", "12–15", "Hold rope behind neck, brace lower back against cable column, and flex thoracic spine downward under load."],
               ["pa_5b_a3", "Stability-Ball Weighted Crunch", "Dumbbells", "12–15", "Extend upper abs over Swiss ball into full stretch before crunching ribs tight."]
             ])
           ]
@@ -3194,9 +3205,9 @@
             S("1", 4, 120, "1–2 RIR", "Upper Lat Width (Frontal Vertical Pull)", null, [
               ["pla_1_std", "Weighted Pull-Ups", "Bodyweight", "6–8", "Depress shoulder blades from dead hang first, then drive elbows down until chest meets bar."],
               ["pla_1_shf", "Wide-Grip Lat Pulldown", "Cable", "8–10", "Lock thighs under pad; pull bar cleanly to upper chest while controlling overhead stretch."],
-              ["pla_1_bsy", "MAG / Neutral-Wide Lat Pulldown", "Cable", "8–10", "Semi-supinated ergonomic grip spares forearms while overloading upper lat width."],
+              ["pla_1_bsy", "MAG / Neutral-Wide Pulldown", "Cable", "8–10", "Semi-supinated ergonomic grip spares forearms while overloading upper lat width."],
               ["pla_1_a2", "Assisted Pull-Up Machine", "Machine", "8–10", "Use minimal counterweight needed for strict chest-to-bar reps with a 2s negative."],
-              ["pla_1_a3", "Iso-Lateral High Pulldown Machine", "Machine", "8–10", "Drive independent arms down in frontal arc and pause briefly at peak lat contraction."]
+              ["pla_1_a3", "Iso-Lateral High Pulldown", "Machine", "8–10", "Drive independent machine arms down in frontal arc and pause briefly at peak lat contraction."]
             ]),
             S("2", 4, 120, "1–2 RIR", "Mid-Back Thickness (Retraction Row)", null, [
               ["pla_2_std", "Seated Neutral-Grip Cable Row", "Cable", "8–10", "Let scapulae protract slightly on stretch, then row handle tight into lower sternum."],
@@ -3208,7 +3219,7 @@
             S("3", 3, 75, "1 RIR", "Latissimus & Teres Shoulder Extension", null, [
               ["pla_3_std", "Straight-Arm Cable Pulldown", "Cable", "12–15", "Maintain soft fixed elbow bend and sweep bar in a wide arc down to thighs."],
               ["pla_3_shf", "Machine Pullover", "Machine", "12–15", "Drive through elbows against pads from full overhead stretch down to hip level."],
-              ["pla_3_bsy", "Rope Straight-Arm Lat Pulldown", "Cable", "12–15", "Pull rope ends slightly past hips at bottom so lats reach full shortened squeeze."],
+              ["pla_3_bsy", "Rope Straight-Arm Pulldown", "Cable", "12–15", "Pull rope ends slightly past hips at bottom so lats reach full shortened squeeze."],
               ["pla_3_a2", "Dumbbell Bench Pullover", "Dumbbells", "10–12", "Lower DB behind head into deep lat stretch, then pull arc back to forehead line."],
               ["pla_3_a3", "Incline-Bench Cable Pullover", "Cable", "12–15", "Brace back on incline bench facing away from high pulley for extended constant tension."]
             ]),
@@ -3216,13 +3227,13 @@
               ["pla_4_std", "Cable Rope Face Pull", "Cable", "15", "Pull rope toward forehead while externally rotating thumbs back into double-bicep pose."],
               ["pla_4_shf", "Reverse Pec Deck Fly", "Machine", "12–15", "Sweep hands wide outward rather than pinching traps early to isolate rear delts."],
               ["pla_4_bsy", "Chest-Supported Rear-Delt DB Fly", "Dumbbells", "12–15", "Lie chest-down on 30° bench and sweep dumbbells out at 45–60° arm angle."],
-              ["pla_4_a2", "Seated Bench-Braced Rope Face Pull", "Cable", "15", "Sit braced against upright bench so zero lower-back sway assists external rotation."],
-              ["pla_4_a3", "Standing Cross-Cable Rear-Delt Fly", "Cable", "12–15", "Cross eye-level cables and sweep arms out-and-back along exact rear-delt line."]
+              ["pla_4_a2", "Bench-Braced Rope Face Pull", "Cable", "15", "Sit braced against upright bench so zero lower-back sway assists external rotation."],
+              ["pla_4_a3", "Standing Cross-Cable Rear Fly", "Cable", "12–15", "Cross eye-level cables and sweep arms out-and-back along exact rear-delt line."]
             ]),
             S("5A", 4, 0, "0–1 RIR", "Biceps Long Head (Stretched Position)", "A", [
               ["pla_5a_std", "Incline Dumbbell Curl (45°)", "Dumbbells", "10–12", "45–60° bench; keep elbows pinned behind torso throughout full supinated curl."],
               ["pla_5a_shf", "Bayesian Behind-Back Cable Curl", "Cable", "10–12", "Step forward facing away from low pulleys so cables stretch arms behind torso."],
-              ["pla_5a_bsy", "Seated Supinated Dumbbell Curl", "Dumbbells", "10–12", "Sit upright with shoulders pinned back; supinate palms early and control 2s negative."],
+              ["pla_5a_bsy", "Seated Supinated Curl", "Dumbbells", "10–12", "Sit upright with shoulders pinned back; supinate dumbbells early and control 2s negative."],
               ["pla_5a_a2", "Lying High-Cable Curl", "Cable", "10–12", "Lie supine on bench beneath pulley and curl bar toward forehead with fixed elbows."],
               ["pla_5a_a3", "EZ-Bar Drag Curl", "Barbell", "10–12", "Slide EZ-bar close up torso while driving elbows backward to target long head."]
             ]),
@@ -3230,7 +3241,7 @@
               ["pla_5b_std", "Hanging Leg Raise", "Bodyweight", "10–15", "Start from active dead hang and curl tailbone upward toward chest without swinging."],
               ["pla_5b_shf", "Captain's Chair Leg Raise", "Machine", "12–15", "Pin lower back against pad and posteriorly tilt pelvis to lift knees/legs high."],
               ["pla_5b_bsy", "Incline Bench Reverse Crunch", "Bodyweight", "12–15", "Grip bench overhead and roll pelvis smoothly off pad with slow eccentric control."],
-              ["pla_5b_a2", "Ab-Strap Hanging Leg Raise", "Bodyweight", "12–15", "Support upper arms in hanging straps so grip fatigue never limits lower-ab sets."],
+              ["pla_5b_a2", "Ab-Strap Hanging Raise", "Bodyweight", "12–15", "Support upper arms in hanging straps and raise legs cleanly so grip fatigue never limits lower-ab sets."],
               ["pla_5b_a3", "Low-Cable Lying Reverse Crunch", "Cable", "12–15", "Attach ankle strap to low pulley and curl pelvis smoothly toward ribcage."]
             ])
           ]
@@ -3246,18 +3257,18 @@
               ["la_1_shf", "Machine Hack Squat", "Machine", "8–10", "Place feet lower-mid platform, keep sacrum glued to sled, descend to full knee flexion."],
               ["la_1_bsy", "Pendulum / V-Squat Machine", "Machine", "8–10", "Control smooth arc deep until hamstrings cover calves while sparing spinal fatigue."],
               ["la_1_a2", "45° Plate-Loaded Leg Press", "Machine", "8–10", "Shoulder-width stance; lower sled as deep as lower back stays anchored flat."],
-              ["la_1_a3", "Smith Machine Quad-Biased Squat", "Smith", "8–10", "Place feet slightly forward so torso stays upright for maximum quad knee-flexion."]
+              ["la_1_a3", "Smith Quad-Biased Squat", "Smith", "8–10", "Place feet slightly forward so torso stays upright for maximum quad knee-flexion."]
             ]),
             S("2", 3, 120, "1–2 RIR", "Lengthened Hip-Hinge Hamstrings & Glutes", null, [
-              ["la_2_std", "Barbell Romanian Deadlift", "Barbell", "8–10", "Soft fixed knees; shave bar down thighs and stop the instant hips stop moving back."],
-              ["la_2_shf", "Dumbbell Romanian Deadlift", "Dumbbells", "8–10", "Hold dumbbells beside thighs, push hips straight back with flat spine, drive hips through."],
-              ["la_2_bsy", "Smith Machine Romanian Deadlift", "Smith", "8–10", "Fixed vertical bar path lets you push hips back securely into deep hamstring stretch."],
-              ["la_2_a2", "45° Loaded Glute-Ham Extension", "Machine", "10–12", "Set pad below hip crease, hug plate to chest, hinge cleanly without lumbar arch."],
-              ["la_2_a3", "Cable Pull-Through / Trap-Bar RDL", "Cable", "10–12", "Hinge hips deep toward cable column and snap glutes smoothly to neutral lockout."]
+              ["la_2_std", "Barbell RDL", "Barbell", "8–10", "Soft fixed knees; shave bar down thighs and stop the instant hips stop moving back."],
+              ["la_2_shf", "DB RDL", "Dumbbells", "8–10", "Hold dumbbells beside thighs, push hips straight back with flat spine, drive hips through."],
+              ["la_2_bsy", "Smith RDL", "Smith", "8–10", "Fixed vertical bar path lets you push hips back securely into deep hamstring stretch."],
+              ["la_2_a2", "45° Glute-Ham Extension", "Machine", "10–12", "Set pad below hip crease, hug plate to chest, hinge cleanly without lumbar arch."],
+              ["la_2_a3", "Pull-Through / Trap-Bar RDL", "Cable", "10–12", "Hinge hips deep toward cable column and snap glutes smoothly to neutral lockout."]
             ]),
             S("3", 3, 90, "1–2 RIR", "Unilateral Quads, Glutes & Hip Stability", null, [
               ["la_3_std", "Dumbbell Walking Lunges", "Dumbbells", "10–12", "Tall torso; step smoothly into 90° front and rear knee bends (/leg)."],
-              ["la_3_shf", "Hand-Supported Bulgarian Split Squat", "Dumbbells", "8–10", "Hold rack post with free hand for balance while pushing working leg near failure."],
+              ["la_3_shf", "Bulgarian Split Squat", "Dumbbells", "8–10", "Hold rack post with free hand for balance while pushing working leg near failure."],
               ["la_3_bsy", "Smith Machine Split Squat", "Smith", "8–10", "Fixed vertical track removes balance limit so front quad and glute absorb 100% load."],
               ["la_3_a2", "Dumbbell Reverse Lunges", "Dumbbells", "10–12", "Step backward smoothly while keeping weight anchored over front midfoot (/leg)."],
               ["la_3_a3", "Single-Leg 45° Leg Press", "Machine", "10–12", "Center working foot on sled and track knee straight over second toe (/leg)."]
@@ -3270,15 +3281,15 @@
               ["la_4_a3", "Prone Ankle-Cuff Cable Leg Curl", "Cable", "10–12", "Lie prone facing away from low pulley and curl ankle cuff smoothly past 90°."]
             ]),
             S("5A", 4, 0, "0–1 RIR", "Gastrocnemius & Soleus (2s Stretch)", "A", [
-              ["la_5a_std", "Machine Standing Calf Raise", "Machine", "12–15", "Keep knees straight and hold a strict 2-second pause in the bottom stretch every rep."],
-              ["la_5a_shf", "45° Leg Press Straight-Knee Calf Press", "Machine", "12–15", "Place balls of feet on lower sled edge with straight knees; 2s bottom stretch."],
+              ["la_5a_std", "Standing Calf Raise", "Machine", "12–15", "On standing calf machine, keep knees straight and hold a strict 2-second pause in the bottom stretch every rep."],
+              ["la_5a_shf", "45° Straight-Knee Calf Press", "Machine", "12–15", "Place balls of feet on lower 45° leg-press sled edge with straight knees; 2s bottom stretch."],
               ["la_5a_bsy", "Smith Standing Block Calf Raise", "Smith", "12–15", "Stand on elevated step beneath Smith bar and drive high onto big toes."],
-              ["la_5a_a2", "Hack Squat Machine Calf Raise", "Machine", "12–15", "Brace shoulders under pads and press balls of feet off lower lip with 2s pause."],
+              ["la_5a_a2", "Hack Squat Calf Raise", "Machine", "12–15", "Brace shoulders under hack-squat machine pads and press balls of feet off lower lip with 2s pause."],
               ["la_5a_a3", "Single-Leg DB Deficit Calf Raise", "Dumbbells", "12–15", "Hold DB and handrail on step edge for full single-ankle dorsiflexion stretch."]
             ]),
             S("5B", 4, 60, "0–1 RIR", "Anti-Extension Core Bracing", "B", [
               ["la_5b_std", "Ab Wheel Rollout", "Bodyweight", "10–12", "Squeeze glutes and tuck ribs; roll forward only as far as lumbar stays neutral."],
-              ["la_5b_shf", "Swiss-Ball Rollout / Stir-the-Pot", "Bodyweight", "10–12", "Forearms on stability ball in plank; extend elbows forward resisting lumbar sag."],
+              ["la_5b_shf", "Swiss-Ball Rollout / Stir-Pot", "Bodyweight", "10–12", "Forearms on stability ball in plank; extend elbows forward resisting lumbar sag."],
               ["la_5b_bsy", "Barbell Floor Rollout", "Barbell", "10–12", "Load round plates onto barbell sleeves and roll out smoothly from knee pad."],
               ["la_5b_a2", "Body-Saw Long-Lever Plank", "Bodyweight", "12", "Glide toes backward 15 cm on sliders into high-tension anti-extension hold."],
               ["la_5b_a3", "Suspension / TRX Fallout", "Bodyweight", "10–12", "Lean into overhead arm extension on straps while keeping ribs stacked over pelvis."]
@@ -3293,45 +3304,45 @@
           exercises: [
             S("1", 4, 150, "1–2 RIR", "Mid-Sternal Pecs Heavy Compound", null, [
               ["pb_1_std", "Flat Dumbbell Bench Press", "Dumbbells", "6–8", "Plant feet, tuck elbows ~45°, lower deep beside chest and drive up smoothly."],
-              ["pb_1_shf", "Converging Plate-Loaded Chest Press", "Machine", "8–10", "Converging fixed arc loads mid-sternal pecs safely when post-shift stabilizers tire."],
+              ["pb_1_shf", "Converging Chest Press", "Machine", "8–10", "Plate-loaded converging fixed arc loads mid-sternal pecs safely when post-shift stabilizers tire."],
               ["pb_1_bsy", "Flat Barbell Bench Press", "Barbell", "6–8", "Retract scapulae, touch lower-mid sternum lightly under control, press evenly."],
-              ["pb_1_a2", "Flat Smith Machine Bench Press", "Smith", "8–10", "Set safety stops at chest depth so you can push safely within 1 rep of failure."],
-              ["pb_1_a3", "Seated Pin-Loaded Chest Press", "Machine", "8–10", "Align handles with mid-chest and control a full 2s eccentric without stack slam."]
+              ["pb_1_a2", "Flat Smith Bench Press", "Smith", "8–10", "Set safety stops at chest depth so you can push safely within 1 rep of failure."],
+              ["pb_1_a3", "Seated Pin-Loaded Press", "Machine", "8–10", "Align handles with mid-chest and control a full 2s eccentric without stack slam."]
             ]),
             S("2", 3, 120, "1 RIR", "Costal (Lower) Pectoralis [GAP PATCH]", null, [
               ["pb_3_std", "Weighted Chest-Leaning Dips", "Bodyweight", "8–10", "Lean torso forward ~30° and descend into comfortable stretched lower-pec range."],
               ["pb_3_shf", "High-to-Low Cable Chest Fly", "Cable", "12–15", "Set pulleys overhead and sweep hands down-and-inward along costal pec fibers."],
-              ["pb_3_bsy", "Assisted Chest-Leaning Dip Machine", "Machine", "10–12", "Keep torso angled forward and elbows slightly flared to target costal chest."],
+              ["pb_3_bsy", "Assisted Chest-Lean Dip", "Machine", "10–12", "On assisted dip machine, keep torso angled forward and elbows slightly flared to target costal chest."],
               ["pb_2_a2", "Decline Machine Chest Press", "Machine", "8–10", "Press downward-forward along lower-pec angle without shoulder strain."],
-              ["pb_2_a3", "Decline Dumbbell Bench Press", "Dumbbells", "8–10", "15–20° slight decline bench; lower dumbbells under strict 2s control."]
+              ["pb_2_a3", "Decline DB Bench Press", "Dumbbells", "8–10", "15–20° slight decline bench; lower dumbbells under strict 2s control."]
             ]),
             S("3", 3, 90, "1 RIR", "Clavicular (Upper) Pec Adduction", null, [
               ["pb_2_std", "Low-to-High Cable Chest Fly", "Cable", "10–12", "Scoop handles upward from hip height to upper sternum with elbows softly fixed."],
               ["pb_2_shf", "Incline Machine Press / Pec Deck", "Machine", "10–12", "Keep shoulders depressed down-and-back as hands converge at clavicular height."],
               ["pb_2_bsy", "Incline Dumbbell Fly-Press (30°)", "Dumbbells", "10–12", "Open elbows wide on 30° stretch, then adduct and press inward at top."],
-              ["pb_3_a2", "Bench-Seated Low-to-High Cable Fly", "Cable", "12–15", "Sit braced on upright bench between low pulleys for zero body momentum."],
-              ["pb_3_a3", "Incline Smith Upper-Chest Press", "Smith", "8–10", "Focus on driving upper arms inward across clavicles on every concentric."]
+              ["pb_3_a2", "Bench Low-to-High Cable Fly", "Cable", "12–15", "Sit braced on upright bench between low pulleys for zero body momentum."],
+              ["pb_3_a3", "Incline Smith Chest Press", "Smith", "8–10", "Set 30° incline for upper chest and drive upper arms inward across clavicles on every concentric."]
             ]),
             S("4", 4, 60, "0–1 RIR", "Lateral Deltoid (4-Set Cap)", null, [
               ["pb_4_shf", "Seated Machine Lateral Raise", "Machine", "12–15", "Drive pads outward with elbows leading; pause briefly at shoulder height."],
-              ["pb_4_a1", "Dual-Cable Wrist-Cuff Lateral Raise", "Cable", "12–15", "Cross low wrist-cuff cables in front of hips so grip muscles stay relaxed."],
-              ["pb_4_bsy", "Standing Dumbbell Lateral Raise", "Dumbbells", "12–15", "Slight 10° hip hinge; raise in scapular plane without shrugging upper traps."],
-              ["pb_4_std", "Lean-Away Single Cable Lateral Raise", "Cable", "12–15", "Hold post and lean away ~15° to load medial deltoid through full arc."],
-              ["pb_4_a3", "Incline Bench-Braced DB Lateral Raise", "Dumbbells", "12–15", "Brace chest against high-incline pad and raise cleanly to shoulder line."]
+              ["pb_4_a1", "Dual-Cable Cuff Lateral Raise", "Cable", "12–15", "Cross low wrist-cuff cables in front of hips so grip muscles stay relaxed."],
+              ["pb_4_bsy", "Standing DB Lateral Raise", "Dumbbells", "12–15", "Slight 10° hip hinge; raise in scapular plane without shrugging upper traps."],
+              ["pb_4_std", "Lean-Away Cable Lateral Raise", "Cable", "12–15", "Hold post with free hand and lean away ~15° to load working-arm medial deltoid through full arc."],
+              ["pb_4_a3", "Incline Bench-Braced DB Raise", "Dumbbells", "12–15", "Brace chest against high-incline pad and raise dumbbells laterally to shoulder line."]
             ]),
             S("5A", 4, 0, "0–1 RIR", "Triceps Long Head — Overhead [GAP PATCH]", "A", [
-              ["pb_5a_std", "Overhead Rope Cable Tricep Extension", "Cable", "10–12", "Hinge forward with arms elevated overhead so biarticular long head reaches full stretch."],
-              ["pb_5a_a1", "Seated Machine Overhead Tricep Ext", "Machine", "10–12", "Keep elbows angled high-forward and lower into full behind-neck long-head stretch."],
+              ["pb_5a_std", "Overhead Rope Tricep Ext", "Cable", "10–12", "Hinge forward from cable stack with rope elevated overhead so biarticular long head reaches full stretch."],
+              ["pb_5a_a1", "Seated Machine Overhead Ext", "Machine", "10–12", "Keep elbows angled high-forward and lower into full behind-neck long-head tricep stretch."],
               ["pb_5a_shf", "Seated Two-Hand DB Overhead Ext", "Dumbbells", "10–12", "Brace back on upright bench and lower diamond-gripped DB smoothly behind head."],
               ["pb_5a_bsy", "Incline EZ-Bar Skullcrusher", "Barbell", "10–12", "Angle upper arms back behind forehead so long head stays loaded at lockout."],
-              ["pb_5a_a3", "Single-Arm Overhead Cable Extension", "Cable", "10–12", "Grip cable ball directly and extend single arm vertically overhead."]
+              ["pb_5a_a3", "Single-Arm Overhead Ext", "Cable", "10–12", "Grip cable ball directly and extend single arm vertically overhead."]
             ]),
             S("5B", 4, 60, "0–1 RIR", "Rotational & Anti-Rotation Obliques [GAP]", "B", [
-              ["pb_5b_bsy", "High-to-Low Cable Woodchopper", "Cable", "12", "Rotate ribcage over braced hips diagonally across torso under control (/side)."],
+              ["pb_5b_bsy", "High-to-Low Woodchopper", "Cable", "12", "Pull high cable diagonally across torso, rotating ribcage over braced hips under control (/side)."],
               ["pb_5b_std", "Standing Cable Pallof Press", "Cable", "12", "Stand perpendicular to mid-cable, press straight from sternum with 2s hold (/side)."],
-              ["pb_5b_shf", "Seated Torso Rotation Machine", "Machine", "12–15", "Control rotational eccentric slowly—never bounce weight stack (/side)."],
-              ["pb_5b_a2", "Dumbbell Suitcase March / Side Bend", "Dumbbells", "12–15", "Hold single heavy DB at side resisting lateral tilt through obliques (/side)."],
-              ["pb_5b_a3", "Half-Kneeling Cable Anti-Rotation Press", "Cable", "12", "Kneel on inside knee to lock pelvis square while pressing cable straight out (/side)."]
+              ["pb_5b_shf", "Seated Torso Rotation", "Machine", "12–15", "On torso-rotation machine, control rotational eccentric slowly—never bounce weight stack (/side)."],
+              ["pb_5b_a2", "Suitcase March / Side Bend", "Dumbbells", "12–15", "Hold single heavy DB at side resisting lateral tilt through obliques (/side)."],
+              ["pb_5b_a3", "Half-Kneeling Pallof Press", "Cable", "12", "Kneel on inside knee to lock pelvis square against rotation while pressing cable straight out (/side)."]
             ])
           ]
         },
@@ -3343,45 +3354,45 @@
           exercises: [
             S("1", 4, 120, "1–2 RIR", "Upper/Mid-Back Thickness", null, [
               ["plb_1_std", "Chest-Supported T-Bar Row", "Machine", "8–10", "Let scapulae wrap forward around pad, then drive elbows wide-back to full pinch."],
-              ["plb_1_shf", "Chest-Supported Wide Machine Row", "Machine", "8–10", "Use pronated upper handles to bias rhomboids, rear delts, and mid-traps."],
-              ["plb_1_bsy", "Bench-Supported Single-Arm DB Row", "Dumbbells", "8–10", "Brace hand and knee on bench; sweep dumbbell cleanly back toward hip (/side)."],
-              ["plb_1_a2", "Wide-Grip Seated Upper-Back Cable Row", "Cable", "8–10", "Pull wide bar to upper sternum with elbows ~60° to load traps and rhomboids."],
+              ["plb_1_shf", "Chest-Supported Wide Row", "Machine", "8–10", "On chest-supported row machine, use pronated upper handles to bias rhomboids, rear delts, and mid-traps."],
+              ["plb_1_bsy", "Bench-Supported Single-Arm Row", "Dumbbells", "8–10", "Brace hand and knee on bench; sweep dumbbell cleanly back toward hip (/side)."],
+              ["plb_1_a2", "Wide-Grip Cable Row", "Cable", "8–10", "Sit tall and pull wide bar to upper sternum with elbows ~60° to load upper-back traps and rhomboids."],
               ["plb_1_a3", "Barbell Pendlay / Bent-Over Row", "Barbell", "6–8", "Hinge torso near parallel with braced core and row cleanly to lower ribs."]
             ]),
             S("2", 4, 120, "1–2 RIR", "Lower Iliac Lats (Sagittal Pull)", null, [
-              ["plb_2_std", "Close Neutral-Grip Lat Pulldown", "Cable", "8–10", "Slight 10° torso lean; drive elbows tight in front of ribs down to sternum."],
-              ["plb_2_shf", "Supinated Shoulder-Width Pulldown", "Cable", "8–10", "Underhand grip keeps elbows tucked sagittally into deep lower-lat contraction."],
-              ["plb_2_bsy", "Single-Arm Half-Kneeling Cable Pulldown", "Cable", "10–12", "Align torso slightly sideways toward cable path for iliac lat fiber pull (/side)."],
-              ["plb_2_a2", "Iso-Lateral Front Pulldown Machine", "Machine", "8–10", "Drive neutral handles down in tight sagittal plane and hold 1s at bottom."],
-              ["plb_2_a3", "Neutral-Grip Weighted Chin-Ups", "Bodyweight", "6–8", "Parallel handles; pull chest high while driving elbows down-and-forward."]
+              ["plb_2_std", "Close Neutral-Grip Pulldown", "Cable", "8–10", "Slight 10° torso lean; drive elbows tight in front of ribs down to sternum to load lower lats."],
+              ["plb_2_shf", "Supinated Pulldown", "Cable", "8–10", "Shoulder-width underhand grip keeps elbows tucked sagittally into deep lower-lat contraction."],
+              ["plb_2_bsy", "Single-Arm Pulldown", "Cable", "10–12", "Half-kneel and align torso slightly sideways toward cable path for iliac lat fiber pull (/side)."],
+              ["plb_2_a2", "Iso-Lateral Front Pulldown", "Machine", "8–10", "Drive independent machine handles down in tight sagittal plane and hold 1s at bottom."],
+              ["plb_2_a3", "Neutral-Grip Weighted Chins", "Bodyweight", "6–8", "Parallel handles; pull chest high while driving elbows down-and-forward."]
             ]),
             S("3", 3, 75, "0–1 RIR", "Posterior Deltoids & Scapular Abductors", null, [
               ["plb_3_std", "Reverse Pec Deck Fly", "Machine", "12–15", "Sweep hands wide outward in a broad arc rather than pinching traps early."],
-              ["plb_3_a1", "High-Pulley Cable Rope Face Pull", "Cable", "15", "Drive thumbs back past ears while keeping ribcage stacked over pelvis."],
-              ["plb_3_bsy", "Chest-Supported Incline DB Rear Fly", "Dumbbells", "12–15", "Lie chest-down on 30° bench and raise dumbbells out with neutral pinkies."],
-              ["plb_3_shf", "Standing High-Cable Cross Rear Fly", "Cable", "12–15", "Cross opposite high cable balls and sweep diagonally down-and-back at 45°."],
-              ["plb_3_a3", "Single-Arm Bent-Over Cable Rear Fly", "Cable", "12–15", "Brace free hand on bench and sweep low cable laterally across torso (/side)."]
+              ["plb_3_a1", "High-Pulley Rope Face Pull", "Cable", "15", "From high cable pulley, drive thumbs back past ears while keeping ribcage stacked over pelvis."],
+              ["plb_3_bsy", "Chest-Supported DB Rear Fly", "Dumbbells", "12–15", "Lie chest-down on 30° incline bench and raise dumbbells out with neutral pinkies."],
+              ["plb_3_shf", "Standing High-Cable Rear Fly", "Cable", "12–15", "Cross opposite high cable balls and sweep diagonally down-and-back at 45°."],
+              ["plb_3_a3", "Single-Arm Rear Fly", "Cable", "12–15", "Hinge bent-over with free hand braced on bench and sweep low cable laterally across torso (/side)."]
             ]),
             S("4", 3, 60, "1 RIR", "Upper & Middle Trapezius [GAP PATCH]", null, [
               ["plb_4_std", "Slight-Lean Dumbbell Shrug", "Dumbbells", "12–15", "Hinge forward 10° and shrug shoulders up-and-back with a strict 2s peak hold."],
-              ["plb_4_shf", "Smith / Plate-Loaded Machine Shrug", "Smith", "12–15", "Slightly wider-than-shoulder grip aligns pull with upper-trap fiber angle."],
-              ["plb_4_a1", "Chest-Supported Incline Kelso Shrug", "Dumbbells", "12–15", "Lie prone on 45° bench and retract/elevate scapulae for upper-mid traps."],
+              ["plb_4_shf", "Smith / Plate-Loaded Shrug", "Smith", "12–15", "On Smith or plate-loaded shrug machine, use a slightly wider-than-shoulder grip aligned with upper-trap fibers."],
+              ["plb_4_a1", "Chest-Supported Kelso Shrug", "Dumbbells", "12–15", "Lie prone on 45° incline bench and retract/elevate scapulae for upper-mid traps."],
               ["plb_4_bsy", "Wide-Grip Cable Bar Shrug", "Cable", "12–15", "Step back one pace from low pulley so cable pulls diagonally up-and-back."],
               ["plb_4_a3", "Trap-Bar Standing Shrug", "Barbell", "10–12", "Neutral side handles remove thigh friction and allow clean 2s top squeezes."]
             ]),
             S("5A", 4, 0, "0–1 RIR", "Brachialis & Forearm Flexors [GAP PATCH]", "A", [
               ["plb_5a_std", "Rope Cable Hammer Curl", "Cable", "10–12", "Neutral thumbs-up grip; curl rope ends toward upper chest with fixed elbows."],
-              ["plb_5a_shf", "Seated Alternating DB Hammer Curl", "Dumbbells", "10–12", "Keep palms facing inward throughout range to thicken brachialis and forearm."],
+              ["plb_5a_shf", "Seated Alt. Hammer Curl", "Dumbbells", "10–12", "Alternate dumbbells seated with palms facing inward throughout range to thicken brachialis and forearm."],
               ["plb_5a_a1", "Machine / EZ-Bar Preacher Curl", "Machine", "10–12", "Glue triceps to preacher pad to overload brachialis and short head strictly."],
-              ["plb_5a_bsy", "Cross-Body Pinwheel Dumbbell Curl", "Dumbbells", "10–12", "Curl neutral DB diagonally across chest toward opposite shoulder (/arm)."],
+              ["plb_5a_bsy", "Cross-Body Pinwheel Curl", "Dumbbells", "10–12", "Curl neutral DB diagonally across chest toward opposite shoulder (/arm)."],
               ["plb_5a_a3", "Reverse-Grip EZ-Bar / Cable Curl", "Barbell", "12–15", "Pronated overhand grip directly thickens brachioradialis and underlying brachialis."]
             ]),
             S("5B", 4, 60, "0–1 RIR", "Obliques & Rotational Lower Core [GAP]", "B", [
               ["plb_5b_std", "Hanging Oblique Knee Raise", "Bodyweight", "10–12", "Tilt pelvis and curl knees diagonally toward alternating shoulders (/side)."],
-              ["plb_5b_shf", "Captain's Chair Oblique Knee Raise", "Machine", "12", "Anchor lower back to pad and draw knees up-and-across to each oblique (/side)."],
-              ["plb_5b_a1", "Decline Weighted Oblique Crunch", "Bodyweight", "12–15", "Curl ribcage diagonally toward opposite hip at top of crunch (/side)."],
-              ["plb_5b_bsy", "Low-to-High Cable Oblique Lift", "Cable", "12", "Sweep low cable diagonally upward across torso over braced hips (/side)."],
-              ["plb_5b_a3", "Bent-Knee Floor Windshield Wiper", "Bodyweight", "10–12", "Anchor shoulders flat to floor and rotate bent knees side-to-side smoothly."]
+              ["plb_5b_shf", "Captain's Chair Oblique Raise", "Machine", "12", "Anchor lower back to pad and draw knees up-and-across to each oblique (/side)."],
+              ["plb_5b_a1", "Decline Oblique Crunch", "Bodyweight", "12–15", "Hold plate at chest on decline bench and curl ribcage diagonally toward opposite hip at top (/side)."],
+              ["plb_5b_bsy", "Low-to-High Oblique Lift", "Cable", "12", "Sweep low cable diagonally upward across torso over braced hips (/side)."],
+              ["plb_5b_a3", "Windshield Wiper", "Bodyweight", "10–12", "Anchor shoulders flat to floor and rotate bent knees side-to-side smoothly."]
             ])
           ]
         },
@@ -3393,9 +3404,9 @@
           exercises: [
             S("1", 4, 150, "1–2 RIR", "Back-Supported Quad & Glute Compound", null, [
               ["lb_1_std", "45° Plate-Loaded Leg Press", "Machine", "8–10", "Keep sacrum glued to pad and lower sled deep until hamstrings meet calves."],
-              ["lb_1_shf", "Belt Squat (Machine or Cable)", "Machine", "8–10", "Load hangs directly from hips—zero spinal axial compression post-12h shift."],
+              ["lb_1_shf", "Belt Squat", "Machine", "8–10", "On belt-squat machine or low cable, load hangs directly from hips—zero spinal axial compression post-12h shift."],
               ["lb_1_bsy", "Machine Hack Squat", "Machine", "8–10", "Back-supported quad compound allowing full knee flexion with zero lumbar shear."],
-              ["lb_1_a2", "Horizontal Pin-Loaded Leg Press", "Machine", "10–12", "Set carriage close for deep knee travel and push evenly through midfoot."],
+              ["lb_1_a2", "Horizontal Leg Press", "Machine", "10–12", "On pin-loaded horizontal sled, set carriage close for deep knee travel and push evenly through midfoot."],
               ["lb_1_a3", "Barbell Front / Safety-Bar Squat", "Barbell", "6–8", "Upright torso geometry shifts mechanical demand strongly onto quadriceps."]
             ]),
             S("2", 3, 120, "1 RIR", "Shortened-Peak Glutes & Hamstrings", null, [
@@ -3408,28 +3419,28 @@
             S("3", 3, 75, "0–1 RIR", "Rectus Femoris Fixed-Hip Ext [GAP PATCH]", null, [
               ["lb_3_std", "Seated Leg Extension", "Machine", "12–15", "Fixed hip angle recruits biarticular rectus femoris; hold 2s squeeze at top."],
               ["lb_3_a1", "Reclined Seated Leg Extension", "Machine", "12–15", "Recline backrest slightly to place rectus femoris in deeper stretched start."],
-              ["lb_3_shf", "Single-Leg Machine Extension", "Machine", "12–15", "Eliminate bilateral leg dominance and control a 2s lowering phase (/leg)."],
-              ["lb_3_a3", "Supported Reverse Nordic Curl", "Bodyweight", "8–12", "Kneel tall with hips extended and lean back as one straight plank."],
+              ["lb_3_shf", "Single-Leg Extension", "Machine", "12–15", "On leg-extension machine, eliminate bilateral dominance and control a 2s lowering phase (/leg)."],
+              ["lb_3_a3", "Supported Reverse Nordic", "Bodyweight", "8–12", "Kneel tall with hips extended and lean back as one straight plank."],
               ["lb_3_bsy", "Supported Sissy Squat", "Bodyweight", "10–12", "Hold rack post, keep hips extended, push knees forward over toes smoothly."]
             ]),
             S("4", 3, 60, "0–1 RIR", "Hip Adductors (Inner Thigh) [GAP PATCH]", null, [
-              ["lb_4_std", "Seated Hip Adduction Machine", "Machine", "12–15", "3-second eccentric into full inner-thigh stretch, then squeeze pads smoothly."],
-              ["lb_4_a1", "Paused Seated Hip Adduction (2s)", "Machine", "12–15", "Pause 1s at widest stretch and 2s closed to maximize adductor magnus load."],
+              ["lb_4_std", "Seated Hip Adduction", "Machine", "12–15", "On hip-adduction machine, take a 3-second eccentric into full inner-thigh stretch, then squeeze pads smoothly."],
+              ["lb_4_a1", "Paused Seated Hip Adduction", "Machine", "12–15", "Pause 1s at widest stretch and 2s closed to maximize adductor magnus load."],
               ["lb_4_shf", "Ankle-Cuff Cable Hip Adduction", "Cable", "12–15", "Stand side-on and sweep cuffed leg across midline in front of stance leg (/leg)."],
-              ["lb_4_a3", "Bench-Supported Copenhagen Plank", "Bodyweight", "10–12", "Rest top shin on bench and lift hips straight via inner-thigh adductors (/side)."],
-              ["lb_4_bsy", "Wide-Stance Sumo Goblet Squat", "Dumbbells", "10–12", "Turn toes out 35–40° in wide stance and sit deep to stretch adductors."]
+              ["lb_4_a3", "Copenhagen Plank", "Bodyweight", "10–12", "Rest top shin on bench and lift hips straight via inner-thigh adductors (/side)."],
+              ["lb_4_bsy", "Sumo Goblet Squat", "Dumbbells", "10–12", "Turn toes out 35–40° in wide stance and sit deep to stretch adductors."]
             ]),
             S("5A", 4, 0, "0–1 RIR", "Soleus & Gastrocnemius", "A", [
               ["lb_5a_std", "Seated Calf Raise Machine", "Machine", "12–15", "Bent-knee position isolates underlying soleus; hold 2s in bottom stretch."],
               ["lb_5a_shf", "45° Leg Press Calf Press", "Machine", "12–15", "Control full ankle range on lower sled edge without bouncing Achilles."],
-              ["lb_5a_a1", "Machine Standing Calf Raise", "Machine", "12–15", "Lock knees straight and pause 2 full seconds in bottom dorsiflexion."],
+              ["lb_5a_a1", "Standing Calf Raise", "Machine", "12–15", "On standing calf machine, lock knees straight and pause 2 full seconds in bottom dorsiflexion."],
               ["lb_5a_a2", "Smith Seated Block Calf Raise", "Smith", "12–15", "Place pad across distal thighs on bench with balls of feet on block."],
               ["lb_5a_bsy", "Single-Leg Deficit Calf Raise", "Dumbbells", "12–15", "Full unilateral stretch-to-peak contraction off elevated step (/leg)."]
             ]),
             S("5B", 4, 60, "0–1 RIR", "Lateral Core, QL & Anti-Rotation [GAP]", "B", [
               ["lb_5b_a0", "Standing Cable Pallof Press", "Cable", "12", "Brace glutes and ribs perpendicular to cable; press out with 2s hold (/side)."],
-              ["lb_5b_a1", "Half-Kneeling Cable Pallof Press", "Cable", "12", "Half-kneeling stance removes lower-body twist compensation (/side)."],
-              ["lb_5b_std", "Heavy Single-Arm DB Suitcase Carry", "Dumbbells", "12", "Walk 12 slow steps per side resisting any lateral ribcage tilt (/side)."],
+              ["lb_5b_a1", "Half-Kneeling Pallof Press", "Cable", "12", "Press cable straight from chest; half-kneeling stance removes lower-body twist compensation (/side)."],
+              ["lb_5b_std", "Heavy Single-Arm DB Carry", "Dumbbells", "12", "Carry heavy DB suitcase-style beside thigh for 12 slow steps, resisting any lateral ribcage tilt (/side)."],
               ["lb_5b_shf", "45° Side-Bench Oblique Raise", "Bodyweight", "12–15", "Lie sideways on 45° pad and flex trunk laterally under strict control (/side)."],
               ["lb_5b_bsy", "Side Plank with Reach-Through", "Bodyweight", "12", "Stack hips high on forearm plank and rotate top arm under ribs (/side)."]
             ])
@@ -3583,9 +3594,131 @@
         };
       }
 
+      var SEED_NAME_RENAMES = {
+        "45° Leg Press Straight-Knee Calf Press": "45° Straight-Knee Calf Press",
+        "45° Loaded Glute-Ham Extension": "45° Glute-Ham Extension",
+        "Ab-Strap Hanging Leg Raise": "Ab-Strap Hanging Raise",
+        "Assisted Chest-Leaning Dip Machine": "Assisted Chest-Lean Dip",
+        "Barbell Romanian Deadlift": "Barbell RDL",
+        "Behind-Back Cuff Cable Lateral Raise": "Behind-Back Lateral Raise",
+        "Belt Squat (Machine or Cable)": "Belt Squat",
+        "Bench-Seated Low-to-High Cable Fly": "Bench Low-to-High Cable Fly",
+        "Bench-Supported Copenhagen Plank": "Copenhagen Plank",
+        "Bench-Supported Single-Arm DB Row": "Bench-Supported Single-Arm Row",
+        "Bent-Knee Floor Windshield Wiper": "Windshield Wiper",
+        "Cable Pull-Through / Trap-Bar RDL": "Pull-Through / Trap-Bar RDL",
+        "Captain's Chair Oblique Knee Raise": "Captain's Chair Oblique Raise",
+        "Chest-Supported Incline DB Lateral Raise": "Incline DB Lateral Raise",
+        "Chest-Supported Incline DB Rear Fly": "Chest-Supported DB Rear Fly",
+        "Chest-Supported Incline Kelso Shrug": "Chest-Supported Kelso Shrug",
+        "Chest-Supported Wide Machine Row": "Chest-Supported Wide Row",
+        "Close Neutral-Grip Lat Pulldown": "Close Neutral-Grip Pulldown",
+        "Converging Plate-Loaded Chest Press": "Converging Chest Press",
+        "Cross-Body Dual-Cable Tricep Extension": "Cross-Body Cable Tricep Ext",
+        "Cross-Body Pinwheel Dumbbell Curl": "Cross-Body Pinwheel Curl",
+        "Decline Dumbbell Bench Press": "Decline DB Bench Press",
+        "Decline Weighted Oblique Crunch": "Decline Oblique Crunch",
+        "Dual-Cable Wrist-Cuff Lateral Raise": "Dual-Cable Cuff Lateral Raise",
+        "Dumbbell Romanian Deadlift": "DB RDL",
+        "Dumbbell Suitcase March / Side Bend": "Suitcase March / Side Bend",
+        "Flat Smith Machine Bench Press": "Flat Smith Bench Press",
+        "Hack Squat Machine Calf Raise": "Hack Squat Calf Raise",
+        "Half-Kneeling Cable Anti-Rotation Press": "Half-Kneeling Pallof Press",
+        "Half-Kneeling Cable Pallof Press": "Half-Kneeling Pallof Press",
+        "Hand-Supported Bulgarian Split Squat": "Bulgarian Split Squat",
+        "Heavy Single-Arm DB Suitcase Carry": "Heavy Single-Arm DB Carry",
+        "High-Pulley Cable Rope Face Pull": "High-Pulley Rope Face Pull",
+        "High-to-Low Cable Woodchopper": "High-to-Low Woodchopper",
+        "Horizontal Pin-Loaded Leg Press": "Horizontal Leg Press",
+        "Incline Bench-Braced DB Lateral Raise": "Incline Bench-Braced DB Raise",
+        "Incline Smith Machine Press (30°)": "Incline Smith Press (30°)",
+        "Incline Smith Upper-Chest Press": "Incline Smith Chest Press",
+        "Iso-Lateral Front Pulldown Machine": "Iso-Lateral Front Pulldown",
+        "Iso-Lateral High Pulldown Machine": "Iso-Lateral High Pulldown",
+        "Lean-Away Single Cable Lateral Raise": "Lean-Away Cable Lateral Raise",
+        "Low-to-High Cable Oblique Lift": "Low-to-High Oblique Lift",
+        "Low-to-High Cable Press (30° Bench)": "Low-to-High Cable Press",
+        "MAG / Neutral-Wide Lat Pulldown": "MAG / Neutral-Wide Pulldown",
+        "Machine Standing Calf Raise": "Standing Calf Raise",
+        "Neutral-Grip Weighted Chin-Ups": "Neutral-Grip Weighted Chins",
+        "Overhead Rope Cable Tricep Extension": "Overhead Rope Tricep Ext",
+        "Paused Seated Hip Adduction (2s)": "Paused Seated Hip Adduction",
+        "Rope Straight-Arm Lat Pulldown": "Rope Straight-Arm Pulldown",
+        "Seated Alternating DB Hammer Curl": "Seated Alt. Hammer Curl",
+        "Seated Bench-Braced Rope Face Pull": "Bench-Braced Rope Face Pull",
+        "Seated Hip Adduction Machine": "Seated Hip Adduction",
+        "Seated Machine Overhead Tricep Ext": "Seated Machine Overhead Ext",
+        "Seated Pin-Loaded Chest Press": "Seated Pin-Loaded Press",
+        "Seated Supinated Dumbbell Curl": "Seated Supinated Curl",
+        "Seated Torso Rotation Machine": "Seated Torso Rotation",
+        "Seated Tricep Dip Press Machine": "Seated Tricep Dip Machine",
+        "Single-Arm Bent-Over Cable Rear Fly": "Single-Arm Rear Fly",
+        "Single-Arm Half-Kneeling Cable Pulldown": "Single-Arm Pulldown",
+        "Single-Arm Neutral Cable Pushdown": "Single-Arm Pushdown",
+        "Single-Arm Overhead Cable Extension": "Single-Arm Overhead Ext",
+        "Single-Leg Machine Extension": "Single-Leg Extension",
+        "Smith / Plate-Loaded Machine Shrug": "Smith / Plate-Loaded Shrug",
+        "Smith Machine Quad-Biased Squat": "Smith Quad-Biased Squat",
+        "Smith Machine Romanian Deadlift": "Smith RDL",
+        "Standing Cross-Cable Rear-Delt Fly": "Standing Cross-Cable Rear Fly",
+        "Standing Dumbbell Lateral Raise": "Standing DB Lateral Raise",
+        "Standing High-Cable Cross Rear Fly": "Standing High-Cable Rear Fly",
+        "Standing High-Pulley Rope Crunch": "Standing High-Pulley Crunch",
+        "Supinated Shoulder-Width Pulldown": "Supinated Pulldown",
+        "Supported Reverse Nordic Curl": "Supported Reverse Nordic",
+        "Swiss-Ball Rollout / Stir-the-Pot": "Swiss-Ball Rollout / Stir-Pot",
+        "Weighted Decline Bench Crunch": "Weighted Decline Crunch",
+        "Wide-Grip Seated Upper-Back Cable Row": "Wide-Grip Cable Row",
+        "Wide-Stance Sumo Goblet Squat": "Sumo Goblet Squat"
+      };
+
+      var SEED_CUE_UPDATES = {
+        "pa_1_a3": { oldCue: "Anchor bench between low pulleys; press along clavicular angle with constant tension.", newCue: "Anchor 30° bench between low pulleys; press along clavicular angle with constant tension." },
+        "pa_4_a3": { oldCue: "Attach wrist cuff at thigh height behind torso for stretched-position side-delt torque.", newCue: "Attach low-cable wrist cuff at thigh height behind torso for stretched-position side-delt torque." },
+        "pa_5a_a2": { oldCue: "Keep torso upright and elbows tucked back to isolate lateral and medial triceps.", newCue: "Press handles down with torso upright and elbows tucked back to isolate lateral and medial triceps." },
+        "pa_5b_bsy": { oldCue: "Hold plate at upper chest; curl ribs toward pelvis and control the eccentric.", newCue: "On decline bench, hold plate at upper chest; curl ribs toward pelvis and control the eccentric." },
+        "pa_5b_a2": { oldCue: "Brace lower back against cable column and flex thoracic spine downward under load.", newCue: "Hold rope behind neck, brace lower back against cable column, and flex thoracic spine downward under load." },
+        "pla_1_a3": { oldCue: "Drive independent arms down in frontal arc and pause briefly at peak lat contraction.", newCue: "Drive independent machine arms down in frontal arc and pause briefly at peak lat contraction." },
+        "pla_5a_bsy": { oldCue: "Sit upright with shoulders pinned back; supinate palms early and control 2s negative.", newCue: "Sit upright with shoulders pinned back; supinate dumbbells early and control 2s negative." },
+        "pla_5b_a2": { oldCue: "Support upper arms in hanging straps so grip fatigue never limits lower-ab sets.", newCue: "Support upper arms in hanging straps and raise legs cleanly so grip fatigue never limits lower-ab sets." },
+        "la_5a_std": { oldCue: "Keep knees straight and hold a strict 2-second pause in the bottom stretch every rep.", newCue: "On standing calf machine, keep knees straight and hold a strict 2-second pause in the bottom stretch every rep." },
+        "la_5a_shf": { oldCue: "Place balls of feet on lower sled edge with straight knees; 2s bottom stretch.", newCue: "Place balls of feet on lower 45° leg-press sled edge with straight knees; 2s bottom stretch." },
+        "la_5a_a2": { oldCue: "Brace shoulders under pads and press balls of feet off lower lip with 2s pause.", newCue: "Brace shoulders under hack-squat machine pads and press balls of feet off lower lip with 2s pause." },
+        "pb_1_shf": { oldCue: "Converging fixed arc loads mid-sternal pecs safely when post-shift stabilizers tire.", newCue: "Plate-loaded converging fixed arc loads mid-sternal pecs safely when post-shift stabilizers tire." },
+        "pb_3_bsy": { oldCue: "Keep torso angled forward and elbows slightly flared to target costal chest.", newCue: "On assisted dip machine, keep torso angled forward and elbows slightly flared to target costal chest." },
+        "pb_3_a3": { oldCue: "Focus on driving upper arms inward across clavicles on every concentric.", newCue: "Set 30° incline for upper chest and drive upper arms inward across clavicles on every concentric." },
+        "pb_4_std": { oldCue: "Hold post and lean away ~15° to load medial deltoid through full arc.", newCue: "Hold post with free hand and lean away ~15° to load working-arm medial deltoid through full arc." },
+        "pb_4_a3": { oldCue: "Brace chest against high-incline pad and raise cleanly to shoulder line.", newCue: "Brace chest against high-incline pad and raise dumbbells laterally to shoulder line." },
+        "pb_5a_std": { oldCue: "Hinge forward with arms elevated overhead so biarticular long head reaches full stretch.", newCue: "Hinge forward from cable stack with rope elevated overhead so biarticular long head reaches full stretch." },
+        "pb_5a_a1": { oldCue: "Keep elbows angled high-forward and lower into full behind-neck long-head stretch.", newCue: "Keep elbows angled high-forward and lower into full behind-neck long-head tricep stretch." },
+        "pb_5b_bsy": { oldCue: "Rotate ribcage over braced hips diagonally across torso under control (/side).", newCue: "Pull high cable diagonally across torso, rotating ribcage over braced hips under control (/side)." },
+        "pb_5b_shf": { oldCue: "Control rotational eccentric slowly—never bounce weight stack (/side).", newCue: "On torso-rotation machine, control rotational eccentric slowly—never bounce weight stack (/side)." },
+        "pb_5b_a3": { oldCue: "Kneel on inside knee to lock pelvis square while pressing cable straight out (/side).", newCue: "Kneel on inside knee to lock pelvis square against rotation while pressing cable straight out (/side)." },
+        "plb_1_shf": { oldCue: "Use pronated upper handles to bias rhomboids, rear delts, and mid-traps.", newCue: "On chest-supported row machine, use pronated upper handles to bias rhomboids, rear delts, and mid-traps." },
+        "plb_1_a2": { oldCue: "Pull wide bar to upper sternum with elbows ~60° to load traps and rhomboids.", newCue: "Sit tall and pull wide bar to upper sternum with elbows ~60° to load upper-back traps and rhomboids." },
+        "plb_2_std": { oldCue: "Slight 10° torso lean; drive elbows tight in front of ribs down to sternum.", newCue: "Slight 10° torso lean; drive elbows tight in front of ribs down to sternum to load lower lats." },
+        "plb_2_shf": { oldCue: "Underhand grip keeps elbows tucked sagittally into deep lower-lat contraction.", newCue: "Shoulder-width underhand grip keeps elbows tucked sagittally into deep lower-lat contraction." },
+        "plb_2_bsy": { oldCue: "Align torso slightly sideways toward cable path for iliac lat fiber pull (/side).", newCue: "Half-kneel and align torso slightly sideways toward cable path for iliac lat fiber pull (/side)." },
+        "plb_2_a2": { oldCue: "Drive neutral handles down in tight sagittal plane and hold 1s at bottom.", newCue: "Drive independent machine handles down in tight sagittal plane and hold 1s at bottom." },
+        "plb_3_a1": { oldCue: "Drive thumbs back past ears while keeping ribcage stacked over pelvis.", newCue: "From high cable pulley, drive thumbs back past ears while keeping ribcage stacked over pelvis." },
+        "plb_3_bsy": { oldCue: "Lie chest-down on 30° bench and raise dumbbells out with neutral pinkies.", newCue: "Lie chest-down on 30° incline bench and raise dumbbells out with neutral pinkies." },
+        "plb_3_a3": { oldCue: "Brace free hand on bench and sweep low cable laterally across torso (/side).", newCue: "Hinge bent-over with free hand braced on bench and sweep low cable laterally across torso (/side)." },
+        "plb_4_shf": { oldCue: "Slightly wider-than-shoulder grip aligns pull with upper-trap fiber angle.", newCue: "On Smith or plate-loaded shrug machine, use a slightly wider-than-shoulder grip aligned with upper-trap fibers." },
+        "plb_4_a1": { oldCue: "Lie prone on 45° bench and retract/elevate scapulae for upper-mid traps.", newCue: "Lie prone on 45° incline bench and retract/elevate scapulae for upper-mid traps." },
+        "plb_5a_shf": { oldCue: "Keep palms facing inward throughout range to thicken brachialis and forearm.", newCue: "Alternate dumbbells seated with palms facing inward throughout range to thicken brachialis and forearm." },
+        "plb_5b_a1": { oldCue: "Curl ribcage diagonally toward opposite hip at top of crunch (/side).", newCue: "Hold plate at chest on decline bench and curl ribcage diagonally toward opposite hip at top (/side)." },
+        "lb_1_shf": { oldCue: "Load hangs directly from hips—zero spinal axial compression post-12h shift.", newCue: "On belt-squat machine or low cable, load hangs directly from hips—zero spinal axial compression post-12h shift." },
+        "lb_1_a2": { oldCue: "Set carriage close for deep knee travel and push evenly through midfoot.", newCue: "On pin-loaded horizontal sled, set carriage close for deep knee travel and push evenly through midfoot." },
+        "lb_3_shf": { oldCue: "Eliminate bilateral leg dominance and control a 2s lowering phase (/leg).", newCue: "On leg-extension machine, eliminate bilateral dominance and control a 2s lowering phase (/leg)." },
+        "lb_4_std": { oldCue: "3-second eccentric into full inner-thigh stretch, then squeeze pads smoothly.", newCue: "On hip-adduction machine, take a 3-second eccentric into full inner-thigh stretch, then squeeze pads smoothly." },
+        "lb_5a_a1": { oldCue: "Lock knees straight and pause 2 full seconds in bottom dorsiflexion.", newCue: "On standing calf machine, lock knees straight and pause 2 full seconds in bottom dorsiflexion." },
+        "lb_5b_a1": { oldCue: "Half-kneeling stance removes lower-body twist compensation (/side).", newCue: "Press cable straight from chest; half-kneeling stance removes lower-body twist compensation (/side)." },
+        "lb_5b_std": { oldCue: "Walk 12 slow steps per side resisting any lateral ribcage tilt (/side).", newCue: "Carry heavy DB suitcase-style beside thigh for 12 slow steps, resisting any lateral ribcage tilt (/side)." }
+      };
+
       function buildDefaultProgram() {
         return {
-          version: 1,
+          version: 2,
           days: SEED_DAY_IDS.map(function (id) { return buildSeedDay(id); })
         };
       }
@@ -3808,8 +3941,31 @@
             cleanDays.push(buildSeedDay(sid));
           }
         });
+        var needsV2Rename = !(Number(rawProg.version) >= 2);
+        if (needsV2Rename) {
+          for (var rdi = 0; rdi < cleanDays.length; rdi++) {
+            var cDay = cleanDays[rdi];
+            if (!cDay || !Array.isArray(cDay.exercises)) continue;
+            for (var rei = 0; rei < cDay.exercises.length; rei++) {
+              var cEx = cDay.exercises[rei];
+              if (!cEx || !cEx.variants) continue;
+              for (var rvi = 0; rvi < VARIANT_KEYS.length; rvi++) {
+                var rvk = VARIANT_KEYS[rvi];
+                var rvo = cEx.variants[rvk];
+                if (!rvo) continue;
+                if (Object.prototype.hasOwnProperty.call(SEED_NAME_RENAMES, rvo.name)) {
+                  rvo.name = SEED_NAME_RENAMES[rvo.name];
+                  var cueUpd = SEED_CUE_UPDATES[rvo.id];
+                  if (cueUpd && rvo.cue === cueUpd.oldCue) {
+                    rvo.cue = cueUpd.newCue;
+                  }
+                }
+              }
+            }
+          }
+        }
         var outProg = {
-          version: 1,
+          version: 2,
           days: cleanDays
         };
         if (rawProg.foldedAddedIds && typeof rawProg.foldedAddedIds === "object" && !Array.isArray(rawProg.foldedAddedIds)) {
@@ -4481,7 +4637,7 @@
               writeSnapIndexVersion(curBuildVer);
             }
             loadedState = hydrateState(parsedRaw);
-            if (!parsedRaw || !parsedRaw.program || typeof parsedRaw.program !== "object") {
+            if (!parsedRaw || !parsedRaw.program || typeof parsedRaw.program !== "object" || !(Number(parsedRaw.program.version) >= 2)) {
               safeStorageSet(STORAGE_KEY, JSON.stringify(loadedState));
             }
             refreshProgramOrder(loadedState.program);
@@ -6569,9 +6725,9 @@
             '</div>';
         } else if (noteText) {
           wrapper.innerHTML =
-            '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="note-box" style="width:100%;text-align:left;">' +
+            '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="note-box" aria-label="Edit setup note for ' + esc(v.name) + '" style="width:100%;text-align:left;">' +
               '<span class="truncate"><strong>Setup:</strong> ' + esc(noteText) + '</span>' +
-              '<span style="font-size:10px;opacity:0.75;flex-shrink:0;">Edit</span>' +
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:0.75;flex-shrink:0;"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' +
             '</button>';
         }
         var newEl = wrapper.firstElementChild;
@@ -6798,9 +6954,9 @@
               '</div>';
           } else if (noteText) {
             noteHTML =
-              '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="note-box" style="width:100%;text-align:left;">' +
+              '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="note-box" aria-label="Edit setup note for ' + esc(v.name) + '" style="width:100%;text-align:left;">' +
                 '<span class="truncate"><strong>Setup:</strong> ' + esc(noteText) + '</span>' +
-                '<span style="font-size:10px;opacity:0.75;flex-shrink:0;">Edit</span>' +
+                '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:0.75;flex-shrink:0;"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' +
               '</button>';
           }
 
