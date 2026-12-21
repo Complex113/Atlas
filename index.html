@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.14" />
+  <meta id="meta-app-version" name="app-version" content="1.4.15" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -2534,6 +2534,7 @@
       </div>
 
       <div id="deload-session-slot"></div>
+      <div id="data-safety-slot"></div>
 
       <section id="exercise-deck" aria-label="Workout Exercises">
         <article class="exercise-card glass-panel">
@@ -2693,6 +2694,157 @@
       } catch (e) {
         dismissWelcomeSplash(false);
       }
+
+      // Guard iOS WebKit fetch proxy against null-body 204 responses so error reports never throw in Response()
+      try {
+        if (typeof window.__pplCoachResolve === "function" && !window.__pplCoachResolve204Patched) {
+          var origCoachResolve = window.__pplCoachResolve;
+          window.__pplCoachResolve204Patched = true;
+          window.__pplCoachResolve = function (id, res) {
+            try {
+              if (res && (res.status === 204 || res.status === 205 || res.status === 304)) {
+                res = { status: 200, body: "" };
+              }
+              return origCoachResolve(id, res);
+            } catch (e) {}
+          };
+        }
+      } catch (e) {}
+
+      // Top-level client error capture (installed before boot logic so early throws are caught; fire-and-forget, zero personal/training data)
+      var INSTALL_ID_KEY = "atlas_install_id";
+      var ERROR_REPORT_ENDPOINT = "https://ppl-coach.ahmedkassab2009.workers.dev/";
+      var appBootComplete = false;
+      var errorReportsSentCount = 0;
+      var lastErrorReportAtMs = 0;
+      var errorReportsSeenKeys = {};
+      var fallbackInstallId = "";
+
+      function getOrCreateInstallId() {
+        try {
+          var ls = window["local" + "Storage"];
+          if (ls) {
+            var existing = ls.getItem(INSTALL_ID_KEY);
+            if (existing && /^[0-9a-f]{32}$/.test(existing)) {
+              fallbackInstallId = existing;
+              return existing;
+            }
+          }
+        } catch (e) {}
+        if (fallbackInstallId && /^[0-9a-f]{32}$/.test(fallbackInstallId)) {
+          try {
+            var lsRetry = window["local" + "Storage"];
+            if (lsRetry) lsRetry.setItem(INSTALL_ID_KEY, fallbackInstallId);
+          } catch (e) {}
+          return fallbackInstallId;
+        }
+        var hex = "";
+        try {
+          var bytes = new Uint8Array(16);
+          if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+            window.crypto.getRandomValues(bytes);
+          } else {
+            for (var bi = 0; bi < 16; bi++) bytes[bi] = Math.floor(Math.random() * 256);
+          }
+          for (var hi = 0; hi < 16; hi++) {
+            hex += ("0" + (bytes[hi] & 0xff).toString(16)).slice(-2);
+          }
+        } catch (e) {
+          while (hex.length < 32) {
+            hex += Math.floor(Math.random() * 16).toString(16);
+          }
+          hex = hex.slice(0, 32);
+        }
+        fallbackInstallId = hex;
+        try {
+          var lsWrite = window["local" + "Storage"];
+          if (lsWrite) lsWrite.setItem(INSTALL_ID_KEY, hex);
+        } catch (e) {}
+        return hex;
+      }
+
+      function detectAtlasPlatform() {
+        try {
+          if (typeof window.__atlasAppVersion === "string" && window.__atlasAppVersion.trim()) return "ios";
+          if (window.AtlasAndroid) return "android";
+        } catch (e) {}
+        return "web";
+      }
+
+      function resolveCurrentErrorRoute() {
+        try {
+          if (!appBootComplete) return "boot";
+          if (typeof activeModal === "string" && activeModal) return "modal:" + activeModal;
+          if (typeof coachOpen === "boolean" && coachOpen) return "coach";
+          if (activeTab === "train" || activeTab === "stats" || activeTab === "tools" || activeTab === "settings") {
+            return activeTab;
+          }
+        } catch (e) {}
+        return "boot";
+      }
+
+      function reportClientError(rawMsg, rawStack) {
+        try {
+          if (window.navigator && window.navigator.onLine === false) return;
+          if (errorReportsSentCount >= 5) return;
+          var msg = String(rawMsg === undefined || rawMsg === null || rawMsg === "" ? "Script error" : rawMsg).slice(0, 300);
+          var route = resolveCurrentErrorRoute();
+          var dedupeKey = route + "\n" + msg;
+          if (errorReportsSeenKeys[dedupeKey]) return;
+          var nowMs = Date.now();
+          if (lastErrorReportAtMs > 0 && (nowMs - lastErrorReportAtMs) < 10000) return;
+          errorReportsSeenKeys[dedupeKey] = 1;
+          errorReportsSentCount++;
+          lastErrorReportAtMs = nowMs;
+          var payload = {
+            action: "error",
+            message: msg,
+            stack: String(rawStack === undefined || rawStack === null ? "" : rawStack).slice(0, 1800),
+            appVersion: resolveAppBuildVersion(),
+            platform: detectAtlasPlatform(),
+            installId: getOrCreateInstallId(),
+            route: route,
+            ts: new Date(nowMs).toISOString()
+          };
+          if (typeof window.fetch === "function") {
+            var reqPromise = window.fetch(ERROR_REPORT_ENDPOINT, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+              keepalive: true
+            });
+            if (reqPromise && typeof reqPromise.catch === "function") {
+              reqPromise.catch(function () {});
+            }
+          }
+        } catch (e) {}
+      }
+
+      try {
+        window.addEventListener("error", function (ev) {
+          try {
+            if (ev && ev.target && ev.target !== window && !ev.error && !ev.message) return;
+            var errObj = ev && ev.error;
+            var msg = (errObj && typeof errObj.message === "string" && errObj.message)
+              ? errObj.message
+              : ((ev && typeof ev.message === "string" && ev.message) ? ev.message : String(errObj || "Script error"));
+            var stack = (errObj && typeof errObj.stack === "string")
+              ? errObj.stack
+              : ((ev && ev.filename) ? (String(ev.filename) + ":" + (ev.lineno || 0) + ":" + (ev.colno || 0)) : "");
+            reportClientError(msg, stack);
+          } catch (e) {}
+        });
+        window.addEventListener("unhandledrejection", function (ev) {
+          try {
+            var reason = ev ? ev.reason : null;
+            var msg = (reason && typeof reason.message === "string" && reason.message)
+              ? reason.message
+              : (typeof reason === "string" ? reason : String(reason || "Unhandled promise rejection"));
+            var stack = (reason && typeof reason.stack === "string") ? reason.stack : "";
+            reportClientError(msg, stack);
+          } catch (e) {}
+        });
+      } catch (e) {}
 
       var bootBanner = document.getElementById("js-boot-banner");
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
@@ -3181,7 +3333,9 @@
           history: [],
           addedExercises: {},
           variantTracks: {},
-          deloadPending: false
+          deloadPending: false,
+          dataNoticeSeen: false,
+          backupReminder: { enabled: true, lastShownAt: null, snoozedUntil: null }
         };
       }
 
@@ -3377,6 +3531,14 @@
         var hist = p.history || p.sessionHistory;
         base.history = Array.isArray(hist) ? hist : [];
         base.deloadPending = !!p.deloadPending;
+        base.dataNoticeSeen = !!p.dataNoticeSeen;
+        if (p.backupReminder && typeof p.backupReminder === "object" && !Array.isArray(p.backupReminder)) {
+          base.backupReminder = {
+            enabled: p.backupReminder.enabled !== false,
+            lastShownAt: (typeof p.backupReminder.lastShownAt === "string" && p.backupReminder.lastShownAt) ? p.backupReminder.lastShownAt : null,
+            snoozedUntil: (typeof p.backupReminder.snoozedUntil === "string" && p.backupReminder.snoozedUntil) ? p.backupReminder.snoozedUntil : null
+          };
+        }
         WORKOUT_ORDER.forEach(function (wid) {
           var list = base.addedExercises[wid];
           if (!Array.isArray(list)) return;
@@ -3389,15 +3551,318 @@
         return base;
       }
 
+      // =====================================================================
+      // 2B. FIVE-SLOT LOCAL SNAPSHOT RING (atlas_snap_1..5 + atlas_snap_index)
+      // =====================================================================
+      var SNAP_SLOT_PREFIX = "atlas_snap_";
+      var SNAP_INDEX_KEY = "atlas_snap_index";
+      var SNAP_RING_SIZE = 5;
+      var SNAP_MAX_BYTES = 512 * 1024;
+
+      function rawSnapStorageGet(k) {
+        try {
+          var ls = window["local" + "Storage"];
+          if (ls) return ls.getItem(k);
+        } catch (e) {}
+        return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null;
+      }
+
+      function rawSnapStorageSetStrict(k, v) {
+        var ls = null;
+        try { ls = window["local" + "Storage"]; } catch (e) { ls = null; }
+        if (ls) {
+          ls.setItem(k, v);
+          delete memoryStore[k];
+          return;
+        }
+        memoryStore[k] = v;
+      }
+
+      function rawSnapStorageRemove(k) {
+        delete memoryStore[k];
+        try {
+          var ls = window["local" + "Storage"];
+          if (ls) ls.removeItem(k);
+        } catch (e) {}
+      }
+
+      function measureJsonBytes(str) {
+        if (typeof str !== "string") return 0;
+        try {
+          if (typeof TextEncoder !== "undefined") {
+            return new TextEncoder().encode(str).length;
+          }
+        } catch (e) {}
+        return str.length;
+      }
+
+      function countExerciseEntriesInHistory(histArr) {
+        if (!Array.isArray(histArr)) return 0;
+        var total = 0;
+        for (var i = 0; i < histArr.length; i++) {
+          var item = histArr[i];
+          if (item && Array.isArray(item.setDetails)) {
+            total += item.setDetails.length;
+          }
+        }
+        return total;
+      }
+
+      function shallowCloneStateWithHistory(stateObj, histKey, slicedHist) {
+        var copy = {};
+        var keys = Object.keys(stateObj);
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          copy[k] = (k === histKey) ? slicedHist : stateObj[k];
+        }
+        return copy;
+      }
+
+      function readSnapIndex() {
+        var def = { next: 1, lastAppVersion: "", slots: [] };
+        try {
+          var raw = rawSnapStorageGet(SNAP_INDEX_KEY);
+          if (!raw) return def;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return def;
+          var nxt = parseInt(parsed.next, 10);
+          if (isNaN(nxt) || nxt < 1 || nxt > SNAP_RING_SIZE) nxt = 1;
+          var lastVer = typeof parsed.lastAppVersion === "string" ? parsed.lastAppVersion : "";
+          var cleanSlots = [];
+          var seenSlots = {};
+          if (Array.isArray(parsed.slots)) {
+            for (var i = 0; i < parsed.slots.length && cleanSlots.length < SNAP_RING_SIZE; i++) {
+              var s = parsed.slots[i];
+              if (!s || typeof s !== "object") continue;
+              var sNum = parseInt(s.slot, 10);
+              if (isNaN(sNum) || sNum < 1 || sNum > SNAP_RING_SIZE || seenSlots[sNum]) continue;
+              seenSlots[sNum] = 1;
+              cleanSlots.push({
+                slot: sNum,
+                takenAt: typeof s.takenAt === "string" ? s.takenAt : "",
+                reason: typeof s.reason === "string" ? s.reason : "manual",
+                sessionCount: typeof s.sessionCount === "number" && isFinite(s.sessionCount) ? Math.max(0, Math.round(s.sessionCount)) : 0,
+                bytes: typeof s.bytes === "number" && isFinite(s.bytes) ? Math.max(0, Math.round(s.bytes)) : 0
+              });
+            }
+          }
+          return { next: nxt, lastAppVersion: lastVer, slots: cleanSlots };
+        } catch (e) {
+          return def;
+        }
+      }
+
+      function writeSnapIndexVersion(verStr) {
+        try {
+          var idx = readSnapIndex();
+          idx.lastAppVersion = String(verStr || "");
+          var jsonStr = JSON.stringify(idx);
+          try {
+            rawSnapStorageSetStrict(SNAP_INDEX_KEY, jsonStr);
+          } catch (err1) {
+            if (idx.slots.length > 0) {
+              var oldest = idx.slots.pop();
+              if (oldest && oldest.slot) rawSnapStorageRemove(SNAP_SLOT_PREFIX + oldest.slot);
+              rawSnapStorageSetStrict(SNAP_INDEX_KEY, JSON.stringify(idx));
+            }
+          }
+        } catch (e) {}
+      }
+
+      function buildCappedSnapshotPayload(targetState, reason, verOverride) {
+        var takenAt = new Date().toISOString();
+        var appVer = String(verOverride || resolveAppBuildVersion() || "");
+        var stateVer = (targetState && typeof targetState.version === "number" && isFinite(targetState.version)) ? targetState.version : 6;
+        var histKey = Array.isArray(targetState.history) ? "history" : (Array.isArray(targetState.sessionHistory) ? "sessionHistory" : null);
+        var rawHist = histKey ? targetState[histKey] : [];
+
+        var fullPayload = {
+          takenAt: takenAt,
+          reason: reason,
+          appVersion: appVer,
+          stateVersion: stateVer,
+          sessionCount: rawHist.length,
+          exerciseCount: countExerciseEntriesInHistory(rawHist),
+          droppedSessions: 0,
+          state: targetState
+        };
+        var fullJson = JSON.stringify(fullPayload);
+        var fullBytes = measureJsonBytes(fullJson);
+        if (fullBytes <= SNAP_MAX_BYTES || rawHist.length <= 1) {
+          return { payload: fullPayload, json: fullJson, bytes: fullBytes };
+        }
+
+        // Over 512KB: binary-search maximum newest history count >= 1 (never dropping index 0)
+        var lo = 1;
+        var hi = rawHist.length - 1;
+        var bestJson = null;
+        var bestBytes = 0;
+        var bestPayload = null;
+        while (lo <= hi) {
+          var mid = (lo + hi) >> 1;
+          var candHist = rawHist.slice(0, mid);
+          var candState = shallowCloneStateWithHistory(targetState, histKey, candHist);
+          var candPayload = {
+            takenAt: takenAt,
+            reason: reason,
+            appVersion: appVer,
+            stateVersion: stateVer,
+            sessionCount: candHist.length,
+            exerciseCount: countExerciseEntriesInHistory(candHist),
+            droppedSessions: rawHist.length - mid,
+            state: candState
+          };
+          var candJson = JSON.stringify(candPayload);
+          var candBytes = measureJsonBytes(candJson);
+          if (candBytes <= SNAP_MAX_BYTES) {
+            bestPayload = candPayload;
+            bestJson = candJson;
+            bestBytes = candBytes;
+            lo = mid + 1;
+          } else {
+            hi = mid - 1;
+          }
+        }
+        if (!bestJson) {
+          var minHist = rawHist.slice(0, 1);
+          var minState = shallowCloneStateWithHistory(targetState, histKey, minHist);
+          bestPayload = {
+            takenAt: takenAt,
+            reason: reason,
+            appVersion: appVer,
+            stateVersion: stateVer,
+            sessionCount: minHist.length,
+            exerciseCount: countExerciseEntriesInHistory(minHist),
+            droppedSessions: rawHist.length - 1,
+            state: minState
+          };
+          bestJson = JSON.stringify(bestPayload);
+          bestBytes = measureJsonBytes(bestJson);
+        }
+        return { payload: bestPayload, json: bestJson, bytes: bestBytes };
+      }
+
+      function takeSnapshot(targetState, reason, verOverride) {
+        if (!targetState || typeof targetState !== "object") return null;
+        var fallbackClone = null;
+        try {
+          var built = buildCappedSnapshotPayload(targetState, reason, verOverride);
+          fallbackClone = JSON.parse(built.json).state;
+          var idx = readSnapIndex();
+          var slot = idx.next;
+          if (!slot || slot < 1 || slot > SNAP_RING_SIZE) slot = 1;
+          var nextSlot = (slot % SNAP_RING_SIZE) + 1;
+          var nextVer = String(verOverride || resolveAppBuildVersion() || idx.lastAppVersion || "");
+          var metaRow = {
+            slot: slot,
+            takenAt: built.payload.takenAt,
+            reason: built.payload.reason,
+            sessionCount: built.payload.sessionCount,
+            bytes: built.bytes
+          };
+          var keptOldSlots = idx.slots.filter(function (s) { return s && s.slot !== slot; });
+          var newIndex = {
+            next: nextSlot,
+            lastAppVersion: nextVer,
+            slots: [metaRow].concat(keptOldSlots).slice(0, SNAP_RING_SIZE)
+          };
+          var slotKey = SNAP_SLOT_PREFIX + slot;
+          try {
+            // Write order: payload into slot key FIRST, then index SECOND
+            rawSnapStorageSetStrict(slotKey, built.json);
+            rawSnapStorageSetStrict(SNAP_INDEX_KEY, JSON.stringify(newIndex));
+            return { slot: slot, fallbackState: fallbackClone };
+          } catch (quotaErr) {
+            // Delete oldest occupied slot, retry once, then give up silently
+            var evictCandidates = idx.slots.filter(function (s) { return s && s.slot !== slot; });
+            var evicted = evictCandidates.length > 0 ? evictCandidates[evictCandidates.length - 1] : (idx.slots.length > 0 ? idx.slots[idx.slots.length - 1] : null);
+            if (evicted && evicted.slot) {
+              rawSnapStorageRemove(SNAP_SLOT_PREFIX + evicted.slot);
+            }
+            var remainingOld = keptOldSlots.filter(function (s) { return !evicted || s.slot !== evicted.slot; });
+            var retryIndex = {
+              next: nextSlot,
+              lastAppVersion: nextVer,
+              slots: [metaRow].concat(remainingOld).slice(0, SNAP_RING_SIZE)
+            };
+            try {
+              rawSnapStorageSetStrict(slotKey, built.json);
+              rawSnapStorageSetStrict(SNAP_INDEX_KEY, JSON.stringify(retryIndex));
+              return { slot: slot, fallbackState: fallbackClone };
+            } catch (retryErr) {
+              var slotWasPreviouslyOccupied = idx.slots.some(function (s) { return s && s.slot === slot; });
+              if (!slotWasPreviouslyOccupied) {
+                rawSnapStorageRemove(slotKey);
+              }
+              if (evicted && evicted.slot) {
+                try {
+                  var cleanedOrig = {
+                    next: idx.next,
+                    lastAppVersion: idx.lastAppVersion,
+                    slots: idx.slots.filter(function (s) { return s && s.slot !== evicted.slot && (s.slot !== slot || rawSnapStorageGet(slotKey) !== null); })
+                  };
+                  rawSnapStorageSetStrict(SNAP_INDEX_KEY, JSON.stringify(cleanedOrig));
+                } catch (ignoreIdxErr) {}
+              }
+              return { slot: null, fallbackState: fallbackClone };
+            }
+          }
+        } catch (e) {
+          return fallbackClone ? { slot: null, fallbackState: fallbackClone } : null;
+        }
+      }
+
+      function readSnapshotSlot(slotNum) {
+        try {
+          var sNum = parseInt(slotNum, 10);
+          if (isNaN(sNum) || sNum < 1 || sNum > SNAP_RING_SIZE) return null;
+          var raw = rawSnapStorageGet(SNAP_SLOT_PREFIX + sNum);
+          if (!raw) return null;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object" || !parsed.state || typeof parsed.state !== "object") return null;
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function deleteAllSnapshots() {
+        for (var s = 1; s <= SNAP_RING_SIZE; s++) {
+          rawSnapStorageRemove(SNAP_SLOT_PREFIX + s);
+        }
+        rawSnapStorageRemove(SNAP_INDEX_KEY);
+      }
+
       function loadState() {
+        var curBuildVer = resolveAppBuildVersion();
         try {
           var raw = safeStorageGet(STORAGE_KEY);
-          if (raw) return hydrateState(JSON.parse(raw));
+          if (raw) {
+            var parsedRaw = JSON.parse(raw);
+            var idxExisting = readSnapIndex();
+            if (curBuildVer && idxExisting.lastAppVersion !== curBuildVer) {
+              takeSnapshot(parsedRaw, "before an upgrade", curBuildVer);
+              writeSnapIndexVersion(curBuildVer);
+            }
+            return hydrateState(parsedRaw);
+          }
           var legacy = safeFindLegacyKey();
           if (legacy) {
-            var migrated = hydrateState(JSON.parse(legacy));
+            var parsedLegacy = JSON.parse(legacy);
+            var idxLegacy = readSnapIndex();
+            if (curBuildVer && idxLegacy.lastAppVersion !== curBuildVer) {
+              takeSnapshot(parsedLegacy, "before an upgrade", curBuildVer);
+              writeSnapIndexVersion(curBuildVer);
+            }
+            var migrated = hydrateState(parsedLegacy);
             safeStorageSet(STORAGE_KEY, JSON.stringify(migrated));
             return migrated;
+          }
+          if (curBuildVer) {
+            var freshIdx = readSnapIndex();
+            if (freshIdx.lastAppVersion !== curBuildVer) {
+              writeSnapIndexVersion(curBuildVer);
+            }
           }
         } catch (e) {}
         return createDefaultState();
@@ -3456,6 +3921,10 @@
       var statsLiftTheme = "all"; // all | push | pull | legs
       var logFilter = "all"; // all | push | pull | legs | shift
       var pendingSwapConfirm = null;
+      var pendingRestoreConfirm = null;
+      var confirmDeleteSnapshots = false;
+      var backupReminderDue = false;
+      var backupReminderShownThisLoad = false;
       var addExerciseDraft = null;
       var addExerciseDupConfirmedKey = "";
       var addExerciseDupMatch = null;
@@ -3933,7 +4402,7 @@
       }
 
       function isCenteredModalKind(kind) {
-        return kind === "add-exercise" || kind === "swap";
+        return kind === "add-exercise" || kind === "swap" || kind === "restore-confirm";
       }
 
       function dismissSwapConfirmBackToSwap() {
@@ -4497,6 +4966,42 @@
           if (isNaN(d.getTime())) return "Never";
           return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
         } catch (e) { return "Never"; }
+      }
+
+      function formatBackupAgeDays(iso) {
+        if (!iso) return null;
+        try {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return null;
+          var diffMs = Math.max(0, Date.now() - d.getTime());
+          var days = Math.floor(diffMs / 86400000);
+          if (days <= 0) return "today";
+          if (days === 1) return "1 day ago";
+          return days + " days ago";
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function formatVaultLastBackupDisplay(iso) {
+        var shortD = formatShortDate(iso);
+        if (shortD === "Never") return "Never";
+        var age = formatBackupAgeDays(iso);
+        return age ? (shortD + " · " + age) : shortD;
+      }
+
+      function formatSnapshotRowTimestamp(iso) {
+        if (!iso) return "—";
+        try {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return "—";
+          var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+          var hh = String(d.getHours()).padStart(2, "0");
+          var mm = String(d.getMinutes()).padStart(2, "0");
+          return d.getDate() + " " + months[d.getMonth()] + " " + hh + ":" + mm;
+        } catch (e) {
+          return "—";
+        }
       }
 
       function esc(str) {
@@ -5495,6 +6000,37 @@
         }
       }
 
+      function isWorkoutInProgress() {
+        if (!state) return false;
+        if (state.sessionStartedAt) return true;
+        var st = getWorkoutSessionStats(state.activeWorkoutId);
+        return !!(st && st.done > 0);
+      }
+
+      function evaluateBackupReminderDue() {
+        try {
+          if (!state || !state.backupReminder || state.backupReminder.enabled === false) return false;
+          if (!Array.isArray(state.history) || state.history.length < 5) return false;
+          if (isWorkoutInProgress()) return false;
+          var nowMs = Date.now();
+          if (state.lastBackupAt) {
+            var bMs = new Date(state.lastBackupAt).getTime();
+            if (!isNaN(bMs) && (nowMs - bMs) < 14 * 86400000) return false;
+          }
+          if (state.backupReminder.snoozedUntil) {
+            var sMs = new Date(state.backupReminder.snoozedUntil).getTime();
+            if (!isNaN(sMs) && nowMs < sMs) return false;
+          }
+          if (state.backupReminder.lastShownAt) {
+            var lMs = new Date(state.backupReminder.lastShownAt).getTime();
+            if (!isNaN(lMs) && (nowMs - lMs) < 14 * 86400000) return false;
+          }
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
       function renderDeloadBanner() {
         var slot = document.getElementById("deload-session-slot");
         if (!slot) return;
@@ -5508,8 +6044,50 @@
         }
       }
 
+      function renderDataSafetySlot() {
+        var slot = document.getElementById("data-safety-slot");
+        if (!slot) return;
+        var histLen = Array.isArray(state.history) ? state.history.length : 0;
+        if (histLen === 0 && !state.dataNoticeSeen) {
+          slot.innerHTML =
+            '<div id="data-notice-banner" class="deload-session-banner glass-well" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+              '<span style="flex:1;min-width:190px;font-weight:600;">Your training lives on this phone, not on a server. Export a backup from Settings, Backup Vault whenever you like.</span>' +
+              '<span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
+                '<button type="button" data-action="safety-backup-now" class="glass-btn-accent" style="height:28px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:800;">Back up now</button>' +
+                '<button type="button" data-action="dismiss-data-notice" class="glass-pill" aria-label="Dismiss storage notice" style="width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#cbd5e1;">×</button>' +
+              '</span>' +
+            '</div>';
+          return;
+        }
+        var rem = state.backupReminder;
+        if (backupReminderDue && rem && rem.enabled !== false && histLen >= 5 && !isWorkoutInProgress()) {
+          var ageTxt = formatBackupAgeDays(state.lastBackupAt);
+          var copyTxt = (!state.lastBackupAt || !ageTxt)
+            ? "Your log lives on this phone and has never been backed up."
+            : ("Your log lives on this phone. Last backup: " + ageTxt + ".");
+          slot.innerHTML =
+            '<div id="backup-reminder-banner" class="deload-session-banner glass-well" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+              '<span style="flex:1;min-width:190px;font-weight:600;">' + esc(copyTxt) + '</span>' +
+              '<span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
+                '<button type="button" data-action="safety-backup-now" class="glass-btn-accent" style="height:28px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:800;">Back up now</button>' +
+                '<button type="button" data-action="snooze-backup-reminder" class="glass-pill" style="height:28px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:700;color:#cbd5e1;">Later</button>' +
+              '</span>' +
+            '</div>';
+          if (!backupReminderShownThisLoad) {
+            backupReminderShownThisLoad = true;
+            try {
+              state.backupReminder.lastShownAt = new Date().toISOString();
+              safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+          }
+          return;
+        }
+        slot.innerHTML = "";
+      }
+
       function renderDeck() {
         renderDeloadBanner();
+        renderDataSafetySlot();
         var deck = document.getElementById("exercise-deck");
         if (!deck) return;
         var wk = getActiveWorkout();
@@ -6581,7 +7159,23 @@
           return;
         }
 
-        // Sub-screen 5: Backup Vault (preserved as today, including factory reset)
+        // Sub-screen 5: Backup Vault (5 ordered rows + factory reset with undo snapshot support)
+        var snapIdx = readSnapIndex();
+        var snapSlots = Array.isArray(snapIdx.slots) ? snapIdx.slots : [];
+        var snapListHTML = snapSlots.length
+          ? snapSlots.map(function (s) {
+              var sCountLbl = s.sessionCount === 1 ? "1 session" : (s.sessionCount + " sessions");
+              var rowText = s.reason + " · " + sCountLbl + " · " + formatSnapshotRowTimestamp(s.takenAt);
+              return (
+                '<button type="button" data-action="open-snapshot-restore" data-snap-slot="' + s.slot + '" class="vibrancy-tile tabular" style="width:100%;text-align:left;padding:10px 12px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#f1f5f9;">' +
+                  '<span style="font-weight:700;min-width:0;" class="truncate">' + esc(rowText) + '</span>' +
+                  '<span style="font-size:10.5px;font-weight:700;color:var(--accent-hex);flex-shrink:0;">Restore</span>' +
+                '</button>'
+              );
+            }).join("")
+          : '<div style="font-size:11.5px;color:#94a3b8;padding:2px 2px;">No snapshots saved yet.</div>';
+        var remOn = !(state.backupReminder && state.backupReminder.enabled === false);
+
         host.innerHTML =
           '<div class="studio-stack">' +
             renderSettingsBackBar("Backup Vault") +
@@ -6591,8 +7185,8 @@
                 '<h2 class="studio-title">Backup Vault</h2>' +
               '</div>' +
               '<div class="glass-well tabular" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:10px;">' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">' +
-                  '<span style="color:#cbd5e1;">Last JSON Backup: <strong style="color:var(--accent-hex);">' + esc(formatShortDate(state.lastBackupAt)) + '</strong></span>' +
+                '<div id="vault-last-backup-row" style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">' +
+                  '<span style="color:#cbd5e1;">Last backup: <strong style="color:var(--accent-hex);">' + esc(formatVaultLastBackupDisplay(state.lastBackupAt)) + '</strong></span>' +
                   '<span style="font-size:10.5px;color:#94a3b8;">v6 Storage</span>' +
                 '</div>' +
                 '<div class="grid-2">' +
@@ -6601,9 +7195,27 @@
                 '</div>' +
               '</div>' +
               '<div class="sheet-row glass-well">' +
-                '<div><div class="sheet-label" style="font-size:12.5px;">Factory Reset Local Data</div><div class="sheet-desc">Clears saved benchmarks &amp; history on this origin</div></div>' +
+                '<div><div class="sheet-label" style="font-size:12.5px;">Factory Reset Local Data</div><div class="sheet-desc">Clears saved benchmarks and history on this origin. A snapshot is kept so this can be undone. Delete all snapshots below to remove it.</div></div>' +
                 '<button type="button" data-action="reset-all" class="glass-btn-neutral" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fda4af;flex-shrink:0;">' + (confirmResetAll ? "Confirm Wipe" : "Reset All") + '</button>' +
               '</div>' +
+              '<div id="vault-snapshots-section" class="glass-well" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:9px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">' +
+                  '<span style="font-weight:800;color:#ffffff;">Snapshots</span>' +
+                  '<span class="tabular" style="font-size:10.5px;color:#94a3b8;">' + snapSlots.length + ' / 5 on device</span>' +
+                '</div>' +
+                '<div id="vault-snapshots-list" style="display:flex;flex-direction:column;gap:6px;">' +
+                  snapListHTML +
+                '</div>' +
+                '<div class="grid-2" style="margin-top:2px;">' +
+                  '<button type="button" data-action="save-snapshot-manual" class="glass-btn-neutral" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;">Save a snapshot now</button>' +
+                  '<button type="button" data-action="delete-all-snapshots" class="glass-btn-neutral" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmDeleteSnapshots ? "#fda4af" : "#cbd5e1") + ';">' + (confirmDeleteSnapshots ? "Confirm Delete" : "Delete all snapshots") + '</button>' +
+                '</div>' +
+              '</div>' +
+              '<div id="vault-reminder-row" class="sheet-row vibrancy-tile">' +
+                '<div><div class="sheet-label">Remind me to back up</div><div class="sheet-desc">Quiet reminder above the deck after 5 sessions when due</div></div>' +
+                '<button type="button" data-action="toggle-backup-reminder" class="ios-switch ' + (remOn ? "is-on" : "") + '" aria-label="Remind me to back up"><span class="ios-knob"></span></button>' +
+              '</div>' +
+              '<p id="vault-privacy-line" style="margin:2px 4px 0;font-size:11px;line-height:1.48;color:#94a3b8;">Error reports: if the app hits an error it sends the error message, where in the code it happened, the app version and a random install id to the app\'s server. Nothing about you or your training is sent, and the report fails silently with no network.</p>' +
             '</div>' +
           '</div>';
       }
@@ -6727,6 +7339,7 @@
         activeTab = nextTab;
         confirmClearDay = false;
         confirmResetAll = false;
+        confirmDeleteSnapshots = false;
 
         var lens = document.getElementById("bottom-bar-lens");
         if (lens && changed) {
@@ -7544,6 +8157,7 @@
         swapSlot = null;
         liftChartVariantId = null;
         pendingSwapConfirm = null;
+        pendingRestoreConfirm = null;
         addExerciseDupConfirmedKey = "";
         addExerciseDupMatch = null;
         if (mp) {
@@ -7569,6 +8183,32 @@
         var body = document.getElementById("modal-body");
         if (!hdr || !body || !activeModal) return;
         var wk = getActiveWorkout();
+
+        if (activeModal === "restore-confirm") {
+          if (!pendingRestoreConfirm) {
+            closeModal();
+            return;
+          }
+          var rc = pendingRestoreConfirm;
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+              '<h2 style="font-size:15px;font-weight:800;color:#ffffff;margin:0;">' + esc(rc.heading || "Restore Backup?") + '</h2>' +
+              closeBtnHTML("modal", "Cancel Restore") +
+            '</div>';
+          body.innerHTML =
+            '<div id="restore-confirm-summary" class="glass-well tabular" style="padding:12px 13px;border-radius:15px;font-size:12.5px;line-height:1.48;color:#e2e8f0;">' +
+              esc(rc.summaryLine) +
+            '</div>' +
+            (rc.trimmedNotice
+              ? '<div id="restore-confirm-trimmed" class="glass-well tabular" style="padding:10px 12px;border-radius:13px;font-size:11.5px;font-weight:700;color:#fde68a;">' + esc(rc.trimmedNotice) + '</div>'
+              : '') +
+            '<div class="grid-2">' +
+              '<button id="confirm-restore-btn" type="button" data-action="confirm-restore" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Restore</button>' +
+              '<button id="cancel-restore-btn" type="button" data-action="cancel-restore" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+            '</div>';
+          bindCloseButtonsIn(hdr);
+          return;
+        }
 
         if (activeModal === "cycle-complete") {
           var cData = buildCycleCompleteSummaryData();
@@ -8067,7 +8707,9 @@
         state.activeWorkoutId = nxt;
         closeModal();
         cascadeCards = true;
+        backupReminderDue = evaluateBackupReminderDue();
         saveState();
+        takeSnapshot(state, "after a session");
         renderAll();
         if (fId === "legsB") {
           openModal("cycle-complete");
@@ -8088,26 +8730,243 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
       }
 
-      function shareOrSaveBackup() {
-        state.lastBackupAt = new Date().toISOString();
+      function commitCompletedBackupStamp(exportIso) {
+        state.lastBackupAt = exportIso;
+        if (!state.backupReminder || typeof state.backupReminder !== "object") {
+          state.backupReminder = { enabled: true, lastShownAt: null, snoozedUntil: null };
+        }
+        state.backupReminder.lastShownAt = null;
+        state.backupReminder.snoozedUntil = null;
+        backupReminderDue = false;
         saveState();
         renderHeader();
+        renderDataSafetySlot();
         if (activeTab === "settings") renderSettingsView();
-        var stamp = state.lastBackupAt.slice(0, 10);
+      }
+
+      function shareOrSaveBackup() {
+        var exportIso = new Date().toISOString();
+        var stamp = exportIso.slice(0, 10);
         var fname = "atlas-backup-" + stamp + ".json";
-        var jsonStr = JSON.stringify({ exportedAt: state.lastBackupAt, app: "Atlas_v6", state: state }, null, 2);
+        var jsonStr = JSON.stringify({
+          exportedAt: exportIso,
+          app: "Atlas_v6",
+          appVersion: resolveAppBuildVersion(),
+          state: state
+        }, null, 2);
 
         try {
           var file = new File([jsonStr], fname, { type: "application/json" });
           if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
             navigator.share({ files: [file], title: "Atlas Backup" }).then(function () {
+              commitCompletedBackupStamp(exportIso);
               showToast("Backup saved via Share", false);
             }).catch(function () {});
             return;
           }
         } catch (e) {}
+        commitCompletedBackupStamp(exportIso);
         downloadBlob(jsonStr, fname, "application/json");
         showToast("JSON Backup downloaded", false);
+      }
+
+      function formatBadHistoryEntriesList(nums) {
+        if (!nums || !nums.length) return "";
+        if (nums.length === 1) return "entry " + nums[0];
+        if (nums.length === 2) return "entries " + nums[0] + " and " + nums[1];
+        var shown = nums.slice(0, 6);
+        var head = shown.slice(0, -1).join(", ") + " and " + shown[shown.length - 1];
+        return "entries " + head + (nums.length > 6 ? " (+" + (nums.length - 6) + " more)" : "");
+      }
+
+      function hasAtlasStateSignature(obj) {
+        if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
+        if (obj.history !== undefined && !Array.isArray(obj.history)) return false;
+        if (obj.sessionHistory !== undefined && !Array.isArray(obj.sessionHistory)) return false;
+        if (typeof obj.version === "number" && isFinite(obj.version)) return true;
+        if (Array.isArray(obj.history) || Array.isArray(obj.sessionHistory)) return true;
+        if (typeof obj.activeWorkoutId === "string" && WORKOUT_ORDER.indexOf(obj.activeWorkoutId) >= 0) return true;
+        if (typeof obj.nextWorkoutId === "string" && WORKOUT_ORDER.indexOf(obj.nextWorkoutId) >= 0) return true;
+        if (typeof obj.nextUpWorkoutId === "string" && WORKOUT_ORDER.indexOf(obj.nextUpWorkoutId) >= 0) return true;
+        return false;
+      }
+
+      function validateAtlasBackupObject(parsed, sourceOpts) {
+        var notAtlasMsg = "That file is not an Atlas backup. Nothing was changed.";
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return { ok: false, error: notAtlasMsg };
+        }
+
+        var isSnapshotSource = !!(sourceOpts && sourceOpts.isSnapshot);
+        var incoming = null;
+        var hasWrapper = false;
+
+        if (!isSnapshotSource && parsed.app !== undefined) {
+          if (typeof parsed.app !== "string" || !/^(?:Atlas|PPL_AB_Recomp_v\d+)/i.test(parsed.app.trim())) {
+            return { ok: false, error: notAtlasMsg };
+          }
+        }
+
+        if (parsed.state && typeof parsed.state === "object" && !Array.isArray(parsed.state)) {
+          incoming = parsed.state;
+          hasWrapper = true;
+        } else if (parsed.data && typeof parsed.data === "object" && !Array.isArray(parsed.data)) {
+          incoming = parsed.data;
+          hasWrapper = true;
+        } else if (typeof parsed.version === "number" && isFinite(parsed.version) && (Array.isArray(parsed.history) || Array.isArray(parsed.sessionHistory))) {
+          incoming = parsed;
+          hasWrapper = false;
+        } else {
+          return { ok: false, error: notAtlasMsg };
+        }
+
+        if (hasWrapper && !isSnapshotSource) {
+          var appTagOk = typeof parsed.app === "string" && /^(?:Atlas|PPL_AB_Recomp_v\d+)/i.test(parsed.app.trim());
+          var directStateOk = typeof incoming.version === "number" && isFinite(incoming.version) && (Array.isArray(incoming.history) || Array.isArray(incoming.sessionHistory));
+          if (appTagOk) {
+            if (!hasAtlasStateSignature(incoming)) return { ok: false, error: notAtlasMsg };
+          } else if (!directStateOk && !(hasAtlasStateSignature(incoming) && (Array.isArray(incoming.history) || Array.isArray(incoming.sessionHistory)))) {
+            return { ok: false, error: notAtlasMsg };
+          }
+        }
+
+        var rawVer = incoming.version !== undefined ? Number(incoming.version) : (parsed.stateVersion !== undefined ? Number(parsed.stateVersion) : 6);
+        if (typeof rawVer === "number" && !isNaN(rawVer) && rawVer > 6) {
+          return { ok: false, error: "This backup was made by a newer version of Atlas." };
+        }
+
+        var hydrated = hydrateState(incoming);
+        var hist = Array.isArray(hydrated.history) ? hydrated.history : [];
+        var badEntries = [];
+        for (var i = 0; i < hist.length; i++) {
+          var entry = hist[i];
+          var tsOk = false;
+          if (entry && typeof entry === "object") {
+            if ((typeof entry.timestamp === "string" && entry.timestamp.trim().length > 0) || (typeof entry.timestamp === "number" && isFinite(entry.timestamp))) {
+              tsOk = !isNaN(new Date(entry.timestamp).getTime());
+            }
+          }
+          var widOk = !!(entry && typeof entry.workoutId === "string" && WORKOUT_ORDER.indexOf(entry.workoutId) >= 0);
+          var cSetsOk = !!(entry && typeof entry.completedSets === "number" && isFinite(entry.completedSets) && entry.completedSets >= 0);
+          var tSetsOk = !!(entry && typeof entry.totalSets === "number" && isFinite(entry.totalSets) && entry.totalSets >= 0);
+          if (!tsOk || !widOk || !cSetsOk || !tSetsOk) {
+            badEntries.push(i + 1);
+          }
+        }
+        if (badEntries.length > 0) {
+          var sessWord = hist.length === 1 ? "1 session" : (hist.length + " sessions");
+          var badDesc = formatBadHistoryEntriesList(badEntries);
+          return {
+            ok: false,
+            error: "The backup holds " + sessWord + " and " + badEntries.length + " cannot be read (" + badDesc + "). Nothing was changed."
+          };
+        }
+
+        var sessionCount = hist.length;
+        var exerciseEntries = countExerciseEntriesInHistory(hist);
+        var sessText = sessionCount === 1 ? "1 session" : (sessionCount + " sessions");
+        var entriesText = exerciseEntries === 1 ? "1 exercise entry" : (exerciseEntries + " exercise entries");
+        var summaryParts = [];
+        var trimmedNotice = "";
+
+        if (isSnapshotSource) {
+          summaryParts.push("Atlas snapshot");
+          if (parsed.reason) summaryParts.push(String(parsed.reason));
+          summaryParts.push(sessText);
+          summaryParts.push(entriesText);
+          if (typeof parsed.appVersion === "string" && parsed.appVersion.trim()) {
+            summaryParts.push("from " + parsed.appVersion.trim());
+          }
+          if (parsed.takenAt) {
+            summaryParts.push(formatSnapshotRowTimestamp(parsed.takenAt));
+          }
+          var dropped = (typeof parsed.droppedSessions === "number" && isFinite(parsed.droppedSessions) && parsed.droppedSessions > 0)
+            ? Math.round(parsed.droppedSessions)
+            : 0;
+          if (dropped > 0) {
+            trimmedNotice = "This snapshot holds the newest " + formatCommaInt(sessionCount) + " of " + formatCommaInt(sessionCount + dropped) + " sessions.";
+          }
+        } else {
+          summaryParts.push("Atlas backup");
+          summaryParts.push(sessText);
+          summaryParts.push(entriesText);
+          var fileAppVer = (typeof parsed.appVersion === "string" && parsed.appVersion.trim()) ? parsed.appVersion.trim() : "";
+          if (fileAppVer) {
+            summaryParts.push("from " + fileAppVer);
+          } else {
+            var genNum = null;
+            if (typeof parsed.app === "string") {
+              var gm = /_v(\d+)$/i.exec(parsed.app.trim());
+              if (gm && gm[1]) genNum = gm[1];
+            }
+            if (!genNum && typeof incoming.version === "number" && isFinite(incoming.version)) {
+              genNum = String(incoming.version);
+            }
+            if (genNum) summaryParts.push("v" + genNum + " backup");
+            summaryParts.push("made before 1.4.15");
+          }
+          var expShort = parsed.exportedAt ? formatShortDate(parsed.exportedAt) : "Never";
+          if (expShort && expShort !== "Never") {
+            summaryParts.push("exported " + expShort);
+          }
+        }
+
+        return {
+          ok: true,
+          incoming: incoming,
+          hydrated: hydrated,
+          heading: isSnapshotSource ? "Restore Snapshot?" : "Restore Backup?",
+          summaryLine: summaryParts.join(" · "),
+          trimmedNotice: trimmedNotice
+        };
+      }
+
+      function restoreStateFromUndoRef(undoRef) {
+        if (!undoRef) return;
+        var snapObj = undoRef.slot ? readSnapshotSlot(undoRef.slot) : null;
+        var rawToRestore = (snapObj && snapObj.state) ? snapObj.state : undoRef.fallbackState;
+        if (!rawToRestore) return;
+        state = hydrateState(rawToRestore);
+        clearAllS1AutoFillLinks();
+        unsavedNoteDrafts = {};
+        confirmResetAll = false;
+        confirmDeleteSnapshots = false;
+        backupReminderDue = evaluateBackupReminderDue();
+        saveState();
+        if (activeModal) closeModal();
+        cascadeCards = true;
+        renderAll();
+        triggerHaptic("success");
+      }
+
+      function applyPendingRestoreConfirm() {
+        if (!pendingRestoreConfirm) {
+          closeModal();
+          return;
+        }
+        var target = pendingRestoreConfirm;
+        pendingRestoreConfirm = null;
+        var preRestoreSnap = takeSnapshot(state, "before a restore");
+        state = hydrateState(target.incoming);
+        state.deloadPending = false;
+        clearAllS1AutoFillLinks();
+        unsavedNoteDrafts = {};
+        confirmResetAll = false;
+        confirmDeleteSnapshots = false;
+        backupReminderDue = evaluateBackupReminderDue();
+        saveState();
+        closeModal();
+        cascadeCards = true;
+        renderAll();
+        triggerHaptic("success");
+        playChime("celebration");
+        showToast("Backup restored (" + state.history.length + " sessions)", true, {
+          durationMs: 5000,
+          actionLabel: "Undo",
+          onUndo: function () {
+            restoreStateFromUndoRef(preRestoreSnap);
+          }
+        });
       }
 
       function exportCSV() {
@@ -8264,6 +9123,7 @@
           settingsPage = pg;
           confirmClearDay = false;
           confirmResetAll = false;
+          confirmDeleteSnapshots = false;
           renderSettingsView();
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
@@ -8273,6 +9133,7 @@
           settingsPage = "menu";
           confirmClearDay = false;
           confirmResetAll = false;
+          confirmDeleteSnapshots = false;
           renderSettingsView();
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
@@ -9189,20 +10050,108 @@
           if (fi) { fi.value = ""; fi.click(); }
           return;
         }
+        if (act === "confirm-restore") { applyPendingRestoreConfirm(); return; }
+        if (act === "cancel-restore") { pendingRestoreConfirm = null; closeModal(); return; }
+        if (act === "open-snapshot-restore") {
+          var sSlot = btn.getAttribute("data-snap-slot");
+          var snapObj = readSnapshotSlot(sSlot);
+          if (!snapObj) {
+            triggerHaptic("warning");
+            showToast("Snapshot could not be read. Nothing was changed.", false);
+            return;
+          }
+          var vRes = validateAtlasBackupObject(snapObj, { isSnapshot: true });
+          if (!vRes.ok) {
+            triggerHaptic("warning");
+            showToast(vRes.error, false);
+            return;
+          }
+          pendingRestoreConfirm = vRes;
+          openModal("restore-confirm");
+          return;
+        }
+        if (act === "save-snapshot-manual") {
+          confirmDeleteSnapshots = false;
+          takeSnapshot(state, "manual");
+          triggerHaptic("light");
+          if (activeTab === "settings") renderSettingsView();
+          showToast("Snapshot saved", false);
+          return;
+        }
+        if (act === "delete-all-snapshots") {
+          if (!confirmDeleteSnapshots) {
+            confirmDeleteSnapshots = true;
+            triggerHaptic("warning");
+            renderSettingsView();
+            return;
+          }
+          deleteAllSnapshots();
+          confirmDeleteSnapshots = false;
+          triggerHaptic("medium");
+          renderSettingsView();
+          showToast("All snapshots deleted", false);
+          return;
+        }
+        if (act === "toggle-backup-reminder") {
+          triggerHaptic("light");
+          if (!state.backupReminder || typeof state.backupReminder !== "object") {
+            state.backupReminder = { enabled: true, lastShownAt: null, snoozedUntil: null };
+          }
+          state.backupReminder.enabled = !(state.backupReminder.enabled !== false);
+          if (!state.backupReminder.enabled) {
+            backupReminderDue = false;
+          }
+          saveState();
+          renderDataSafetySlot();
+          if (activeTab === "settings") renderSettingsView();
+          return;
+        }
+        if (act === "safety-backup-now") {
+          shareOrSaveBackup();
+          return;
+        }
+        if (act === "snooze-backup-reminder") {
+          triggerHaptic("light");
+          if (!state.backupReminder || typeof state.backupReminder !== "object") {
+            state.backupReminder = { enabled: true, lastShownAt: null, snoozedUntil: null };
+          }
+          state.backupReminder.snoozedUntil = new Date(Date.now() + 30 * 86400000).toISOString();
+          backupReminderDue = false;
+          saveState();
+          renderDataSafetySlot();
+          return;
+        }
+        if (act === "dismiss-data-notice") {
+          triggerHaptic("light");
+          state.dataNoticeSeen = true;
+          saveState();
+          renderDataSafetySlot();
+          return;
+        }
         if (act === "export-csv") { exportCSV(); return; }
         if (act === "reset-all") {
           if (!confirmResetAll) { confirmResetAll = true; triggerHaptic("warning"); renderSettingsView(); return; }
+          var preResetSnap = takeSnapshot(state, "before a reset");
           safeStorageRemove(STORAGE_KEY);
           LEGACY_KEYS.forEach(safeStorageRemove);
           state = createDefaultState();
           clearAllS1AutoFillLinks();
           unsavedNoteDrafts = {};
           confirmResetAll = false;
+          confirmDeleteSnapshots = false;
+          backupReminderDue = false;
+          backupReminderShownThisLoad = false;
           saveState();
           closeModal();
           cascadeCards = true;
           renderAll();
-          showToast("Local data wiped", false);
+          showToast("Local data wiped", false, {
+            durationMs: 5000,
+            actionLabel: "Undo",
+            onUndo: function () {
+              restoreStateFromUndoRef(preResetSnap);
+            }
+          });
         }
       });
 
@@ -9365,24 +10314,28 @@
           if (!file) return;
           var reader = new FileReader();
           reader.onload = function (ev) {
+            try { inp.value = ""; } catch (clearErr) {}
+            var parsed = null;
             try {
-              var parsed = JSON.parse(ev.target.result);
-              var incoming = parsed.state || parsed.data || parsed;
-              if (!incoming || typeof incoming !== "object") throw new Error("Invalid");
-              state = hydrateState(incoming);
-              state.deloadPending = false;
-              clearAllS1AutoFillLinks();
-              unsavedNoteDrafts = {};
-              saveState();
-              cascadeCards = true;
-              renderAll();
-              if (activeModal) renderModal();
-              triggerHaptic("success");
-              playChime("celebration");
-              showToast("Backup restored (" + state.history.length + " sessions)", true);
-            } catch (err) {
-              showToast("Invalid JSON backup file", false);
+              parsed = JSON.parse(ev && ev.target ? ev.target.result : "");
+            } catch (parseErr) {
+              triggerHaptic("warning");
+              showToast("That file is not an Atlas backup. Nothing was changed.", false);
+              return;
             }
+            var check = validateAtlasBackupObject(parsed, { isSnapshot: false });
+            if (!check.ok) {
+              triggerHaptic("warning");
+              showToast(check.error, false);
+              return;
+            }
+            pendingRestoreConfirm = check;
+            openModal("restore-confirm");
+          };
+          reader.onerror = function () {
+            try { inp.value = ""; } catch (clearErr2) {}
+            triggerHaptic("warning");
+            showToast("That file is not an Atlas backup. Nothing was changed.", false);
           };
           reader.readAsText(file);
           return;
@@ -10538,7 +11491,9 @@
       }
 
       // Boot Atlas Dashboard
+      backupReminderDue = evaluateBackupReminderDue();
       renderAll();
+      appBootComplete = true;
       pushWidgetSnapshot();
       initCoach();
       hydrateOfflineMediaForStoredHistory();
