@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.19" />
+  <meta id="meta-app-version" name="app-version" content="1.5.0" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -1848,6 +1848,9 @@
     .cycle-grid-wrap { position: relative; display: flex; flex-direction: column; gap: 11px; }
     .cycle-row-hdr { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
     .cycle-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+    .cycle-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+    .cycle-switch-bar { padding: 10px 15px; }
+    .cycle-switch-right { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .cycle-tile {
       position: relative;
       z-index: 1;
@@ -2582,6 +2585,16 @@
     <!-- TAB 1: TRAIN (Live Workout Deck & LISS) -->
     <section id="view-train" class="tab-view is-active" aria-label="Training Logger">
       <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:13px;">
+        <button id="cycle-switch-btn" type="button" data-action="open-cycle-switch" class="cycle-trigger cycle-switch-bar glass-panel" aria-label="Switch training programme">
+          <span id="cycle-switch-name" class="cycle-name">PPL</span>
+          <span class="cycle-switch-right">
+            <span id="cycle-switch-days" class="brand-sub tabular" style="margin:0;">6 days</span>
+            <span class="chev-circle glass-pill" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+          </span>
+        </button>
+
         <button id="trig-workout" type="button" data-action="toggle-menu" data-menu="workout" class="cycle-trigger glass-panel">
           <div style="min-width:0;flex:1;">
             <div class="cycle-head-row">
@@ -2743,21 +2756,37 @@
 
       // Fail-safe Welcome Splash controller (isolated at top of script so nothing can ever block or stick it)
       var welcomeCleared = false;
+      var welcomeSplashDone = false;
+      var onWelcomeSplashFinished = null;
+      function notifyWelcomeSplashDone() {
+        if (welcomeSplashDone) return;
+        welcomeSplashDone = true;
+        try {
+          if (typeof onWelcomeSplashFinished === "function") onWelcomeSplashFinished();
+        } catch (e) {}
+      }
       function dismissWelcomeSplash(fast) {
         if (welcomeCleared) return;
         welcomeCleared = true;
         try {
           var sp = document.getElementById("welcome-splash");
-          if (!sp) return;
+          if (!sp) {
+            notifyWelcomeSplashDone();
+            return;
+          }
           if (fast) {
             sp.classList.add("is-fast-exit");
             setTimeout(function () {
               if (sp) sp.classList.add("is-gone");
+              notifyWelcomeSplashDone();
             }, 170);
           } else {
             sp.classList.add("is-gone");
+            notifyWelcomeSplashDone();
           }
-        } catch (e) {}
+        } catch (e) {
+          notifyWelcomeSplashDone();
+        }
       }
       try {
         var prefersReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -2925,6 +2954,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.5.0", date: "December 21, 2026", lines: [
+          "You can now choose between Push / Pull / Legs, Upper / Lower, and Full Body, and switch cycle from the top of the Train tab while keeping your edits on each.",
+          "A new install asks three quick questions after the welcome screen to pick your cycle, set volume, and preferred equipment.",
+          "Upper / Lower and Full Body each come with their own workouts, five-way exercise swaps, and four-step warm-ups."
+        ] },
         { version: "1.4.19", date: "December 21, 2026", lines: [
           "Exercise names are shorter, so a name fits on two lines on a phone instead of three.",
           "The icons on a workout card have more room around them, so they are easier to hit.",
@@ -3034,8 +3068,35 @@
 
       var STORAGE_KEY = "ppl_ab_recomp_state_v6";
       var LEGACY_KEYS = ["ppl_ab_recomp_state_v5", "ppl_ab_recomp_state_v4", "ppl_ab_recomp_state_v3"];
+      var CYCLES = [
+        { id: "ppl", name: "Push / Pull / Legs", short: "PPL", days: 6,
+          blurb: "Six days, each on one pattern. The most volume of the three." },
+        { id: "upperLower", name: "Upper / Lower", short: "Upper / Lower", days: 4,
+          blurb: "Four days, alternating upper and lower body. Two of each per block." },
+        { id: "fullBody", name: "Full Body", short: "Full Body", days: 3,
+          blurb: "Three days, each training the whole body. The least time per week." }
+      ];
       var SEED_DAY_IDS = ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB"];
+      var CYCLE_DAY_IDS = {
+        ppl: SEED_DAY_IDS,
+        upperLower: ["upperA", "lowerA", "upperB", "lowerB"],
+        fullBody: ["fullA", "fullB", "fullC"]
+      };
+      var ALL_KNOWN_DAY_IDS = ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB", "upperA", "lowerA", "upperB", "lowerB", "fullA", "fullB", "fullC"];
       var WORKOUT_ORDER = ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB"];
+
+      function normalizeCycleId(cid) {
+        if (cid === "upperLower" || cid === "fullBody" || cid === "ppl") return cid;
+        return "ppl";
+      }
+
+      function getCycleMeta(cid) {
+        var norm = normalizeCycleId(cid);
+        for (var i = 0; i < CYCLES.length; i++) {
+          if (CYCLES[i].id === norm) return CYCLES[i];
+        }
+        return CYCLES[0];
+      }
       var VARIANT_KEYS = ["standard", "shift", "alt1", "alt2", "alt3"];
       var VARIANT_LABELS = {
         standard: "Primary",
@@ -3484,7 +3545,395 @@
           "10 slow knee-to-chest raises on each side to open the hips and the front of the thigh",
           "12 slow bodyweight hip thrusts on the floor to switch on the glutes",
           "10 slow leg extensions with no weight to warm up the knees"
+        ],
+        upperA: [
+          "3 min brisk incline walk to raise your body temperature",
+          "10 slow arm circles in each direction to open the shoulders",
+          "12 slow band external rotations on each arm to wake up the rotator cuff",
+          "12 slow band pushdowns to warm up the elbows before pressing"
+        ],
+        lowerA: [
+          "3 min easy stationary bike to raise your body temperature",
+          "10 slow ankle rocks on each side to loosen the ankles for squatting",
+          "10 slow bodyweight squats with a two-second pause at the bottom to open hips and knees",
+          "12 slow glute bridges to switch on the glutes and hamstrings"
+        ],
+        upperB: [
+          "3 min easy rowing machine to raise your body temperature",
+          "10 slow pass-throughs with a light band to open the shoulders overhead",
+          "12 slow band pull-aparts to wake up the rotator cuff and upper back",
+          "12 slow band curls to warm up the elbows before pulling and pressing"
+        ],
+        lowerB: [
+          "3 min easy stationary bike to raise your body temperature",
+          "10 slow standing hip hinges with hands behind your head to groove the hamstrings",
+          "12 slow bodyweight hip thrusts on the floor to switch on the glutes",
+          "10 slow knee-to-chest raises on each side to loosen the hips knees and ankles"
+        ],
+        fullA: [
+          "3 min brisk incline walk to raise your body temperature",
+          "10 slow bodyweight squats with a two-second pause to open the hips knees and ankles",
+          "10 slow arm circles in each direction to open the shoulders",
+          "12 slow band pull-aparts to wake up the upper back before pressing"
+        ],
+        fullB: [
+          "3 min easy rowing machine to raise your body temperature",
+          "10 slow standing hip hinges to wake up the hamstrings and lower back",
+          "20 second dead hang from a pull-up bar to open the shoulders and lats",
+          "10 slow bodyweight lunges in place to warm up the knees and hips"
+        ],
+        fullC: [
+          "3 min easy stationary bike to raise your body temperature",
+          "12 slow glute bridges on the floor to switch on the hips and glutes",
+          "10 slow band pass-throughs to open the shoulders for overhead pressing",
+          "12 slow band external rotations on each arm to prepare the rotator cuff and elbows"
         ]
+      };
+
+      var EXTRA_CYCLE_SEEDS = {
+        upperA: {
+          id: "upperA", title: "Upper A", shortTitle: "Upper A", cycle: "A", theme: "push", estMin: 50, defaultLiss: "walk",
+          shortDesc: "Bench, Pulldown, Overhead, Row, Side Delts & Arms",
+          subtitle: "Horizontal Push & Vertical Pull Lead, Delts & Arms",
+          exercises: [
+            S("1", 4, 150, "1–2 RIR", "Horizontal Chest Press", null, [
+              ["upa_1_std", "Barbell Bench Press", "Barbell", "6–8", "Retract shoulder blades into bench, touch lower chest with 2s control, and drive straight up."],
+              ["upa_1_shf", "Machine Chest Press", "Machine", "8–10", "Set seat so handles align with mid-chest and press to smooth lockout without losing back contact."],
+              ["upa_1_a1", "Flat Dumbbell Bench Press", "Dumbbells", "6–8", "Tuck elbows ~45° on the way down for a deep pec stretch before pressing inward."],
+              ["upa_1_a2", "Flat Smith Bench Press", "Smith", "6–8", "Set safety stops at chest height and drive through mid-sternal pecs within 1 rep of failure."],
+              ["upa_1_a3", "Converging Chest Press", "Machine", "8–10", "Plate-loaded converging path lets you load mid-chest heavily with zero stabilizer fatigue."]
+            ]),
+            S("2", 4, 150, "1–2 RIR", "Vertical Back Pull", null, [
+              ["upa_2_std", "Wide-Grip Lat Pulldown", "Cable", "8–10", "Lock thighs under pad, depress scapulae first, and drive elbows down toward your ribs."],
+              ["upa_2_shf", "Iso-Lateral High Pulldown", "Machine", "8–10", "Pull independent machine arms down in a wide frontal arc and pause 1s at full contraction."],
+              ["upa_2_a1", "Weighted Pull-Ups", "Bodyweight", "6–8", "Start from a dead hang and pull upper chest toward bar by driving elbows down."],
+              ["upa_2_a2", "Close Neutral-Grip Pulldown", "Cable", "8–10", "Lean back ~10° and pull parallel handles tight to upper sternum to load lower lats."],
+              ["upa_2_a3", "Single-Arm DB Pullover", "Dumbbells", "8–10", "Brace upper back across bench and arc dumbbell overhead with soft elbows for deep lat stretch."]
+            ]),
+            S("3", 3, 120, "1–2 RIR", "Vertical Shoulder Press", null, [
+              ["upa_3_std", "Seated DB Shoulder Press", "Dumbbells", "8–10", "Set bench one notch below vertical and press in the scapular plane without flaring ribs."],
+              ["upa_3_shf", "Machine Shoulder Press", "Machine", "8–12", "Keep lower back glued to pad and control a 2s lowering phase to ear level."],
+              ["upa_3_a1", "Standing Overhead Press", "Barbell", "8–10", "Squeeze glutes and quads tight; clear chin and lock bar directly over mid-foot."],
+              ["upa_3_a2", "Seated Smith Press", "Smith", "8–10", "Position bench so bar lowers just in front of chin and drive smoothly overhead."],
+              ["upa_3_a3", "Arnold DB Press", "Dumbbells", "8–12", "Start palms-in at chin height and rotate smoothly into an overhead press."]
+            ]),
+            S("4", 4, 120, "1–2 RIR", "Horizontal Row & Rear Delts", null, [
+              ["upa_4_std", "Chest-Supported Wide Row", "Machine", "8–12", "Keep sternum planted on pad and pull wide handles with elbows ~60° to hit mid-back and rear delts."],
+              ["upa_4_shf", "Seated Neutral-Grip Row", "Cable", "8–12", "Let shoulder blades protract cleanly on the stretch, then row handles into lower ribs."],
+              ["upa_4_a1", "Barbell Bent-Over Row", "Barbell", "8–10", "Hinge torso ~30° above parallel with braced core and row bar into upper abdomen."],
+              ["upa_4_a2", "Bench-Supported Single-Arm Row", "Dumbbells", "8–12", "Post hand and knee on bench; sweep dumbbell back toward your hip crease (/side)."],
+              ["upa_4_a3", "Wide-Grip Cable Row", "Cable", "10–12", "Sit tall and pull wide bar to upper sternum to load rhomboids, mid-traps, and posterior delts."]
+            ]),
+            S("5", 3, 75, "0–1 RIR", "Medial Deltoid Isolation", null, [
+              ["upa_5_std", "Cable Lateral Raise", "Cable", "12–15", "Set pulley at wrist height and sweep arm out in a wide arc without shrugging (/side)."],
+              ["upa_5_shf", "Seated Machine Lateral Raise", "Machine", "12–15", "Drive forearms against pads from the elbows so upper traps stay quiet."],
+              ["upa_5_a1", "Standing DB Lateral Raise", "Dumbbells", "12–15", "Hinge 10° forward and lead with elbows slightly ahead of torso up to shoulder line."],
+              ["upa_5_a2", "Incline DB Lateral Raise", "Dumbbells", "12–15", "Lean chest onto a 75° bench to eliminate body swing and isolate side delts."],
+              ["upa_5_a3", "Dual-Cable Cuff Lateral Raise", "Cable", "12–15", "Cross low wrist-cuff cables in front of hips for smooth tension from bottom to top."]
+            ]),
+            S("6", 3, 75, "0–1 RIR", "Triceps & Arm Lockout", null, [
+              ["upa_6_std", "Rope Tricep Pushdown", "Cable", "12–15", "Pin upper arms beside ribs and spread rope ends apart at full elbow lockout."],
+              ["upa_6_shf", "Seated Tricep Dip Machine", "Machine", "12–15", "Press handles down with upright torso and tucked elbows for full lateral-head squeeze."],
+              ["upa_6_a1", "EZ-Bar Skullcrusher", "Barbell", "12–15", "Angle upper arms slightly back behind head so long head stays under constant tension."],
+              ["upa_6_a2", "Overhead Rope Tricep Ext", "Cable", "12–15", "Hinge forward from cable column with elbows overhead for a full long-head stretch."],
+              ["upa_6_a3", "Decline DB Tricep Ext", "Dumbbells", "12–15", "Lower dumbbells controlled beside temples and extend cleanly without moving upper arms."]
+            ])
+          ]
+        },
+        lowerA: {
+          id: "lowerA", title: "Lower A", shortTitle: "Lower A", cycle: "A", theme: "legs", estMin: 48, defaultLiss: "bike",
+          shortDesc: "Squat, RDL, Split Squat, Leg Curl, Calves & Core",
+          subtitle: "Squat Lead, Hip Hinge, Single-Leg, Hamstrings & Trunk",
+          exercises: [
+            S("1", 4, 150, "1–2 RIR", "Primary Squat Pattern", null, [
+              ["loa_1_std", "Barbell Back Squat", "Barbell", "6–8", "Brace 360° into belt, descend below parallel with knees tracking toes, and drive floor away."],
+              ["loa_1_shf", "Machine Hack Squat", "Machine", "8–10", "Keep lower back pressed into sled pad and descend to full knee flexion before driving up."],
+              ["loa_1_a1", "45° Plate-Loaded Leg Press", "Machine", "8–10", "Set feet shoulder-width low-to-mid on platform; stop depth right before pelvis tucks."],
+              ["loa_1_a2", "Smith Quad-Biased Squat", "Smith", "8–10", "Step feet slightly forward of bar so torso stays upright through deep knee bend."],
+              ["loa_1_a3", "Heavy Goblet DB Squat", "Dumbbells", "8–10", "Elevate heels slightly, hold dumbbell tight to sternum, and sit upright into full depth."]
+            ]),
+            S("2", 4, 150, "1–2 RIR", "Hip-Hinge Hamstrings & Glutes", null, [
+              ["loa_2_std", "Barbell RDL", "Barbell", "6–10", "Unlock knees slightly, push hips straight back shaving thighs, and stop when hips finish moving."],
+              ["loa_2_shf", "Smith RDL", "Smith", "8–10", "Fixed vertical bar path lets you hinge deep into hamstring tension after a long shift."],
+              ["loa_2_a1", "DB RDL", "Dumbbells", "8–10", "Slide dumbbells along outer thighs with lats packed tight and neutral lumbar spine."],
+              ["loa_2_a2", "45° Glute-Ham Extension", "Machine", "8–10", "Set pad below hip crease, hug plate to chest, and extend hips without hyperextending back."],
+              ["loa_2_a3", "Pull-Through / Trap-Bar RDL", "Cable", "8–10", "Sit hips far back toward low pulley and finish by squeezing glutes to tall posture."]
+            ]),
+            S("3", 3, 120, "1–2 RIR", "Single-Leg Knee & Hip Drive", null, [
+              ["loa_3_std", "Bulgarian Split Squat", "Dumbbells", "8–12", "Hold rack post with free hand if needed and sink back knee under control (/leg)."],
+              ["loa_3_shf", "Single-Leg Press", "Machine", "8–12", "Plant working foot mid-sled, keep pelvis square on pad, and control 2s descent (/leg)."],
+              ["loa_3_a1", "Dumbbell Walking Lunges", "Dumbbells", "8–12", "Take slightly forward torso lean and push up smoothly through front heel and mid-foot (/leg)."],
+              ["loa_3_a2", "Reverse Barbell Lunge", "Barbell", "8–10", "Step straight back onto ball of foot and drive through front quad and glute (/leg)."],
+              ["loa_3_a3", "Smith Split Squat", "Smith", "8–12", "Fixed track removes balance drift so front quad and glute take every rep near failure (/leg)."]
+            ]),
+            S("4", 3, 90, "0–1 RIR", "Knee-Flexion Hamstrings", null, [
+              ["loa_4_std", "Seated Leg Curl", "Machine", "12–15", "Lock lap pad tight over thighs so hips stay flexed for peak hamstring recruitment."],
+              ["loa_4_shf", "Lying Machine Leg Curl", "Machine", "12–15", "Press hips down into pad throughout curl so lower back never arches up."],
+              ["loa_4_a1", "DB Lying Leg Curl", "Dumbbells", "12–15", "Clamp dumbbell securely between arches on decline bench and control 3s eccentric."],
+              ["loa_4_a2", "Single-Leg Machine Curl", "Machine", "12–15", "Curl one leg at a time with 1s shortened squeeze to even out side-to-side strength (/leg)."],
+              ["loa_4_a3", "Stability-Ball Leg Curl", "Bodyweight", "12–15", "Bridge hips high off floor while digging heels into ball and curling under control."]
+            ]),
+            S("5", 3, 60, "0–1 RIR", "Straight-Knee Calves", null, [
+              ["loa_5_std", "Standing Calf Raise", "Machine", "12–15", "On standing calf machine, keep knees straight and pause 2 full seconds in bottom stretch."],
+              ["loa_5_shf", "45° Straight-Knee Calf Press", "Machine", "12–15", "Place balls of feet on lower leg-press sled edge with locked knees and 2s stretch."],
+              ["loa_5_a1", "Single-Leg DB Calf Raise", "Dumbbells", "12–15", "Stand on step holding dumbbell, lower heel deep for 2s, and drive high onto big toe (/leg)."],
+              ["loa_5_a2", "Hack Squat Calf Raise", "Machine", "12–15", "Brace shoulders under hack-squat pads and press off lower footplate lip cleanly."],
+              ["loa_5_a3", "Smith Standing Calf Raise", "Smith", "12–15", "Stand balls of feet on weight plate under Smith bar and pause 2s at bottom dorsiflexion."]
+            ]),
+            S("6", 3, 60, "0–1 RIR", "Spinal Flexion & Bracing Trunk", null, [
+              ["loa_6_std", "Kneeling Cable Crunch", "Cable", "12–15", "Hold rope beside temples, keep hips stationary, and curl sternum down toward pelvis."],
+              ["loa_6_shf", "Machine Ab Crunch", "Machine", "12–15", "Exhale hard as ribs curl toward hips and resist weight stack smoothly on return."],
+              ["loa_6_a1", "Hanging Leg Raise", "Bodyweight", "12–15", "Posteriorly tilt pelvis at top so lower abs—not hip flexors—drive the lift."],
+              ["loa_6_a2", "Weighted Decline Crunch", "Dumbbells", "12–15", "Hug dumbbell at upper chest on decline bench and curl spine vertebra by vertebra."],
+              ["loa_6_a3", "Ab Wheel Rollout", "Bodyweight", "12–15", "Tuck tailbone under and extend only as far as your lumbar spine stays completely neutral."]
+            ])
+          ]
+        },
+        upperB: {
+          id: "upperB", title: "Upper B", shortTitle: "Upper B", cycle: "B", theme: "pull", estMin: 50, defaultLiss: "walk",
+          shortDesc: "Overhead Press, Row, Incline, Pulldown, Rear Delts & Curls",
+          subtitle: "Vertical Push & Horizontal Pull Lead, Upper Chest & Arms",
+          exercises: [
+            S("1", 4, 150, "1–2 RIR", "Primary Vertical Push", null, [
+              ["upb_1_std", "Standing Overhead Press", "Barbell", "6–8", "Brace abs and glutes hard, press bar close past face, and finish stacked over mid-foot."],
+              ["upb_1_shf", "Machine Shoulder Press", "Machine", "8–10", "Use neutral or pronated handles and press smoothly without arching lower back off pad."],
+              ["upb_1_a1", "Seated DB Shoulder Press", "Dumbbells", "6–10", "Lower bells until thumbs pass ear level and press cleanly without clanging at top."],
+              ["upb_1_a2", "Seated Smith Press", "Smith", "6–10", "Fixed path removes balance demand so front and medial delts take full overload."],
+              ["upb_1_a3", "Iso-Lateral Shoulder Press", "Machine", "8–10", "Plate-loaded converging arms match natural scapular arc with high stability."]
+            ]),
+            S("2", 4, 150, "1–2 RIR", "Primary Horizontal Pull", null, [
+              ["upb_2_std", "Chest-Supported T-Bar Row", "Machine", "6–10", "Keep chest heavy on pad, let scapulae stretch forward, then drive elbows past torso."],
+              ["upb_2_shf", "Iso-Lateral Low Row", "Machine", "8–10", "Brace non-working hand or chest on pad and drive handles deep into lats and mid-back."],
+              ["upb_2_a1", "Barbell Bent-Over Row", "Barbell", "6–8", "Lock flat hip hinge, pull bar forcefully to lower sternum, and control descent."],
+              ["upb_2_a2", "Seated Neutral-Grip Row", "Cable", "8–10", "Sit tall without hip rock and squeeze shoulder blades together for 1s at ribs."],
+              ["upb_2_a3", "Bench-Supported Single-Arm Row", "Dumbbells", "8–10", "Drive elbow back in an arc toward hip pocket so lat carries the load (/side)."]
+            ]),
+            S("3", 4, 120, "1–2 RIR", "Incline & Upper-Chest Push", null, [
+              ["upb_3_std", "Incline Dumbbell Press (30°)", "Dumbbells", "8–10", "Set bench to 30°; lower for 2s into deep clavicular stretch and press smoothly."],
+              ["upb_3_shf", "Iso-Lateral Incline Press", "Machine", "8–12", "Adjust seat so handles drive upward across upper chest without shoulder shrug."],
+              ["upb_3_a1", "Incline Barbell Press", "Barbell", "8–10", "Touch bar just below collarbones with forearms vertical and drive to clean lockout."],
+              ["upb_3_a2", "Incline Smith Press (30°)", "Smith", "8–12", "Set 30° bench under Smith bar for consistent upper-pec tension to 1 RIR."],
+              ["upb_3_a3", "Low-to-High Cable Press", "Cable", "10–12", "Anchor 30° bench between low pulleys and press upward along clavicular fibers."]
+            ]),
+            S("4", 3, 120, "1–2 RIR", "Sagittal Vertical Pull", null, [
+              ["upb_4_std", "Close Neutral-Grip Pulldown", "Cable", "8–12", "Keep elbows tucked in front of torso and pull parallel handle down to upper chest."],
+              ["upb_4_shf", "Iso-Lateral Front Pulldown", "Machine", "8–12", "Drive independent underhand/neutral levers down in sagittal plane with 1s hold."],
+              ["upb_4_a1", "Neutral-Grip Weighted Chins", "Bodyweight", "8–10", "Add dip-belt load if needed and pull sternum high toward parallel grips."],
+              ["upb_4_a2", "Supinated Pulldown", "Cable", "8–12", "Shoulder-width underhand grip stretches lats overhead and recruits biceps strongly."],
+              ["upb_4_a3", "DB Bench Pullover", "Dumbbells", "10–12", "Keep hips low while sweeping dumbbell behind head to load lats in lengthened range."]
+            ]),
+            S("5", 3, 75, "0–1 RIR", "Posterior Delts & External Rotation", null, [
+              ["upb_5_std", "Reverse Pec Deck Fly", "Machine", "12–15", "Push hands outward in a wide arc rather than pinching shoulder blades together early."],
+              ["upb_5_shf", "Cable Rope Face Pull", "Cable", "12–15", "Pull rope high toward forehead while externally rotating thumbs behind ears."],
+              ["upb_5_a1", "Chest-Supported DB Rear Fly", "Dumbbells", "12–15", "Lie prone on 30° incline bench and sweep dumbbells out at 45° rear-delt angle."],
+              ["upb_5_a2", "Standing High-Cable Rear Fly", "Cable", "12–15", "Cross eye-level cable balls and pull diagonally down-and-back with straight arms."],
+              ["upb_5_a3", "Single-Arm Rear Fly", "Cable", "12–15", "Hinge bent-over braced on bench and sweep low cable laterally out from shoulder (/side)."]
+            ]),
+            S("6", 3, 75, "0–1 RIR", "Biceps & Brachialis Arms", null, [
+              ["upb_6_std", "Incline Dumbbell Curl (45°)", "Dumbbells", "12–15", "Let arms hang perpendicular behind torso on 45° bench to load stretched long head."],
+              ["upb_6_shf", "Machine Preacher Curl", "Machine", "12–15", "Keep triceps flush on pad from start to finish and control a full 2s eccentric."],
+              ["upb_6_a1", "EZ-Bar Preacher Curl", "Barbell", "12–15", "Lock armpits over pad top and stop just short of bottom hyperextension under load."],
+              ["upb_6_a2", "Bayesian Cable Curl", "Cable", "12–15", "Step forward facing away from low pulley so cable pulls elbow slightly behind torso (/arm)."],
+              ["upb_6_a3", "Rope Cable Hammer Curl", "Cable", "12–15", "Curl neutral rope ends toward shoulders while keeping elbows pinned at your sides."]
+            ])
+          ]
+        },
+        lowerB: {
+          id: "lowerB", title: "Lower B", shortTitle: "Lower B", cycle: "B", theme: "legs", estMin: 48, defaultLiss: "bike",
+          shortDesc: "Hip Hinge, Leg Press, Leg Ext, Adductors, Calves & Core",
+          subtitle: "Hinge Lead, Leg Press, Single-Leg Ext, Adductors & Trunk",
+          exercises: [
+            S("1", 4, 150, "1–2 RIR", "Primary Hinge / Hip-Dominant Lift", null, [
+              ["lob_1_std", "Trap-Bar Deadlift", "Barbell", "6–8", "Brace lats and core, push floor away with chest and hips rising together, and lock tall."],
+              ["lob_1_shf", "Hip Thrust Machine", "Machine", "8–10", "Tuck chin, posteriorly tilt pelvis at lockout, and hold 1s peak glute contraction."],
+              ["lob_1_a1", "Barbell Hip Thrust", "Barbell", "6–10", "Pivot upper back on bench with vertical shins at top and avoid lower-back arch."],
+              ["lob_1_a2", "Smith Hip Thrust", "Smith", "8–10", "Guided vertical bar path removes setup friction for heavy glute overload."],
+              ["lob_1_a3", "DB RDL", "Dumbbells", "8–10", "Push hips back with soft knees until hamstrings reach full stretch, then drive hips through."]
+            ]),
+            S("2", 4, 120, "1–2 RIR", "Leg Press & Secondary Squat", null, [
+              ["lob_2_std", "45° Plate-Loaded Leg Press", "Machine", "8–10", "Lower sled deep until thighs near torso while keeping sacrum flat against seat pad."],
+              ["lob_2_shf", "Horizontal Leg Press", "Machine", "10–12", "On pin-loaded horizontal sled, set carriage close for deep knee flexion and drive midfoot."],
+              ["lob_2_a1", "Barbell Front Squat", "Barbell", "8–10", "Keep elbows high and torso tall to load quads with lower lumbar shear."],
+              ["lob_2_a2", "Belt Squat", "Machine", "8–12", "On belt-squat machine or low cable, hips carry load directly with zero spinal compression."],
+              ["lob_2_a3", "DB Front-Rack Squat", "Dumbbells", "8–12", "Rest dumbbell heads on shoulders, elevate heels slightly, and sink upright."]
+            ]),
+            S("3", 3, 75, "0–1 RIR", "Unilateral & Fixed-Hip Leg Extension", null, [
+              ["lob_3_std", "Single-Leg Extension", "Machine", "12–15", "On leg-extension machine, pause 1s at full knee lockout and lower over 2s (/leg)."],
+              ["lob_3_shf", "Seated Leg Extension", "Machine", "12–15", "Pull hips tight into seat handles so rectus femoris works across a fixed hip."],
+              ["lob_3_a1", "DB Step-Up", "Dumbbells", "12–15", "Lean torso slightly over knee-high box and drive exclusively through top leg (/leg)."],
+              ["lob_3_a2", "Supported Sissy Squat", "Bodyweight", "12–15", "Hold post for light balance, keep hips extended, and send knees forward under control."],
+              ["lob_3_a3", "Supported Reverse Nordic", "Bodyweight", "12–15", "Kneel tall with hips locked straight and hinge backward solely from the knees."]
+            ]),
+            S("4", 3, 75, "0–1 RIR", "Hip Adduction & Inner Thigh", null, [
+              ["lob_4_std", "Seated Hip Adduction", "Machine", "12–15", "On hip-adduction machine, take a 3s eccentric into wide stretch before squeezing pads."],
+              ["lob_4_shf", "Paused Seated Hip Adduction", "Machine", "12–15", "Hold 1s at full open stretch and 2s closed to maximize adductor recruitment."],
+              ["lob_4_a1", "Sumo Goblet Squat", "Dumbbells", "12–15", "Take wide stance with toes turned out 35–40° and sit deep between heels."],
+              ["lob_4_a2", "Cable Hip Adduction", "Cable", "12–15", "Clip ankle cuff on low pulley and sweep working leg smoothly across standing leg (/leg)."],
+              ["lob_4_a3", "Copenhagen Plank", "Bodyweight", "12–15", "Rest top shin on bench and drive hips up straight using inner-thigh adductors (/side)."]
+            ]),
+            S("5", 3, 60, "0–1 RIR", "Bent-Knee Soleus Calves", null, [
+              ["lob_5_std", "Seated Calf Raise Machine", "Machine", "12–15", "Pause 2 full seconds in bottom stretch so Achilles rebound cannot steal soleus work."],
+              ["lob_5_shf", "45° Straight-Knee Calf Press", "Machine", "12–15", "Press balls of feet off bottom sled edge through full ankle plantarflexion."],
+              ["lob_5_a1", "DB Seated Calf Raise", "Dumbbells", "12–15", "Rest heavy dumbbells over knees with balls of feet on plate and pause 2s at bottom."],
+              ["lob_5_a2", "Standing Calf Raise", "Machine", "12–15", "On standing calf machine, lock knees straight and control every inch of range."],
+              ["lob_5_a3", "Smith Seated Calf Raise", "Smith", "12–15", "Place padded Smith bar across distal thighs with forefoot on block for heavy soleus sets."]
+            ]),
+            S("6", 3, 60, "0–1 RIR", "Anti-Rotation & Oblique Trunk", null, [
+              ["lob_6_std", "Standing Cable Pallof Press", "Cable", "12–15", "Stand perpendicular to chest-high cable and press straight out resisting any twist (/side)."],
+              ["lob_6_shf", "Seated Torso Rotation", "Machine", "12–15", "On torso-rotation machine, control return slowly without bouncing weight stack (/side)."],
+              ["lob_6_a1", "Heavy Single-Arm DB Carry", "Dumbbells", "12–15", "Carry heavy DB suitcase-style beside thigh for 12 slow steps with level shoulders (/side)."],
+              ["lob_6_a2", "Hanging Oblique Knee Raise", "Bodyweight", "12–15", "Draw knees up-and-across toward each shoulder in smooth alternation."],
+              ["lob_6_a3", "Decline Oblique Crunch", "Bodyweight", "12–15", "Hold light plate at chest on decline bench and rotate ribcage toward opposite hip (/side)."]
+            ])
+          ]
+        },
+        fullA: {
+          id: "fullA", title: "Full Body A", shortTitle: "Full A", cycle: "A", theme: "push", estMin: 48, defaultLiss: "walk",
+          shortDesc: "Back Squat, Flat Press, Row, DB RDL, Side Delts & Core",
+          subtitle: "Squat & Horizontal Press Lead, Row, Hinge, Delts & Core",
+          exercises: [
+            S("1", 4, 150, "1–2 RIR", "Knee-Dominant Main Squat", null, [
+              ["fba_1_std", "Barbell Back Squat", "Barbell", "6–8", "Brace midsection hard, sit smoothly between hips and knees, and drive up fast."],
+              ["fba_1_shf", "Machine Hack Squat", "Machine", "8–10", "Keep spine supported on sled and sink to full knee bend with heels flat."],
+              ["fba_1_a1", "45° Plate-Loaded Leg Press", "Machine", "8–10", "Control 2s descent to deep hip/knee flexion without rounding lower back."],
+              ["fba_1_a2", "Smith Quad-Biased Squat", "Smith", "8–10", "Position feet slightly ahead of bar for upright quad-dominant squatting."],
+              ["fba_1_a3", "Heavy Goblet DB Squat", "Dumbbells", "8–10", "Hold dumbbell against chest with heels elevated slightly for deep upright reps."]
+            ]),
+            S("2", 4, 150, "1–2 RIR", "Horizontal Push Main Lift", null, [
+              ["fba_2_std", "Flat Dumbbell Bench Press", "Dumbbells", "6–8", "Lower bells with 45° elbow tuck into a deep stretch, then drive smoothly over chest."],
+              ["fba_2_shf", "Machine Chest Press", "Machine", "8–10", "Pin shoulder blades to pad and drive handles forward with 2s controlled negative."],
+              ["fba_2_a1", "Barbell Bench Press", "Barbell", "6–8", "Plant feet firm, touch bar to lower sternum under control, and press to lockout."],
+              ["fba_2_a2", "Flat Smith Bench Press", "Smith", "6–8", "Use safety catches at chest height to push safely within 1–2 reps of failure."],
+              ["fba_2_a3", "Converging Chest Press", "Machine", "8–10", "Plate-loaded converging arms load sternal pec fibers across a natural arc."]
+            ]),
+            S("3", 3, 120, "1–2 RIR", "Horizontal Back Pull", null, [
+              ["fba_3_std", "Seated Neutral-Grip Row", "Cable", "8–12", "Keep torso upright, stretch scapulae forward cleanly, and row handles into lower ribs."],
+              ["fba_3_shf", "Chest-Supported Wide Row", "Machine", "8–12", "Rest chest on pad and drive elbows wide to thicken rhomboids and mid-traps."],
+              ["fba_3_a1", "Barbell Bent-Over Row", "Barbell", "8–10", "Hold braced 30° torso hinge and pull bar cleanly into upper navel."],
+              ["fba_3_a2", "Bench-Supported Single-Arm Row", "Dumbbells", "8–12", "Brace hand and knee on flat bench and row dumbbell toward hip crease (/side)."],
+              ["fba_3_a3", "Chest-Supported T-Bar Row", "Machine", "8–10", "Let handles pull shoulders into stretch before driving elbows tight past ribs."]
+            ]),
+            S("4", 3, 120, "1–2 RIR", "Hip-Dominant Hinge & Hamstrings", null, [
+              ["fba_4_std", "DB RDL", "Dumbbells", "8–12", "Keep dumbbells close to shins and push hips straight back until hamstrings tighten."],
+              ["fba_4_shf", "Seated Leg Curl", "Machine", "10–12", "Clamp thigh pad tight and control a 2s eccentric across full knee flexion."],
+              ["fba_4_a1", "Barbell RDL", "Barbell", "8–10", "Shave bar down thighs with flat back and snap hips forward without leaning back."],
+              ["fba_4_a2", "45° Glute-Ham Extension", "Machine", "8–12", "Hinge cleanly around hip pad holding plate to chest with neutral lumbar spine."],
+              ["fba_4_a3", "Pull-Through / Trap-Bar RDL", "Cable", "10–12", "Reach hips deep toward low cable column and finish tall through glutes."]
+            ]),
+            S("5", 3, 75, "0–1 RIR", "Medial Deltoid Shoulders", null, [
+              ["fba_5_std", "Cable Lateral Raise", "Cable", "12–15", "Sweep wrist-height cable out in scapular plane to shoulder level (/side)."],
+              ["fba_5_shf", "Seated Machine Lateral Raise", "Machine", "12–15", "Lead with elbows against pads and pause briefly at horizontal."],
+              ["fba_5_a1", "Standing DB Lateral Raise", "Dumbbells", "12–15", "Lean 10° forward and raise dumbbells out-and-slightly-forward without swinging."],
+              ["fba_5_a2", "Incline DB Lateral Raise", "Dumbbells", "12–15", "Brace chest against 75° bench so zero hip momentum helps the side delts."],
+              ["fba_5_a3", "Dual-Cable Cuff Lateral Raise", "Cable", "12–15", "Cross wrist-cuff cables at hip height for constant tension throughout the arc."]
+            ]),
+            S("6", 3, 60, "0–1 RIR", "Anterior & Bracing Trunk", null, [
+              ["fba_6_std", "Ab Wheel Rollout", "Bodyweight", "12–15", "Keep ribs tucked down and roll forward only as far as lower back stays flat."],
+              ["fba_6_shf", "Kneeling Cable Crunch", "Cable", "12–15", "Lock hips over knees and flex ribcage down toward floor against rope load."],
+              ["fba_6_a1", "Weighted Decline Crunch", "Dumbbells", "12–15", "Hold dumbbell at chest on decline bench and curl torso smoothly off pad."],
+              ["fba_6_a2", "Hanging Leg Raise", "Bodyweight", "12–15", "Curl pelvis upward at the top of every rep to load lower rectus abdominis."],
+              ["fba_6_a3", "Swiss-Ball Rollout / Stir-Pot", "Bodyweight", "12–15", "Plant forearms on ball in plank and push elbows forward without hip sag."]
+            ])
+          ]
+        },
+        fullB: {
+          id: "fullB", title: "Full Body B", shortTitle: "Full B", cycle: "B", theme: "pull", estMin: 48, defaultLiss: "bike",
+          shortDesc: "Barbell RDL, Pull-Ups, Incline Press, Split Squat, Curls & Calves",
+          subtitle: "Hinge & Vertical Pull Lead, Incline Push, Unilateral Legs, Arms & Calves",
+          exercises: [
+            S("1", 4, 150, "1–2 RIR", "Hip-Dominant Main Hinge", null, [
+              ["fbb_1_std", "Barbell RDL", "Barbell", "6–8", "Pack lats, push hips straight back with soft knees, and reverse from deep hamstring stretch."],
+              ["fbb_1_shf", "Smith RDL", "Smith", "8–10", "Guided vertical path lets you load hamstrings and glutes securely post-shift."],
+              ["fbb_1_a1", "Trap-Bar Deadlift", "Barbell", "6–8", "Stand centered inside handles, brace core hard, and drive evenly through whole foot."],
+              ["fbb_1_a2", "DB RDL", "Dumbbells", "8–10", "Trace dumbbells down outer thighs with flat back and pause briefly at bottom stretch."],
+              ["fbb_1_a3", "45° Glute-Ham Extension", "Machine", "8–10", "Hug plate at sternum and drive hips into pad using hamstrings and glutes."]
+            ]),
+            S("2", 4, 150, "1–2 RIR", "Vertical Pull Main Lift", null, [
+              ["fbb_2_std", "Weighted Pull-Ups", "Bodyweight", "6–10", "Depress shoulders from dead hang and drive elbows down until chin clears bar."],
+              ["fbb_2_shf", "Wide-Grip Lat Pulldown", "Cable", "8–10", "Anchor knees firmly under pad and pull bar to upper chest without swinging back."],
+              ["fbb_2_a1", "Iso-Lateral High Pulldown", "Machine", "8–10", "Pull independent machine handles down in frontal plane for symmetrical lat work."],
+              ["fbb_2_a2", "Close Neutral-Grip Pulldown", "Cable", "8–10", "Drive elbows tight in front of torso to target lower iliac lat fibers."],
+              ["fbb_2_a3", "DB Bench Pullover", "Dumbbells", "8–10", "Lie across bench and lower dumbbell deep behind head to load stretched lats."]
+            ]),
+            S("3", 3, 120, "1–2 RIR", "Incline Upper-Chest Push", null, [
+              ["fbb_3_std", "Incline Dumbbell Press (30°)", "Dumbbells", "8–10", "Lower dumbbells for 2s on 30° bench into full pec stretch and press smoothly."],
+              ["fbb_3_shf", "Iso-Lateral Incline Press", "Machine", "8–12", "Set seat height for clavicular path and control eccentric without stack bounce."],
+              ["fbb_3_a1", "Incline Barbell Press", "Barbell", "8–10", "Lower bar under control to upper chest below clavicles and drive to lockout."],
+              ["fbb_3_a2", "Incline Smith Press (30°)", "Smith", "8–12", "Fixed 30° path isolates upper chest safely when stabilizers are fatigued."],
+              ["fbb_3_a3", "Low-to-High Cable Press", "Cable", "10–12", "Press low cables upward from 30° bench for continuous upper-pec tension."]
+            ]),
+            S("4", 3, 120, "1–2 RIR", "Knee-Dominant Single-Leg & Press", null, [
+              ["fbb_4_std", "Bulgarian Split Squat", "Dumbbells", "8–12", "Sink straight down with slight forward torso lean so front quad and glute share load (/leg)."],
+              ["fbb_4_shf", "45° Plate-Loaded Leg Press", "Machine", "10–12", "Place feet shoulder-width on lower sled and press smoothly without locking knees hard."],
+              ["fbb_4_a1", "Dumbbell Walking Lunges", "Dumbbells", "10–12", "Step long enough to keep heel planted and drive tall through front leg (/leg)."],
+              ["fbb_4_a2", "Single-Leg Press", "Machine", "10–12", "Keep pelvis square against seat pad and push through midfoot on each leg (/leg)."],
+              ["fbb_4_a3", "Horizontal Leg Press", "Machine", "10–12", "On pin-loaded horizontal sled, use full knee range with steady 2s lowering."]
+            ]),
+            S("5", 3, 75, "0–1 RIR", "Biceps & Forearm Flexors", null, [
+              ["fbb_5_std", "Incline Dumbbell Curl (45°)", "Dumbbells", "12–15", "Keep elbows pointed straight at floor on 45° bench for stretched biceps tension."],
+              ["fbb_5_shf", "Bayesian Cable Curl", "Cable", "12–15", "Face away from low cable so resistance peaks in the lengthened bottom half (/arm)."],
+              ["fbb_5_a1", "EZ-Bar Preacher Curl", "Barbell", "12–15", "Keep upper arms glued to preacher pad and squeeze hard at top contraction."],
+              ["fbb_5_a2", "Machine Preacher Curl", "Machine", "12–15", "Control 2s eccentric all the way down without letting stack slam."],
+              ["fbb_5_a3", "Seated Alt. Hammer Curl", "Dumbbells", "12–15", "Alternate neutral-grip dumbbells seated upright to build brachialis thickness."]
+            ]),
+            S("6", 3, 60, "0–1 RIR", "Calves Gastrocnemius & Soleus", null, [
+              ["fbb_6_std", "Standing Calf Raise", "Machine", "12–15", "On standing calf machine, hold a strict 2s bottom stretch before rising high."],
+              ["fbb_6_shf", "45° Straight-Knee Calf Press", "Machine", "12–15", "Press balls of feet off lower leg-press sled with locked knees and 2s pause."],
+              ["fbb_6_a1", "Single-Leg DB Calf Raise", "Dumbbells", "12–15", "Lower heel deep below step edge for 2s and press straight over big toe (/leg)."],
+              ["fbb_6_a2", "Seated Calf Raise Machine", "Machine", "12–15", "Eliminate bounce at bottom dorsiflexion to load soleus cleanly."],
+              ["fbb_6_a3", "Hack Squat Calf Raise", "Machine", "12–15", "Brace under hack-squat pads and drive forefoot through full ankle range."]
+            ])
+          ]
+        },
+        fullC: {
+          id: "fullC", title: "Full Body C", shortTitle: "Full C", cycle: "C", theme: "legs", estMin: 48, defaultLiss: "walk",
+          shortDesc: "Leg Press, Shoulder Press, Hip Thrust, T-Bar Row, Triceps & Pallof",
+          subtitle: "Leg Press & Overhead Press Lead, Hip Thrust, Upper Back, Triceps & Trunk",
+          exercises: [
+            S("1", 4, 150, "1–2 RIR", "Knee-Dominant Main Press / Squat", null, [
+              ["fbc_1_std", "45° Plate-Loaded Leg Press", "Machine", "6–10", "Lower sled deep with lower back glued to pad and drive evenly through whole foot."],
+              ["fbc_1_shf", "Machine Hack Squat", "Machine", "8–10", "Sink hips below knees on guided sled for high quad output with zero balance limit."],
+              ["fbc_1_a1", "Barbell Front Squat", "Barbell", "6–8", "Hold high clean or cross-arm rack and stay tall out of the hole."],
+              ["fbc_1_a2", "Belt Squat", "Machine", "8–10", "On belt-squat machine or low cable, push quads near failure without axial back fatigue."],
+              ["fbc_1_a3", "DB Front-Rack Squat", "Dumbbells", "8–10", "Prop dumbbells on front delts, brace abs, and squat deep with upright torso."]
+            ]),
+            S("2", 4, 150, "1–2 RIR", "Vertical Push Main Lift", null, [
+              ["fbc_2_std", "Seated DB Shoulder Press", "Dumbbells", "6–10", "Brace back into 80° pad, lower bells to ear height, and press smoothly overhead."],
+              ["fbc_2_shf", "Machine Shoulder Press", "Machine", "8–10", "Keep elbows slightly forward of torso line and control 2s negative."],
+              ["fbc_2_a1", "Standing Overhead Press", "Barbell", "6–8", "Lock quads and glutes rigid and drive bar straight overhead past chin."],
+              ["fbc_2_a2", "Seated Smith Press", "Smith", "8–10", "Lower bar under 2s control to chin height and press to clean lockout."],
+              ["fbc_2_a3", "Iso-Lateral Shoulder Press", "Machine", "8–10", "Drive converging levers overhead while keeping ribcage stacked down."]
+            ]),
+            S("3", 3, 120, "1–2 RIR", "Hip-Dominant Glutes & Hamstrings", null, [
+              ["fbc_3_std", "Barbell Hip Thrust", "Barbell", "8–10", "Hinge around shoulder blades on bench, keep shins vertical at top, and hold 1s squeeze."],
+              ["fbc_3_shf", "Hip Thrust Machine", "Machine", "8–12", "Drive heels through platform into full hip extension without lumbar arch."],
+              ["fbc_3_a1", "Smith Hip Thrust", "Smith", "8–12", "Guided Smith track lets you focus purely on peak glute contraction."],
+              ["fbc_3_a2", "DB Hip Thrust", "Dumbbells", "10–12", "Anchor heavy dumbbell over hip crease on pad and pause 1s at full lockout."],
+              ["fbc_3_a3", "Lying Machine Leg Curl", "Machine", "10–12", "Keep pelvis pressed flat to pad and control 2s lowering to full extension."]
+            ]),
+            S("4", 3, 120, "1–2 RIR", "Upper-Back & Posterior Pull", null, [
+              ["fbc_4_std", "Chest-Supported T-Bar Row", "Machine", "8–12", "Plant chest on pad, protract shoulder blades at bottom, and row handles tight."],
+              ["fbc_4_shf", "Wide-Grip Cable Row", "Cable", "10–12", "Sit tall and pull wide bar to upper chest to load mid-traps, rhomboids, and rear delts."],
+              ["fbc_4_a1", "Barbell Bent-Over Row", "Barbell", "8–10", "Hold braced hip hinge and drive elbows back past ribs without torso jerk."],
+              ["fbc_4_a2", "Bench-Supported Single-Arm Row", "Dumbbells", "8–12", "Post free hand on bench and sweep dumbbell back toward hip pocket (/side)."],
+              ["fbc_4_a3", "Cable Rope Face Pull", "Cable", "12–15", "Pull high rope toward forehead while rotating thumbs back to load rear delts and cuff."]
+            ]),
+            S("5", 3, 75, "0–1 RIR", "Overhead & Lateral Triceps", null, [
+              ["fbc_5_std", "Overhead Rope Tricep Ext", "Cable", "12–15", "Hinge forward from cable stack with elbows high so long head stretches fully."],
+              ["fbc_5_shf", "Seated Machine Overhead Ext", "Machine", "12–15", "Keep elbows pointed forward-high and lower into full behind-neck tricep stretch."],
+              ["fbc_5_a1", "EZ-Bar Skullcrusher", "Barbell", "12–15", "Incline arms slightly back behind head so triceps stay loaded at lockout."],
+              ["fbc_5_a2", "Rope Tricep Pushdown", "Cable", "12–15", "Keep elbows pinned beside torso and flare rope outward at bottom squeeze."],
+              ["fbc_5_a3", "Decline DB Tricep Ext", "Dumbbells", "12–15", "Lower dumbbells slowly beside ears and extend elbows smoothly without flare."]
+            ]),
+            S("6", 3, 60, "0–1 RIR", "Anti-Rotation & Lateral Trunk", null, [
+              ["fbc_6_std", "Standing Cable Pallof Press", "Cable", "12–15", "Brace abs and glutes square while pressing chest-high cable straight out (/side)."],
+              ["fbc_6_shf", "Seated Torso Rotation", "Machine", "12–15", "On torso-rotation machine, rotate ribcage smoothly and control 2s return (/side)."],
+              ["fbc_6_a1", "Heavy Single-Arm DB Carry", "Dumbbells", "12–15", "Walk 12 slow steps carrying heavy DB beside thigh without lateral lean (/side)."],
+              ["fbc_6_a2", "High-to-Low Woodchopper", "Cable", "12–15", "Pull high cable diagonally across braced hips with smooth oblique control (/side)."],
+              ["fbc_6_a3", "Hanging Oblique Knee Raise", "Bodyweight", "12–15", "Curl knees up toward alternating shoulders without swinging from lats."]
+            ])
+          ]
+        }
       };
 
       var AUDIT_ROWS = [
@@ -3563,7 +4012,7 @@
       }
 
       function buildSeedDay(dayId) {
-        var src = PROGRAM_SEED[dayId];
+        var src = PROGRAM_SEED[dayId] || EXTRA_CYCLE_SEEDS[dayId];
         if (!src) return null;
         var exList = src.exercises.map(function (ex) {
           var vMap = {};
@@ -3716,11 +4165,82 @@
         "lb_5b_std": { oldCue: "Walk 12 slow steps per side resisting any lateral ribcage tilt (/side).", newCue: "Carry heavy DB suitcase-style beside thigh for 12 slow steps, resisting any lateral ribcage tilt (/side)." }
       };
 
-      function buildDefaultProgram() {
+      function buildDefaultProgram(cycleId) {
+        var cid = normalizeCycleId(cycleId);
+        var ids = CYCLE_DAY_IDS[cid] || SEED_DAY_IDS;
         return {
           version: 2,
-          days: SEED_DAY_IDS.map(function (id) { return buildSeedDay(id); })
+          days: ids.map(function (id) { return buildSeedDay(id); })
         };
+      }
+
+      function applyOnboardingPrefsToProgram(prog, expLevel, equipPref) {
+        if (!prog || !Array.isArray(prog.days)) return prog;
+        prog.days.forEach(function (day) {
+          if (!day || !Array.isArray(day.exercises)) return;
+          day.exercises.forEach(function (ex, idx) {
+            if (!ex || !ex.variants) return;
+            var isCompound = ex.restSec >= 120;
+            if (expLevel === "new") {
+              if (isCompound) {
+                ex.sets = 3;
+                ex.rir = "2–3 RIR";
+              }
+            } else if (expLevel === "year") {
+              if (idx === 0) {
+                ex.sets = ex.sets >= 4 ? 5 : 4;
+                ex.rir = "0–1 RIR";
+              } else if (isCompound) {
+                ex.rir = "0–1 RIR";
+              }
+            }
+            if (equipPref === "machines") {
+              var curStdEq = ex.variants.standard && ex.variants.standard.equipment;
+              if (curStdEq !== "Machine" && curStdEq !== "Cable") {
+                for (var mi = 1; mi < VARIANT_KEYS.length; mi++) {
+                  var mKey = VARIANT_KEYS[mi];
+                  var mOpt = ex.variants[mKey];
+                  if (mOpt && (mOpt.equipment === "Machine" || mOpt.equipment === "Cable")) {
+                    var tmpStdM = ex.variants.standard;
+                    ex.variants.standard = mOpt;
+                    ex.variants[mKey] = tmpStdM;
+                    break;
+                  }
+                }
+              }
+            } else if (equipPref === "free") {
+              var curFreeEq = ex.variants.standard && ex.variants.standard.equipment;
+              if (curFreeEq !== "Barbell" && curFreeEq !== "Dumbbells" && curFreeEq !== "Bodyweight") {
+                var swapKey = null;
+                for (var fi = 1; fi < VARIANT_KEYS.length; fi++) {
+                  var fKey = VARIANT_KEYS[fi];
+                  var fOpt = ex.variants[fKey];
+                  if (fOpt && (fOpt.equipment === "Barbell" || fOpt.equipment === "Dumbbells")) {
+                    swapKey = fKey;
+                    break;
+                  }
+                }
+                if (!swapKey) {
+                  for (var bi = 1; bi < VARIANT_KEYS.length; bi++) {
+                    var bKey = VARIANT_KEYS[bi];
+                    var bOpt = ex.variants[bKey];
+                    if (bOpt && bOpt.equipment === "Bodyweight") {
+                      swapKey = bKey;
+                      break;
+                    }
+                  }
+                }
+                if (swapKey) {
+                  var tmpStdF = ex.variants.standard;
+                  ex.variants.standard = ex.variants[swapKey];
+                  ex.variants[swapKey] = tmpStdF;
+                }
+              }
+            }
+          });
+          day.estMin = computeDayEstMin(day.exercises);
+        });
+        return prog;
       }
 
       function computeDayLabels(day) {
@@ -3895,9 +4415,11 @@
         };
       }
 
-      function sanitizeProgram(rawProg) {
+      function sanitizeProgram(rawProg, cycleId) {
+        var cid = normalizeCycleId(cycleId);
+        var allowedIds = CYCLE_DAY_IDS[cid] || SEED_DAY_IDS;
         if (!rawProg || typeof rawProg !== "object" || Array.isArray(rawProg) || !Array.isArray(rawProg.days) || !rawProg.days.length) {
-          return buildDefaultProgram();
+          return buildDefaultProgram(cid);
         }
         var cleanDays = [];
         var seenDays = {};
@@ -3905,7 +4427,7 @@
           var rd = rawProg.days[d];
           if (!rd || typeof rd !== "object") continue;
           var did = String(rd.id || "").trim();
-          if (SEED_DAY_IDS.indexOf(did) < 0 || seenDays[did]) continue;
+          if (allowedIds.indexOf(did) < 0 || seenDays[did]) continue;
           seenDays[did] = 1;
           var seedDay = buildSeedDay(did);
           var cleanExs = [];
@@ -3923,7 +4445,7 @@
             id: did,
             title: String(rd.title || seedDay.title).trim().slice(0, 64) || seedDay.title,
             shortTitle: String(rd.shortTitle || seedDay.shortTitle).trim().slice(0, 32) || seedDay.shortTitle,
-            cycle: (rd.cycle === "A" || rd.cycle === "B") ? rd.cycle : seedDay.cycle,
+            cycle: (rd.cycle === "A" || rd.cycle === "B" || rd.cycle === "C") ? rd.cycle : seedDay.cycle,
             theme: VALID_SPLIT_DAYS.indexOf(rd.theme) >= 0 ? rd.theme : seedDay.theme,
             shortDesc: String(rd.shortDesc || seedDay.shortDesc).trim().slice(0, 120) || seedDay.shortDesc,
             subtitle: String(rd.subtitle || seedDay.subtitle).trim().slice(0, 140) || seedDay.subtitle,
@@ -3933,15 +4455,15 @@
           });
         }
         if (!cleanDays.length) {
-          return buildDefaultProgram();
+          return buildDefaultProgram(cid);
         }
-        SEED_DAY_IDS.forEach(function (sid) {
+        allowedIds.forEach(function (sid) {
           if (!seenDays[sid]) {
             seenDays[sid] = 1;
             cleanDays.push(buildSeedDay(sid));
           }
         });
-        var needsV2Rename = !(Number(rawProg.version) >= 2);
+        var needsV2Rename = cid === "ppl" && !(Number(rawProg.version) >= 2);
         if (needsV2Rename) {
           for (var rdi = 0; rdi < cleanDays.length; rdi++) {
             var cDay = cleanDays[rdi];
@@ -3979,6 +4501,7 @@
       }
 
       function createDefaultState() {
+        var defPpl = buildDefaultProgram("ppl");
         return {
           version: 6,
           activeWorkoutId: "pushA",
@@ -4015,7 +4538,10 @@
           deloadPending: false,
           dataNoticeSeen: false,
           backupReminder: { enabled: true, lastShownAt: null, snoozedUntil: null },
-          program: buildDefaultProgram(),
+          onboardingSeen: false,
+          activeCycle: "ppl",
+          programs: { ppl: defPpl },
+          program: defPpl,
           whatsNewSeen: ""
         };
       }
@@ -4037,7 +4563,7 @@
         var exName = String(raw.name || "").trim().slice(0, 64);
         if (!exName) return null;
         var exId = String(raw.id || "").trim();
-        if (!exId || /^(?:pa|pb|pla|plb|la|lb)_/.test(exId)) {
+        if (!exId || /^(?:pa|pb|pla|plb|la|lb|upa|upb|loa|lob|fba|fbb|fbc)_/.test(exId)) {
           exId = "add_" + workoutId + "_" + Date.now().toString(36) + "_" + (idx + 1) + "_" + Math.random().toString(36).slice(2, 6);
         }
         var equip = VALID_ADDED_EQUIP.indexOf(raw.equipment) >= 0 ? raw.equipment : "Dumbbells";
@@ -4082,13 +4608,13 @@
         var base = createDefaultState();
         if (!p || typeof p !== "object") return base;
         var nxt = p.nextWorkoutId || p.nextUpWorkoutId;
-        base.nextWorkoutId = WORKOUT_ORDER.indexOf(nxt) >= 0 ? nxt : "pushA";
+        base.nextWorkoutId = ALL_KNOWN_DAY_IDS.indexOf(nxt) >= 0 ? nxt : "pushA";
         // Any legacy 1.4.4 customWorkouts are intentionally dropped; fall back cleanly to nextWorkoutId if one was active
-        base.activeWorkoutId = WORKOUT_ORDER.indexOf(p.activeWorkoutId) >= 0 ? p.activeWorkoutId : base.nextWorkoutId;
+        base.activeWorkoutId = ALL_KNOWN_DAY_IDS.indexOf(p.activeWorkoutId) >= 0 ? p.activeWorkoutId : base.nextWorkoutId;
 
         if (p.addedExercises && typeof p.addedExercises === "object" && !Array.isArray(p.addedExercises)) {
           var seenAddedIds = {};
-          WORKOUT_ORDER.forEach(function (wid) {
+          ALL_KNOWN_DAY_IDS.forEach(function (wid) {
             var rawList = p.addedExercises[wid];
             if (!Array.isArray(rawList) || !rawList.length) return;
             var cleanList = [];
@@ -4210,12 +4736,28 @@
           };
         }
         base.whatsNewSeen = typeof p.whatsNewSeen === "string" ? p.whatsNewSeen.trim().slice(0, 40) : "";
-        base.program = sanitizeProgram(p.program);
+        base.onboardingSeen = !!p.onboardingSeen;
 
-        // Fold legacy state.addedExercises idempotently into base.program while preserving base.addedExercises untouched
+        var cleanPrograms = {};
+        var hasIncomingPrograms = !!(p.programs && typeof p.programs === "object" && !Array.isArray(p.programs));
+        if (hasIncomingPrograms) {
+          for (var ci = 0; ci < CYCLES.length; ci++) {
+            var cidKey = CYCLES[ci].id;
+            if (p.programs[cidKey] && typeof p.programs[cidKey] === "object" && !Array.isArray(p.programs[cidKey])) {
+              cleanPrograms[cidKey] = sanitizeProgram(p.programs[cidKey], cidKey);
+            }
+          }
+          if (!cleanPrograms.ppl) {
+            cleanPrograms.ppl = sanitizeProgram(p["prog" + "ram"], "ppl");
+          }
+        } else {
+          cleanPrograms.ppl = sanitizeProgram(p["prog" + "ram"], "ppl");
+        }
+
+        // Fold legacy state.addedExercises idempotently into cleanPrograms.ppl while preserving base.addedExercises untouched
         var dayMapById = {};
-        base.program.days.forEach(function (d) { dayMapById[d.id] = d; });
-        var foldedMap = base.program.foldedAddedIds || {};
+        cleanPrograms.ppl.days.forEach(function (d) { dayMapById[d.id] = d; });
+        var foldedMap = cleanPrograms.ppl.foldedAddedIds || {};
         Object.keys(base.addedExercises).forEach(function (wid) {
           var list = base.addedExercises[wid];
           var targetDay = dayMapById[wid];
@@ -4233,10 +4775,23 @@
           targetDay.estMin = computeDayEstMin(targetDay.exercises);
         });
         if (Object.keys(foldedMap).length) {
-          base.program.foldedAddedIds = foldedMap;
+          cleanPrograms.ppl.foldedAddedIds = foldedMap;
         }
 
-        var progOrder = base.program.days.map(function (d) { return d.id; });
+        var resolvedCycle = (hasIncomingPrograms || typeof p.activeCycle === "string") ? normalizeCycleId(p.activeCycle) : "ppl";
+        if (!cleanPrograms[resolvedCycle]) {
+          cleanPrograms[resolvedCycle] = buildDefaultProgram(resolvedCycle);
+        }
+        base.programs = cleanPrograms;
+        base.activeCycle = resolvedCycle;
+        // Write-only legacy mirror key so a backup restored into 1.4.19 still carries a valid PPL programme
+        var rawLegacyMirror = p["prog" + "ram"];
+        base["prog" + "ram"] = (!hasIncomingPrograms && rawLegacyMirror && typeof rawLegacyMirror === "object" && !Array.isArray(rawLegacyMirror))
+          ? rawLegacyMirror
+          : cleanPrograms.ppl;
+
+        var activeProg = base.programs[base.activeCycle] || base.programs.ppl;
+        var progOrder = activeProg.days.map(function (d) { return d.id; });
         base.nextWorkoutId = progOrder.indexOf(base.nextWorkoutId) >= 0 ? base.nextWorkoutId : (progOrder[0] || "pushA");
         base.activeWorkoutId = progOrder.indexOf(base.activeWorkoutId) >= 0 ? base.activeWorkoutId : base.nextWorkoutId;
         return base;
@@ -4524,31 +5079,34 @@
         rawSnapStorageRemove(SNAP_INDEX_KEY);
       }
 
-      var fallbackDefaultProgram = buildDefaultProgram();
+      var fallbackDefaultProgram = buildDefaultProgram("ppl");
 
       function seedKnownVariantMetaFromDefault() {
-        fallbackDefaultProgram.days.forEach(function (wk) {
-          var labels = computeDayLabels(wk);
-          wk.exercises.forEach(function (ex, exIdx) {
-            var dispSlot = labels[exIdx] || ex.slotId;
-            VARIANT_KEYS.forEach(function (vk) {
-              var opt = ex.variants && ex.variants[vk];
-              if (opt && opt.id && !knownVariantMeta[opt.id]) {
-                knownVariantMeta[opt.id] = {
-                  id: opt.id,
-                  name: opt.name,
-                  equipment: opt.equipment,
-                  workoutId: wk.id,
-                  workoutTitle: wk.shortTitle,
-                  theme: wk.theme,
-                  slot: dispSlot,
-                  slotId: ex.slotId,
-                  sets: ex.sets,
-                  repsText: opt.repsText,
-                  maxReps: opt.maxReps,
-                  isSingleVariant: false
-                };
-              }
+        CYCLES.forEach(function (c) {
+          var cProg = buildDefaultProgram(c.id);
+          cProg.days.forEach(function (wk) {
+            var labels = computeDayLabels(wk);
+            wk.exercises.forEach(function (ex, exIdx) {
+              var dispSlot = labels[exIdx] || ex.slotId;
+              VARIANT_KEYS.forEach(function (vk) {
+                var opt = ex.variants && ex.variants[vk];
+                if (opt && opt.id && !knownVariantMeta[opt.id]) {
+                  knownVariantMeta[opt.id] = {
+                    id: opt.id,
+                    name: opt.name,
+                    equipment: opt.equipment,
+                    workoutId: wk.id,
+                    workoutTitle: wk.shortTitle,
+                    theme: wk.theme,
+                    slot: dispSlot,
+                    slotId: ex.slotId,
+                    sets: ex.sets,
+                    repsText: opt.repsText,
+                    maxReps: opt.maxReps,
+                    isSingleVariant: false
+                  };
+                }
+              });
             });
           });
         });
@@ -4557,10 +5115,35 @@
 
       function getProgram(stateOverride) {
         var sObj = stateOverride || state;
-        if (sObj && sObj.program && Array.isArray(sObj.program.days) && sObj.program.days.length) {
-          return sObj.program;
+        if (sObj && sObj.programs && typeof sObj.programs === "object") {
+          var actCyc = normalizeCycleId(sObj.activeCycle);
+          var actProg = sObj.programs[actCyc];
+          if (actProg && Array.isArray(actProg.days) && actProg.days.length) {
+            return actProg;
+          }
+          if (sObj.programs.ppl && Array.isArray(sObj.programs.ppl.days) && sObj.programs.ppl.days.length) {
+            return sObj.programs.ppl;
+          }
         }
-        return fallbackDefaultProgram;
+        return buildDefaultProgram("ppl");
+      }
+
+      function findWorkoutAcrossAllCycles(workoutId, stateOverride) {
+        if (!workoutId) return null;
+        var curHit = getWorkoutById(workoutId);
+        if (curHit) return curHit;
+        var sObj = stateOverride || state;
+        if (sObj && sObj.programs && typeof sObj.programs === "object") {
+          var pKeys = Object.keys(sObj.programs);
+          for (var i = 0; i < pKeys.length; i++) {
+            var pr = sObj.programs[pKeys[i]];
+            if (!pr || !Array.isArray(pr.days)) continue;
+            for (var j = 0; j < pr.days.length; j++) {
+              if (pr.days[j] && pr.days[j].id === workoutId) return pr.days[j];
+            }
+          }
+        }
+        return buildSeedDay(workoutId);
       }
 
       function refreshProgramOrder(progOverride) {
@@ -4573,12 +5156,27 @@
 
       function rebuildVariantMeta(stateOverride) {
         var sObj = stateOverride || state;
-        var prog = getProgram(sObj);
         Object.keys(BUILTIN_VARIANT_META).forEach(function (k) {
           knownVariantMeta[k] = BUILTIN_VARIANT_META[k];
           delete BUILTIN_VARIANT_META[k];
         });
-        prog.days.forEach(function (wk) {
+        var progsToIndex = [];
+        if (sObj && sObj.programs && typeof sObj.programs === "object") {
+          var actId = normalizeCycleId(sObj.activeCycle);
+          CYCLES.forEach(function (c) {
+            if (c.id !== actId && sObj.programs[c.id] && Array.isArray(sObj.programs[c.id].days)) {
+              progsToIndex.push(sObj.programs[c.id]);
+            }
+          });
+        }
+        progsToIndex.push(getProgram(sObj));
+        var allDaysToIndex = [];
+        progsToIndex.forEach(function (pr) {
+          if (pr && Array.isArray(pr.days)) {
+            pr.days.forEach(function (d) { allDaysToIndex.push(d); });
+          }
+        });
+        allDaysToIndex.forEach(function (wk) {
           if (!wk || !Array.isArray(wk.exercises)) return;
           wk.estMin = computeDayEstMin(wk.exercises);
           var labels = computeDayLabels(wk);
@@ -4637,10 +5235,12 @@
               writeSnapIndexVersion(curBuildVer);
             }
             loadedState = hydrateState(parsedRaw);
-            if (!parsedRaw || !parsedRaw.program || typeof parsedRaw.program !== "object" || !(Number(parsedRaw.program.version) >= 2)) {
+            var hadProgramsMap = !!(parsedRaw && parsedRaw.programs && typeof parsedRaw.programs === "object" && !Array.isArray(parsedRaw.programs));
+            var hadV2Ppl = !!(hadProgramsMap && parsedRaw.programs.ppl && Number(parsedRaw.programs.ppl.version) >= 2);
+            if (!hadProgramsMap || !hadV2Ppl) {
               safeStorageSet(STORAGE_KEY, JSON.stringify(loadedState));
             }
-            refreshProgramOrder(loadedState.program);
+            refreshProgramOrder(getProgram(loadedState));
             rebuildVariantMeta(loadedState);
             return loadedState;
           }
@@ -4654,7 +5254,7 @@
             }
             var migrated = hydrateState(parsedLegacy);
             safeStorageSet(STORAGE_KEY, JSON.stringify(migrated));
-            refreshProgramOrder(migrated.program);
+            refreshProgramOrder(getProgram(migrated));
             rebuildVariantMeta(migrated);
             return migrated;
           }
@@ -4666,7 +5266,7 @@
           }
         } catch (e) {}
         loadedState = createDefaultState();
-        refreshProgramOrder(loadedState.program);
+        refreshProgramOrder(getProgram(loadedState));
         rebuildVariantMeta(loadedState);
         return loadedState;
       }
@@ -4719,6 +5319,7 @@
       }
 
       var state = loadState();
+      var bootHadStoredLogKeys = !!(state && state.logs && typeof state.logs === "object" && Object.keys(state.logs).length > 0);
       var activeTab = "train";
       var settingsPage = "menu"; // menu | stats | appearance | training | feedback | vault
       var statsFilterDays = 0; // 0 = All, 30 = 30d, 7 = 7d
@@ -4738,7 +5339,149 @@
       var lastEditIdTs = 0;
       var confirmRestoreDay = false;
       var confirmRestoreProgram = false;
+      var pendingCycleSwitch = null;
+      var onboardingDraft = null;
+      var onboardingFromSummary = false;
       var emptyFinishNudged = false;
+
+      function hasAnyFilledLogData(logsObj) {
+        if (!logsObj || typeof logsObj !== "object") return false;
+        var lKeys = Object.keys(logsObj);
+        for (var li = 0; li < lKeys.length; li++) {
+          var lVal = logsObj[lKeys[li]];
+          if (Array.isArray(lVal)) {
+            for (var ri = 0; ri < lVal.length; ri++) {
+              var row = lVal[ri];
+              if (row && (row.done || String(row.kg || "").trim() !== "" || String(row.reps || "").trim() !== "")) return true;
+            }
+          } else if (lVal && typeof lVal === "object") {
+            if (lVal.done || String(lVal.kg || "").trim() !== "" || String(lVal.reps || "").trim() !== "") return true;
+          }
+        }
+        return false;
+      }
+
+      function isEligibleForOnboarding(sObj) {
+        var st = sObj || state;
+        if (!st || st.onboardingSeen) return false;
+        if (bootHadStoredLogKeys) return false;
+        if (Array.isArray(st.history) && st.history.length > 0) return false;
+        if (hasAnyFilledLogData(st.logs)) return false;
+        if (st.benchmarks && typeof st.benchmarks === "object" && Object.keys(st.benchmarks).length > 0) return false;
+        return true;
+      }
+
+      function cycleForWeeklyDays(daysNum) {
+        var d = parseInt(daysNum, 10) || 4;
+        if (d <= 3) return "fullBody";
+        if (d === 4) return "upperLower";
+        return "ppl";
+      }
+
+      function createDefaultOnboardingDraft() {
+        return {
+          step: 1,
+          weeklyGoal: 4,
+          exp: "months",
+          equip: "both",
+          chosenCycle: "upperLower"
+        };
+      }
+
+      function skipOnboardingToDefaultPpl() {
+        onboardingDraft = null;
+        onboardingFromSummary = false;
+        state.weeklyGoal = 4;
+        if (!state.programs || typeof state.programs !== "object") {
+          state.programs = { ppl: buildDefaultProgram("ppl") };
+        } else if (!state.programs.ppl) {
+          state.programs.ppl = buildDefaultProgram("ppl");
+        }
+        state.activeCycle = "ppl";
+        refreshProgramOrder();
+        state.activeWorkoutId = WORKOUT_ORDER[0] || "pushA";
+        state.nextWorkoutId = state.activeWorkoutId;
+        state.onboardingSeen = true;
+        rebuildVariantMeta();
+        saveState();
+        closeModal();
+        renderAll();
+      }
+
+      function commitOnboardingChoice(cycleIdOverride) {
+        var draft = onboardingDraft || createDefaultOnboardingDraft();
+        var targetCycle = normalizeCycleId(cycleIdOverride || draft.chosenCycle || cycleForWeeklyDays(draft.weeklyGoal));
+        state.weeklyGoal = Math.min(7, Math.max(1, parseInt(draft.weeklyGoal, 10) || 4));
+        if (!state.programs || typeof state.programs !== "object") {
+          state.programs = { ppl: buildDefaultProgram("ppl") };
+        }
+        var freshBuilt = applyOnboardingPrefsToProgram(buildDefaultProgram(targetCycle), draft.exp, draft.equip);
+        state.programs[targetCycle] = freshBuilt;
+        if (state.programs.ppl) state["prog" + "ram"] = state.programs.ppl;
+        state.activeCycle = targetCycle;
+        state.slotModes = {};
+        state.onboardingSeen = true;
+        onboardingDraft = null;
+        onboardingFromSummary = false;
+        refreshProgramOrder();
+        var firstDay = WORKOUT_ORDER[0] || "pushA";
+        state.activeWorkoutId = firstDay;
+        state.nextWorkoutId = firstDay;
+        cascadeCards = true;
+        rebuildVariantMeta();
+        saveState();
+        triggerHaptic("success");
+        closeModal();
+        renderAll();
+      }
+
+      function executeCycleSwitch(toCycle, clearOpenLogs) {
+        var destCycle = normalizeCycleId(toCycle);
+        var prevCycle = normalizeCycleId(state.activeCycle);
+        var prevMeta = getCycleMeta(prevCycle);
+        var nextMeta = getCycleMeta(destCycle);
+        if (clearOpenLogs) {
+          var curWk = getActiveWorkout();
+          if (curWk) resetWorkoutAllVariantChecks(curWk.id);
+          state.sessionStartedAt = null;
+          state.setTags = {};
+          clearInterval(restTick);
+          restTick = null;
+          restActive = false;
+          restPaused = false;
+          state.timerCollapsed = false;
+          notifyNativeRestEnd();
+        }
+        if (!state.programs || typeof state.programs !== "object") {
+          state.programs = { ppl: buildDefaultProgram("ppl") };
+        }
+        if (!state.programs[destCycle]) {
+          state.programs[destCycle] = buildDefaultProgram(destCycle);
+        }
+        state.activeCycle = destCycle;
+        refreshProgramOrder();
+        var firstDayId = WORKOUT_ORDER[0] || "pushA";
+        state.activeWorkoutId = firstDayId;
+        state.nextWorkoutId = firstDayId;
+        pendingCycleSwitch = null;
+        cascadeCards = true;
+        rebuildVariantMeta();
+        saveState();
+        triggerHaptic("success");
+        closeModal();
+        renderAll();
+        showToast("Switched to " + nextMeta.name + ". Your " + prevMeta.short + " edits are kept.", false);
+      }
+
+      function maybeOpenOnboardingAfterSplash() {
+        if (!appBootComplete) return;
+        if (!isEligibleForOnboarding(state)) return;
+        if (activeModal === "onboarding") return;
+        onboardingDraft = createDefaultOnboardingDraft();
+        onboardingFromSummary = false;
+        openModal("onboarding");
+        renderDataSafetySlot();
+      }
 
       function createDefaultAddExerciseDraft() {
         return {
@@ -4766,7 +5509,7 @@
       }
 
       function getActiveWorkout() {
-        return getWorkoutById(state.activeWorkoutId) || getWorkoutById("pushA") || getProgram().days[0];
+        return getWorkoutById(state.activeWorkoutId) || getWorkoutById(WORKOUT_ORDER[0]) || getProgram().days[0];
       }
 
       function normalizeDuplicateExerciseKey(rawName, stripParens) {
@@ -5121,7 +5864,7 @@
       }
 
       function isCenteredModalKind(kind) {
-        return kind === "add-exercise" || kind === "swap" || kind === "restore-confirm" || kind === "edit-exercise";
+        return kind === "add-exercise" || kind === "swap" || kind === "restore-confirm" || kind === "edit-exercise" || kind === "cycle-switch" || kind === "onboarding";
       }
 
       function dismissSwapConfirmBackToSwap() {
@@ -5184,6 +5927,15 @@
         } else if (kind === "modal") {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "cycle-switch-confirm") { pendingCycleSwitch = null; closeModal(); }
+          else if (activeModal === "cycle-switch" && onboardingFromSummary && onboardingDraft) {
+            onboardingFromSummary = false;
+            activeModal = "onboarding";
+            var mpOnb = document.getElementById("modal-portal");
+            if (mpOnb) mpOnb.classList.toggle("is-centered", true);
+            renderModal();
+          }
+          else if (activeModal === "onboarding") skipOnboardingToDefaultPpl();
           else closeModal();
         } else if (kind === "rest") {
           clearInterval(restTick);
@@ -5199,6 +5951,15 @@
         } else {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "cycle-switch-confirm") { pendingCycleSwitch = null; closeModal(); }
+          else if (activeModal === "cycle-switch" && onboardingFromSummary && onboardingDraft) {
+            onboardingFromSummary = false;
+            activeModal = "onboarding";
+            var mpOnb2 = document.getElementById("modal-portal");
+            if (mpOnb2) mpOnb2.classList.toggle("is-centered", true);
+            renderModal();
+          }
+          else if (activeModal === "onboarding") skipOnboardingToDefaultPpl();
           else if (activeModal) closeModal();
           if (openMenu) closeAllPopovers();
         }
@@ -5841,7 +6602,7 @@
             for (var di = 0; di < h.setDetails.length; di++) {
               var d = h.setDetails[di];
               if (d && (d.variantId === variantId || baseAddedVariantId(d.variantId) === cleanId)) {
-                var hWk = h.workoutId ? getWorkoutById(h.workoutId) : null;
+                var hWk = h.workoutId ? findWorkoutAcrossAllCycles(h.workoutId, sObj) : null;
                 return {
                   id: cleanId,
                   name: String(d.name || cleanId),
@@ -6482,6 +7243,12 @@
           subEl.textContent = wk.shortTitle + " • " + (activeIsShift ? "12h-Shift Track" : "Fresh Track");
         }
 
+        var activeCycMeta = getCycleMeta(state.activeCycle);
+        var cycSwName = document.getElementById("cycle-switch-name");
+        var cycSwDays = document.getElementById("cycle-switch-days");
+        if (cycSwName) cycSwName.textContent = activeCycMeta.short;
+        if (cycSwDays) cycSwDays.textContent = activeCycMeta.days + " days";
+
         var cycTag = document.getElementById("hdr-cycle-tag");
         var wTitle = document.getElementById("hdr-workout-title");
         var wTracks = document.getElementById("hdr-workout-tracks");
@@ -6553,8 +7320,10 @@
       function renderSheets() {
         var wg = document.getElementById("workout-grid-body");
         if (wg) {
-          var buildCycleBlock = function (heading, colorHex, ids) {
-            var cards = ids.map(function (id) {
+          var buildCycleBlock = function (heading, colorHex, ids, estLabel) {
+            var validIds = ids.filter(function (id) { return !!getWorkoutById(id); });
+            var gridCls = validIds.length === 2 ? "cycle-grid-2" : "cycle-grid-3";
+            var cards = validIds.map(function (id) {
               var w = getWorkoutById(id);
               var tot = w.exercises.reduce(function (a, e) { return a + e.sets; }, 0);
               var isCur = id === state.activeWorkoutId;
@@ -6569,14 +7338,25 @@
               '</button>';
             }).join("");
             return '<div>' +
-              '<div class="cycle-row-hdr" style="margin-bottom:6px;"><span style="color:' + colorHex + ';">' + heading + '</span><span style="color:#94a3b8;">~56–58m</span></div>' +
-              '<div class="cycle-grid-3">' + cards + '</div>' +
+              '<div class="cycle-row-hdr" style="margin-bottom:6px;"><span style="color:' + colorHex + ';">' + heading + '</span><span style="color:#94a3b8;">' + (estLabel || "~50–56m") + '</span></div>' +
+              '<div class="' + gridCls + '">' + cards + '</div>' +
             '</div>';
           };
-          wg.innerHTML =
-            buildCycleBlock("Cycle A • Base Compounds", "#6ee7b7", ["pushA", "pullA", "legsA"]) +
-            '<div class="divider"></div>' +
-            buildCycleBlock("Cycle B • 5-Gap Anatomical Patches", "#7dd3fc", ["pushB", "pullB", "legsB"]);
+          var actCyc = normalizeCycleId(state.activeCycle);
+          if (actCyc === "upperLower") {
+            wg.innerHTML =
+              buildCycleBlock("Cycle A • Horizontal & Squat Lead", "#6ee7b7", ["upperA", "lowerA"], "~48–50m") +
+              '<div class="divider"></div>' +
+              buildCycleBlock("Cycle B • Overhead & Hinge Lead", "#7dd3fc", ["upperB", "lowerB"], "~48–50m");
+          } else if (actCyc === "fullBody") {
+            wg.innerHTML =
+              buildCycleBlock("Full Body • 3-Day Rotation", "#6ee7b7", ["fullA", "fullB", "fullC"], "~48–50m");
+          } else {
+            wg.innerHTML =
+              buildCycleBlock("Cycle A • Base Compounds", "#6ee7b7", ["pushA", "pullA", "legsA"], "~56–58m") +
+              '<div class="divider"></div>' +
+              buildCycleBlock("Cycle B • 5-Gap Anatomical Patches", "#7dd3fc", ["pushB", "pullB", "legsB"], "~56–58m");
+          }
         }
         bindCloseButtonsIn(document.getElementById("popover-portal"));
       }
@@ -6811,6 +7591,10 @@
       function renderDataSafetySlot() {
         var slot = document.getElementById("data-safety-slot");
         if (!slot) return;
+        if (activeModal === "onboarding" || onboardingFromSummary) {
+          slot.innerHTML = "";
+          return;
+        }
         var histLen = Array.isArray(state.history) ? state.history.length : 0;
         if (histLen === 0 && !state.dataNoticeSeen) {
           slot.innerHTML =
@@ -7134,7 +7918,7 @@
           var x = Math.round(idx * colW + colW * 0.18);
           var bw = Math.max(14, Math.round(colW * 0.64));
           var y = h - padB - bh;
-          var wk = s && s.workoutId ? getWorkoutById(s.workoutId) : null;
+          var wk = s && s.workoutId ? findWorkoutAcrossAllCycles(s.workoutId) : null;
           var th = (s && VALID_SPLIT_DAYS.indexOf(s.workoutTheme) >= 0) ? s.workoutTheme : (wk ? wk.theme : "push");
           var fill = th === "pull" ? "#38bdf8" : (th === "legs" ? "#a78bfa" : "#34d399");
           var lbl = (s.workoutName || s.workoutId || "").replace("Push ", "Ps").replace("Pull ", "Pl").replace("Legs ", "Lg");
@@ -7174,7 +7958,7 @@
         var logsList = an.filteredHistory.filter(function (h) {
           if (logFilter === "all") return true;
           if (logFilter === "shift") return !!h.shiftMode;
-          var wk = h && h.workoutId ? getWorkoutById(h.workoutId) : null;
+          var wk = h && h.workoutId ? findWorkoutAcrossAllCycles(h.workoutId) : null;
           var th = (h && VALID_SPLIT_DAYS.indexOf(h.workoutTheme) >= 0) ? h.workoutTheme : (wk ? wk.theme : "");
           return th === logFilter;
         });
@@ -7351,8 +8135,11 @@
                     return (
                       '<div class="glass-well tabular logbook-row" data-history-id="' + esc(String(h.id)) + '" style="padding:12px;border-radius:16px;display:flex;flex-direction:column;gap:5px;">' +
                         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                          '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
+                          '<div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">' +
                             '<strong style="font-size:13.5px;color:#ffffff;">' + esc(h.workoutName || h.workoutId) + '</strong>' +
+                            (normalizeCycleId(h.cycleId || "ppl") !== normalizeCycleId(state.activeCycle)
+                              ? '<span class="mini-tag logbook-cycle-tag">' + esc(getCycleMeta(h.cycleId || "ppl").short) + '</span>'
+                              : '') +
                             (h.shiftMode ? '<span class="mini-tag is-shift">12h-Shift</span>' : '') +
                             (h.durationMin ? '<span class="mini-tag">' + h.durationMin + 'm</span>' : '') +
                           '</div>' +
@@ -7915,7 +8702,7 @@
                 '</div>' +
 
                 '<div class="glass-well" style="padding:12px;border-radius:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-                  '<div><div class="sheet-label" style="font-size:12.5px;">Restore the whole programme</div><div class="sheet-desc">Resets all six workouts to the default programme. Your sessions and history are not touched.</div></div>' +
+                  '<div><div class="sheet-label" style="font-size:12.5px;">Restore the whole programme</div><div class="sheet-desc">Resets all ' + (getCycleMeta(state.activeCycle).days === 4 ? 'four' : (getCycleMeta(state.activeCycle).days === 3 ? 'three' : 'six')) + ' workouts to the default programme. Your sessions and history are not touched.</div></div>' +
                   '<button type="button" data-action="restore-whole-program" class="glass-btn-neutral" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmRestoreProgram ? "#fda4af" : "#e2e8f0") + ';flex-shrink:0;">' + (confirmRestoreProgram ? "Confirm Restore" : "Restore All") + '</button>' +
                 '</div>' +
               '</div>' +
@@ -8694,22 +9481,23 @@
 
       function buildCycleCompleteSummaryData() {
         var allHist = Array.isArray(state.history) ? state.history : [];
-        var blockNewest = allHist.slice(0, 6);
+        var blockLen = Math.max(1, WORKOUT_ORDER.length || 6);
+        var blockNewest = allHist.slice(0, blockLen);
         var blockOldestFirst = blockNewest.slice().reverse();
-        var earlierSessions = allHist.slice(6);
+        var earlierSessions = allHist.slice(blockLen);
 
         var coveredMap = {};
         blockNewest.forEach(function (h) {
           if (h && h.workoutId) coveredMap[h.workoutId] = true;
         });
-        var isFullSixCycle = blockNewest.length === 6 && WORKOUT_ORDER.every(function (wid) { return !!coveredMap[wid]; });
-        var heading = isFullSixCycle ? "CYCLE COMPLETE" : "BLOCK SUMMARY";
+        var isFullBlockCycle = blockNewest.length === blockLen && WORKOUT_ORDER.every(function (wid) { return !!coveredMap[wid]; });
+        var heading = isFullBlockCycle ? "CYCLE COMPLETE" : "BLOCK SUMMARY";
 
         var totalTonnage = 0;
         var sessionRows = blockOldestFirst.map(function (h) {
           var ton = Math.round(Number(h && h.tonnageKg) || 0);
           totalTonnage += ton;
-          var hDay = (h && h.workoutId) ? getWorkoutById(h.workoutId) : null;
+          var hDay = (h && h.workoutId) ? findWorkoutAcrossAllCycles(h.workoutId) : null;
           var shortTitle = hDay
             ? hDay.shortTitle
             : String((h && (h.workoutName || h.workoutId)) || "Workout");
@@ -8800,7 +9588,7 @@
       }
 
       function applyNextWorkoutDeloadPrefill() {
-        var targetId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
+        var targetId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "pushA");
         var wk = getWorkoutById(targetId) || getActiveWorkout();
         var useShift = !!state.shiftMode;
         wk.exercises.forEach(function (ex) {
@@ -9034,6 +9822,152 @@
               '<button id="cancel-restore-btn" type="button" data-action="cancel-restore" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
             '</div>';
           bindCloseButtonsIn(hdr);
+          return;
+        }
+
+        if (activeModal === "cycle-switch") {
+          var markedCycleId = (onboardingFromSummary && onboardingDraft)
+            ? normalizeCycleId(onboardingDraft.chosenCycle)
+            : normalizeCycleId(state.activeCycle);
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-shift">Training Programme</span>' +
+                '<h2 style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Choose Your Cycle</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Close Cycle Picker") +
+            '</div>';
+          body.innerHTML =
+            '<div style="display:flex;flex-direction:column;gap:9px;">' +
+              CYCLES.map(function (c) {
+                var isCur = c.id === markedCycleId;
+                return (
+                  '<button type="button" data-action="choose-cycle" data-cycle="' + esc(c.id) + '" class="' + (isCur ? "glass-btn-accent" : "vibrancy-tile") + '" style="width:100%;text-align:left;padding:13px;border-radius:18px;display:flex;flex-direction:column;gap:5px;">' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                      '<span style="font-size:14px;font-weight:800;color:#ffffff;">' + esc(c.name) + '</span>' +
+                      '<span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
+                        '<span class="mini-tag tabular">' + c.days + ' days</span>' +
+                        (isCur ? '<span class="mini-tag" style="background:rgba(var(--accent-rgb),0.24);border-color:rgba(var(--accent-rgb),0.55);color:#ffffff;">Active ✓</span>' : '') +
+                      '</span>' +
+                    '</div>' +
+                    '<span style="font-size:12px;line-height:1.45;color:#cbd5e1;">' + esc(c.blurb) + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
+          bindCloseButtonsIn(hdr);
+          return;
+        }
+
+        if (activeModal === "cycle-switch-confirm" && pendingCycleSwitch) {
+          var pcs = pendingCycleSwitch;
+          var pcsNextMeta = getCycleMeta(pcs.toCycle);
+          var pcsPrevMeta = getCycleMeta(pcs.fromCycle);
+          var pcsHeadline = pcs.loggedCount === 1
+            ? "Switching cycle clears 1 logged set."
+            : ("Switching cycle clears " + pcs.loggedCount + " logged sets.");
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Switch Cycle • ' + esc(pcsNextMeta.short) + '</span>' +
+                '<h2 id="cycle-switch-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(pcsHeadline) + '</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              '<div>Switching from <strong style="color:#ffffff;">' + esc(pcsPrevMeta.name) + '</strong> to <strong style="color:var(--accent-hex);">' + esc(pcsNextMeta.name) + '</strong> clears today’s unfinished session (' + formatSetCountText(pcs.loggedCount) + ' logged).</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.82);">Your ' + esc(pcsPrevMeta.short) + ' programme edits, past sessions and saved benchmarks stay intact.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-cycle-switch-btn" type="button" data-action="cancel-cycle-switch" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+              '<button id="confirm-cycle-switch-btn" type="button" data-action="confirm-cycle-switch" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Switch Cycle</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "onboarding") {
+          if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
+          var ob = onboardingDraft;
+          var stepLbl = ob.step <= 3 ? ("Question " + ob.step + " of 3") : "Your Programme";
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+              '<span class="mini-tag is-shift">' + esc(stepLbl) + '</span>' +
+              '<button id="onboard-skip-btn" type="button" data-action="onboard-skip" class="glass-pill" style="height:32px;padding:0 12px;border-radius:999px;font-size:11.5px;font-weight:700;color:#cbd5e1;">Skip</button>' +
+            '</div>';
+
+          if (ob.step === 1) {
+            body.innerHTML =
+              '<div style="display:flex;flex-direction:column;gap:12px;">' +
+                '<h2 style="font-size:16px;font-weight:800;color:#ffffff;margin:0;line-height:1.3;">How many days a week do you train?</h2>' +
+                '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;" class="tabular">' +
+                  [2, 3, 4, 5, 6].map(function (dNum) {
+                    return '<button type="button" data-action="onboard-pick-days" data-days="' + dNum + '" class="vibrancy-tile" style="height:52px;border-radius:16px;font-size:16px;font-weight:800;color:#ffffff;display:flex;align-items:center;justify-content:center;">' + dNum + '</button>';
+                  }).join("") +
+                '</div>' +
+              '</div>';
+            return;
+          }
+
+          if (ob.step === 2) {
+            var expRows = [
+              { val: "new", title: "New to this", sub: "3 sets on main lifts · 2–3 reps in reserve" },
+              { val: "months", title: "A few months", sub: "Balanced volume · 1–2 reps in reserve" },
+              { val: "year", title: "A year or more", sub: "Higher lead-lift volume · 0–1 reps in reserve" }
+            ];
+            body.innerHTML =
+              '<div style="display:flex;flex-direction:column;gap:10px;">' +
+                '<h2 style="font-size:16px;font-weight:800;color:#ffffff;margin:0;line-height:1.3;">How long have you been training?</h2>' +
+                expRows.map(function (r) {
+                  return (
+                    '<button type="button" data-action="onboard-pick-exp" data-exp="' + r.val + '" class="vibrancy-tile" style="width:100%;text-align:left;padding:13px 14px;border-radius:17px;display:flex;flex-direction:column;gap:3px;">' +
+                      '<span style="font-size:14px;font-weight:800;color:#ffffff;">' + esc(r.title) + '</span>' +
+                      '<span style="font-size:11.5px;color:#94a3b8;">' + esc(r.sub) + '</span>' +
+                    '</button>'
+                  );
+                }).join("") +
+                '<button type="button" data-action="onboard-back" class="glass-btn-neutral" style="height:36px;align-self:flex-start;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;">← Back</button>' +
+              '</div>';
+            return;
+          }
+
+          if (ob.step === 3) {
+            var eqRows = [
+              { val: "machines", title: "Machines and cables", sub: "Puts machine and cable movements first on each slot" },
+              { val: "free", title: "Free weights", sub: "Puts barbell and dumbbell movements first on each slot" },
+              { val: "both", title: "A bit of both", sub: "Balanced mix of free weights, cables and machines" }
+            ];
+            body.innerHTML =
+              '<div style="display:flex;flex-direction:column;gap:10px;">' +
+                '<h2 style="font-size:16px;font-weight:800;color:#ffffff;margin:0;line-height:1.3;">What do you train with?</h2>' +
+                eqRows.map(function (r) {
+                  return (
+                    '<button type="button" data-action="onboard-pick-equip" data-equip="' + r.val + '" class="vibrancy-tile" style="width:100%;text-align:left;padding:13px 14px;border-radius:17px;display:flex;flex-direction:column;gap:3px;">' +
+                      '<span style="font-size:14px;font-weight:800;color:#ffffff;">' + esc(r.title) + '</span>' +
+                      '<span style="font-size:11.5px;color:#94a3b8;">' + esc(r.sub) + '</span>' +
+                    '</button>'
+                  );
+                }).join("") +
+                '<button type="button" data-action="onboard-back" class="glass-btn-neutral" style="height:36px;align-self:flex-start;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;">← Back</button>' +
+              '</div>';
+            return;
+          }
+
+          var recMeta = getCycleMeta(ob.chosenCycle);
+          body.innerHTML =
+            '<div style="display:flex;flex-direction:column;gap:11px;">' +
+              '<div class="glass-well" style="padding:14px;border-radius:18px;display:flex;flex-direction:column;gap:6px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                  '<h2 id="onboard-chosen-name" style="font-size:16.5px;font-weight:800;color:#ffffff;margin:0;">' + esc(recMeta.name) + '</h2>' +
+                  '<span id="onboard-chosen-days" class="mini-tag is-shift tabular">' + recMeta.days + ' days</span>' +
+                '</div>' +
+                '<p id="onboard-chosen-blurb" style="margin:0;font-size:12.5px;line-height:1.46;color:#e2e8f0;">' + esc(recMeta.blurb) + '</p>' +
+                '<div class="tabular" style="font-size:11px;color:#94a3b8;padding-top:3px;border-top:1px solid rgba(255,255,255,0.08);">Push / Pull / Legs: 6 days · Upper / Lower: 4 days · Full Body: 3 days</div>' +
+              '</div>' +
+              '<button id="onboard-start-btn" type="button" data-action="onboard-start" class="glass-btn-accent" style="height:46px;border-radius:999px;font-size:13px;font-weight:800;">Start this programme</button>' +
+              '<button id="onboard-choose-other-btn" type="button" data-action="onboard-choose-other" class="glass-btn-neutral" style="height:42px;border-radius:999px;font-size:12px;font-weight:700;">Choose another cycle</button>' +
+            '</div>';
           return;
         }
 
@@ -9652,6 +10586,7 @@
         state.history.unshift({
           id: Date.now(),
           timestamp: new Date().toISOString(),
+          cycleId: normalizeCycleId(state.activeCycle),
           workoutId: fId,
           workoutName: fWk.title,
           shiftMode: loggedShiftMode,
@@ -9684,7 +10619,8 @@
         saveState();
         takeSnapshot(state, "after a session");
         renderAll();
-        if (fId === "legsB") {
+        var lastCycleDayId = WORKOUT_ORDER[WORKOUT_ORDER.length - 1];
+        if (fId === lastCycleDayId) {
           openModal("cycle-complete");
         } else {
           var nxtLoggedWk = getWorkoutById(nxt) || fWk;
@@ -9759,9 +10695,9 @@
         if (obj.sessionHistory !== undefined && !Array.isArray(obj.sessionHistory)) return false;
         if (typeof obj.version === "number" && isFinite(obj.version)) return true;
         if (Array.isArray(obj.history) || Array.isArray(obj.sessionHistory)) return true;
-        if (typeof obj.activeWorkoutId === "string" && WORKOUT_ORDER.indexOf(obj.activeWorkoutId) >= 0) return true;
-        if (typeof obj.nextWorkoutId === "string" && WORKOUT_ORDER.indexOf(obj.nextWorkoutId) >= 0) return true;
-        if (typeof obj.nextUpWorkoutId === "string" && WORKOUT_ORDER.indexOf(obj.nextUpWorkoutId) >= 0) return true;
+        if (typeof obj.activeWorkoutId === "string" && ALL_KNOWN_DAY_IDS.indexOf(obj.activeWorkoutId) >= 0) return true;
+        if (typeof obj.nextWorkoutId === "string" && ALL_KNOWN_DAY_IDS.indexOf(obj.nextWorkoutId) >= 0) return true;
+        if (typeof obj.nextUpWorkoutId === "string" && ALL_KNOWN_DAY_IDS.indexOf(obj.nextUpWorkoutId) >= 0) return true;
         return false;
       }
 
@@ -9820,7 +10756,7 @@
               tsOk = !isNaN(new Date(entry.timestamp).getTime());
             }
           }
-          var widOk = !!(entry && typeof entry.workoutId === "string" && WORKOUT_ORDER.indexOf(entry.workoutId) >= 0);
+          var widOk = !!(entry && typeof entry.workoutId === "string" && ALL_KNOWN_DAY_IDS.indexOf(entry.workoutId) >= 0);
           var cSetsOk = !!(entry && typeof entry.completedSets === "number" && isFinite(entry.completedSets) && entry.completedSets >= 0);
           var tSetsOk = !!(entry && typeof entry.totalSets === "number" && isFinite(entry.totalSets) && entry.totalSets >= 0);
           if (!tsOk || !widOk || !cSetsOk || !tSetsOk) {
@@ -9901,7 +10837,7 @@
         var rawToRestore = (snapObj && snapObj.state) ? snapObj.state : undoRef.fallbackState;
         if (!rawToRestore) return;
         state = hydrateState(rawToRestore);
-        refreshProgramOrder(state.program);
+        refreshProgramOrder(getProgram(state));
         rebuildVariantMeta(state);
         clearAllS1AutoFillLinks();
         unsavedNoteDrafts = {};
@@ -9924,7 +10860,7 @@
         pendingRestoreConfirm = null;
         var preRestoreSnap = takeSnapshot(state, "before a restore");
         state = hydrateState(target.incoming);
-        refreshProgramOrder(state.program);
+        refreshProgramOrder(getProgram(state));
         rebuildVariantMeta(state);
         state.deloadPending = false;
         clearAllS1AutoFillLinks();
@@ -9984,6 +10920,15 @@
             if (ev.stopPropagation) ev.stopPropagation();
             if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
             else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+            else if (activeModal === "cycle-switch-confirm") { pendingCycleSwitch = null; closeModal(); }
+            else if (activeModal === "cycle-switch" && onboardingFromSummary && onboardingDraft) {
+              onboardingFromSummary = false;
+              activeModal = "onboarding";
+              var mpBd1 = document.getElementById("modal-portal");
+              if (mpBd1) mpBd1.classList.toggle("is-centered", true);
+              renderModal();
+            }
+            else if (activeModal === "onboarding") skipOnboardingToDefaultPpl();
             else closeModal();
           }
         });
@@ -10069,6 +11014,15 @@
           blurActiveTextInput();
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "cycle-switch-confirm") { pendingCycleSwitch = null; closeModal(); }
+          else if (activeModal === "cycle-switch" && onboardingFromSummary && onboardingDraft) {
+            onboardingFromSummary = false;
+            activeModal = "onboarding";
+            var mpBd2 = document.getElementById("modal-portal");
+            if (mpBd2) mpBd2.classList.toggle("is-centered", true);
+            renderModal();
+          }
+          else if (activeModal === "onboarding") skipOnboardingToDefaultPpl();
           else closeModal();
           return;
         }
@@ -10579,6 +11533,118 @@
           return;
         }
 
+        if (act === "open-cycle-switch") {
+          onboardingFromSummary = false;
+          pendingCycleSwitch = null;
+          openModal("cycle-switch");
+          return;
+        }
+
+        if (act === "choose-cycle") {
+          var chosenCyc = normalizeCycleId(btn.getAttribute("data-cycle"));
+          if (onboardingFromSummary && onboardingDraft) {
+            onboardingDraft.chosenCycle = chosenCyc;
+            commitOnboardingChoice(chosenCyc);
+            return;
+          }
+          if (chosenCyc === normalizeCycleId(state.activeCycle)) {
+            closeModal();
+            return;
+          }
+          var curSwWk = getActiveWorkout();
+          var curSwStats = curSwWk ? getWorkoutSessionStats(curSwWk.id) : { done: 0 };
+          if (curSwStats.done > 0) {
+            pendingCycleSwitch = {
+              fromCycle: normalizeCycleId(state.activeCycle),
+              toCycle: chosenCyc,
+              loggedCount: curSwStats.done
+            };
+            activeModal = "cycle-switch-confirm";
+            triggerHaptic("warning");
+            var mpSw = document.getElementById("modal-portal");
+            if (mpSw) mpSw.classList.remove("is-centered");
+            renderModal();
+            return;
+          }
+          executeCycleSwitch(chosenCyc, false);
+          return;
+        }
+
+        if (act === "cancel-cycle-switch") {
+          pendingCycleSwitch = null;
+          closeModal();
+          return;
+        }
+
+        if (act === "confirm-cycle-switch") {
+          if (!pendingCycleSwitch) { closeModal(); return; }
+          var targetSw = pendingCycleSwitch.toCycle;
+          pendingCycleSwitch = null;
+          executeCycleSwitch(targetSw, true);
+          return;
+        }
+
+        if (act === "onboard-skip") {
+          triggerHaptic("light");
+          skipOnboardingToDefaultPpl();
+          return;
+        }
+
+        if (act === "onboard-pick-days") {
+          if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
+          var pickedDays = parseInt(btn.getAttribute("data-days"), 10) || 4;
+          onboardingDraft.weeklyGoal = pickedDays;
+          onboardingDraft.chosenCycle = cycleForWeeklyDays(pickedDays);
+          onboardingDraft.step = 2;
+          triggerHaptic("selection");
+          renderModal();
+          return;
+        }
+
+        if (act === "onboard-pick-exp") {
+          if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
+          var pickedExp = btn.getAttribute("data-exp") || "months";
+          onboardingDraft.exp = (pickedExp === "new" || pickedExp === "year") ? pickedExp : "months";
+          onboardingDraft.step = 3;
+          triggerHaptic("selection");
+          renderModal();
+          return;
+        }
+
+        if (act === "onboard-pick-equip") {
+          if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
+          var pickedEq = btn.getAttribute("data-equip") || "both";
+          onboardingDraft.equip = (pickedEq === "machines" || pickedEq === "free") ? pickedEq : "both";
+          onboardingDraft.step = 4;
+          triggerHaptic("selection");
+          renderModal();
+          return;
+        }
+
+        if (act === "onboard-back") {
+          if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
+          onboardingDraft.step = Math.max(1, onboardingDraft.step - 1);
+          triggerHaptic("light");
+          renderModal();
+          return;
+        }
+
+        if (act === "onboard-start") {
+          commitOnboardingChoice(null);
+          return;
+        }
+
+        if (act === "onboard-choose-other") {
+          if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
+          onboardingFromSummary = true;
+          activeModal = "cycle-switch";
+          triggerHaptic("light");
+          var mpCo = document.getElementById("modal-portal");
+          if (mpCo) mpCo.classList.toggle("is-centered", true);
+          renderModal();
+          return;
+        }
+
         if (act === "restore-this-workout") {
           confirmClearDay = false;
           confirmRestoreProgram = false;
@@ -10589,13 +11655,14 @@
             return;
           }
           var rwCur = getActiveWorkout();
-          if (!rwCur) return;
+          var rwProg = getProgram();
+          if (!rwCur || !rwProg) return;
           var prevDaySnap = JSON.parse(JSON.stringify(rwCur));
           var freshSeedDay = buildSeedDay(rwCur.id);
           if (!freshSeedDay) return;
-          for (var di = 0; di < state.program.days.length; di++) {
-            if (state.program.days[di].id === rwCur.id) {
-              state.program.days[di] = freshSeedDay;
+          for (var di = 0; di < rwProg.days.length; di++) {
+            if (rwProg.days[di].id === rwCur.id) {
+              rwProg.days[di] = freshSeedDay;
               break;
             }
           }
@@ -10609,9 +11676,10 @@
             durationMs: 5000,
             actionLabel: "Undo",
             onUndo: function () {
-              for (var udi = 0; udi < state.program.days.length; udi++) {
-                if (state.program.days[udi].id === prevDaySnap.id) {
-                  state.program.days[udi] = prevDaySnap;
+              var undoProg = getProgram();
+              for (var udi = 0; udi < undoProg.days.length; udi++) {
+                if (undoProg.days[udi].id === prevDaySnap.id) {
+                  undoProg.days[udi] = prevDaySnap;
                   break;
                 }
               }
@@ -10634,8 +11702,10 @@
             renderSettingsView();
             return;
           }
-          var prevProgSnap = JSON.parse(JSON.stringify(state.program));
-          state.program = buildDefaultProgram();
+          var actCycForRestore = normalizeCycleId(state.activeCycle);
+          var prevProgSnap = JSON.parse(JSON.stringify(getProgram()));
+          state.programs[actCycForRestore] = buildDefaultProgram(actCycForRestore);
+          if (state.programs.ppl) state["prog" + "ram"] = state.programs.ppl;
           confirmRestoreProgram = false;
           refreshProgramOrder();
           rebuildVariantMeta();
@@ -10646,7 +11716,8 @@
             durationMs: 5000,
             actionLabel: "Undo",
             onUndo: function () {
-              state.program = prevProgSnap;
+              state.programs[actCycForRestore] = prevProgSnap;
+              if (state.programs.ppl) state["prog" + "ram"] = state.programs.ppl;
               refreshProgramOrder();
               rebuildVariantMeta();
               saveState();
@@ -11505,7 +12576,7 @@
         if (act === "finish-session") { requestFinishSession(); return; }
         if (act === "confirm-finish-session") { commitSessionLog(); return; }
         if (act === "cycle-repeat-block") {
-          var repNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
+          var repNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "pushA");
           var repNextWk = getWorkoutById(repNextId) || getActiveWorkout();
           closeModal();
           showToast("Block complete · Up next: " + repNextWk.shortTitle, true);
@@ -11513,7 +12584,7 @@
         }
         if (act === "cycle-deload-next") {
           triggerHaptic("medium");
-          var dldNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
+          var dldNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "pushA");
           var dldNextWk = getWorkoutById(dldNextId) || getActiveWorkout();
           applyNextWorkoutDeloadPrefill();
           state.deloadPending = true;
@@ -11627,7 +12698,8 @@
           safeStorageRemove(STORAGE_KEY);
           LEGACY_KEYS.forEach(safeStorageRemove);
           state = createDefaultState();
-          refreshProgramOrder(state.program);
+          state.onboardingSeen = true;
+          refreshProgramOrder(getProgram(state));
           rebuildVariantMeta(state);
           clearAllS1AutoFillLinks();
           unsavedNoteDrafts = {};
@@ -12015,6 +13087,16 @@
         }
         if (e.key === "Escape") {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+          else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "cycle-switch-confirm") { pendingCycleSwitch = null; closeModal(); }
+          else if (activeModal === "cycle-switch" && onboardingFromSummary && onboardingDraft) {
+            onboardingFromSummary = false;
+            activeModal = "onboarding";
+            var mpEsc = document.getElementById("modal-portal");
+            if (mpEsc) mpEsc.classList.toggle("is-centered", true);
+            renderModal();
+          }
+          else if (activeModal === "onboarding") skipOnboardingToDefaultPpl();
           else if (activeModal) closeModal();
           else if (openMenu) closeAllPopovers();
           else if (coachOpen) setCoachOpen(false);
@@ -13004,6 +14086,10 @@
       backupReminderDue = evaluateBackupReminderDue();
       renderAll();
       appBootComplete = true;
+      onWelcomeSplashFinished = maybeOpenOnboardingAfterSplash;
+      if (welcomeSplashDone) {
+        maybeOpenOnboardingAfterSplash();
+      }
       pushWidgetSnapshot();
       initCoach();
       hydrateOfflineMediaForStoredHistory();
