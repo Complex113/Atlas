@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.8" />
+  <meta id="meta-app-version" name="app-version" content="1.4.9" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -196,6 +196,19 @@
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
       transition: background-color 0.45s ease;
+    }
+
+    html.is-overlay-locked {
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+    }
+    body.is-overlay-locked {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
     }
 
     button, input, select, textarea {
@@ -1635,6 +1648,8 @@
       backdrop-filter: blur(8px);
       opacity: 0;
       pointer-events: none;
+      overscroll-behavior: none;
+      touch-action: none;
       transition: opacity 0.26s ease;
     }
     #popover-scrim.is-open { opacity: 1; pointer-events: auto; }
@@ -1657,6 +1672,8 @@
       transition: opacity 0.24s var(--spring-fluid), transform 0.28s var(--spring-bounce);
       max-height: calc(100vh - 140px);
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
     .popover-sheet.is-open {
       opacity: 1;
@@ -1929,18 +1946,6 @@
       .add-ex-rx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
-    /* Icon Error Banner in Settings (1.4.4 Fix 3) */
-    .icon-error-banner {
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: rgba(127, 29, 29, 0.34);
-      border: 1px solid rgba(251, 113, 133, 0.45);
-      color: #fecdd3;
-      font-size: 11.5px;
-      font-weight: 600;
-      line-height: 1.38;
-    }
-
     .sheet-stack { display: flex; flex-direction: column; gap: 11px; }
     .sheet-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -1964,6 +1969,7 @@
       justify-content: center;
       opacity: 0;
       pointer-events: none;
+      overscroll-behavior: none;
       transition: opacity 0.24s ease;
     }
     @media (min-width: 560px) {
@@ -1989,6 +1995,8 @@
     .modal-body {
       padding: 14px 16px calc(max(var(--safe-bottom), 16px) + 14px);
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -2065,6 +2073,8 @@
       backdrop-filter: blur(8px);
       opacity: 0;
       pointer-events: none;
+      overscroll-behavior: none;
+      touch-action: none;
       transition: opacity 0.28s ease;
     }
     #coach-backdrop.is-open { opacity: 1; pointer-events: auto; }
@@ -3117,12 +3127,11 @@
         base.themePreset = validThemes.indexOf(p.themePreset) >= 0 ? p.themePreset : "dynamic";
 
         var validIcons = APP_ICONS.map(function (ic) { return ic.id; });
-        base.appIcon = validIcons.indexOf(p.appIcon) >= 0 ? p.appIcon : "default";
         base.syncIconTheme = p.syncIconTheme !== false;
-        if (window.__atlasNativeShell && typeof window.__atlasActualIcon === "string" && validIcons.indexOf(window.__atlasActualIcon) >= 0) {
-          base.appIcon = window.__atlasActualIcon;
-        } else if (base.syncIconTheme && !window.__atlasNativeShell) {
-          var hydratedMappedIcon = {
+        if (validIcons.indexOf(p.appIcon) >= 0) {
+          base.appIcon = p.appIcon;
+        } else if (base.syncIconTheme) {
+          base.appIcon = {
             dynamic: "default",
             crystal: "AtlasCrystal",
             emerald: "AtlasEmerald",
@@ -3132,7 +3141,8 @@
             crimson: "AtlasCrimson",
             oled: "AtlasEmerald"
           }[base.themePreset] || "default";
-          base.appIcon = hydratedMappedIcon;
+        } else {
+          base.appIcon = "default";
         }
 
         base.haptics = p.haptics !== false;
@@ -3243,9 +3253,6 @@
       var addExerciseDupConfirmedKey = "";
       var addExerciseDupMatch = null;
       var emptyFinishNudged = false;
-      var lastIconErrorMsg = "";
-      var pendingIconThemeFollow = null;
-      var pendingNativeIconRequest = null;
 
       function createDefaultAddExerciseDraft() {
         return {
@@ -3526,124 +3533,22 @@
         return "default";
       }
 
-      function getReportedAppIcon() {
-        if (window.__atlasNativeShell && typeof window.__atlasActualIcon === "string") {
-          return normalizeValidIconId(window.__atlasActualIcon);
-        }
+      function getChosenAppIcon() {
         return normalizeValidIconId(state.appIcon);
       }
 
-      function applyNativeIconBridge(iconId, silent) {
+      function applyNativeIconBridge(iconId) {
         var targetId = normalizeValidIconId(iconId || "default");
-        if (window.__atlasNativeShell) {
-          pendingNativeIconRequest = { iconId: targetId, silent: !!silent, at: Date.now() };
-        }
         try {
           if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon) {
-            window.webkit.messageHandlers.atlasIcon.postMessage({ icon: iconId || "default", silent: !!silent });
+            window.webkit.messageHandlers.atlasIcon.postMessage({ icon: targetId });
           }
         } catch (e) {}
       }
 
-      function queryNativeActualIcon() {
-        try {
-          if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon) {
-            window.webkit.messageHandlers.atlasIcon.postMessage({ action: "query" });
-          }
-        } catch (e) {}
-      }
-
-      window.__atlasSyncActualIcon = function (actualIconId) {
-        var cleanActual = normalizeValidIconId(actualIconId);
-        var prevReported = window.__atlasActualIcon;
-        window.__atlasActualIcon = cleanActual;
-
-        if (pendingNativeIconRequest && pendingNativeIconRequest.iconId === cleanActual) {
-          var wasSilent = !!pendingNativeIconRequest.silent;
-          lastIconErrorMsg = "";
-          if (pendingIconThemeFollow && pendingIconThemeFollow.iconId === cleanActual && state.syncIconTheme) {
-            var followThemeSync = pendingIconThemeFollow.matchTheme;
-            if (followThemeSync) {
-              state.themePreset = followThemeSync;
-              if (state.glass === "oled") state.glass = "balanced";
-            }
-          }
-          pendingNativeIconRequest = null;
-          pendingIconThemeFollow = null;
-          state.appIcon = cleanActual;
-          saveState();
-          syncAppleTouchIcon();
-          renderHeader();
-          if (activeTab === "settings") renderSettingsView();
-          if (restActive && !restPaused) notifyNativeRestStart();
-          if (!wasSilent) {
-            showToast("Home Screen icon • " + getIconSpec(cleanActual).name, false);
-          }
-          return;
-        }
-
-        if (lastIconErrorMsg && prevReported !== cleanActual) {
-          lastIconErrorMsg = "";
-        }
-        if (state.appIcon !== cleanActual) {
-          state.appIcon = cleanActual;
-          saveState();
-        }
-        syncAppleTouchIcon();
-        renderHeader();
-        if (activeTab === "settings") renderSettingsView();
-      };
-
-      window.__atlasIconResult = function (res) {
-        if (!res || typeof res !== "object") return;
-        var actual = normalizeValidIconId(res.actualIcon || res.icon || window.__atlasActualIcon || "default");
-        var hasReq = typeof res.requestedIcon === "string" && res.requestedIcon.trim() !== "";
-        var reqIcon = hasReq ? normalizeValidIconId(res.requestedIcon) : "";
-
-        // Ignore stale callback if a newer native icon request is already in flight
-        if (pendingNativeIconRequest && hasReq && pendingNativeIconRequest.iconId !== reqIcon && actual !== pendingNativeIconRequest.iconId) {
-          return;
-        }
-
-        window.__atlasActualIcon = actual;
-        state.appIcon = actual;
-        var succeeded = !!(res.ok || (hasReq && actual === reqIcon));
-
-        if (succeeded) {
-          lastIconErrorMsg = "";
-          if (pendingIconThemeFollow && pendingIconThemeFollow.iconId === actual && state.syncIconTheme) {
-            var followTheme = pendingIconThemeFollow.matchTheme;
-            if (followTheme) {
-              state.themePreset = followTheme;
-              if (state.glass === "oled") state.glass = "balanced";
-            }
-          }
-          pendingNativeIconRequest = null;
-          pendingIconThemeFollow = null;
-          saveState();
-          syncAppleTouchIcon();
-          renderHeader();
-          if (activeTab === "settings") renderSettingsView();
-          if (restActive && !restPaused) notifyNativeRestStart();
-          if (!res.silent) {
-            showToast("Home Screen icon • " + getIconSpec(actual).name, false);
-          }
-        } else {
-          pendingNativeIconRequest = null;
-          pendingIconThemeFollow = null;
-          var reason = String(res.error || "iOS refused the icon change.").trim();
-          var curSpec = getIconSpec(actual);
-          lastIconErrorMsg = "Couldn't change Home Screen icon (" + reason + "). Still using " + curSpec.name + ".";
-          saveState();
-          syncAppleTouchIcon();
-          renderHeader();
-          if (activeTab === "settings") renderSettingsView();
-          if (restActive && !restPaused) notifyNativeRestStart();
-          if (!res.silent) {
-            showToast("Icon change failed — still using " + curSpec.name, false);
-          }
-        }
-      };
+      // Kept defined as harmless no-ops so an older native shell cannot throw or alter state
+      window.__atlasSyncActualIcon = function () {};
+      window.__atlasIconResult = function () {};
 
       window.__atlasCoachBusyNotice = function () {
         showToast("Coach is still answering — wait a moment", false);
@@ -3691,10 +3596,7 @@
         var accentHex = preset === "dynamic"
           ? (SPLIT_TO_ACCENT_HEX[wk.theme] || "#6ee7b7")
           : (THEME_TO_ACCENT_HEX[preset] || "#6ee7b7");
-        var iconId = window.__atlasNativeShell
-          ? getReportedAppIcon()
-          : (state.syncIconTheme !== false ? iconForThemePreset(preset) : getReportedAppIcon());
-        return { iconId: iconId, accentHex: accentHex };
+        return { iconId: getChosenAppIcon(), accentHex: accentHex };
       }
 
       function renderAtlasIconSVG(iconId, size, forDataUri) {
@@ -3778,16 +3680,57 @@
         );
       }
 
+      function isAnyOverlayOpen() {
+        return !!(openMenu || activeModal || (typeof coachOpen !== "undefined" && coachOpen));
+      }
+
       function syncBodyScrollLock() {
-        var shouldLock = !!activeModal;
+        var shouldLock = isAnyOverlayOpen();
         if (shouldLock && !bodyScrollLocked) {
-          savedScrollY = window.scrollY || window.pageYOffset || 0;
-          document.body.style.overflow = "hidden";
+          savedScrollY = Math.max(0, Math.round(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0));
+          var docEl = document.documentElement;
+          var sbw = Math.max(0, (window.innerWidth || 0) - ((docEl && docEl.clientWidth) || window.innerWidth || 0));
           bodyScrollLocked = true;
+          if (docEl && docEl.classList) docEl.classList.add("is-overlay-locked");
+          if (document.body) {
+            if (document.body.classList) document.body.classList.add("is-overlay-locked");
+            document.body.style.position = "fixed";
+            document.body.style.top = (-savedScrollY) + "px";
+            document.body.style.left = "0";
+            document.body.style.right = "0";
+            document.body.style.width = "100%";
+            document.body.style.overflow = "hidden";
+            if (sbw > 0) document.body.style.paddingRight = sbw + "px";
+          }
         } else if (!shouldLock && bodyScrollLocked) {
-          document.body.style.overflow = "";
+          var restoreY = savedScrollY;
+          var docEl2 = document.documentElement;
+          if (docEl2 && docEl2.classList) docEl2.classList.remove("is-overlay-locked");
+          if (docEl2 && docEl2.style) docEl2.style.scrollBehavior = "auto";
+          if (document.body) {
+            if (document.body.classList) document.body.classList.remove("is-overlay-locked");
+            document.body.style.position = "";
+            document.body.style.top = "";
+            document.body.style.left = "";
+            document.body.style.right = "";
+            document.body.style.width = "";
+            document.body.style.overflow = "";
+            document.body.style.paddingRight = "";
+          }
           bodyScrollLocked = false;
-          window.scrollTo(0, savedScrollY);
+          window.scrollTo(0, restoreY);
+          if (docEl2 && docEl2.style) docEl2.style.scrollBehavior = "";
+        }
+      }
+
+      function dismissSwapConfirmBackToSwap() {
+        pendingSwapConfirm = null;
+        if (swapSlot) {
+          activeModal = "swap";
+          renderModal();
+          syncBodyScrollLock();
+        } else {
+          closeModal();
         }
       }
 
@@ -3823,7 +3766,8 @@
         if (kind === "popover") {
           closeAllPopovers();
         } else if (kind === "modal") {
-          closeModal();
+          if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+          else closeModal();
         } else if (kind === "rest") {
           clearInterval(restTick);
           restTick = null;
@@ -3836,7 +3780,8 @@
         } else if (kind === "toast") {
           dismissToast();
         } else {
-          if (activeModal) closeModal();
+          if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+          else if (activeModal) closeModal();
           if (openMenu) closeAllPopovers();
         }
       }
@@ -3850,6 +3795,7 @@
             btn.__closeBound = true;
             btn.addEventListener("click", function (ev) {
               ev.preventDefault();
+              if (ev.stopPropagation) ev.stopPropagation();
               unlockAudio();
               var kind = btn.getAttribute("data-close-kind") || "any";
               handleCloseOverlayKind(kind);
@@ -5560,7 +5506,7 @@
         var wk = getActiveWorkout();
         var an = computeAnalytics(0);
         var isNative = !!window.__atlasNativeShell;
-        var activeIconId = getReportedAppIcon();
+        var activeIconId = getChosenAppIcon();
 
         var presetObj = THEME_PRESETS.find(function (t) { return t.id === state.themePreset; }) || THEME_PRESETS[0];
         var iconObj = getIconSpec(activeIconId);
@@ -5737,8 +5683,7 @@
                   '</div>' +
                   '<span class="mini-tag">' + (isNative ? "Native Icon" : "Emblem &amp; Touch Icon") + '</span>' +
                 '</div>' +
-                '<p class="studio-sub">' + (isNative ? ("Active on iPhone right now: " + esc(iconObj.name) + ". Tapping an icon asks iOS to update the Home Screen icon.") : "Updates the Atlas header emblem and Home Screen touch icon.") + '</p>' +
-                (lastIconErrorMsg ? '<div class="icon-error-banner" role="alert">' + esc(lastIconErrorMsg) + '</div>' : '') +
+                '<p class="studio-sub">' + (isNative ? "Updates the iPhone Home Screen icon and Atlas header emblem." : "Updates the Atlas header emblem and Home Screen touch icon.") + '</p>' +
                 '<div class="icon-grid">' + iconsHTML + '</div>' +
                 '<div class="sheet-row vibrancy-tile">' +
                   '<div><div class="sheet-label">Sync Theme &amp; App Icon</div><div class="sheet-desc">Keeps your theme accent and app icon matched both ways</div></div>' +
@@ -6016,6 +5961,9 @@
         if (openMenu === menuName) { closeAllPopovers(); return; }
         triggerHaptic("light");
         openMenu = menuName;
+        syncBodyScrollLock();
+        if (activeModal) closeModal();
+        if (coachOpen) setCoachOpen(false);
         renderHeader();
         renderSheets();
         var sh = document.getElementById("sheet-" + menuName);
@@ -6025,6 +5973,7 @@
         var shell = document.getElementById("app-shell");
         if (scrim) scrim.classList.add("is-open");
         if (shell) shell.classList.add("is-recessed");
+        syncBodyScrollLock();
       }
 
       function closeAllPopovers() {
@@ -6128,11 +6077,15 @@
       // 8. MODALS (5-VARIANT SWAP SHEET, 0-SET GUARD, WARMUP & AUDIT)
       // =====================================================================
       function openModal(kind, slotArg) {
-        closeAllPopovers();
         triggerHaptic("light");
         activeModal = kind;
         if (slotArg) swapSlot = slotArg;
+        syncBodyScrollLock();
+        if (openMenu) closeAllPopovers();
+        if (coachOpen) setCoachOpen(false);
         renderModal();
+        var mb = document.getElementById("modal-body");
+        if (mb) mb.scrollTop = 0;
         var mp = document.getElementById("modal-portal");
         if (mp) mp.classList.add("is-open");
         var shell = document.getElementById("app-shell");
@@ -6141,12 +6094,15 @@
       }
 
       function closeModal() {
+        var mp = document.getElementById("modal-portal");
+        if (mp && document.activeElement && mp.contains && mp.contains(document.activeElement) && document.activeElement.blur) {
+          document.activeElement.blur();
+        }
         activeModal = null;
         swapSlot = null;
         pendingSwapConfirm = null;
         addExerciseDupConfirmedKey = "";
         addExerciseDupMatch = null;
-        var mp = document.getElementById("modal-portal");
         if (mp) mp.classList.remove("is-open");
         var shell = document.getElementById("app-shell");
         if (shell && !openMenu) shell.classList.remove("is-recessed");
@@ -6480,7 +6436,6 @@
         triggerHaptic("success");
         playChime("celebration");
         showToast(fWk.shortTitle + " logged • Up Next: " + PROGRAM[nxt].shortTitle, true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
       function downloadBlob(content, filename, mime) {
@@ -6550,13 +6505,21 @@
       var modBackdropEl = document.getElementById("modal-portal");
       if (modBackdropEl) {
         modBackdropEl.addEventListener("click", function (ev) {
-          if (ev.target === modBackdropEl) closeModal();
+          if (ev.target === modBackdropEl) {
+            if (ev.stopPropagation) ev.stopPropagation();
+            if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+            else closeModal();
+          }
         });
       }
 
       document.addEventListener("click", function (e) {
         if (e.target === popScrimEl) { closeAllPopovers(); return; }
-        if (e.target === modBackdropEl) { closeModal(); return; }
+        if (e.target === modBackdropEl) {
+          if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+          else closeModal();
+          return;
+        }
 
         var btn = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
         if (!btn) return;
@@ -6703,37 +6666,31 @@
           if (!tp) return;
           var desiredIcon = iconForThemePreset(tp);
           if (tp === state.themePreset) {
-            if (state.syncIconTheme) {
-              if (window.__atlasNativeShell) {
-                if (getReportedAppIcon() !== desiredIcon) {
-                  lastIconErrorMsg = "";
-                  applyNativeIconBridge(desiredIcon, true);
-                }
-              } else if (state.appIcon !== desiredIcon) {
-                state.appIcon = desiredIcon;
-                saveState();
-                syncAppleTouchIcon();
-                renderHeader();
-                renderSettingsView();
-              }
+            if (state.syncIconTheme && state.appIcon !== desiredIcon) {
+              state.appIcon = desiredIcon;
+              saveState();
+              syncAppleTouchIcon();
+              renderHeader();
+              renderSettingsView();
+              applyNativeIconBridge(desiredIcon);
+              if (restActive && !restPaused) notifyNativeRestStart();
             }
             return;
           }
           triggerHaptic("medium");
-          lastIconErrorMsg = "";
           state.themePreset = tp;
           state.lastAppearanceFocus = "theme";
           if (tp === "oled") state.glass = "oled";
           else if (state.glass === "oled") state.glass = "balanced";
-          if (state.syncIconTheme && !window.__atlasNativeShell) {
+          if (state.syncIconTheme) {
             state.appIcon = desiredIcon;
           }
           saveState();
           syncAppleTouchIcon();
           renderHeader();
           renderSettingsView();
-          if (state.syncIconTheme && window.__atlasNativeShell) {
-            applyNativeIconBridge(desiredIcon, true);
+          if (state.syncIconTheme) {
+            applyNativeIconBridge(desiredIcon);
           }
           if (restActive && !restPaused) notifyNativeRestStart();
           var tObj = THEME_PRESETS.find(function (x) { return x.id === tp; });
@@ -6745,18 +6702,7 @@
           var icId = normalizeValidIconId(btn.getAttribute("data-val") || "default");
           triggerHaptic("medium");
           state.lastAppearanceFocus = "icon";
-          lastIconErrorMsg = "";
           var icObj = getIconSpec(icId);
-
-          if (window.__atlasNativeShell) {
-            state.appIcon = getReportedAppIcon();
-            pendingIconThemeFollow = { iconId: icId, matchTheme: icObj.matchTheme || null };
-            saveState();
-            renderSettingsView();
-            applyNativeIconBridge(icId, false);
-            return;
-          }
-
           state.appIcon = icId;
           if (state.syncIconTheme && icObj.matchTheme) {
             state.themePreset = icObj.matchTheme;
@@ -6766,25 +6712,21 @@
           syncAppleTouchIcon();
           renderHeader();
           renderSettingsView();
+          applyNativeIconBridge(icId);
           if (restActive && !restPaused) notifyNativeRestStart();
-          showToast("Atlas Icon • " + icObj.name + " active", false);
           return;
         }
 
         if (act === "toggle-sync-icon-theme") {
           triggerHaptic("light");
           state.syncIconTheme = !state.syncIconTheme;
-          lastIconErrorMsg = "";
           if (state.syncIconTheme) {
             var syncTarget = iconForThemePreset(state.themePreset);
-            if (window.__atlasNativeShell) {
-              applyNativeIconBridge(syncTarget, true);
-            } else {
-              state.appIcon = syncTarget;
-              syncAppleTouchIcon();
-              renderHeader();
-              if (restActive && !restPaused) notifyNativeRestStart();
-            }
+            state.appIcon = syncTarget;
+            syncAppleTouchIcon();
+            renderHeader();
+            applyNativeIconBridge(syncTarget);
+            if (restActive && !restPaused) notifyNativeRestStart();
           }
           saveState();
           renderSettingsView();
@@ -7146,8 +7088,7 @@
         }
 
         if (act === "cancel-swap-confirm") {
-          pendingSwapConfirm = null;
-          closeModal();
+          dismissSwapConfirmBackToSwap();
           return;
         }
 
@@ -7550,6 +7491,101 @@
         }
       });
 
+      function getActiveOverlayRoot() {
+        if (activeModal) return document.querySelector("#modal-portal .modal-card");
+        if (coachOpen) return document.getElementById("coach-panel");
+        if (openMenu) return document.getElementById("sheet-" + openMenu);
+        return null;
+      }
+
+      function getOverlayScrollableAncestor(target) {
+        if (!target || !target.closest) return null;
+        var overlayRoot = target.closest("#sheet-workout, .modal-card, #coach-panel");
+        if (!overlayRoot) return null;
+        var cur = target;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          var isKnownScroller = cur.id === "modal-body" || cur.id === "coach-messages" || cur.id === "sheet-workout";
+          var oy = "";
+          if (!isKnownScroller && window.getComputedStyle) {
+            try { oy = window.getComputedStyle(cur).overflowY || ""; } catch (err) {}
+          }
+          if ((isKnownScroller || oy === "auto" || oy === "scroll") && cur.scrollHeight > cur.clientHeight + 1) {
+            return cur;
+          }
+          if (cur === overlayRoot) break;
+          cur = cur.parentNode;
+        }
+        return null;
+      }
+
+      var overlayTouchLastY = null;
+      var overlayTouchLastX = null;
+
+      document.addEventListener("touchstart", function (ev) {
+        if (!isAnyOverlayOpen() || !ev.touches || ev.touches.length !== 1) {
+          overlayTouchLastY = null;
+          overlayTouchLastX = null;
+          return;
+        }
+        overlayTouchLastY = ev.touches[0].clientY;
+        overlayTouchLastX = ev.touches[0].clientX;
+      }, { passive: true });
+
+      document.addEventListener("touchmove", function (ev) {
+        if (!isAnyOverlayOpen()) return;
+        if (!ev.touches || ev.touches.length !== 1) {
+          if (ev.cancelable !== false) ev.preventDefault();
+          return;
+        }
+        var curY = ev.touches[0].clientY;
+        var curX = ev.touches[0].clientX;
+        var dy = overlayTouchLastY === null ? 0 : (curY - overlayTouchLastY);
+        var dx = overlayTouchLastX === null ? 0 : (curX - overlayTouchLastX);
+        overlayTouchLastY = curY;
+        overlayTouchLastX = curX;
+
+        var tTag = ev.target && ev.target.tagName ? String(ev.target.tagName).toUpperCase() : "";
+        if ((tTag === "INPUT" || tTag === "TEXTAREA") && Math.abs(dx) > Math.abs(dy)) {
+          return;
+        }
+
+        var scroller = getOverlayScrollableAncestor(ev.target);
+        if (!scroller) {
+          if (ev.cancelable !== false) ev.preventDefault();
+          return;
+        }
+        var atTop = scroller.scrollTop <= 0;
+        var atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        if ((dy > 0 && atTop) || (dy < 0 && atBottom)) {
+          if (ev.cancelable !== false) ev.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener("touchend", function () {
+        overlayTouchLastY = null;
+        overlayTouchLastX = null;
+      }, { passive: true });
+
+      document.addEventListener("touchcancel", function () {
+        overlayTouchLastY = null;
+        overlayTouchLastX = null;
+      }, { passive: true });
+
+      document.addEventListener("wheel", function (ev) {
+        if (!isAnyOverlayOpen()) return;
+        var scroller = getOverlayScrollableAncestor(ev.target);
+        if (!scroller) {
+          if (ev.cancelable !== false) ev.preventDefault();
+          return;
+        }
+        var deltaY = ev.deltaY || 0;
+        var atTop = scroller.scrollTop <= 0;
+        var atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        if ((deltaY < 0 && atTop) || (deltaY > 0 && atBottom)) {
+          if (ev.cancelable !== false) ev.preventDefault();
+        }
+      }, { passive: false });
+
       document.addEventListener("keydown", function (e) {
         if ((e.key === "Enter" || e.keyCode === 13) && activeModal === "add-exercise" && e.target && e.target.getAttribute && e.target.getAttribute("data-add-ex-field") && e.target.tagName !== "SELECT") {
           e.preventDefault();
@@ -7564,18 +7600,56 @@
           return;
         }
         if (e.key === "Escape") {
-          if (activeModal) closeModal();
+          if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
+          else if (activeModal) closeModal();
           else if (openMenu) closeAllPopovers();
+          else if (coachOpen) setCoachOpen(false);
           else if (activeTab === "settings" && settingsPage !== "menu") {
             settingsPage = "menu";
             renderSettingsView();
+          }
+          return;
+        }
+        if (isAnyOverlayOpen()) {
+          var kName = e.key || "";
+          var isScrollKey = kName === "ArrowDown" || kName === "ArrowUp" || kName === "PageDown" || kName === "PageUp" || kName === "Home" || kName === "End" || kName === " " || kName === "Spacebar";
+          if (isScrollKey) {
+            var tgt = e.target;
+            var tgtTag = tgt && tgt.tagName ? String(tgt.tagName).toUpperCase() : "";
+            var isFormField = tgtTag === "INPUT" || tgtTag === "TEXTAREA" || tgtTag === "SELECT" || (tgt && tgt.isContentEditable) || (tgtTag === "BUTTON" && (kName === " " || kName === "Spacebar"));
+            if (!isFormField) {
+              e.preventDefault();
+              var actRoot = getActiveOverlayRoot();
+              var innerScroller = null;
+              if (actRoot) {
+                if (actRoot.id === "sheet-workout" && actRoot.scrollHeight > actRoot.clientHeight + 1) innerScroller = actRoot;
+                else innerScroller = actRoot.querySelector("#modal-body, #coach-messages");
+              }
+              if (innerScroller && innerScroller.scrollHeight > innerScroller.clientHeight + 1) {
+                var step = (kName === "PageDown" || kName === "PageUp" || kName === " " || kName === "Spacebar")
+                  ? Math.max(80, Math.round(innerScroller.clientHeight * 0.85))
+                  : 48;
+                if (kName === "Home") innerScroller.scrollTop = 0;
+                else if (kName === "End") innerScroller.scrollTop = innerScroller.scrollHeight;
+                else if (kName === "ArrowUp" || kName === "PageUp") innerScroller.scrollTop = Math.max(0, innerScroller.scrollTop - step);
+                else innerScroller.scrollTop = Math.min(innerScroller.scrollHeight - innerScroller.clientHeight, innerScroller.scrollTop + step);
+              }
+            }
           }
         }
       });
 
       window.addEventListener("scroll", function () {
+        if (bodyScrollLocked) {
+          if ((window.scrollY || window.pageYOffset || 0) !== 0) {
+            window.scrollTo(0, 0);
+          }
+          var sbLocked = document.getElementById("scroll-top-btn");
+          if (sbLocked) sbLocked.classList.toggle("is-visible", savedScrollY > 240);
+          return;
+        }
         var sb = document.getElementById("scroll-top-btn");
-        if (sb) sb.classList.toggle("is-visible", window.scrollY > 240);
+        if (sb) sb.classList.toggle("is-visible", (window.scrollY || window.pageYOffset || 0) > 240);
         if (openMenu) positionPopover(openMenu);
       }, { passive: true });
 
@@ -7589,7 +7663,6 @@
         if (!document.hidden) {
           syncRestClock();
           syncLissClock();
-          if (window.__atlasNativeShell) queryNativeActualIcon();
           if (wakeWanted && !wakeSentinel && navigator.wakeLock && navigator.wakeLock.request) {
             navigator.wakeLock.request("screen").then(function (s) { wakeSentinel = s; }).catch(function () {});
           }
@@ -7599,7 +7672,6 @@
       window.addEventListener("pageshow", function () {
         syncRestClock();
         syncLissClock();
-        if (window.__atlasNativeShell) queryNativeActualIcon();
       });
 
       window.addEventListener("pointermove", function (e) {
@@ -8227,8 +8299,18 @@
         var drawer = coachNode("coach-drawer");
         var backdrop = coachNode("coach-backdrop");
         if (!drawer) return;
-        var changed = coachOpen !== !!next;
-        coachOpen = !!next;
+        var wantOpen = !!next;
+        var changed = coachOpen !== wantOpen;
+        if (wantOpen) {
+          coachOpen = true;
+          syncBodyScrollLock();
+          if (openMenu) closeAllPopovers();
+          if (activeModal) closeModal();
+        } else {
+          var inp2 = coachNode("coach-input");
+          if (inp2) inp2.blur();
+          coachOpen = false;
+        }
         var lens = document.getElementById("bottom-bar-lens");
         if (lens && changed) {
           lens.classList.add("is-stretching");
@@ -8248,6 +8330,7 @@
           drawer.setAttribute("aria-hidden", "false");
           if (backdrop) backdrop.classList.add("is-open");
           syncCoachViewport();
+          syncBodyScrollLock();
           setTimeout(function () {
             var list = coachNode("coach-messages");
             if (list) list.scrollTop = list.scrollHeight;
@@ -8258,22 +8341,22 @@
           drawer.classList.remove("is-open");
           drawer.setAttribute("aria-hidden", "true");
           if (backdrop) backdrop.classList.remove("is-open");
-          var inp2 = coachNode("coach-input");
-          if (inp2) inp2.blur();
           drawer.style.bottom = "0px";
+          syncBodyScrollLock();
         }
       }
 
       function askCoachWithPrompt(promptText, explicitExerciseCtx) {
         var msg = String(promptText === undefined || promptText === null ? "" : promptText).trim();
         if (!msg) return;
-        closeAllPopovers();
-        if (activeModal) closeModal();
 
         if (coachBusy || window.__atlasNativeCoachBusy) {
           triggerHaptic("warning");
           if (!coachOpen && !window.__atlasNativeShell) {
             setCoachOpen(true);
+          } else {
+            if (openMenu) closeAllPopovers();
+            if (activeModal) closeModal();
           }
           showToast("Coach is still answering — wait a moment", false);
           return;
@@ -8281,6 +8364,9 @@
 
         if (!coachOpen) {
           setCoachOpen(true);
+        } else {
+          if (openMenu) closeAllPopovers();
+          if (activeModal) closeModal();
         }
         coachSend(msg, explicitExerciseCtx || null);
       }
@@ -8471,9 +8557,6 @@
             return;
           }
         });
-        document.addEventListener("keydown", function (ev) {
-          if (ev.key === "Escape" && coachOpen) setCoachOpen(false);
-        });
         if (window.visualViewport) {
           window.visualViewport.addEventListener("resize", syncCoachViewport);
           window.visualViewport.addEventListener("scroll", syncCoachViewport);
@@ -8483,16 +8566,9 @@
       }
 
       // Boot Atlas Dashboard
-      if (window.__atlasNativeShell && typeof window.__atlasActualIcon === "string") {
-        state.appIcon = normalizeValidIconId(window.__atlasActualIcon);
-        saveState();
-      }
       renderAll();
       initCoach();
       hydrateOfflineMediaForStoredHistory();
-      if (window.__atlasNativeShell) {
-        queryNativeActualIcon();
-      }
     })();
   </script>
 </body>

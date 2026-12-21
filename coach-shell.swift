@@ -1,5 +1,5 @@
 
-// MARK: - Atlas shell: Coach proxy, unified Web Coach bridge, verified Home Screen alternate icons, haptics, rest alerts & themed Live Activity
+// MARK: - Atlas shell: Coach proxy, unified Web Coach bridge, silent Home Screen alternate icons, haptics, rest alerts & themed Live Activity
 
 import UIKit
 import WebKit
@@ -121,50 +121,22 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let iconHandlerName = "atlasIcon"
     static let hapticsHandlerName = "atlasHaptics"
     static var shellInstalled = false
-    private var pendingActiveIconChange: (requested: String?, rawRequested: String, silent: Bool)?
-    private var iconChangeSeq: Int = 0
-    private var settlingIconChange: (seq: Int, rawRequested: String, silent: Bool)?
+    private var pendingActiveIconChange: (hasPending: Bool, requested: String?) = (false, nil)
 
     #if DEBUG
     static let selfTestHandlerName = "pplCoachSelfTest"
     static var selfTestStarted = false
     #endif
 
-    static func currentActualIconId() -> String {
-        if Thread.isMainThread {
-            return AtlasThemePalette.normalizedIconKey(UIApplication.shared.alternateIconName)
-        }
-        var result = "default"
-        DispatchQueue.main.sync {
-            result = AtlasThemePalette.normalizedIconKey(UIApplication.shared.alternateIconName)
-        }
-        return result
-    }
-
-    static func supportsAltIcons() -> Bool {
-        if Thread.isMainThread {
-            return UIApplication.shared.supportsAlternateIcons
-        }
-        var supported = false
-        DispatchQueue.main.sync {
-            supported = UIApplication.shared.supportsAlternateIcons
-        }
-        return supported
-    }
-
     static func buildShimScript() -> String {
         let bundleVer = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
         let verLiteral = jsString(bundleVer)
-        let actualIconLiteral = jsString(currentActualIconId())
-        let supportsLiteral = supportsAltIcons() ? "true" : "false"
         return """
         (function () {
           if (window.__pplCoachProxyInstalled) { return; }
           window.__pplCoachProxyInstalled = true;
           window.__atlasNativeShell = true;
           window.__atlasAppVersion = \(verLiteral);
-          window.__atlasActualIcon = \(actualIconLiteral);
-          window.__atlasSupportsAlternateIcons = \(supportsLiteral);
           var pending = {};
           var seq = 0;
           window.__pplCoachResolve = function (id, res) {
@@ -219,7 +191,6 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        syncActualIconToWeb()
         #if DEBUG
         runDebugSelfTestIfRequested()
         #endif
@@ -232,19 +203,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     }
 
     @objc private func appBecameActive() {
-        if let settling = settlingIconChange, settling.seq == iconChangeSeq {
-            verifySettledAlternateIcon(
-                seq: settling.seq,
-                rawRequested: settling.rawRequested,
-                silent: settling.silent,
-                activeAttempt: 0
-            )
-        } else {
-            syncActualIconToWeb()
-        }
-        if let queued = pendingActiveIconChange {
-            pendingActiveIconChange = nil
-            performAlternateIconChange(requested: queued.requested, rawRequested: queued.rawRequested, silent: queued.silent)
+        if pendingActiveIconChange.hasPending {
+            let requested = pendingActiveIconChange.requested
+            pendingActiveIconChange = (false, nil)
+            performAlternateIconChange(requested: requested)
         }
         if #available(iOS 16.2, *) {
             Task {
@@ -255,22 +217,6 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }
         UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
             if !requests.contains(where: { $0.identifier == RestAlerts.identifier }) { return }
-        }
-    }
-
-    private func syncActualIconToWeb() {
-        DispatchQueue.main.async { [weak self] in
-            let actual = CoachBridgeViewController.currentActualIconId()
-            let supported = UIApplication.shared.supportsAlternateIcons
-            let actualLit = CoachBridgeViewController.jsString(actual)
-            let js = """
-            window.__atlasActualIcon = \(actualLit);
-            window.__atlasSupportsAlternateIcons = \(supported ? "true" : "false");
-            if (typeof window.__atlasSyncActualIcon === "function") {
-              window.__atlasSyncActualIcon(\(actualLit), \(supported ? "true" : "false"));
-            }
-            """
-            self?.webView?.evaluateJavaScript(js, completionHandler: nil)
         }
     }
 
@@ -361,160 +307,41 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     }
 
     private func handleIconChange(_ body: Any) {
-        guard let payload = body as? [String: Any] else {
-            syncActualIconToWeb()
+        let rawIcon: String
+        if let payload = body as? [String: Any] {
+            if let action = payload["action"] as? String, action == "query" {
+                return
+            }
+            rawIcon = (payload["icon"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
+        } else if let str = body as? String {
+            rawIcon = str.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
             return
         }
-        if let action = payload["action"] as? String, action == "query" {
-            syncActualIconToWeb()
-            return
-        }
-        let rawIcon = (payload["icon"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
-        let silent = (payload["silent"] as? Bool) ?? false
+
         let requested: String?
-        let normalizedTarget: String
         if rawIcon.isEmpty || rawIcon == "default" {
             requested = nil
-            normalizedTarget = "default"
         } else if AtlasThemePalette.validIcons.contains(rawIcon) {
             requested = rawIcon
-            normalizedTarget = rawIcon
         } else {
-            DispatchQueue.main.async { [weak self] in
-                let actual = CoachBridgeViewController.currentActualIconId()
-                self?.notifyIconResult(ok: false, actualIcon: actual, requestedIcon: rawIcon, error: "Unknown icon name (\(rawIcon)).", silent: silent)
-            }
             return
         }
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            let actualNow = CoachBridgeViewController.currentActualIconId()
-            if actualNow == normalizedTarget {
-                self.notifyIconResult(ok: true, actualIcon: actualNow, requestedIcon: normalizedTarget, error: nil, silent: silent)
-                return
-            }
             if UIApplication.shared.applicationState != .active {
-                self.pendingActiveIconChange = (requested: requested, rawRequested: normalizedTarget, silent: silent)
-                self.syncActualIconToWeb()
+                self.pendingActiveIconChange = (true, requested)
                 return
             }
-            self.performAlternateIconChange(requested: requested, rawRequested: normalizedTarget, silent: silent)
+            self.performAlternateIconChange(requested: requested)
         }
     }
 
-    private func performAlternateIconChange(requested: String?, rawRequested: String, silent: Bool) {
-        let currentActual = CoachBridgeViewController.currentActualIconId()
-        guard UIApplication.shared.supportsAlternateIcons else {
-            AtlasHaptics.fire("error")
-            notifyIconResult(
-                ok: false,
-                actualIcon: currentActual,
-                requestedIcon: rawRequested,
-                error: "iOS does not allow alternate Home Screen icons on this build.",
-                silent: silent
-            )
-            return
-        }
-        if UIApplication.shared.alternateIconName == requested {
-            notifyIconResult(ok: true, actualIcon: currentActual, requestedIcon: rawRequested, error: nil, silent: silent)
-            return
-        }
-        iconChangeSeq += 1
-        let reqSeq = iconChangeSeq
-        settlingIconChange = nil
-
-        UIApplication.shared.setAlternateIconName(requested) { [weak self] err in
-            DispatchQueue.main.async {
-                guard let self = self, self.iconChangeSeq == reqSeq else { return }
-                let actualAfter = CoachBridgeViewController.currentActualIconId()
-                if let err = err {
-                    self.settlingIconChange = nil
-                    AtlasHaptics.fire("error")
-                    self.notifyIconResult(
-                        ok: false,
-                        actualIcon: actualAfter,
-                        requestedIcon: rawRequested,
-                        error: err.localizedDescription,
-                        silent: silent
-                    )
-                } else {
-                    // err == nil means iOS accepted the icon change; UIApplication.shared.alternateIconName
-                    // can lag while iOS presents its confirmation alert or commits the SpringBoard change.
-                    self.verifySettledAlternateIcon(
-                        seq: reqSeq,
-                        rawRequested: rawRequested,
-                        silent: silent,
-                        activeAttempt: 0
-                    )
-                }
-            }
-        }
-    }
-
-    private func verifySettledAlternateIcon(seq: Int, rawRequested: String, silent: Bool, activeAttempt: Int) {
-        guard seq == iconChangeSeq else { return }
-        let actualNow = CoachBridgeViewController.currentActualIconId()
-        if actualNow == rawRequested {
-            settlingIconChange = nil
-            if !silent {
-                AtlasHaptics.fire("success")
-            }
-            notifyIconResult(
-                ok: true,
-                actualIcon: actualNow,
-                requestedIcon: rawRequested,
-                error: nil,
-                silent: silent
-            )
-            return
-        }
-        // Park while iOS's system icon-changed alert keeps applicationState .inactive,
-        // or poll across brief active ticks while SpringBoard updates alternateIconName.
-        settlingIconChange = (seq: seq, rawRequested: rawRequested, silent: silent)
-        guard UIApplication.shared.applicationState == .active else { return }
-        let settleDelays: [TimeInterval] = [0.12, 0.28, 0.55, 0.90, 1.40]
-        if activeAttempt < settleDelays.count {
-            let delay = settleDelays[activeAttempt]
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                self?.verifySettledAlternateIcon(
-                    seq: seq,
-                    rawRequested: rawRequested,
-                    silent: silent,
-                    activeAttempt: activeAttempt + 1
-                )
-            }
-        } else {
-            settlingIconChange = nil
-            AtlasHaptics.fire("error")
-            notifyIconResult(
-                ok: false,
-                actualIcon: actualNow,
-                requestedIcon: rawRequested,
-                error: "iOS kept the existing Home Screen icon.",
-                silent: silent
-            )
-        }
-    }
-
-    private func notifyIconResult(ok: Bool, actualIcon: String, requestedIcon: String, error: String?, silent: Bool) {
-        let errLiteral = error.map { CoachBridgeViewController.jsString($0) } ?? "null"
-        let actualLiteral = CoachBridgeViewController.jsString(actualIcon)
-        let reqLiteral = CoachBridgeViewController.jsString(requestedIcon)
-        let js = """
-        window.__atlasActualIcon = \(actualLiteral);
-        if (typeof window.__atlasIconResult === "function") {
-          window.__atlasIconResult({
-            ok: \(ok ? "true" : "false"),
-            icon: \(actualLiteral),
-            actualIcon: \(actualLiteral),
-            requestedIcon: \(reqLiteral),
-            error: \(errLiteral),
-            silent: \(silent ? "true" : "false")
-          });
-        }
-        """
-        webView?.evaluateJavaScript(js, completionHandler: nil)
+    private func performAlternateIconChange(requested: String?) {
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        if UIApplication.shared.alternateIconName == requested { return }
+        UIApplication.shared.setAlternateIconName(requested) { _ in }
     }
 
     private func handleRest(_ body: Any) {
@@ -524,7 +351,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 let endsAtMs = (payload["endsAt"] as? NSNumber)?.doubleValue ?? 0
                 let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000.0)
                 let exercise = payload["exercise"] as? String ?? "Rest"
-                let iconId = settlingIconChange?.rawRequested ?? CoachBridgeViewController.currentActualIconId()
+                let iconId = AtlasThemePalette.normalizedIconKey(payload["iconId"] as? String)
                 let accentHex = payload["accentHex"] as? String ?? "#6ee7b7"
                 RestAlerts.schedule(at: endsAt, exercise: exercise)
                 RestActivity.start(
@@ -582,7 +409,6 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                   raw: JSON.stringify(x.body).slice(0, 400),
                   origin: String(location.origin),
                   appVersion: String(window.__atlasAppVersion || ""),
-                  actualIcon: String(window.__atlasActualIcon || ""),
                   shimInstalled: !!window.__pplCoachProxyInstalled,
                   handlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pplCoachProxy),
                   iconHandlerPresent: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasIcon)
@@ -602,7 +428,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 let open = """
                 (function () {
                   try {
-                    window.webkit.messageHandlers.atlasRest.postMessage({ action: "start", exercise: "Incline Dumbbell Press", setLabel: "Set 2 rest", endsAt: Date.now() + 90000, workout: "Push A", progress: "5/22 sets", iconId: String(window.__atlasActualIcon || "default"), accentHex: "#6ee7b7" });
+                    window.webkit.messageHandlers.atlasRest.postMessage({ action: "start", exercise: "Incline Dumbbell Press", setLabel: "Set 2 rest", endsAt: Date.now() + 90000, workout: "Push A", progress: "5/22 sets", iconId: "default", accentHex: "#6ee7b7" });
                     if (typeof window.__atlasOpenWebCoach === "function") { window.__atlasOpenWebCoach(""); }
                     return "posted";
                   } catch (e) { return String(e); }
