@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.12" />
+  <meta id="meta-app-version" name="app-version" content="1.4.13" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -319,11 +319,11 @@
     .welcome-wordmark {
       font-size: 26px;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: -0.03em;
       color: #ffffff;
       margin: 0;
       opacity: 0;
-      transform: translate3d(0, 10px, 0);
+      transform: translate3d(0, 10px, 0) scaleX(1.04);
       animation: welcomeWordmarkSettle 0.76s var(--spring-fluid) 1.56s forwards;
     }
     .welcome-horizon {
@@ -366,8 +366,8 @@
       100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     @keyframes welcomeWordmarkSettle {
-      0% { opacity: 0; transform: translate3d(0, 10px, 0); letter-spacing: 0.08em; }
-      100% { opacity: 1; transform: translate3d(0, 0, 0); letter-spacing: -0.03em; }
+      0% { opacity: 0; transform: translate3d(0, 10px, 0) scaleX(1.04); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scaleX(1); }
     }
     @keyframes welcomeHorizonExpand {
       0% { opacity: 0; transform: scaleX(0.15); }
@@ -411,6 +411,52 @@
       @keyframes welcomeReducedClear {
         0%, 76% { opacity: 1; visibility: visible; }
         100% { opacity: 0; visibility: hidden; }
+      }
+      #modal-portal,
+      #modal-portal.is-open,
+      #popover-scrim,
+      #popover-scrim.is-open,
+      .popover-sheet,
+      .popover-sheet.is-open,
+      #coach-backdrop,
+      #coach-backdrop.is-open,
+      #coach-drawer,
+      #coach-drawer.is-open,
+      #island-toast,
+      #island-toast.is-visible,
+      #rest-dock {
+        transition-property: opacity !important;
+        transition-duration: 1ms !important;
+      }
+      .modal-card,
+      #modal-portal.is-open .modal-card {
+        transform: none !important;
+        transition: none !important;
+      }
+      .popover-sheet,
+      .popover-sheet.is-open {
+        transform: translate3d(-50%, 0, 0) !important;
+      }
+      #coach-drawer {
+        opacity: 0;
+        transform: none !important;
+      }
+      #coach-drawer.is-open {
+        opacity: 1;
+        transform: none !important;
+      }
+      #island-toast,
+      #island-toast.is-visible,
+      #rest-dock.is-hidden-dock {
+        transform: none !important;
+      }
+      .tab-view.is-pre-enter,
+      .tab-view.is-entering,
+      .card-enter,
+      .swap-sheen::after {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
       }
     }
 
@@ -467,36 +513,23 @@
     .orb {
       position: absolute;
       border-radius: 50%;
-      filter: blur(78px);
       opacity: 0.85;
-      will-change: transform;
-      transition: background 0.65s ease;
+      pointer-events: none;
     }
     .orb-a {
-      width: 360px; height: 360px;
-      top: -100px; left: -80px;
-      background: var(--orb-1);
-      animation: floatOrbA 19s ease-in-out infinite alternate;
+      width: 520px; height: 520px;
+      top: -180px; left: -160px;
+      background: radial-gradient(circle, var(--orb-1) 0%, transparent 70%);
     }
     .orb-b {
-      width: 320px; height: 320px;
-      top: 26%; right: -105px;
-      background: var(--orb-2);
-      animation: floatOrbB 23s ease-in-out infinite alternate;
+      width: 480px; height: 480px;
+      top: 18%; right: -185px;
+      background: radial-gradient(circle, var(--orb-2) 0%, transparent 70%);
     }
     .orb-c {
-      width: 310px; height: 310px;
-      bottom: -70px; left: 10%;
-      background: var(--orb-3);
-      animation: floatOrbA 21s ease-in-out infinite alternate-reverse;
-    }
-    @keyframes floatOrbA {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(28px, 34px, 0) scale(1.09); }
-    }
-    @keyframes floatOrbB {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(-30px, 28px, 0) scale(1.08); }
+      width: 470px; height: 470px;
+      bottom: -150px; left: 2%;
+      background: radial-gradient(circle, var(--orb-3) 0%, transparent 70%);
     }
 
     /* Top Status Scrim strictly behind iOS clock / Dynamic Island */
@@ -527,8 +560,8 @@
       padding-top: calc(max(var(--safe-top), 14px) + 10px);
       padding-left: 14px;
       padding-right: 14px;
-      padding-bottom: calc(max(var(--safe-bottom), 16px) + 154px);
-      transition: transform 0.36s var(--spring-fluid), filter 0.36s var(--spring-fluid);
+      padding-bottom: calc(max(var(--safe-bottom), 16px) + 174px);
+      transition: transform 0.36s var(--spring-fluid);
       transform-origin: center top;
     }
     #app-shell.is-recessed {
@@ -682,11 +715,13 @@
     }
     .prog-bar {
       height: 100%;
-      width: 0%;
+      width: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.92), rgba(255, 255, 255, 0.88));
       box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.55);
-      transition: width 0.42s var(--spring-fluid);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.42s var(--spring-fluid);
     }
 
     /* Full-Width Workout Cycle Trigger + Quick Pill Strip */
@@ -848,6 +883,12 @@
     .tab-view { display: none; }
     .tab-view.is-active {
       display: block;
+    }
+    .tab-view.is-pre-enter {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+    }
+    .tab-view.is-entering {
       animation: tabFadeIn 0.30s var(--spring-fluid) both;
     }
     @keyframes tabFadeIn {
@@ -1224,8 +1265,6 @@
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.04) 100%),
         radial-gradient(125% 145% at 50% 0%, rgba(var(--accent-rgb), 0.34) 0%, rgba(var(--accent-rgb), 0.10) 76%);
-      -webkit-backdrop-filter: blur(26px) saturate(190%);
-      backdrop-filter: blur(26px) saturate(190%);
       border: 1px solid rgba(var(--accent-rgb), 0.50);
       box-shadow:
         inset 0 1.2px 0 rgba(255, 255, 255, 0.38),
@@ -1240,11 +1279,14 @@
     #finish-session-btn:active { transform: scale(0.976); }
     #finish-session-sheen {
       position: absolute;
-      top: 0; bottom: 0; left: 0;
+      inset: 0;
+      width: 100%;
       pointer-events: none;
       background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.28) 0%, rgba(255, 255, 255, 0.12) 100%);
       border-right: 1px solid rgba(255, 255, 255, 0.18);
-      transition: width 0.42s var(--spring-fluid);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.42s var(--spring-fluid);
     }
     .finish-check-ring {
       position: relative;
@@ -1602,13 +1644,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
       transition:
-        width 0.32s var(--spring-fluid),
-        height 0.32s var(--spring-fluid),
-        padding 0.32s var(--spring-fluid),
-        transform 0.28s var(--spring-fluid),
-        opacity 0.22s ease;
-      will-change: width, height;
+        transform 0.20s var(--spring-fluid),
+        opacity 0.20s var(--spring-fluid);
     }
     #rest-dock.is-hidden-dock {
       opacity: 0;
@@ -1672,9 +1712,13 @@
       pointer-events: none;
       overscroll-behavior: none;
       touch-action: none;
-      transition: opacity 0.26s ease;
+      transition: opacity 0.16s var(--spring-fluid);
     }
-    #popover-scrim.is-open { opacity: 1; pointer-events: auto; }
+    #popover-scrim.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transition-duration: 0.20s;
+    }
 
     #popover-portal {
       position: fixed;
@@ -1691,7 +1735,7 @@
       padding: 15px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.24s var(--spring-fluid), transform 0.28s var(--spring-bounce);
+      transition: opacity 0.16s var(--spring-fluid), transform 0.16s var(--spring-fluid);
       max-height: calc(100vh - 140px);
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -1701,6 +1745,7 @@
       opacity: 1;
       pointer-events: auto;
       transform: translate3d(-50%, 0, 0) scale(1);
+      transition-duration: 0.20s;
     }
     .popover-hdr {
       display: flex;
@@ -1978,26 +2023,39 @@
     .sheet-desc { font-size: 11px; color: rgba(203, 213, 225, 0.76); margin-top: 2px; line-height: 1.35; }
     .section-cap { font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: rgba(203, 213, 225, 0.74); margin-bottom: 6px; display: block; }
 
+    .logbook-row {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 64px;
+    }
+
     /* Top-Level Modal Portal */
     #modal-portal {
       position: fixed;
       inset: 0;
       z-index: 95;
       background: rgba(3, 7, 15, 0.74);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
       display: flex;
       align-items: flex-end;
       justify-content: center;
       opacity: 0;
       pointer-events: none;
       overscroll-behavior: none;
-      transition: opacity 0.24s ease;
+      transition: opacity 0.16s var(--spring-fluid);
+    }
+    #modal-portal.is-centered {
+      align-items: center;
+      padding: 16px;
     }
     @media (min-width: 560px) {
       #modal-portal { align-items: center; padding: 16px; }
     }
-    #modal-portal.is-open { opacity: 1; pointer-events: auto; }
+    #modal-portal.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transition-duration: 0.20s;
+    }
     .modal-card {
       width: 100%;
       max-width: 520px;
@@ -2007,14 +2065,24 @@
       flex-direction: column;
       overflow: hidden;
       transform: translate3d(0, 22px, 0);
-      transition: transform 0.32s var(--spring-bounce);
+      transition: transform 0.16s var(--spring-fluid);
+    }
+    #modal-portal.is-centered .modal-card {
+      border-radius: 28px;
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
     }
     @media (min-width: 560px) {
       .modal-card { border-radius: 28px; }
     }
-    #modal-portal.is-open .modal-card { transform: translate3d(0, 0, 0); }
-    .modal-hdr { padding: 15px 16px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.11); }
+    #modal-portal.is-open .modal-card {
+      transform: translate3d(0, 0, 0);
+      transition-duration: 0.20s;
+    }
+    .modal-hdr { flex-shrink: 0; padding: 15px 16px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.11); }
     .modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
       padding: 14px 16px calc(max(var(--safe-bottom), 16px) + 14px);
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -2022,6 +2090,9 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+    #modal-portal.is-centered .modal-body {
+      padding-bottom: 16px;
     }
 
     /* Silent-Mode Visual Edge Strobe & Top Dynamic Island Toast */
@@ -2053,11 +2124,12 @@
       pointer-events: none;
       opacity: 0;
       transform: translate3d(0, -14px, 0) scale(0.95);
-      transition: opacity 0.24s ease, transform 0.3s var(--spring-bounce);
+      transition: opacity 0.16s var(--spring-fluid), transform 0.16s var(--spring-fluid);
     }
     #island-toast.is-visible {
       opacity: 1;
       transform: translate3d(0, 0, 0) scale(1);
+      transition-duration: 0.20s;
     }
     .toast-pill {
       pointer-events: auto;
@@ -2097,17 +2169,25 @@
       pointer-events: none;
       overscroll-behavior: none;
       touch-action: none;
-      transition: opacity 0.28s ease;
+      transition: opacity 0.16s var(--spring-fluid);
     }
-    #coach-backdrop.is-open { opacity: 1; pointer-events: auto; }
+    #coach-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transition-duration: 0.20s;
+    }
 
     #coach-drawer {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
       transform: translate3d(0, 106%, 0);
-      transition: transform 0.36s var(--spring-fluid);
+      transition: transform 0.16s var(--spring-fluid);
       pointer-events: none;
     }
-    #coach-drawer.is-open { transform: translate3d(0, 0, 0); pointer-events: auto; }
+    #coach-drawer.is-open {
+      transform: translate3d(0, 0, 0);
+      pointer-events: auto;
+      transition-duration: 0.20s;
+    }
     #coach-panel {
       width: min(520px, 100%);
       margin: 0 auto;
@@ -3526,10 +3606,10 @@
         addExerciseDupConfirmedKey = "";
         addExerciseDupMatch = null;
         saveState();
+        triggerHaptic("success");
         closeModal();
         sheenSlot = wkId + "_" + groupNum;
         renderAll();
-        triggerHaptic("success");
         showToast("Added Group " + groupNum + " • " + cleanItem.name, false);
       }
 
@@ -3830,10 +3910,16 @@
         }
       }
 
+      function isCenteredModalKind(kind) {
+        return kind === "add-exercise" || kind === "swap";
+      }
+
       function dismissSwapConfirmBackToSwap() {
         pendingSwapConfirm = null;
         if (swapSlot) {
           activeModal = "swap";
+          var mp = document.getElementById("modal-portal");
+          if (mp) mp.classList.toggle("is-centered", true);
           renderModal();
           syncBodyScrollLock();
         } else {
@@ -5100,7 +5186,7 @@
           if (elMin < 240) elapsedTxt = elMin + "m active • ";
         }
         if (etaEl) etaEl.textContent = elapsedTxt + (st.remMin === 0 ? "Lift Complete" : "~" + st.remMin + "m left");
-        if (barEl) barEl.style.width = pct + "%";
+        if (barEl) barEl.style.transform = "scaleX(" + (pct / 100) + ")";
 
         if (subEl) {
           subEl.textContent = wk.shortTitle + " • " + (activeIsShift ? "12h-Shift Track" : "Fresh Track");
@@ -5266,6 +5352,12 @@
           ? "rgba(var(--accent-rgb),0.56)"
           : (allDone ? "rgba(var(--accent-rgb),0.36)" : "");
 
+        var slotBadge = card.querySelector(".slot-badge");
+        if (slotBadge && !ex.superset) {
+          slotBadge.classList.toggle("glass-btn-accent", allDone);
+          slotBadge.classList.toggle("glass-pill", !allDone);
+        }
+
         var tagsHost = card.querySelector(".ex-tags");
         if (tagsHost) {
           var existingPr = tagsHost.querySelector(".mini-tag.is-pr");
@@ -5374,7 +5466,7 @@
           fBtn.setAttribute("aria-disabled", st.done === 0 ? "true" : "false");
         }
         var fSheen = document.getElementById("finish-session-sheen");
-        if (fSheen) fSheen.style.width = pct + "%";
+        if (fSheen) fSheen.style.transform = "scaleX(" + (pct / 100) + ")";
         var fHint = document.getElementById("finish-empty-hint");
         if (st.done > 0 && fHint && fHint.parentNode) {
           fHint.parentNode.removeChild(fHint);
@@ -5624,7 +5716,7 @@
                 '<span>Up Next: <strong style="color:#ffffff;">' + esc(nxtWk.shortTitle) + ' →</strong></span>' +
               '</div>' +
               '<button id="finish-session-btn" type="button" data-action="finish-session" class="' + (st.done === 0 ? "is-empty-disabled" : "") + '" aria-disabled="' + (st.done === 0 ? "true" : "false") + '">' +
-                '<span id="finish-session-sheen" style="width:' + pct + '%;"></span>' +
+                '<span id="finish-session-sheen" style="transform:scaleX(' + (pct / 100) + ');"></span>' +
                 '<span class="finish-check-ring">' +
                   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
                 '</span>' +
@@ -5851,7 +5943,7 @@
                       '<span class="audit-row-count" style="color:' + (mSets > 0 ? "var(--accent-hex)" : "#94a3b8") + ';flex-shrink:0;">' + mSets + ' logged / ' + r.sets + ' A+B</span>' +
                     '</div>' +
                     '<div style="height:5px;border-radius:999px;background:rgba(0,0,0,0.45);overflow:hidden;">' +
-                      '<div class="audit-row-bar" style="height:100%;width:' + wPct + '%;background:linear-gradient(90deg,rgba(var(--accent-rgb),0.88),rgba(255,255,255,0.68));border-radius:999px;transition:width 0.32s var(--spring-fluid);"></div>' +
+                      '<div class="audit-row-bar" style="height:100%;width:100%;background:linear-gradient(90deg,rgba(var(--accent-rgb),0.88),rgba(255,255,255,0.68));border-radius:999px;transform-origin:left center;transform:scaleX(' + (wPct / 100) + ');transition:transform 0.32s var(--spring-fluid);"></div>' +
                     '</div>' +
                     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:rgba(203,213,225,0.80);">' +
                       '<span>' + esc(r.detail) + '</span>' +
@@ -5881,7 +5973,7 @@
                 ? logsList.slice(0, 30).map(function (h) {
                     var exSummary = formatHistoryExercisesSummary(h, false);
                     return (
-                      '<div class="glass-well tabular" data-history-id="' + esc(String(h.id)) + '" style="padding:12px;border-radius:16px;display:flex;flex-direction:column;gap:5px;">' +
+                      '<div class="glass-well tabular logbook-row" data-history-id="' + esc(String(h.id)) + '" style="padding:12px;border-radius:16px;display:flex;flex-direction:column;gap:5px;">' +
                         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
                           '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
                             '<strong style="font-size:13.5px;color:#ffffff;">' + esc(h.workoutName || h.workoutId) + '</strong>' +
@@ -6494,45 +6586,75 @@
           '</div>';
       }
 
+      var REST_RING_RADIUS = 17;
+      var REST_RING_CIRC = 2 * Math.PI * REST_RING_RADIUS;
+
+      function syncRestDockProgressInPlace() {
+        var mm = Math.floor(restRem / 60);
+        var ss = String(restRem % 60).padStart(2, "0");
+        var timeStr = mm + ":" + ss;
+        var clkEl = document.getElementById("rest-clock-txt");
+        if (clkEl && clkEl.textContent !== timeStr) {
+          clkEl.textContent = timeStr;
+        }
+        var ringEl = document.getElementById("rest-ring-prog");
+        if (ringEl) {
+          var ratio = restTotal > 0 ? Math.max(0, Math.min(1, restRem / restTotal)) : 0;
+          var dashOffset = (REST_RING_CIRC * (1 - ratio)).toFixed(1);
+          ringEl.setAttribute("stroke-dashoffset", dashOffset);
+        }
+      }
+
       function renderRestDock() {
         var dock = document.getElementById("rest-dock");
         if (!dock) return;
         if (document.body && document.body.classList) {
           document.body.classList.toggle("has-active-rest", !!restActive);
         }
+
+        if (!restActive) {
+          if (dock.__dockKey !== "hidden") {
+            dock.__dockKey = "hidden";
+            dock.className = "popover-glass is-compact is-hidden-dock";
+            dock.innerHTML = "";
+          }
+          return;
+        }
+
+        var mode = state.timerCollapsed ? "pill" : "expanded";
+        var nextKey = mode + "|" + (restPaused ? "1" : "0") + "|" + String(restLabel || "");
+        if (dock.__dockKey === nextKey) {
+          syncRestDockProgressInPlace();
+          return;
+        }
+
+        dock.__dockKey = nextKey;
         var mm = Math.floor(restRem / 60);
         var ss = String(restRem % 60).padStart(2, "0");
         var timeStr = mm + ":" + ss;
-
-        if (!restActive) {
-          dock.className = "popover-glass is-compact is-hidden-dock";
-          dock.innerHTML = "";
-          return;
-        }
 
         if (state.timerCollapsed) {
           dock.className = "popover-glass is-compact is-running-pill";
           dock.innerHTML =
             '<span class="idle-dot is-running"></span>' +
             '<button type="button" data-action="rest-expand" class="tabular" style="font-size:13px;font-weight:800;color:#ffffff;display:flex;align-items:center;gap:7px;flex:1;justify-content:flex-end;">' +
-              '<span>' + timeStr + '</span>' +
+              '<span id="rest-clock-txt">' + timeStr + '</span>' +
               '<span style="font-size:10px;font-weight:700;color:var(--accent-hex);">' + (restPaused ? "PAUSED" : "REST") + '</span>' +
             '</button>';
           return;
         }
 
-        var r = 17;
-        var circ = 2 * Math.PI * r;
         var ratio = restTotal > 0 ? Math.max(0, Math.min(1, restRem / restTotal)) : 0;
-        var dashOffset = (circ * (1 - ratio)).toFixed(1);
+        var dashOffset = (REST_RING_CIRC * (1 - ratio)).toFixed(1);
+        var ringTrans = restPaused ? "none" : "stroke-dashoffset 0.95s linear";
 
         dock.className = "popover-glass is-expanded";
         dock.innerHTML =
           '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
             '<button type="button" data-action="rest-pause" class="rest-ring-btn" aria-label="Pause or Resume Rest" style="position:relative;width:42px;height:42px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
               '<svg width="42" height="42" viewBox="0 0 42 42" style="transform:rotate(-90deg);position:absolute;inset:0;">' +
-                '<circle cx="21" cy="21" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.2"/>' +
-                '<circle id="rest-ring-prog" cx="21" cy="21" r="' + r + '" fill="none" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dashOffset + '"/>' +
+                '<circle cx="21" cy="21" r="' + REST_RING_RADIUS + '" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.2"/>' +
+                '<circle id="rest-ring-prog" cx="21" cy="21" r="' + REST_RING_RADIUS + '" fill="none" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="' + REST_RING_CIRC.toFixed(1) + '" stroke-dashoffset="' + dashOffset + '" style="transition:' + ringTrans + ';"/>' +
               '</svg>' +
               '<span style="font-size:11px;font-weight:900;color:#ffffff;">' + (restPaused ? "▶" : "❚❚") + '</span>' +
             '</button>' +
@@ -6568,6 +6690,8 @@
         bindCloseButtonsIn(document);
       }
 
+      var tabEnterRaf = 0;
+
       function switchTab(nextTab) {
         if (["train", "stats", "tools", "settings"].indexOf(nextTab) < 0) return;
         closeAllPopovers();
@@ -6590,7 +6714,10 @@
         } else if (!changed && nextTab === "settings") {
           triggerHaptic("light");
         }
-        renderBottomBar();
+
+        blurActiveTextInput();
+
+        // Render target tab's DOM content BEFORE making it visible & starting the fade
         if (nextTab === "stats") renderStatsView();
         else if (nextTab === "tools") renderToolsView();
         else if (nextTab === "settings") renderSettingsView();
@@ -6599,14 +6726,69 @@
           renderDeck();
           renderLiss();
         }
-        blurActiveTextInput();
+
+        if (tabEnterRaf) {
+          cancelAnimationFrame(tabEnterRaf);
+          tabEnterRaf = 0;
+        }
+        ["train", "stats", "tools", "settings"].forEach(function (v) {
+          var s = document.getElementById("view-" + v);
+          if (s && v !== nextTab) {
+            s.classList.remove("is-pre-enter");
+            s.classList.remove("is-entering");
+          }
+        });
+        var targetSec = document.getElementById("view-" + nextTab);
+        if (changed && targetSec) {
+          targetSec.classList.remove("is-entering");
+          targetSec.classList.add("is-pre-enter");
+        }
+
+        renderBottomBar();
         renderRestDock();
-        window.scrollTo({ top: 0, behavior: changed ? "smooth" : "auto" });
+
+        if (changed && targetSec) {
+          void targetSec.offsetHeight;
+          tabEnterRaf = requestAnimationFrame(function () {
+            tabEnterRaf = 0;
+            if (activeTab !== nextTab) return;
+            targetSec.classList.remove("is-pre-enter");
+            targetSec.classList.add("is-entering");
+          });
+        }
+
+        var curScrollY = window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0;
+        if (curScrollY > 0) {
+          window.scrollTo({ top: 0, behavior: changed ? "smooth" : "auto" });
+        }
       }
 
       // =====================================================================
       // 6. POPOVER & MODAL MANAGEMENT + DROPLET ANIMATION
       // =====================================================================
+      var popoverTransitionState = "idle";
+      var popoverTransitionTimer = 0;
+      var popoverOpenRaf = 0;
+      var popoverBoundEnd = false;
+
+      function clearPopoverTransitionGuard() {
+        clearTimeout(popoverTransitionTimer);
+        popoverTransitionTimer = 0;
+        popoverTransitionState = "idle";
+      }
+
+      function ensurePopoverTransitionListener() {
+        if (popoverBoundEnd) return;
+        var sh = document.getElementById("sheet-workout");
+        if (!sh) return;
+        popoverBoundEnd = true;
+        sh.addEventListener("transitionend", function (ev) {
+          if (ev && ev.target === sh) {
+            clearPopoverTransitionGuard();
+          }
+        });
+      }
+
       function positionPopover(menuName) {
         var sheet = document.getElementById("sheet-" + menuName);
         var trig = document.getElementById("trig-" + menuName);
@@ -6619,41 +6801,62 @@
 
       function openPopover(menuName) {
         if (openMenu === menuName) { closeAllPopovers(); return; }
+        if (popoverOpenRaf) {
+          cancelAnimationFrame(popoverOpenRaf);
+          popoverOpenRaf = 0;
+        }
+        clearTimeout(popoverTransitionTimer);
         blurActiveTextInput();
         triggerHaptic("light");
         openMenu = menuName;
         syncBodyScrollLock();
         if (activeModal) closeModal();
         if (coachOpen) setCoachOpen(false);
+        ensurePopoverTransitionListener();
         renderHeader();
         renderSheets();
-        var sh = document.getElementById("sheet-" + menuName);
-        if (sh) sh.classList.add("is-open");
         positionPopover(menuName);
+        var sh = document.getElementById("sheet-" + menuName);
         var scrim = document.getElementById("popover-scrim");
-        var shell = document.getElementById("app-shell");
-        if (scrim) scrim.classList.add("is-open");
-        if (shell) shell.classList.add("is-recessed");
+        if (sh) void sh.offsetHeight;
+        popoverTransitionState = "opening";
+        popoverOpenRaf = requestAnimationFrame(function () {
+          popoverOpenRaf = 0;
+          if (openMenu !== menuName) return;
+          if (sh) sh.classList.add("is-open");
+          if (scrim) scrim.classList.add("is-open");
+          clearTimeout(popoverTransitionTimer);
+          popoverTransitionTimer = setTimeout(clearPopoverTransitionGuard, 240);
+        });
         syncBodyScrollLock();
       }
 
       function closeAllPopovers() {
-        if (!openMenu) {
-          var sc = document.getElementById("popover-scrim");
-          if (sc) sc.classList.remove("is-open");
-          var shl = document.getElementById("app-shell");
-          if (shl && !activeModal) shl.classList.remove("is-recessed");
+        if (popoverOpenRaf) {
+          cancelAnimationFrame(popoverOpenRaf);
+          popoverOpenRaf = 0;
+        }
+        clearTimeout(popoverTransitionTimer);
+        var scrim = document.getElementById("popover-scrim");
+        var sh = document.getElementById("sheet-workout");
+        var wasVisiblyOpen = !!(sh && sh.classList.contains("is-open"));
+        if (!openMenu && !wasVisiblyOpen) {
+          if (scrim) scrim.classList.remove("is-open");
+          popoverTransitionState = "idle";
           return;
         }
         openMenu = null;
-        var sh = document.getElementById("sheet-workout");
         if (sh) sh.classList.remove("is-open");
         var tr = document.getElementById("trig-workout");
         if (tr) tr.classList.remove("is-open");
-        var scrim = document.getElementById("popover-scrim");
-        var shell = document.getElementById("app-shell");
         if (scrim) scrim.classList.remove("is-open");
-        if (shell && !activeModal) shell.classList.remove("is-recessed");
+        if (wasVisiblyOpen) {
+          ensurePopoverTransitionListener();
+          popoverTransitionState = "closing";
+          popoverTransitionTimer = setTimeout(clearPopoverTransitionGuard, 190);
+        } else {
+          popoverTransitionState = "idle";
+        }
         syncBodyScrollLock();
       }
       var closeMenus = closeAllPopovers;
@@ -6707,7 +6910,7 @@
             renderRestDock();
             return;
           }
-          renderRestDock();
+          syncRestDockProgressInPlace();
         }
       }
 
@@ -7163,9 +7366,49 @@
         });
       }
 
+      var modalTransitionState = "idle";
+      var modalTransitionTimer = 0;
+      var modalOpenRaf = 0;
+      var modalBoundEnd = false;
+
+      function clearModalTransitionGuard() {
+        clearTimeout(modalTransitionTimer);
+        modalTransitionTimer = 0;
+        modalTransitionState = "idle";
+        var mp = document.getElementById("modal-portal");
+        if (mp && !activeModal) {
+          mp.classList.remove("is-centered");
+        }
+      }
+
+      function ensureModalTransitionListener() {
+        if (modalBoundEnd) return;
+        var mp = document.getElementById("modal-portal");
+        var card = mp && mp.querySelector ? mp.querySelector(".modal-card") : null;
+        if (!mp) return;
+        modalBoundEnd = true;
+        mp.addEventListener("transitionend", function (ev) {
+          if (ev && (ev.target === mp || ev.target === card)) {
+            clearModalTransitionGuard();
+          }
+        });
+      }
+
       function openModal(kind, slotArg, skipHaptic) {
+        if (modalOpenRaf) {
+          cancelAnimationFrame(modalOpenRaf);
+          modalOpenRaf = 0;
+        }
+        clearTimeout(modalTransitionTimer);
         blurActiveTextInput();
         if (!skipHaptic) triggerHaptic("light");
+
+        var mp = document.getElementById("modal-portal");
+        var card = mp && mp.querySelector ? mp.querySelector(".modal-card") : null;
+        var wantCentered = isCenteredModalKind(kind);
+        var wasCentered = !!(mp && mp.classList.contains("is-centered"));
+        var wasClosingDifferentAlign = modalTransitionState === "closing" && mp && wasCentered !== wantCentered;
+
         activeModal = kind;
         if (kind === "lift-chart") {
           liftChartVariantId = slotArg || null;
@@ -7175,21 +7418,56 @@
         syncBodyScrollLock();
         if (openMenu) closeAllPopovers();
         if (coachOpen) setCoachOpen(false);
+        ensureModalTransitionListener();
+
+        if (wasClosingDifferentAlign && mp) {
+          mp.style.transition = "none";
+          if (card) card.style.transition = "none";
+          mp.classList.remove("is-open");
+        }
+        if (mp) {
+          mp.classList.toggle("is-centered", wantCentered);
+        }
+
         renderModal();
+        if (!activeModal) return;
+
         var mb = document.getElementById("modal-body");
         if (mb) mb.scrollTop = 0;
-        var mp = document.getElementById("modal-portal");
-        if (mp) mp.classList.add("is-open");
-        var shell = document.getElementById("app-shell");
-        if (shell) shell.classList.add("is-recessed");
+        if (mp) void mp.offsetHeight;
+        if (wasClosingDifferentAlign && mp) {
+          mp.style.transition = "";
+          if (card) card.style.transition = "";
+        }
+
+        if (mp && mp.classList.contains("is-open") && modalTransitionState !== "closing") {
+          modalTransitionState = "idle";
+          syncBodyScrollLock();
+          return;
+        }
+
+        modalTransitionState = "opening";
+        modalOpenRaf = requestAnimationFrame(function () {
+          modalOpenRaf = 0;
+          if (!activeModal) return;
+          if (mp) mp.classList.add("is-open");
+          clearTimeout(modalTransitionTimer);
+          modalTransitionTimer = setTimeout(clearModalTransitionGuard, 240);
+        });
         syncBodyScrollLock();
       }
 
       function closeModal() {
+        if (modalOpenRaf) {
+          cancelAnimationFrame(modalOpenRaf);
+          modalOpenRaf = 0;
+        }
+        clearTimeout(modalTransitionTimer);
         var mp = document.getElementById("modal-portal");
         if (mp && document.activeElement && mp.contains && mp.contains(document.activeElement) && document.activeElement.blur) {
           document.activeElement.blur();
         }
+        var wasVisiblyOpen = !!(mp && mp.classList.contains("is-open"));
         activeModal = null;
         swapSlot = null;
         liftChartVariantId = null;
@@ -7197,8 +7475,14 @@
         addExerciseDupConfirmedKey = "";
         addExerciseDupMatch = null;
         if (mp) mp.classList.remove("is-open");
-        var shell = document.getElementById("app-shell");
-        if (shell && !openMenu) shell.classList.remove("is-recessed");
+        if (wasVisiblyOpen) {
+          ensureModalTransitionListener();
+          modalTransitionState = "closing";
+          modalTransitionTimer = setTimeout(clearModalTransitionGuard, 190);
+        } else {
+          modalTransitionState = "idle";
+          if (mp) mp.classList.remove("is-centered");
+        }
         syncBodyScrollLock();
       }
 
@@ -7595,7 +7879,7 @@
               '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;">' +
                 '<span style="color:#ffffff;">' + esc(r.name) + '</span><span class="tabular" style="color:var(--accent-hex);">' + r.sets + ' Sets</span>' +
               '</div>' +
-              '<div style="height:5px;border-radius:999px;background:rgba(0,0,0,0.45);overflow:hidden;"><div style="height:100%;width:' + wPct + '%;background:linear-gradient(90deg,rgba(var(--accent-rgb),0.85),rgba(255,255,255,0.65));border-radius:999px;"></div></div>' +
+              '<div style="height:5px;border-radius:999px;background:rgba(0,0,0,0.45);overflow:hidden;"><div style="height:100%;width:100%;transform-origin:left center;transform:scaleX(' + (wPct / 100) + ');background:linear-gradient(90deg,rgba(var(--accent-rgb),0.85),rgba(255,255,255,0.65));border-radius:999px;"></div></div>' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:rgba(203,213,225,0.82);">' +
                 '<span>' + esc(r.detail) + '</span><span class="mini-tag" style="color:var(--accent-hex);flex-shrink:0;">' + esc(r.tag) + '</span>' +
               '</div>' +
@@ -7698,6 +7982,8 @@
         lissRunning = false;
         state.liss.remSec = state.liss.targetMin * 60;
 
+        triggerHaptic("success");
+        playChime("celebration");
         var nxt = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(fId) + 1) % WORKOUT_ORDER.length];
         state.nextWorkoutId = nxt;
         state.activeWorkoutId = nxt;
@@ -7705,10 +7991,8 @@
         cascadeCards = true;
         saveState();
         renderAll();
-        triggerHaptic("success");
-        playChime("celebration");
         if (fId === "legsB") {
-          openModal("cycle-complete", null, true);
+          openModal("cycle-complete");
         } else {
           showToast(fWk.shortTitle + " logged • Up Next: " + PROGRAM[nxt].shortTitle, true);
         }
@@ -7948,7 +8232,7 @@
             saveState();
             closeMenus();
             requestAnimationFrame(function () {
-              cascadeCards = true;
+              cascadeCards = false;
               renderAll();
               switchingWorkout = false;
             });
@@ -8209,10 +8493,10 @@
             if (baseSvId !== svId) delete state.exerciseNotes[baseSvId];
           }
           syncAddedExerciseNote(svId, txtVal);
+          triggerHaptic("light");
           openNoteVariantId = null;
           blurActiveTextInput();
           saveState();
-          triggerHaptic("light");
           if (!syncDeckCardNoteInPlace(svId)) {
             renderDeck();
           }
@@ -8476,6 +8760,8 @@
             };
             activeModal = "swap-confirm";
             triggerHaptic("warning");
+            var mpWarn = document.getElementById("modal-portal");
+            if (mpWarn) mpWarn.classList.remove("is-centered");
             renderModal();
             return;
           }
@@ -8626,9 +8912,25 @@
             triggerHaptic("light");
           }
           saveState();
+          if (state.density === "pro") {
+            var tRowEl = btn.closest ? btn.closest(".set-row") : null;
+            if (tRowEl) {
+              tRowEl.classList.toggle("is-done", !!row.done);
+              var tKgInp = tRowEl.querySelector('[data-input-field="kg"]');
+              var tRpInp = tRowEl.querySelector('[data-input-field="reps"]');
+              if (tKgInp && tKgInp.value !== row.kg) tKgInp.value = row.kg;
+              if (tRpInp && tRpInp.value !== row.reps) tRpInp.value = row.reps;
+            }
+            btn.className = "check-btn " + (row.done ? "glass-btn-accent is-done" : "glass-pill");
+          } else {
+            btn.className = "min-bubble tabular " + (row.done ? "glass-btn-accent" : "glass-pill");
+            btn.innerHTML =
+              (row.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
+              '<span>S' + (tIdx + 1) + '</span>';
+          }
           renderHeader();
-          renderDeck();
-          renderLiss();
+          syncLissFooterInPlace();
+          syncDeckCardDependentsInPlace(vrT.id);
           return;
         }
 
@@ -8755,6 +9057,7 @@
           return;
         }
         if (act === "cycle-deload-next") {
+          triggerHaptic("medium");
           var dldNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
           var dldNextWk = PROGRAM[dldNextId] || PROGRAM.pushA;
           applyNextWorkoutDeloadPrefill();
@@ -8762,7 +9065,6 @@
           saveState();
           closeModal();
           renderAll();
-          triggerHaptic("medium");
           showToast("Deload set · Next up: " + dldNextWk.shortTitle + " at 60%", true);
           return;
         }
@@ -9227,10 +9529,22 @@
         pushWidgetSnapshot();
       });
 
-      window.addEventListener("pointermove", function (e) {
-        document.documentElement.style.setProperty("--px", Math.round((e.clientX / Math.max(1, window.innerWidth)) * 100) + "%");
-        document.documentElement.style.setProperty("--py", Math.round((e.clientY / Math.max(1, window.innerHeight)) * 100) + "%");
-      }, { passive: true });
+      if (!window.matchMedia || !window.matchMedia("(pointer: coarse)").matches) {
+        var sheenRafId = 0;
+        var sheenNextX = 50;
+        var sheenNextY = 18;
+        window.addEventListener("pointermove", function (e) {
+          if (e.pointerType && e.pointerType !== "mouse") return;
+          sheenNextX = Math.round((e.clientX / Math.max(1, window.innerWidth)) * 100);
+          sheenNextY = Math.round((e.clientY / Math.max(1, window.innerHeight)) * 100);
+          if (sheenRafId) return;
+          sheenRafId = requestAnimationFrame(function () {
+            sheenRafId = 0;
+            document.documentElement.style.setProperty("--px", sheenNextX + "%");
+            document.documentElement.style.setProperty("--py", sheenNextY + "%");
+          });
+        }, { passive: true });
+      }
 
       // =====================================================================
       // 11. COACH DRAWER — Workers AI strength coach + Server-Driven Exercise Media
@@ -9856,6 +10170,7 @@
         var changed = coachOpen !== wantOpen;
         if (wantOpen) {
           blurActiveTextInput();
+          if (changed) triggerHaptic("soft");
           coachOpen = true;
           syncBodyScrollLock();
           if (openMenu) closeAllPopovers();
@@ -9872,7 +10187,6 @@
         }
         renderBottomBar();
         if (coachOpen) {
-          triggerHaptic("soft");
           var sub = coachNode("coach-sub");
           if (sub) {
             var wk = getActiveWorkout();
@@ -9880,10 +10194,10 @@
           }
           hydrateOfflineMediaForStoredHistory();
           renderCoachMessages();
-          drawer.classList.add("is-open");
-          drawer.setAttribute("aria-hidden", "false");
-          if (backdrop) backdrop.classList.add("is-open");
           syncCoachViewport();
+          drawer.setAttribute("aria-hidden", "false");
+          drawer.classList.add("is-open");
+          if (backdrop) backdrop.classList.add("is-open");
           syncBodyScrollLock();
           setTimeout(function () {
             var list = coachNode("coach-messages");
