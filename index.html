@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.11" />
+  <meta id="meta-app-version" name="app-version" content="1.4.12" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -2278,6 +2278,40 @@
       0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
       40% { opacity: 1; transform: translateY(-2px); }
     }
+    .deload-session-banner {
+      margin-bottom: 11px;
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #e2e8f0;
+      border: 1px solid rgba(var(--accent-rgb), 0.34);
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.14) 0%, rgba(15, 23, 42, 0.56) 100%);
+    }
+    .cycle-summary-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cycle-session-row,
+    .cycle-pr-row {
+      padding: 9px 12px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.38;
+      color: #f1f5f9;
+    }
+    .cycle-question-line {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      padding: 2px 2px 0;
+    }
   </style>
 </head>
 <body data-theme="push" data-shift="false">
@@ -2396,6 +2430,8 @@
 
         <div id="train-quick-strip" class="quick-strip"></div>
       </div>
+
+      <div id="deload-session-slot"></div>
 
       <section id="exercise-deck" aria-label="Workout Exercises">
         <article class="exercise-card glass-panel">
@@ -2602,7 +2638,8 @@
         { id: "oled", name: "True OLED Black", sub: "Zero-Bleed Pitch Black", grad: "linear-gradient(135deg, #a7f3d0 0%, #1f2937 48%, #000000 100%)", bg: "#000000" }
       ];
 
-      var APP_ICONS = [
+      /* ATLAS-ICON-SPEC:START */
+      var ATLAS_ICON_SPECS = [
         { id: "default", name: "Obsidian", sub: "Original Silver", bg1: "#1c2029", bg2: "#06080c", arc1: "#94a3b8", arc2: "#f8fafc", aFill: "#ffffff", aStroke: "#e2e8f0", glow: "rgba(255,255,255,0.14)", glass: false, matchTheme: "dynamic" },
         { id: "AtlasCrystal", name: "Crystal", sub: "Clear Glass", bg1: "#090b10", bg2: "#000000", arc1: "#cbd5e1", arc2: "#ffffff", aFill: "rgba(241,245,249,0.22)", aStroke: "#ffffff", glow: "rgba(255,255,255,0.34)", glass: true, matchTheme: "crystal" },
         { id: "AtlasEmerald", name: "Emerald", sub: "Mint Glass", bg1: "#0b1f1d", bg2: "#04090b", arc1: "#34d399", arc2: "#d1fae5", aFill: "rgba(52,211,153,0.24)", aStroke: "#a7f3d0", glow: "rgba(52,211,153,0.42)", glass: true, matchTheme: "emerald" },
@@ -2611,6 +2648,8 @@
         { id: "AtlasTitanium", name: "Titanium", sub: "Warm Gold", bg1: "#1f1d1a", bg2: "#080809", arc1: "#f59e0b", arc2: "#fef3c7", aFill: "rgba(214,211,209,0.22)", aStroke: "#fde68a", glow: "rgba(245,158,11,0.38)", glass: true, matchTheme: "titanium" },
         { id: "AtlasCrimson", name: "Crimson", sub: "Ruby Glass", bg1: "#260b14", bg2: "#080306", arc1: "#fb7185", arc2: "#ffe4e6", aFill: "rgba(244,63,94,0.25)", aStroke: "#fecdd3", glow: "rgba(244,63,94,0.42)", glass: true, matchTheme: "crimson" }
       ];
+      /* ATLAS-ICON-SPEC:END */
+      var APP_ICONS = ATLAS_ICON_SPECS;
 
       // Safe Storage Wrapper
       var memoryStore = {};
@@ -3039,7 +3078,8 @@
           liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, modeByDay: {}, doneByDay: {} },
           history: [],
           addedExercises: {},
-          variantTracks: {}
+          variantTracks: {},
+          deloadPending: false
         };
       }
 
@@ -3234,6 +3274,7 @@
         }
         var hist = p.history || p.sessionHistory;
         base.history = Array.isArray(hist) ? hist : [];
+        base.deloadPending = !!p.deloadPending;
         WORKOUT_ORDER.forEach(function (wid) {
           var list = base.addedExercises[wid];
           if (!Array.isArray(list)) return;
@@ -3663,10 +3704,11 @@
         return { iconId: getChosenAppIcon(), accentHex: accentHex };
       }
 
-      function renderAtlasIconSVG(iconId, size, forDataUri) {
+      /* ATLAS-ICON-SPEC:START */
+      function renderAtlasIconSVG(iconId, size, forDataUri, forBundle) {
         var ic = getIconSpec(iconId);
-        var uid = "ic_" + ic.id + "_" + (forDataUri ? "uri" : size);
-        var rx = forDataUri ? 40 : 42;
+        var uid = "ic_" + ic.id + "_" + (forBundle ? "bundle" : (forDataUri ? "uri" : size));
+        var rx = forBundle ? 0 : (forDataUri ? 40 : 42);
         var svg =
           '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 180 180">' +
             '<defs>' +
@@ -3686,13 +3728,14 @@
             '</defs>' +
             '<rect width="180" height="180" rx="' + rx + '" fill="url(#bg_' + uid + ')"/>' +
             '<rect width="180" height="180" rx="' + rx + '" fill="url(#gl_' + uid + ')"/>' +
-            '<rect x="3" y="3" width="174" height="174" rx="' + (rx - 2) + '" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2"/>' +
+            (forBundle ? '' : '<rect x="3" y="3" width="174" height="174" rx="' + (rx - 2) + '" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2"/>') +
             '<path d="M 45 104 A 51 51 0 1 1 135 104" fill="none" stroke="url(#arc_' + uid + ')" stroke-width="10.5" stroke-linecap="round" opacity="' + (ic.glass ? "0.92" : "0.96") + '"/>' +
             (ic.glass ? '<path d="M 48 101 A 48 48 0 1 1 132 101" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>' : '') +
             '<path d="M 90 55 L 134 140 H 113.5 L 103.5 119.5 H 76.5 L 66.5 140 H 46 Z M 90 80 L 81.5 103.5 H 98.5 Z" fill="' + ic.aFill + '" stroke="' + ic.aStroke + '" stroke-width="' + (ic.glass ? "2.4" : "1") + '" stroke-linejoin="round"/>' +
           '</svg>';
         return svg;
       }
+      /* ATLAS-ICON-SPEC:END */
 
       function renderAtlasBareMarkSVG(iconId, accentHex, size) {
         var ic = getIconSpec(iconId);
@@ -4240,6 +4283,43 @@
         };
       }
 
+      // Session-only Set 1 Load mirror links (never persisted to localStorage)
+      var s1FollowingRows = {};
+      var s1UserOwnedRows = {};
+
+      function clearAllS1AutoFillLinks() {
+        s1FollowingRows = {};
+        s1UserOwnedRows = {};
+      }
+
+      function clearS1AutoFillLinksForVariant(variantId) {
+        if (!variantId) return;
+        var prefix = variantId + "_";
+        Object.keys(s1FollowingRows).forEach(function (k) {
+          if (k.indexOf(prefix) === 0) delete s1FollowingRows[k];
+        });
+        Object.keys(s1UserOwnedRows).forEach(function (k) {
+          if (k.indexOf(prefix) === 0) delete s1UserOwnedRows[k];
+        });
+      }
+
+      function isWarmOrDropTag(tagVal) {
+        return tagVal === "WARM" || tagVal === "DROP";
+      }
+
+      function findProKgInput(variantId, rowIdx) {
+        var deck = document.getElementById("exercise-deck");
+        if (!deck) return null;
+        var inputs = deck.querySelectorAll('input[data-input-field="kg"]');
+        var idxStr = String(rowIdx);
+        for (var i = 0; i < inputs.length; i++) {
+          if (inputs[i].getAttribute("data-var-id") === variantId && inputs[i].getAttribute("data-idx") === idxStr) {
+            return inputs[i];
+          }
+        }
+        return null;
+      }
+
       function resetWorkoutAllVariantChecks(workoutId, syncFromBenchmarks) {
         var wk = getWorkoutById(workoutId) || PROGRAM.pushA;
         wk.exercises.forEach(function (ex) {
@@ -4255,6 +4335,7 @@
             });
           }
           vids.forEach(function (vid) {
+            clearS1AutoFillLinksForVariant(vid);
             if (state.variantTracks) delete state.variantTracks[vid];
             if (syncFromBenchmarks && Array.isArray(state.benchmarks[vid]) && state.benchmarks[vid].length) {
               state.logs[vid] = state.benchmarks[vid].slice(0, ex.sets).map(function (b) {
@@ -5300,7 +5381,21 @@
         }
       }
 
+      function renderDeloadBanner() {
+        var slot = document.getElementById("deload-session-slot");
+        if (!slot) return;
+        if (state.deloadPending) {
+          slot.innerHTML =
+            '<div id="deload-session-banner" class="deload-session-banner glass-well">' +
+              'Deload session · loads at 60% of last time. Type over any cell.' +
+            '</div>';
+        } else {
+          slot.innerHTML = "";
+        }
+      }
+
       function renderDeck() {
+        renderDeloadBanner();
         var deck = document.getElementById("exercise-deck");
         if (!deck) return;
         var wk = getActiveWorkout();
@@ -6913,9 +7008,164 @@
         );
       }
 
-      function openModal(kind, slotArg) {
+      var CYCLE_DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      var CYCLE_MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+      function formatCycleDayDate(iso) {
+        if (!iso) return "—";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "—";
+        return CYCLE_DAY_NAMES[d.getDay()] + " " + d.getDate() + " " + CYCLE_MONTH_NAMES[d.getMonth()];
+      }
+
+      function formatCommaInt(n) {
+        var v = Math.round(Number(n) || 0);
+        return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      }
+
+      function prComparisonKey(variantId) {
+        if (!variantId) return "";
+        return BUILTIN_VARIANT_META[variantId] ? variantId : baseAddedVariantId(variantId);
+      }
+
+      function buildCycleCompleteSummaryData() {
+        var allHist = Array.isArray(state.history) ? state.history : [];
+        var blockNewest = allHist.slice(0, 6);
+        var blockOldestFirst = blockNewest.slice().reverse();
+        var earlierSessions = allHist.slice(6);
+
+        var coveredMap = {};
+        blockNewest.forEach(function (h) {
+          if (h && h.workoutId) coveredMap[h.workoutId] = true;
+        });
+        var isFullSixCycle = blockNewest.length === 6 && WORKOUT_ORDER.every(function (wid) { return !!coveredMap[wid]; });
+        var heading = isFullSixCycle ? "CYCLE COMPLETE" : "BLOCK SUMMARY";
+
+        var totalTonnage = 0;
+        var sessionRows = blockOldestFirst.map(function (h) {
+          var ton = Math.round(Number(h && h.tonnageKg) || 0);
+          totalTonnage += ton;
+          var shortTitle = (h && h.workoutId && PROGRAM[h.workoutId])
+            ? PROGRAM[h.workoutId].shortTitle
+            : String((h && (h.workoutName || h.workoutId)) || "Workout");
+          return {
+            shortTitle: shortTitle,
+            dateText: formatCycleDayDate(h && h.timestamp),
+            tonnageKg: ton,
+            tonnageText: formatCommaInt(ton) + " kg",
+            shiftMode: !!(h && h.shiftMode)
+          };
+        });
+
+        var earlierBestByKey = {};
+        earlierSessions.forEach(function (eh) {
+          if (!eh || !Array.isArray(eh.setDetails)) return;
+          eh.setDetails.forEach(function (d) {
+            if (!d || !d.variantId) return;
+            var sd = parseInt(d.setsDone, 10) || 0;
+            if (sd <= 0) return;
+            var key = prComparisonKey(d.variantId);
+            if (!key) return;
+            var e1 = (Number(d.e1rm) > 0) ? (Math.round(Number(d.e1rm) * 10) / 10) : calcE1RM(d.bestKg, d.bestReps);
+            if (e1 > 0 && (!earlierBestByKey[key] || e1 > earlierBestByKey[key])) {
+              earlierBestByKey[key] = e1;
+            }
+          });
+        });
+
+        var blockBestByKey = {};
+        var orderSeq = 0;
+        blockOldestFirst.forEach(function (bh) {
+          if (!bh || !Array.isArray(bh.setDetails)) return;
+          bh.setDetails.forEach(function (d) {
+            if (!d || !d.variantId) return;
+            var sd = parseInt(d.setsDone, 10) || 0;
+            if (sd <= 0) return;
+            var key = prComparisonKey(d.variantId);
+            if (!key) return;
+            var e1 = (Number(d.e1rm) > 0) ? (Math.round(Number(d.e1rm) * 10) / 10) : calcE1RM(d.bestKg, d.bestReps);
+            if (e1 <= 0) return;
+            var bMeta = BUILTIN_VARIANT_META[d.variantId] || findAddedExerciseMetaById(d.variantId);
+            var exName = String(d.name || (bMeta && bMeta.name) || d.variantId);
+            if (!blockBestByKey[key]) {
+              blockBestByKey[key] = { key: key, name: exName, e1rm: e1, order: orderSeq++ };
+            } else if (e1 > blockBestByKey[key].e1rm) {
+              blockBestByKey[key].e1rm = e1;
+              blockBestByKey[key].name = exName;
+            }
+          });
+        });
+
+        var prHits = [];
+        Object.keys(blockBestByKey).forEach(function (key) {
+          var prevBest = earlierBestByKey[key] || 0;
+          if (prevBest <= 0) return;
+          var cand = blockBestByKey[key];
+          if (cand.e1rm > prevBest + 1e-6) {
+            prHits.push({
+              name: cand.name,
+              e1rm: cand.e1rm,
+              gain: cand.e1rm - prevBest,
+              order: cand.order
+            });
+          }
+        });
+        prHits.sort(function (a, b) {
+          return a.order - b.order;
+        });
+
+        var countLbl = sessionRows.length === 1 ? "1 session" : (sessionRows.length + " sessions");
+        return {
+          heading: heading,
+          subtitle: countLbl + " · " + formatCommaInt(totalTonnage) + " kg",
+          sessions: sessionRows,
+          prsShown: prHits.slice(0, 4),
+          prsExtraCount: Math.max(0, prHits.length - 4),
+          totalPrs: prHits.length
+        };
+      }
+
+      function computeDeload60Kg(lastKgNum, equipment) {
+        var lastKg = Number(lastKgNum) || 0;
+        if (!(lastKg > 0)) return "";
+        var step = equipment === "Dumbbells" ? 2 : 2.5;
+        var rounded = Math.round((lastKg * 0.6) / step) * step;
+        var capped = Math.min(lastKg, Math.max(0, Math.round(rounded * 100) / 100));
+        return sanitizeKg(capped);
+      }
+
+      function applyNextWorkoutDeloadPrefill() {
+        var targetId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
+        var wk = getWorkoutById(targetId) || PROGRAM.pushA;
+        var useShift = !!state.shiftMode;
+        wk.exercises.forEach(function (ex) {
+          var v = getSlotVariantForTrack(wk.id, ex, useShift);
+          var bm = getBenchmarkRowsForVariant(v.id);
+          clearS1AutoFillLinksForVariant(v.id);
+          if (!Array.isArray(bm) || !bm.length) return;
+          var rawExisting = Array.isArray(state.logs[v.id]) ? state.logs[v.id] : null;
+          var logs = getLogsForVariant(v.id, ex.sets);
+          for (var i = 0; i < ex.sets; i++) {
+            var row = logs[i];
+            if (!row || row.done) continue;
+            var bmRow = bm[i];
+            var bmKgStr = (bmRow && bmRow.kg !== undefined) ? sanitizeKg(bmRow.kg) : "";
+            var lastKg = parseFloat(bmKgStr);
+            if (!(lastKg > 0)) {
+              continue;
+            }
+            var curKgStr = sanitizeKg(row.kg);
+            // Fill only cells that are empty or holding the untouched auto-seeded benchmark from getLogsForVariant/reset
+            if (curKgStr === "" || !rawExisting || curKgStr === bmKgStr) {
+              row.kg = computeDeload60Kg(lastKg, v.equipment);
+            }
+          }
+        });
+      }
+
+      function openModal(kind, slotArg, skipHaptic) {
         blurActiveTextInput();
-        triggerHaptic("light");
+        if (!skipHaptic) triggerHaptic("light");
         activeModal = kind;
         if (kind === "lift-chart") {
           liftChartVariantId = slotArg || null;
@@ -6957,6 +7207,69 @@
         var body = document.getElementById("modal-body");
         if (!hdr || !body || !activeModal) return;
         var wk = getActiveWorkout();
+
+        if (activeModal === "cycle-complete") {
+          var cData = buildCycleCompleteSummaryData();
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<h2 id="cycle-complete-heading" style="font-size:15px;font-weight:900;letter-spacing:0.04em;color:#ffffff;margin:0;">' + esc(cData.heading) + '</h2>' +
+                '<div id="cycle-complete-subtitle" class="tabular" style="font-size:12px;font-weight:700;color:var(--accent-hex);margin-top:4px;">' + esc(cData.subtitle) + '</div>' +
+              '</div>' +
+              closeBtnHTML("modal", "Close Block Summary") +
+            '</div>';
+
+          var sessionsHTML =
+            '<div class="cycle-summary-section tabular">' +
+              '<span class="section-cap" style="margin-bottom:0;">Sessions</span>' +
+              cData.sessions.map(function (s) {
+                var lineTxt = s.shortTitle + " · " + s.dateText + " · " + s.tonnageText;
+                return (
+                  '<div class="glass-well cycle-session-row">' +
+                    '<span style="font-weight:700;color:#ffffff;min-width:0;">' + esc(lineTxt) + '</span>' +
+                    (s.shiftMode ? '<span class="mini-tag is-shift" style="flex-shrink:0;">12h-Shift</span>' : '') +
+                  '</div>'
+                );
+              }).join("") +
+            '</div>';
+
+          var prsInnerHTML = "";
+          if (cData.totalPrs === 0) {
+            prsInnerHTML =
+              '<div id="cycle-prs-empty" class="glass-well" style="padding:10px 12px;border-radius:13px;font-size:12px;color:#cbd5e1;">No new e1RM PRs this block</div>';
+          } else {
+            prsInnerHTML =
+              cData.prsShown.map(function (pr) {
+                var prLine = pr.name + " · " + Number(pr.e1rm).toFixed(1) + " kg e1RM";
+                return (
+                  '<div class="glass-well cycle-pr-row">' +
+                    '<span style="font-weight:700;color:#ffffff;">' + esc(prLine) + '</span>' +
+                    '<span style="color:var(--accent-hex);font-weight:800;flex-shrink:0;">★ PR</span>' +
+                  '</div>'
+                );
+              }).join("") +
+              (cData.prsExtraCount > 0
+                ? '<div id="cycle-prs-more" style="font-size:11px;font-weight:700;color:#94a3b8;padding:1px 4px 0;">+' + cData.prsExtraCount + ' more</div>'
+                : '');
+          }
+
+          var prsHTML =
+            '<div class="cycle-summary-section tabular">' +
+              '<span class="section-cap" style="margin-bottom:0;">e1RM Personal Records</span>' +
+              prsInnerHTML +
+            '</div>';
+
+          body.innerHTML =
+            sessionsHTML +
+            prsHTML +
+            '<div class="cycle-question-line">Run the same block again, or take one lighter session first?</div>' +
+            '<div class="grid-2">' +
+              '<button id="cycle-repeat-btn" type="button" data-action="cycle-repeat-block" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Repeat the block</button>' +
+              '<button id="cycle-deload-btn" type="button" data-action="cycle-deload-next" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Deload next session</button>' +
+            '</div>';
+          bindCloseButtonsIn(hdr);
+          return;
+        }
 
         if (activeModal === "lift-chart") {
           var pData = liftChartVariantId ? buildLiftProgressionData(liftChartVariantId) : null;
@@ -7379,6 +7692,7 @@
         emptyFinishNudged = false;
         state.sessionStartedAt = null;
         state.setTags = {};
+        state.deloadPending = false;
         state.liss.doneByDay[fId] = false;
         clearInterval(lissTick);
         lissRunning = false;
@@ -7393,7 +7707,11 @@
         renderAll();
         triggerHaptic("success");
         playChime("celebration");
-        showToast(fWk.shortTitle + " logged • Up Next: " + PROGRAM[nxt].shortTitle, true);
+        if (fId === "legsB") {
+          openModal("cycle-complete", null, true);
+        } else {
+          showToast(fWk.shortTitle + " logged • Up Next: " + PROGRAM[nxt].shortTitle, true);
+        }
       }
 
       function downloadBlob(content, filename, mime) {
@@ -7904,6 +8222,7 @@
         if (act === "cycle-set-tag") {
           var tvId = btn.getAttribute("data-var-id");
           var tSetIdx = btn.getAttribute("data-idx");
+          var tIdxNum = parseInt(tSetIdx, 10) || 0;
           var tKey = tvId + "_" + tSetIdx;
           var seq = ["", "WARM", "DROP", "FAIL"];
           var curTag = state.setTags[tKey] || "";
@@ -7911,6 +8230,35 @@
           if (nxtTag) state.setTags[tKey] = nxtTag;
           else delete state.setTags[tKey];
           triggerHaptic("selection");
+
+          var clearedMirrored = false;
+          if (state.density === "pro" && isWarmOrDropTag(nxtTag)) {
+            var matchEx = resolveActiveDeckExerciseByVariant(tvId);
+            var setCnt = matchEx && matchEx.ex ? matchEx.ex.sets : (Array.isArray(state.logs[tvId]) ? state.logs[tvId].length : 0);
+            var tLogs = getLogsForVariant(tvId, Math.max(setCnt, tIdxNum + 1));
+            if (tIdxNum === 0) {
+              for (var r = 1; r < tLogs.length; r++) {
+                var fk = tvId + "_" + r;
+                if (s1FollowingRows[fk] && !s1UserOwnedRows[fk]) {
+                  if (tLogs[r]) tLogs[r].kg = "";
+                  var rInp = findProKgInput(tvId, r);
+                  if (rInp) rInp.value = "";
+                  delete s1FollowingRows[fk];
+                  clearedMirrored = true;
+                }
+              }
+            } else {
+              var rowFk = tvId + "_" + tIdxNum;
+              if (s1FollowingRows[rowFk] && !s1UserOwnedRows[rowFk]) {
+                if (tLogs[tIdxNum]) tLogs[tIdxNum].kg = "";
+                var rowInp = findProKgInput(tvId, tIdxNum);
+                if (rowInp) rowInp.value = "";
+                delete s1FollowingRows[rowFk];
+                clearedMirrored = true;
+              }
+            }
+          }
+
           saveState();
           var microEl = btn.querySelector ? btn.querySelector(".set-tag-micro") : null;
           if (nxtTag) {
@@ -7924,6 +8272,11 @@
             }
           } else if (microEl && microEl.parentNode) {
             microEl.parentNode.removeChild(microEl);
+          }
+          if (clearedMirrored) {
+            renderHeader();
+            syncLissFooterInPlace();
+            syncDeckCardDependentsInPlace(tvId);
           }
           restorePreservedCellFocus(null);
           return;
@@ -8194,6 +8547,11 @@
           var bmP = prevArrP[cpIdx] || null;
           if (!bmP || (!bmP.kg && !bmP.reps)) { restorePreservedCellFocus(null); return; }
           var lgP = getLogsForVariant(vrP.id, exP.sets);
+          if (cpIdx > 0 && bmP.kg) {
+            var cpFollowKey = vrP.id + "_" + cpIdx;
+            s1UserOwnedRows[cpFollowKey] = true;
+            delete s1FollowingRows[cpFollowKey];
+          }
           if (bmP.kg) lgP[cpIdx].kg = sanitizeKg(bmP.kg);
           if (bmP.reps) lgP[cpIdx].reps = sanitizeReps(bmP.reps);
           triggerHaptic("light");
@@ -8389,6 +8747,25 @@
         // Session Completion & Modals
         if (act === "finish-session") { requestFinishSession(); return; }
         if (act === "confirm-finish-session") { commitSessionLog(); return; }
+        if (act === "cycle-repeat-block") {
+          var repNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
+          var repNextWk = PROGRAM[repNextId] || PROGRAM.pushA;
+          closeModal();
+          showToast("Block complete · Up next: " + repNextWk.shortTitle, true);
+          return;
+        }
+        if (act === "cycle-deload-next") {
+          var dldNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : "pushA";
+          var dldNextWk = PROGRAM[dldNextId] || PROGRAM.pushA;
+          applyNextWorkoutDeloadPrefill();
+          state.deloadPending = true;
+          saveState();
+          closeModal();
+          renderAll();
+          triggerHaptic("medium");
+          showToast("Deload set · Next up: " + dldNextWk.shortTitle + " at 60%", true);
+          return;
+        }
         if (act === "open-modal") { openModal(btn.getAttribute("data-modal")); return; }
         if (act === "close-modal") { closeModal(); return; }
         if (act === "toggle-warmup") {
@@ -8414,6 +8791,7 @@
           safeStorageRemove(STORAGE_KEY);
           LEGACY_KEYS.forEach(safeStorageRemove);
           state = createDefaultState();
+          clearAllS1AutoFillLinks();
           unsavedNoteDrafts = {};
           confirmResetAll = false;
           saveState();
@@ -8539,7 +8917,32 @@
         var idx = parseInt(inp.getAttribute("data-idx"), 10) || 0;
         var logs = getLogsForVariant(vId, sets);
         if (!logs[idx]) return;
-        logs[idx][field] = field === "kg" ? sanitizeKg(inp.value) : sanitizeReps(inp.value);
+        var cleanVal = field === "kg" ? sanitizeKg(inp.value) : sanitizeReps(inp.value);
+        logs[idx][field] = cleanVal;
+
+        if (field === "kg" && state.density === "pro") {
+          if (idx > 0) {
+            var ownKey = vId + "_" + idx;
+            s1UserOwnedRows[ownKey] = true;
+            delete s1FollowingRows[ownKey];
+          } else if (!isWarmOrDropTag(state.setTags[vId + "_0"] || "")) {
+            var rawMirrorVal = String(inp.value === null || inp.value === undefined ? "" : inp.value);
+            for (var mIdx = 1; mIdx < sets; mIdx++) {
+              var mKey = vId + "_" + mIdx;
+              if (s1UserOwnedRows[mKey]) continue;
+              if (isWarmOrDropTag(state.setTags[mKey] || "")) continue;
+              var mInp = findProKgInput(vId, mIdx);
+              var mCurDom = mInp ? String(mInp.value || "") : "";
+              var mCurLog = logs[mIdx] ? String(logs[mIdx].kg || "") : "";
+              var canFollow = !!s1FollowingRows[mKey] || (mCurDom === "" && mCurLog === "");
+              if (!canFollow) continue;
+              s1FollowingRows[mKey] = true;
+              if (logs[mIdx]) logs[mIdx].kg = cleanVal;
+              if (mInp && mInp.value !== rawMirrorVal) mInp.value = rawMirrorVal;
+            }
+          }
+        }
+
         if (logs[idx].done) {
           if (!state.variantTracks || typeof state.variantTracks !== "object") state.variantTracks = {};
           state.variantTracks[vId] = state.shiftMode ? "shift" : "fresh";
@@ -8563,6 +8966,8 @@
               var incoming = parsed.state || parsed.data || parsed;
               if (!incoming || typeof incoming !== "object") throw new Error("Invalid");
               state = hydrateState(incoming);
+              state.deloadPending = false;
+              clearAllS1AutoFillLinks();
               unsavedNoteDrafts = {};
               saveState();
               cascadeCards = true;
@@ -8619,6 +9024,16 @@
             var cleanCell = cField === "kg" ? sanitizeKg(inp.value) : sanitizeReps(inp.value);
             cLogs[cIdx][cField] = cleanCell;
             if (inp.value !== cleanCell) inp.value = cleanCell;
+            if (cField === "kg" && cIdx === 0 && state.density === "pro") {
+              for (var cmIdx = 1; cmIdx < cSets; cmIdx++) {
+                var cmKey = cVid + "_" + cmIdx;
+                if (s1FollowingRows[cmKey] && !s1UserOwnedRows[cmKey] && !isWarmOrDropTag(state.setTags[cmKey] || "")) {
+                  if (cLogs[cmIdx]) cLogs[cmIdx].kg = cleanCell;
+                  var cmInp = findProKgInput(cVid, cmIdx);
+                  if (cmInp && cmInp.value !== cleanCell) cmInp.value = cleanCell;
+                }
+              }
+            }
             saveState();
           }
           renderHeader();

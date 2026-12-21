@@ -5,6 +5,35 @@ struct AtlasWidgetSnapshot: Codable, Equatable {
     static let storageKey = "atlas.widget.snapshot"
     static let staleThresholdSeconds: TimeInterval = 86400
 
+    // SideStore and AltStore rewrite App Group entitlements on free Apple IDs and record the
+    // rewritten group identifier(s) under ALTAppGroups in the target's Info.plist. Probe those
+    // candidates first, then fall back to the base group id via containerURL before defaulting.
+    static let resolvedAppGroupId: String = {
+        var candidates: [String] = []
+        if let list = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+            for item in list {
+                let trimmed = item.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty && !candidates.contains(trimmed) {
+                    candidates.append(trimmed)
+                }
+            }
+        } else if let single = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? String {
+            let trimmed = single.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                candidates.append(trimmed)
+            }
+        }
+        if !candidates.contains(appGroupId) {
+            candidates.append(appGroupId)
+        }
+        for candidate in candidates {
+            if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: candidate) != nil {
+                return candidate
+            }
+        }
+        return appGroupId
+    }()
+
     var v: Int
     var updatedAt: String
     var nextTitle: String
@@ -56,7 +85,7 @@ struct AtlasWidgetSnapshot: Codable, Equatable {
     }
 
     static func loadFromSharedDefaults() -> AtlasWidgetSnapshot? {
-        guard let defaults = UserDefaults(suiteName: appGroupId),
+        guard let defaults = UserDefaults(suiteName: resolvedAppGroupId),
               let data = defaults.data(forKey: storageKey) else {
             return nil
         }

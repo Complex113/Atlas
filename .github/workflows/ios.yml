@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: '1.4.11'
-  BUILD_NUMBER: '18'
+  APP_VERSION: '1.4.12'
+  BUILD_NUMBER: '19'
 
 jobs:
   build:
@@ -46,7 +46,7 @@ jobs:
       - name: Prepare web assets and verify version sync
         run: |
           set -euo pipefail
-          EXPECTED=67997465da0b78a192c57d8e9fafa00ed2140e2af411d4d40d8a0535228e377f
+          EXPECTED=0e15d0feaac7227d5651e9fac6a00474bb8ab1b959293337acffc0473d293755
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
@@ -84,6 +84,12 @@ jobs:
           grep -n 'BridgeViewController' "$CV"
           grep -q 'CoachBridgeViewController()' "$CV"
           grep -q 'import WebKit' "$CV"
+
+      - name: Render bundle icons from in-app SVG specs
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund sharp
+          node icons/render-icons.mjs
 
       - name: App icon, alternate Liquid Glass icons, and Info.plist
         run: |
