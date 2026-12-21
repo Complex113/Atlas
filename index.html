@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.4.13" />
+  <meta id="meta-app-version" name="app-version" content="1.4.14" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -17,6 +17,11 @@
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --spring-fluid: cubic-bezier(0.22, 1, 0.36, 1);
       --spring-bounce: cubic-bezier(0.32, 1.34, 0.62, 1);
+      --mo-rise: 320ms cubic-bezier(0.22, 0.61, 0.24, 1);
+      --mo-settle: 320ms cubic-bezier(0.34, 0.80, 0.30, 1.22);
+      --mo-sink: 190ms cubic-bezier(0.40, 0, 0.90, 1);
+      --mo-scrim-in: 240ms cubic-bezier(0.33, 0, 0.24, 1);
+      --mo-scrim-out: 150ms cubic-bezier(0.40, 0, 1, 1);
       --bg-base: #050912;
       --accent-rgb: 52, 211, 153;
       --accent-hex: #6ee7b7;
@@ -430,20 +435,26 @@
       }
       .modal-card,
       #modal-portal.is-open .modal-card {
-        transform: none !important;
+        translate: 0 0 !important;
+        scale: 1 !important;
         transition: none !important;
       }
       .popover-sheet,
       .popover-sheet.is-open {
-        transform: translate3d(-50%, 0, 0) !important;
+        translate: -50% 0 !important;
+        scale: 1 !important;
+        transition: none !important;
       }
       #coach-drawer {
         opacity: 0;
-        transform: none !important;
       }
       #coach-drawer.is-open {
         opacity: 1;
-        transform: none !important;
+      }
+      #coach-drawer,
+      #coach-drawer.is-open {
+        translate: 0 0 !important;
+        transition: none !important;
       }
       #island-toast,
       #island-toast.is-visible,
@@ -1712,12 +1723,12 @@
       pointer-events: none;
       overscroll-behavior: none;
       touch-action: none;
-      transition: opacity 0.16s var(--spring-fluid);
+      transition: opacity var(--mo-scrim-out);
     }
     #popover-scrim.is-open {
       opacity: 1;
       pointer-events: auto;
-      transition-duration: 0.20s;
+      transition: opacity var(--mo-scrim-in);
     }
 
     #popover-portal {
@@ -1730,22 +1741,24 @@
       position: fixed;
       left: 50%;
       width: min(512px, calc(100vw - 24px));
-      transform: translate3d(-50%, -8px, 0) scale(0.97);
+      translate: -50% -14px;
+      scale: 0.94;
       border-radius: 26px;
       padding: 15px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.16s var(--spring-fluid), transform 0.16s var(--spring-fluid);
+      transition: opacity var(--mo-sink), translate var(--mo-sink), scale var(--mo-sink);
       max-height: calc(100vh - 140px);
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
     .popover-sheet.is-open {
+      translate: -50% 0;
+      scale: 1;
       opacity: 1;
       pointer-events: auto;
-      transform: translate3d(-50%, 0, 0) scale(1);
-      transition-duration: 0.20s;
+      transition: opacity var(--mo-scrim-in), translate var(--mo-rise), scale var(--mo-settle);
     }
     .popover-hdr {
       display: flex;
@@ -2042,7 +2055,7 @@
       opacity: 0;
       pointer-events: none;
       overscroll-behavior: none;
-      transition: opacity 0.16s var(--spring-fluid);
+      transition: opacity var(--mo-scrim-out);
     }
     #modal-portal.is-centered {
       align-items: center;
@@ -2051,10 +2064,14 @@
     @media (min-width: 560px) {
       #modal-portal { align-items: center; padding: 16px; }
     }
+    #modal-portal.is-kb-tight {
+      align-items: flex-start;
+      padding-top: 8px;
+    }
     #modal-portal.is-open {
       opacity: 1;
       pointer-events: auto;
-      transition-duration: 0.20s;
+      transition: opacity var(--mo-scrim-in);
     }
     .modal-card {
       width: 100%;
@@ -2064,20 +2081,25 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      transform: translate3d(0, 22px, 0);
-      transition: transform 0.16s var(--spring-fluid);
+      transform-origin: bottom center;
+      translate: 0 44px;
+      scale: 0.90;
+      transition: translate var(--mo-sink), scale var(--mo-sink);
     }
     #modal-portal.is-centered .modal-card {
       border-radius: 28px;
       max-height: calc(100vh - 32px);
       max-height: calc(100dvh - 32px);
+      transform-origin: center;
+      translate: 0 28px;
     }
     @media (min-width: 560px) {
       .modal-card { border-radius: 28px; }
     }
     #modal-portal.is-open .modal-card {
-      transform: translate3d(0, 0, 0);
-      transition-duration: 0.20s;
+      translate: 0 0;
+      scale: 1;
+      transition: translate var(--mo-rise), scale var(--mo-settle);
     }
     .modal-hdr { flex-shrink: 0; padding: 15px 16px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.11); }
     .modal-body {
@@ -2169,24 +2191,24 @@
       pointer-events: none;
       overscroll-behavior: none;
       touch-action: none;
-      transition: opacity 0.16s var(--spring-fluid);
+      transition: opacity var(--mo-scrim-out);
     }
     #coach-backdrop.is-open {
       opacity: 1;
       pointer-events: auto;
-      transition-duration: 0.20s;
+      transition: opacity var(--mo-scrim-in);
     }
 
     #coach-drawer {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
-      transform: translate3d(0, 106%, 0);
-      transition: transform 0.16s var(--spring-fluid);
+      translate: 0 106%;
+      transition: translate 220ms cubic-bezier(0.40, 0, 0.90, 1);
       pointer-events: none;
     }
     #coach-drawer.is-open {
-      transform: translate3d(0, 0, 0);
+      translate: 0 0;
       pointer-events: auto;
-      transition-duration: 0.20s;
+      transition: translate 340ms cubic-bezier(0.22, 0.61, 0.24, 1);
     }
     #coach-panel {
       width: min(520px, 100%);
@@ -2528,7 +2550,7 @@
             </div>
             <div class="card-corner-actions">
               <span class="swap-btn glass-pill">Swap <span class="swap-count">5</span></span>
-              <span class="how-to-btn">How do I do this?</span>
+              <span class="how-to-btn">Ask Atlas</span>
             </div>
           </div>
           <div class="rx-row tabular">
@@ -2571,9 +2593,9 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
       <span>Stats</span>
     </button>
-    <button id="nav-coach-btn" type="button" data-action="coach-open" class="nav-tab-btn" aria-label="AI Coach">
+    <button id="nav-coach-btn" type="button" data-action="coach-open" class="nav-tab-btn" aria-label="Atlas">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.2L19.5 10.5l-5.3 2.2L12 18l-2.2-5.3L4.5 10.5l5.3-2.3L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>
-      <span>Coach</span>
+      <span>Atlas</span>
     </button>
     <button type="button" data-action="switch-tab" data-tab="tools" class="nav-tab-btn" aria-label="Gym Tools">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/></svg>
@@ -2588,23 +2610,23 @@
   <!-- Unified Atlas Liquid Glass Coach Drawer (Identical across Web, iPhone & Android) -->
   <div id="coach-backdrop" data-action="coach-close"></div>
   <div id="coach-drawer" aria-hidden="true">
-    <div id="coach-panel" class="popover-glass" role="dialog" aria-modal="true" aria-label="Coach chat">
+    <div id="coach-panel" class="popover-glass" role="dialog" aria-modal="true" aria-label="Atlas chat">
       <div class="coach-grip" aria-hidden="true"></div>
       <div class="coach-head">
         <div style="min-width:0;">
-          <div class="coach-title">Coach</div>
+          <div class="coach-title">Atlas</div>
           <div id="coach-sub" class="coach-sub">Reads your live log</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" data-action="coach-clear" class="glass-pill" style="height:30px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:#cbd5e1;">Clear</button>
-          <button id="coach-close" type="button" class="glass-close-btn" aria-label="Close Coach">
+          <button id="coach-close" type="button" class="glass-close-btn" aria-label="Close Atlas">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
       </div>
       <div id="coach-messages" class="coach-messages" aria-live="polite"></div>
       <div class="coach-inputbar">
-        <input id="coach-input" type="text" class="coach-input" placeholder="Ask your coach" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Message your coach" />
+        <input id="coach-input" type="text" class="coach-input" placeholder="Ask Atlas" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Message Atlas" />
         <button id="coach-send" type="button" class="glass-btn-accent coach-send" aria-label="Send message">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
         </button>
@@ -3736,7 +3758,7 @@
       window.__atlasIconResult = function () {};
 
       window.__atlasCoachBusyNotice = function () {
-        showToast("Coach is still answering — wait a moment", false);
+        showToast("Atlas is still answering — wait a moment", false);
       };
 
       function getIconSpec(iconId) {
@@ -5612,7 +5634,7 @@
                         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>' +
                         '<span>Swap</span><span class="swap-count tabular">' + esc(swapBadge) + '</span>' +
                       '</button>') +
-                  '<button type="button" data-action="ask-how-to" data-slot="' + esc(ex.slot) + '" class="how-to-btn">How do I do this?</button>' +
+                  '<button type="button" data-action="ask-how-to" data-slot="' + esc(ex.slot) + '" class="how-to-btn">Ask Atlas</button>' +
                 '</div>' +
               '</div>' +
               '<div class="rx-row tabular">' +
@@ -6826,7 +6848,7 @@
           if (sh) sh.classList.add("is-open");
           if (scrim) scrim.classList.add("is-open");
           clearTimeout(popoverTransitionTimer);
-          popoverTransitionTimer = setTimeout(clearPopoverTransitionGuard, 240);
+          popoverTransitionTimer = setTimeout(clearPopoverTransitionGuard, 400);
         });
         syncBodyScrollLock();
       }
@@ -6853,7 +6875,7 @@
         if (wasVisiblyOpen) {
           ensurePopoverTransitionListener();
           popoverTransitionState = "closing";
-          popoverTransitionTimer = setTimeout(clearPopoverTransitionGuard, 190);
+          popoverTransitionTimer = setTimeout(clearPopoverTransitionGuard, 260);
         } else {
           popoverTransitionState = "idle";
         }
@@ -7394,6 +7416,42 @@
         });
       }
 
+      var modalViewportRaf = 0;
+      var modalFocusRaf1 = 0;
+      var modalFocusRaf2 = 0;
+
+      function overlayKeyboardInset() {
+        var vv = window.visualViewport;
+        if (!vv) return 0;
+        var layoutH = (document.documentElement && document.documentElement.clientHeight) || window.innerHeight;
+        var covered = Math.max(0, Math.round(layoutH - (vv.height + vv.offsetTop)));
+        return covered > 44 ? covered : 0;
+      }
+
+      function syncModalViewport() {
+        var mp = document.getElementById("modal-portal");
+        if (!mp || !activeModal) return;
+        var card = mp.querySelector(".modal-card");
+        var covered = overlayKeyboardInset();
+        if (!covered) {
+          mp.style.paddingBottom = "";
+          mp.classList.remove("is-kb-tight");
+          if (card) card.style.maxHeight = "";
+          return;
+        }
+        mp.style.paddingBottom = covered + "px";
+        if (card) card.style.maxHeight = Math.max(180, Math.round(window.visualViewport.height - 32)) + "px";
+        mp.classList.toggle("is-kb-tight", window.visualViewport.height < 320);
+      }
+
+      function scheduleModalViewportSync() {
+        if (modalViewportRaf) return;
+        modalViewportRaf = requestAnimationFrame(function () {
+          modalViewportRaf = 0;
+          syncModalViewport();
+        });
+      }
+
       function openModal(kind, slotArg, skipHaptic) {
         if (modalOpenRaf) {
           cancelAnimationFrame(modalOpenRaf);
@@ -7432,6 +7490,8 @@
         renderModal();
         if (!activeModal) return;
 
+        syncModalViewport();
+
         var mb = document.getElementById("modal-body");
         if (mb) mb.scrollTop = 0;
         if (mp) void mp.offsetHeight;
@@ -7452,7 +7512,7 @@
           if (!activeModal) return;
           if (mp) mp.classList.add("is-open");
           clearTimeout(modalTransitionTimer);
-          modalTransitionTimer = setTimeout(clearModalTransitionGuard, 240);
+          modalTransitionTimer = setTimeout(clearModalTransitionGuard, 400);
         });
         syncBodyScrollLock();
       }
@@ -7461,6 +7521,18 @@
         if (modalOpenRaf) {
           cancelAnimationFrame(modalOpenRaf);
           modalOpenRaf = 0;
+        }
+        if (modalViewportRaf) {
+          cancelAnimationFrame(modalViewportRaf);
+          modalViewportRaf = 0;
+        }
+        if (modalFocusRaf1) {
+          cancelAnimationFrame(modalFocusRaf1);
+          modalFocusRaf1 = 0;
+        }
+        if (modalFocusRaf2) {
+          cancelAnimationFrame(modalFocusRaf2);
+          modalFocusRaf2 = 0;
         }
         clearTimeout(modalTransitionTimer);
         var mp = document.getElementById("modal-portal");
@@ -7474,11 +7546,17 @@
         pendingSwapConfirm = null;
         addExerciseDupConfirmedKey = "";
         addExerciseDupMatch = null;
-        if (mp) mp.classList.remove("is-open");
+        if (mp) {
+          mp.classList.remove("is-open");
+          mp.classList.remove("is-kb-tight");
+          mp.style.paddingBottom = "";
+          var mCard = mp.querySelector ? mp.querySelector(".modal-card") : null;
+          if (mCard) mCard.style.maxHeight = "";
+        }
         if (wasVisiblyOpen) {
           ensureModalTransitionListener();
           modalTransitionState = "closing";
-          modalTransitionTimer = setTimeout(clearModalTransitionGuard, 190);
+          modalTransitionTimer = setTimeout(clearModalTransitionGuard, 260);
         } else {
           modalTransitionState = "idle";
           if (mp) mp.classList.remove("is-centered");
@@ -8016,8 +8094,8 @@
         renderHeader();
         if (activeTab === "settings") renderSettingsView();
         var stamp = state.lastBackupAt.slice(0, 10);
-        var fname = "atlas-recomp-backup-" + stamp + ".json";
-        var jsonStr = JSON.stringify({ exportedAt: state.lastBackupAt, app: "PPL_AB_Recomp_v6", state: state }, null, 2);
+        var fname = "atlas-backup-" + stamp + ".json";
+        var jsonStr = JSON.stringify({ exportedAt: state.lastBackupAt, app: "Atlas_v6", state: state }, null, 2);
 
         try {
           var file = new File([jsonStr], fname, { type: "application/json" });
@@ -8049,7 +8127,7 @@
             '"' + String(exCols).replace(/"/g, '""') + '"'
           ].join(","));
         });
-        downloadBlob(lines.join("\n"), "atlas-recomp-history.csv", "text/csv;charset=utf-8");
+        downloadBlob(lines.join("\n"), "atlas-history.csv", "text/csv;charset=utf-8");
         showToast("CSV Logbook exported", false);
       }
 
@@ -8070,6 +8148,30 @@
             if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
             else closeModal();
           }
+        });
+        modBackdropEl.addEventListener("focusin", function (ev) {
+          var target = ev && ev.target;
+          if (!target || !activeModal) return;
+          var tName = target.tagName ? String(target.tagName).toUpperCase() : "";
+          if (tName !== "INPUT" && tName !== "TEXTAREA" && tName !== "SELECT" && !target.isContentEditable) return;
+          if (modalFocusRaf1) { cancelAnimationFrame(modalFocusRaf1); modalFocusRaf1 = 0; }
+          if (modalFocusRaf2) { cancelAnimationFrame(modalFocusRaf2); modalFocusRaf2 = 0; }
+          modalFocusRaf1 = requestAnimationFrame(function () {
+            modalFocusRaf1 = 0;
+            modalFocusRaf2 = requestAnimationFrame(function () {
+              modalFocusRaf2 = 0;
+              if (!activeModal || document.activeElement !== target) return;
+              if (modBackdropEl.contains && !modBackdropEl.contains(target)) return;
+              syncModalViewport();
+              if (target.scrollIntoView) {
+                try {
+                  target.scrollIntoView({ block: "nearest", inline: "nearest" });
+                } catch (err) {
+                  target.scrollIntoView(false);
+                }
+              }
+            });
+          });
         });
       }
 
@@ -10226,7 +10328,7 @@
             if (openMenu) closeAllPopovers();
             if (activeModal) closeModal();
           }
-          showToast("Coach is still answering — wait a moment", false);
+          showToast("Atlas is still answering — wait a moment", false);
           return;
         }
 
@@ -10243,7 +10345,7 @@
         var msg = String(text === undefined || text === null ? "" : text).trim();
         if (!msg) return;
         if (coachBusy) {
-          showToast("Coach is still answering — wait a moment", false);
+          showToast("Atlas is still answering — wait a moment", false);
           return;
         }
         var input = coachNode("coach-input");
@@ -10308,7 +10410,7 @@
           return mediaPromise.then(function (offlineMedia) {
             var errTurn = {
               role: "assistant",
-              content: "Coach can't reach the server right now. Check your signal and send that again.",
+              content: "Atlas can't reach the server right now. Check your signal and send that again.",
               error: true
             };
             if (offlineMedia) {
@@ -10333,7 +10435,7 @@
         var val = input.value;
         if (!val || !val.trim()) return;
         if (coachBusy) {
-          showToast("Coach is still answering — wait a moment", false);
+          showToast("Atlas is still answering — wait a moment", false);
           return;
         }
         coachSend(val);
@@ -10376,13 +10478,13 @@
           handle.addEventListener("touchmove", function (ev) {
             if (startY === null || !ev.touches || !ev.touches.length) return;
             deltaY = Math.max(0, ev.touches[0].clientY - startY);
-            drawerEl.style.transform = "translate3d(0, " + deltaY + "px, 0)";
+            drawerEl.style.translate = "0 " + deltaY + "px";
           }, { passive: true });
           var finishDrag = function () {
             if (startY === null) return;
             startY = null;
             drawerEl.style.transition = "";
-            drawerEl.style.transform = "";
+            drawerEl.style.translate = "";
             if (deltaY > 76) setCoachOpen(false);
             deltaY = 0;
           };
@@ -10407,7 +10509,7 @@
           if (act === "coach-close") { setCoachOpen(false); return; }
           if (act === "coach-chip") {
             if (coachBusy) {
-              showToast("Coach is still answering — wait a moment", false);
+              showToast("Atlas is still answering — wait a moment", false);
               return;
             }
             coachSend(el.getAttribute("data-prompt"));
@@ -10415,19 +10517,21 @@
           }
           if (act === "coach-clear") {
             if (coachBusy) {
-              showToast("Coach is still answering — wait a moment", false);
+              showToast("Atlas is still answering — wait a moment", false);
               return;
             }
             coachMessages = [];
             saveCoachMessages();
             renderCoachMessages();
-            showToast("Coach chat cleared", false);
+            showToast("Atlas chat cleared", false);
             return;
           }
         });
         if (window.visualViewport) {
           window.visualViewport.addEventListener("resize", syncCoachViewport);
           window.visualViewport.addEventListener("scroll", syncCoachViewport);
+          window.visualViewport.addEventListener("resize", scheduleModalViewportSync);
+          window.visualViewport.addEventListener("scroll", scheduleModalViewportSync);
         }
         coachMessages = loadCoachMessages();
         renderCoachMessages();
