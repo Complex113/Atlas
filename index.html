@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.5.3" />
+  <meta id="meta-app-version" name="app-version" content="1.6" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -1610,6 +1610,22 @@
     .whats-new-list li::marker {
       color: var(--accent-hex);
     }
+    .whats-new-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 2px;
+    }
+    .whats-new-group + .whats-new-group {
+      margin-top: 6px;
+    }
+    .whats-new-group-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: rgba(203, 213, 225, 0.78);
+    }
 
     .lift-board-row {
       width: 100%;
@@ -2471,6 +2487,7 @@
       #rest-dock .rest-min-btn { width: 28px !important; height: 28px !important; }
       #rest-dock .glass-close-btn { width: 28px !important; height: 28px !important; }
       #island-toast { left: 10px; right: 10px; }
+      #island-toast.has-scroll-top { right: 58px; }
       .toast-pill { padding: 8px 10px; gap: 7px; }
       .toast-action-btn { height: 27px; padding: 0 10px; font-size: 11px; }
       .cycle-track-sub { font-size: 11px; }
@@ -2624,13 +2641,17 @@
       visibility: hidden;
       opacity: 0;
       transform: translate3d(0, -14px, 0) scale(0.95);
-      transition: opacity 0.16s var(--spring-fluid), transform 0.16s var(--spring-fluid), visibility 0s linear 0.16s;
+      transition: opacity 0.16s var(--spring-fluid), transform 0.16s var(--spring-fluid), right 0.16s ease, visibility 0s linear 0.16s;
+    }
+    #island-toast.has-scroll-top,
+    #island-toast:has(+ #scroll-top-btn.is-visible) {
+      right: 64px;
     }
     #island-toast.is-visible {
       visibility: visible;
       opacity: 1;
       transform: translate3d(0, 0, 0) scale(1);
-      transition: opacity 0.20s var(--spring-fluid), transform 0.20s var(--spring-fluid), visibility 0s linear 0s;
+      transition: opacity 0.20s var(--spring-fluid), transform 0.20s var(--spring-fluid), right 0.16s ease, visibility 0s linear 0s;
     }
     #island-toast:not(.is-visible),
     #island-toast:not(.is-visible) *,
@@ -2639,15 +2660,24 @@
       pointer-events: none !important;
     }
     .toast-pill {
-      pointer-events: none;
+      pointer-events: none !important;
       max-width: 440px;
       width: 100%;
       border-radius: 999px;
       padding: 9px 12px 9px 14px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    #island-toast.is-visible .toast-pill {
-      pointer-events: auto;
+    .toast-body,
+    .toast-body *,
+    .toast-spacer {
+      pointer-events: none !important;
+    }
+    #island-toast.is-visible .toast-action-btn,
+    #island-toast.is-visible .toast-close-btn {
+      pointer-events: auto !important;
+    }
+    #island-toast .toast-close-btn::before {
+      display: none !important;
     }
     .toast-action-btn {
       height: 28px;
@@ -2704,8 +2734,11 @@
     #coach-drawer.is-open {
       translate: 0 0;
       visibility: visible;
-      pointer-events: auto;
+      pointer-events: none;
       transition: translate 340ms cubic-bezier(0.22, 0.61, 0.24, 1), visibility 0s linear 0s;
+    }
+    #coach-drawer.is-open #coach-panel {
+      pointer-events: auto;
     }
     #coach-drawer:not(.is-open),
     #coach-drawer:not(.is-open) *,
@@ -2969,14 +3002,15 @@
   <!-- Dynamic Island Top Toast -->
   <div id="island-toast" role="status" aria-live="polite" aria-hidden="true" inert>
     <div class="toast-pill popover-glass">
-      <button type="button" data-action="dismiss-toast" style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;text-align:left;">
+      <div class="toast-body" style="display:flex;align-items:center;gap:9px;min-width:0;flex:0 1 auto;text-align:left;">
         <span class="glass-btn-accent" style="width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4L12 3z"/></svg>
         </span>
         <span id="island-toast-text" class="truncate" style="font-size:12px;font-weight:700;color:#f8fafc;">Ready</span>
-      </button>
+      </div>
       <button id="island-toast-action" type="button" data-action="toast-undo" class="toast-action-btn glass-btn-accent hidden">Undo</button>
-      <button type="button" class="glass-close-btn" data-action="close-overlay" data-close-kind="toast" aria-label="Dismiss notification" style="width:28px;height:28px;">
+      <span class="toast-spacer" style="flex:1 1 auto;min-width:4px;" aria-hidden="true"></span>
+      <button id="island-toast-close" type="button" class="glass-close-btn toast-close-btn" data-action="close-overlay" data-close-kind="toast" aria-label="Dismiss notification" style="width:28px;height:28px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
@@ -3024,6 +3058,7 @@
         <button id="cycle-switch-btn" type="button" data-action="open-cycle-switch" class="cycle-trigger cycle-switch-bar glass-panel" aria-label="Switch training programme">
           <span id="cycle-switch-name" class="cycle-name">Push / Pull / Legs</span>
           <span class="cycle-switch-right">
+            <span id="cycle-lap-pill" class="cycle-tag tabular">Lap 1</span>
             <span id="cycle-switch-days" class="brand-sub tabular" style="margin:0;">6 days</span>
             <span class="chev-circle glass-pill" aria-hidden="true">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -3175,8 +3210,9 @@
     </div>
   </div>
 
-  <!-- Hidden Restore File Picker -->
+  <!-- Hidden Restore & CSV Import File Pickers -->
   <input id="restore-file-input" type="file" accept=".json,application/json" class="hidden" />
+  <input id="import-csv-input" type="file" accept=".csv,text/csv,text/plain,.tsv" class="hidden" />
 
   <!-- Full-Screen Guided Onboarding Overlay -->
   <div id="onboarding-screen" class="onboarding-screen" role="dialog" aria-modal="true" aria-label="Programme Setup" aria-hidden="true" inert></div>
@@ -3394,6 +3430,15 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.6", date: "December 22, 2026", features: [
+          "Atlas Coach now knows your active programme, your current day and lap in the cycle, your next scheduled workout, your Zone 2 cardio setup, any logged bodyweight, and your live linear or 5/3/1 progression.",
+          "Exercise illustrations now match movements across all ten programmes instead of covering mainly Push / Pull / Legs, while leaving genuinely uncovered movements clean.",
+          "The Train tab and block summary now track which lap of your active programme is in progress directly from your completed sessions.",
+          "Backup Vault can now import CSV workout history from Strong, Hevy, StrongLifts, or your own sheet into PREV with an interactive match preview and one-tap Undo."
+        ], fixes: [
+          "Visible top notifications no longer block taps on the set row or the scroll-to-top button underneath them.",
+          "Removing a custom cardio machine now clears any Done state left on that machine while keeping your completed logbook entries intact."
+        ] },
         { version: "1.5.3", date: "December 22, 2026", lines: [
           "Close buttons at the top of pop-ups, menus, and setup screens now work on the first tap without an invisible notification banner blocking them.",
           "Every button on iPhone and Android registers cleanly on the first tap, even when your thumb shifts slightly as you press.",
@@ -6469,7 +6514,7 @@
           sessionStartedAt: null,
           lastAppearanceFocus: "theme",
           lastBackupAt: null,
-          liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, customModes: [], modeByDay: {}, doneByDay: {} },
+          liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, customModes: [], modeByDay: {}, doneByDay: {}, doneModeByDay: {} },
           history: [],
           addedExercises: {},
           variantTracks: {},
@@ -6674,6 +6719,71 @@
         return nowMs;
       }
 
+      // Single shared source of truth for cycle lap tracking (derived solely from state.history; read by UI and Coach snapshot).
+      function getCycleOrderedDayIds(cycleId, stObj) {
+        var cid = normalizeCycleId(cycleId);
+        var refState = stObj || state;
+        var prog = refState && refState.programs && refState.programs[cid];
+        if (prog && Array.isArray(prog.days) && prog.days.length > 0) {
+          return prog.days.map(function (d) { return d.id; });
+        }
+        return (CYCLE_DAY_IDS[cid] || []).slice();
+      }
+
+      function getCycleLapInfo(cycleId, stObj) {
+        var cid = normalizeCycleId(cycleId);
+        var refState = stObj || state;
+        var order = getCycleOrderedDayIds(cid, refState);
+        var nDays = order.length || 1;
+        var hist = (refState && Array.isArray(refState.history)) ? refState.history : [];
+        var cycleEntries = [];
+        for (var i = hist.length - 1; i >= 0; i--) {
+          var h = hist[i];
+          if (!h || typeof h !== "object") continue;
+          if (resolveHistoryCycleId(h) !== cid) continue;
+          cycleEntries.push(h);
+        }
+        var completedLaps = 0;
+        var completedInCurrentLap = 0;
+        var seenInLap = {};
+        var lastDayIdx = -1;
+        for (var j = 0; j < cycleEntries.length; j++) {
+          var entry = cycleEntries[j];
+          var wid = typeof entry.workoutId === "string" ? entry.workoutId : "";
+          var idx = order.indexOf(wid);
+          if (idx < 0) {
+            completedInCurrentLap++;
+            continue;
+          }
+          // If the lifter wrapped backwards in the cycle order to a day already logged in this lap
+          // (for example, skipping the final day of the previous lap and starting Day 1 again),
+          // close the previous lap before counting the new lap's session.
+          if (lastDayIdx >= 0 && idx < lastDayIdx && seenInLap[wid]) {
+            completedLaps++;
+            completedInCurrentLap = 0;
+            seenInLap = {};
+          }
+          completedInCurrentLap++;
+          seenInLap[wid] = true;
+          lastDayIdx = idx;
+          // Completing the final day of the cycle order wraps to Day 1 and completes the lap.
+          if (idx === nDays - 1) {
+            completedLaps++;
+            completedInCurrentLap = 0;
+            seenInLap = {};
+            lastDayIdx = -1;
+          }
+        }
+        return {
+          cycleId: cid,
+          currentLap: completedLaps + 1,
+          completedLaps: completedLaps,
+          completedInCurrentLap: completedInCurrentLap,
+          cycleLength: nDays,
+          totalSessions: cycleEntries.length
+        };
+      }
+
       function reconcileCyclePositionWithHistory(cycleId, posObj, cycleOrder, historyArr) {
         if (!posObj || typeof posObj !== "object" || !Array.isArray(cycleOrder) || !cycleOrder.length) {
           return false;
@@ -6839,15 +6949,28 @@
             });
           }
           var cleanDoneByDay = {};
+          var cleanDoneModeByDay = {};
+          var rawDoneModes = (p.liss.doneModeByDay && typeof p.liss.doneModeByDay === "object" && !Array.isArray(p.liss.doneModeByDay))
+            ? p.liss.doneModeByDay
+            : null;
           if (p.liss.doneByDay && typeof p.liss.doneByDay === "object" && !Array.isArray(p.liss.doneByDay)) {
             Object.keys(p.liss.doneByDay).forEach(function (widKey) {
               if (ALL_KNOWN_DAY_IDS.indexOf(widKey) >= 0 && p.liss.doneByDay[widKey]) {
+                if (rawDoneModes && typeof rawDoneModes[widKey] === "string" && rawDoneModes[widKey]) {
+                  if (validLissIds[rawDoneModes[widKey]] !== 1) {
+                    return; // Orphaned Done from a removed custom machine -> clear cleanly
+                  }
+                  cleanDoneModeByDay[widKey] = rawDoneModes[widKey];
+                } else if (cleanModeByDay[widKey]) {
+                  cleanDoneModeByDay[widKey] = cleanModeByDay[widKey];
+                }
                 cleanDoneByDay[widKey] = true;
               }
             });
           }
           base.liss.modeByDay = cleanModeByDay;
           base.liss.doneByDay = cleanDoneByDay;
+          base.liss.doneModeByDay = cleanDoneModeByDay;
         }
         var hist = p.history || p.sessionHistory;
         base.history = Array.isArray(hist) ? hist : [];
@@ -8939,6 +9062,8 @@
           if (actBtn) actBtn.classList.add("hidden");
         }
         if (wrap) {
+          var sbNow = document.getElementById("scroll-top-btn");
+          wrap.classList.toggle("has-scroll-top", !!(sbNow && sbNow.classList.contains("is-visible")));
           setElementInertHidden(wrap, false);
           wrap.classList.add("is-visible");
         }
@@ -10202,9 +10327,12 @@
         }
 
         var activeCycMeta = getCycleMeta(state.activeCycle);
+        var activeLapInfo = getCycleLapInfo(state.activeCycle, state);
         var cycSwName = document.getElementById("cycle-switch-name");
+        var cycSwLap = document.getElementById("cycle-lap-pill");
         var cycSwDays = document.getElementById("cycle-switch-days");
         if (cycSwName) cycSwName.textContent = activeCycMeta.name;
+        if (cycSwLap) cycSwLap.textContent = "Lap " + activeLapInfo.currentLap;
         if (cycSwDays) cycSwDays.textContent = formatCycleCountLabel(activeCycMeta);
 
         var cycTag = document.getElementById("hdr-cycle-tag");
@@ -11906,17 +12034,41 @@
                   '<h2 class="studio-title">What\'s New</h2>' +
                 '</div>' +
                 WHATS_NEW.map(function (item) {
+                  var hasFeatures = Array.isArray(item.features) && item.features.length > 0;
+                  var hasFixes = Array.isArray(item.fixes) && item.fixes.length > 0;
+                  var bodyListsHTML = "";
+                  if (hasFeatures || hasFixes) {
+                    if (hasFeatures) {
+                      bodyListsHTML +=
+                        '<div class="whats-new-group" data-whats-new-group="features">' +
+                          '<div class="whats-new-group-label">Features</div>' +
+                          '<ul class="whats-new-list">' +
+                            item.features.map(function (ln) { return '<li>' + esc(ln) + '</li>'; }).join("") +
+                          '</ul>' +
+                        '</div>';
+                    }
+                    if (hasFixes) {
+                      bodyListsHTML +=
+                        '<div class="whats-new-group" data-whats-new-group="fixes">' +
+                          '<div class="whats-new-group-label">Bug fixes</div>' +
+                          '<ul class="whats-new-list">' +
+                            item.fixes.map(function (ln) { return '<li>' + esc(ln) + '</li>'; }).join("") +
+                          '</ul>' +
+                        '</div>';
+                    }
+                  } else if (Array.isArray(item.lines) && item.lines.length > 0) {
+                    bodyListsHTML =
+                      '<ul class="whats-new-list">' +
+                        item.lines.map(function (ln) { return '<li>' + esc(ln) + '</li>'; }).join("") +
+                      '</ul>';
+                  }
                   return (
                     '<div class="glass-well whats-new-entry" data-version="' + esc(item.version) + '" style="padding:12px 13px;border-radius:16px;display:flex;flex-direction:column;gap:6px;">' +
                       '<div class="tabular" style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">' +
                         '<span style="font-size:13px;font-weight:800;color:#ffffff;">' + esc(item.version) + '</span>' +
                         '<span style="font-size:11px;font-weight:600;color:#94a3b8;">' + esc(item.date) + '</span>' +
                       '</div>' +
-                      '<ul class="whats-new-list">' +
-                        item.lines.map(function (ln) {
-                          return '<li>' + esc(ln) + '</li>';
-                        }).join("") +
-                      '</ul>' +
+                      bodyListsHTML +
                     '</div>'
                   );
                 }).join("") +
@@ -11992,6 +12144,20 @@
                 '<div class="grid-2">' +
                   '<button type="button" data-action="backup-share" class="glass-btn-accent" style="height:42px;border-radius:999px;font-size:12px;font-weight:800;">Share / Save .JSON</button>' +
                   '<button type="button" data-action="backup-import" class="glass-btn-neutral" style="height:42px;border-radius:999px;font-size:12px;font-weight:700;">Restore .JSON</button>' +
+                '</div>' +
+              '</div>' +
+              '<div id="vault-csv-import-section" class="glass-well" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:9px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                  '<div>' +
+                    '<div class="sheet-label" style="font-size:12.5px;">Import Training History (.CSV)</div>' +
+                    '<div class="sheet-desc">Bring previous lift numbers into PREV from Strong, Hevy, StrongLifts, or a CSV sheet. Previewed before anything is written.</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<button id="vault-import-csv-btn" type="button" data-action="csv-import-pick" class="glass-btn-neutral" style="height:38px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;flex:1 1 auto;">Import .CSV History</button>' +
+                  (lastCsvImportUndoBenchmarks
+                    ? '<button id="vault-undo-csv-btn" type="button" data-action="csv-import-undo" class="glass-pill" style="height:38px;padding:0 14px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--accent-hex);">Undo Last Import</button>'
+                    : '') +
                 '</div>' +
               '</div>' +
               '<div class="sheet-row glass-well">' +
@@ -13135,6 +13301,113 @@
           return;
         }
 
+        if (activeModal === "csv-import-preview") {
+          if (!pendingCsvImport || !Array.isArray(pendingCsvImport.items)) {
+            closeModal();
+            return;
+          }
+          var pci = pendingCsvImport;
+          var pol = pci.conflictPolicy || "newer";
+          var confCount = 0;
+          var unsureCount = 0;
+          var unmatchedCount = 0;
+          var writeCount = 0;
+          var conflictCount = 0;
+          pci.items.forEach(function (it) {
+            if (it.confidence === "confident") confCount++;
+            else if (it.confidence === "unsure") unsureCount++;
+            else unmatchedCount++;
+            var outc = evaluateCsvItemWriteOutcome(it, pol);
+            if (outc.isConflict) conflictCount++;
+            if (outc.action === "write") writeCount++;
+          });
+
+          var activeOpts = pci.candidates.filter(function (c) { return c.isActiveCycle; });
+          var otherOpts = pci.candidates.filter(function (c) { return !c.isActiveCycle; });
+
+          function buildCandidateSelectOptions(selectedId) {
+            var htmlOpts = '<option value=""' + (!selectedId ? " selected" : "") + '>— Skip (do not import) —</option>';
+            if (activeOpts.length) {
+              htmlOpts += '<optgroup label="Active Programme">';
+              activeOpts.forEach(function (c) {
+                htmlOpts += '<option value="' + esc(c.id) + '"' + (c.id === selectedId ? " selected" : "") + '>' + esc(c.name + " · " + c.dayTitle) + '</option>';
+              });
+              htmlOpts += '</optgroup>';
+            }
+            if (otherOpts.length) {
+              htmlOpts += '<optgroup label="Other Programmes">';
+              otherOpts.forEach(function (c) {
+                htmlOpts += '<option value="' + esc(c.id) + '"' + (c.id === selectedId ? " selected" : "") + '>' + esc(c.name + " · " + c.cycleName) + '</option>';
+              });
+              htmlOpts += '</optgroup>';
+            }
+            return htmlOpts;
+          }
+
+          var rowsHTML = pci.items.map(function (it, idx) {
+            var badgeTxt = it.confidence === "confident" ? "Confident" : (it.confidence === "unsure" ? "Check match" : "Unmatched");
+            var badgeColor = it.confidence === "confident" ? "#6ee7b7" : (it.confidence === "unsure" ? "#fcd34d" : "#fda4af");
+            var setPreview = it.sets.map(function (s) {
+              return (s.kg ? s.kg + "kg" : "BW") + "×" + (s.reps || "?");
+            }).join(", ");
+            var outcome = evaluateCsvItemWriteOutcome(it, pol);
+            return (
+              '<div class="glass-well" data-csv-preview-row="' + idx + '" data-csv-confidence="' + esc(it.confidence) + '" style="padding:10px 11px;border-radius:14px;display:flex;flex-direction:column;gap:6px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                  '<span style="font-size:12.5px;font-weight:800;color:#ffffff;min-width:0;" class="truncate">' + esc(it.rawName) + '</span>' +
+                  '<span class="mini-tag tabular" style="color:' + badgeColor + ';border-color:rgba(255,255,255,0.16);flex-shrink:0;">' + esc(badgeTxt) + '</span>' +
+                '</div>' +
+                '<div class="tabular" style="font-size:11px;color:#cbd5e1;line-height:1.4;">Latest sets: <strong style="color:#f8fafc;">' + esc(setPreview) + '</strong>' + (it.latestDateLabel ? ' <span style="color:#94a3b8;">(' + esc(it.latestDateLabel) + ')</span>' : '') + '</div>' +
+                '<select data-csv-remap-idx="' + idx + '" aria-label="Target exercise for ' + esc(it.rawName) + '" class="glass-input" style="width:100%;height:36px;border-radius:11px;padding:0 10px;font-size:12px;font-weight:700;text-align:left;color:#f8fafc;background:rgba(15,23,42,0.72);">' +
+                  buildCandidateSelectOptions(it.selectedVariantId) +
+                '</select>' +
+                (outcome.isConflict
+                  ? '<div class="tabular" data-csv-conflict-note="' + idx + '" style="font-size:10.5px;font-weight:700;color:' + (outcome.action === "write" ? "#fcd34d" : "#94a3b8") + ';">' + esc(outcome.reason) + '</div>'
+                  : '') +
+              '</div>'
+            );
+          }).join("");
+
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-shift">CSV Benchmark Preview</span>' +
+                '<h2 style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Review CSV Import</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel CSV Import") +
+            '</div>';
+
+          body.innerHTML =
+            '<div id="csv-preview-summary" class="glass-well tabular" style="padding:11px 12px;border-radius:14px;font-size:11.5px;line-height:1.45;color:#e2e8f0;">' +
+              '<div><strong>' + pci.items.length + '</strong> exercises (' + pci.totalWorkingSets + ' sets) in <strong>' + esc(pci.fileName) + '</strong>: <span style="color:#6ee7b7;">' + confCount + ' confident</span> · <span style="color:#fcd34d;">' + unsureCount + ' to check</span> · <span style="color:#fda4af;">' + unmatchedCount + ' unmatched</span>.</div>' +
+              '<div style="margin-top:4px;color:#cbd5e1;">Writes <strong>PREV</strong> benchmarks only — programmes, workout positions, progression, logbook sessions, and settings are untouched.</div>' +
+            '</div>' +
+            '<div id="csv-conflict-rule-box" class="glass-well" style="padding:10px 12px;border-radius:14px;display:flex;flex-direction:column;gap:7px;">' +
+              '<div style="font-size:11px;font-weight:800;color:#f8fafc;">When PREV already exists (' + conflictCount + ' overlapping)</div>' +
+              '<div style="font-size:11px;color:#cbd5e1;line-height:1.4;">' +
+                (pol === "newer"
+                  ? "Default rule: More recent dated session wins; existing Atlas numbers stay when undated or newer."
+                  : (pol === "keep"
+                      ? "Keep existing rule: Existing Atlas PREV numbers always win; only empty exercises are filled."
+                      : "Use imported rule: Imported CSV numbers replace existing PREV on matched exercises.")) +
+              '</div>' +
+              '<div class="grid-3">' +
+                '<button type="button" data-action="csv-conflict-policy" data-policy="newer" class="' + (pol === "newer" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:31px;border-radius:999px;font-size:11px;font-weight:700;">Newer wins</button>' +
+                '<button type="button" data-action="csv-conflict-policy" data-policy="keep" class="' + (pol === "keep" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:31px;border-radius:999px;font-size:11px;font-weight:700;">Keep existing</button>' +
+                '<button type="button" data-action="csv-conflict-policy" data-policy="imported" class="' + (pol === "imported" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:31px;border-radius:999px;font-size:11px;font-weight:700;">Use imported</button>' +
+              '</div>' +
+            '</div>' +
+            '<div id="csv-preview-list" style="display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow-y:auto;padding-right:2px;">' +
+              rowsHTML +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="confirm-csv-import-btn" type="button" data-action="confirm-csv-import" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;"' + (writeCount === 0 ? ' disabled' : '') + '>Import ' + writeCount + (writeCount === 1 ? ' Exercise' : ' Exercises') + '</button>' +
+              '<button id="cancel-csv-import-btn" type="button" data-action="cancel-csv-import" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+            '</div>';
+          bindCloseButtonsIn(hdr);
+          return;
+        }
+
         if (activeModal === "cycle-switch") {
           var markedCycleId = (onboardingFromSummary && onboardingDraft)
             ? normalizeCycleId(onboardingDraft.chosenCycle)
@@ -13213,6 +13486,7 @@
               '<div style="min-width:0;">' +
                 '<h2 id="cycle-complete-heading" style="font-size:15px;font-weight:900;letter-spacing:0.04em;color:#ffffff;margin:0;">' + esc(cData.heading) + '</h2>' +
                 '<div id="cycle-complete-subtitle" class="tabular" style="font-size:12px;font-weight:700;color:var(--accent-hex);margin-top:4px;">' + esc(cData.subtitle) + '</div>' +
+                '<div style="margin-top:6px;"><span id="cycle-complete-lap-badge" class="mini-tag tabular" style="color:var(--accent-hex);border-color:rgba(var(--accent-rgb),0.38);">' + esc('Lap ' + Math.max(1, getCycleLapInfo(state.activeCycle, state).completedLaps) + (getCycleMeta(state.activeCycle).isRotation ? ' logged · Up next: Lap ' : ' complete · Up next: Lap ') + getCycleLapInfo(state.activeCycle, state).currentLap) + '</span></div>' +
               '</div>' +
               closeBtnHTML("modal", "Close Block Summary") +
             '</div>';
@@ -13921,6 +14195,8 @@
         state.setTags = {};
         state.deloadPending = false;
         state.liss.doneByDay[fId] = false;
+        if (state.liss.doneModeByDay && typeof state.liss.doneModeByDay === "object") { delete state.liss.doneModeByDay[fId]; }
+        if (state.liss.doneModeByDay) delete state.liss.doneModeByDay[fId];
         clearInterval(lissTick);
         lissRunning = false;
         state.liss.remSec = state.liss.targetMin * 60;
@@ -14167,6 +14443,729 @@
         cascadeCards = true;
         renderAll();
         triggerHaptic("success");
+      }
+
+      // ================= CSV Training History Import (Benchmarks / PREV) =================
+      var pendingCsvImport = null;
+      var lastCsvImportUndoBenchmarks = null;
+
+      var CSV_SINGULAR_MAP = {
+        dumbbells: "dumbbell", barbells: "barbell", cables: "cable", machines: "machine",
+        shrugs: "shrug", curls: "curl", extensions: "extension", raises: "raise",
+        presses: "press", rows: "row", squats: "squat", lunges: "lunge",
+        deadlifts: "deadlift", pulldowns: "pulldown", pullovers: "pullover",
+        pushdowns: "pushdown", dips: "dip", crunches: "crunch", flys: "fly",
+        flies: "fly", chins: "chin", ups: "up", rollouts: "rollout", planks: "plank",
+        tricep: "triceps", bicep: "biceps", delts: "deltoid", delt: "deltoid",
+        calves: "calf", pecs: "pec", situps: "situp", pushups: "pushup", pullups: "pullup", chinups: "chinup"
+      };
+
+      var CSV_STOP_TOKENS = {
+        with: 1, using: 1, on: 1, at: 1, the: 1, a: 1, an: 1, and: 1, to: 1, of: 1, for: 1,
+        heavy: 1, standard: 1, regular: 1, conventional: 1, normal: 1
+      };
+
+      function normalizeCsvMovementTokens(rawName) {
+        if (typeof rawName !== "string") return [];
+        var s = rawName
+          .replace(/\(([^)]*)\)/g, function (_m, inner) {
+            if (/\d+\s*[°x×]|\bset\b|\brep\b|\bgap\b/i.test(inner)) return " ";
+            return " " + inner + " ";
+          })
+          .toLowerCase()
+          .replace(/\bdb\b/g, " dumbbell ")
+          .replace(/\bbb\b/g, " barbell ")
+          .replace(/\bez[\s-]*bar\b/g, " ez bar ")
+          .replace(/\brdl\b/g, " romanian deadlift ")
+          .replace(/\bsldl\b/g, " stiff leg deadlift ")
+          .replace(/\bohp\b/g, " overhead shoulder press ")
+          .replace(/\bcgbp\b/g, " close grip barbell bench press ")
+          .replace(/\bext\.?\b/g, " extension ")
+          .replace(/\balt\.?\b/g, " alternating ")
+          .replace(/\blat\.?(?=\s+raises?\b)/g, " lateral ")
+          .replace(/\blat\b/g, " lat ")
+          .replace(/\bpush[\s-]*ups?\b/g, " push up ")
+          .replace(/\bpull[\s-]*ups?\b/g, " pull up ")
+          .replace(/\bchin[\s-]*ups?\b/g, " chin up ")
+          .replace(/\bsit[\s-]*ups?\b/g, " sit up ")
+          .replace(/\bt[\s-]*bar\b/g, " tbar ")
+          .replace(/['’]/g, " ")
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim();
+        if (!s) return [];
+        var parts = s.split(/\s+/);
+        var out = [];
+        var seen = {};
+        for (var i = 0; i < parts.length; i++) {
+          var tok = parts[i];
+          if (/^\d+$/.test(tok)) continue;
+          if (CSV_SINGULAR_MAP[tok]) tok = CSV_SINGULAR_MAP[tok];
+          if (!tok || CSV_STOP_TOKENS[tok]) continue;
+          if (!seen[tok]) {
+            seen[tok] = 1;
+            out.push(tok);
+          }
+        }
+        return out;
+      }
+
+      function buildAllMatchableAppExercises() {
+        var actCyc = normalizeCycleId(state.activeCycle);
+        var list = [];
+        var seenIds = {};
+        var orderedCycles = [actCyc].concat(CYCLES.map(function (c) { return c.id; }).filter(function (id) { return id !== actCyc; }));
+        orderedCycles.forEach(function (cid) {
+          var prog = (state.programs && state.programs[cid]) ? state.programs[cid] : buildDefaultProgram(cid);
+          var cMeta = getCycleMeta(cid);
+          var cName = cMeta ? cMeta.name : cid;
+          if (!prog || !Array.isArray(prog.days)) return;
+          prog.days.forEach(function (day) {
+            if (!day || !Array.isArray(day.exercises)) return;
+            day.exercises.forEach(function (ex) {
+              if (!ex || !ex.variants) return;
+              VARIANT_KEYS.forEach(function (vk) {
+                var v = ex.variants[vk];
+                if (!v || !v.id || !v.name || seenIds[v.id]) return;
+                seenIds[v.id] = 1;
+                var nameTokens = normalizeCsvMovementTokens(v.name);
+                var equipTokens = normalizeCsvMovementTokens(v.equipment || "");
+                var combined = nameTokens.slice();
+                equipTokens.forEach(function (et) {
+                  if (combined.indexOf(et) < 0) combined.push(et);
+                });
+                list.push({
+                  id: v.id,
+                  name: v.name,
+                  equipment: v.equipment || "",
+                  cycleId: cid,
+                  cycleName: cName,
+                  dayId: day.id,
+                  dayTitle: day.shortTitle || day.title,
+                  isActiveCycle: cid === actCyc,
+                  isPrimarySlotVariant: vk === "standard",
+                  nameTokens: nameTokens,
+                  allTokens: combined
+                });
+              });
+            });
+          });
+        });
+        return list;
+      }
+
+      function scoreCsvMovementCandidate(queryTokens, cand) {
+        if (!queryTokens.length || !cand.nameTokens.length) return 0;
+        var qSet = {};
+        queryTokens.forEach(function (t) { qSet[t] = 1; });
+        var cNameSet = {};
+        cand.nameTokens.forEach(function (t) { cNameSet[t] = 1; });
+        var cAllSet = {};
+        cand.allTokens.forEach(function (t) { cAllSet[t] = 1; });
+
+        // Expand domain synonyms so "BB Bench" == "Flat Barbell Bench Press", "Overhead Press" == "Shoulder Press", "Skullcrusher" == "Lying Triceps Extension"
+        if (qSet.bench && qSet.barbell && !qSet.incline && !qSet.decline && !qSet.row && !qSet.curl) {
+          qSet.press = 1;
+        }
+        if (qSet.overhead && qSet.press) qSet.shoulder = 1;
+        if (qSet.military && qSet.press) { qSet.overhead = 1; qSet.shoulder = 1; qSet.barbell = 1; }
+        if (qSet.skullcrusher) { qSet.lying = 1; qSet.triceps = 1; qSet.extension = 1; }
+        if (qSet.pulldown && !qSet.straight) qSet.lat = 1;
+        if (qSet.squat && !qSet.front && !qSet.hack && !qSet.split && !qSet.bulgarian && !qSet.goblet && !qSet.sissy && !qSet.belt && !qSet.pendulum && !qSet.smith && !qSet.dumbbell) {
+          qSet.back = 1;
+          qSet.barbell = 1;
+        }
+
+        // Strict plane / apparatus conflict penalties (never conflate opposite movements)
+        var planes = ["incline", "decline"];
+        for (var pi = 0; pi < planes.length; pi++) {
+          var pl = planes[pi];
+          if (!!qSet[pl] !== !!cNameSet[pl]) return 0;
+        }
+        if (qSet.front && qSet.squat && !cNameSet.front) return 0;
+        if (!qSet.front && cNameSet.front && cNameSet.squat) return 0;
+        if (qSet.romanian !== cNameSet.romanian && (qSet.deadlift || cNameSet.deadlift)) return 0;
+        if (!!qSet.smith !== !!cAllSet.smith) return 0;
+        if (qSet.leg && !cNameSet.leg && (qSet.press || qSet.curl || qSet.extension)) return 0;
+        if (!qSet.leg && cNameSet.leg && (cNameSet.press || cNameSet.curl || cNameSet.extension)) return 0;
+        if (qSet.calf !== cNameSet.calf) return 0;
+
+        var qKeys = Object.keys(qSet);
+        var hitName = 0;
+        var hitAll = 0;
+        qKeys.forEach(function (qt) {
+          if (cNameSet[qt]) { hitName++; hitAll++; }
+          else if (cAllSet[qt]) { hitAll += 0.85; }
+        });
+        if (hitAll <= 0) return 0;
+
+        // Check core movement head-noun overlap
+        var headNouns = ["press", "row", "pulldown", "pullover", "curl", "extension", "pushdown", "raise", "fly", "squat", "deadlift", "lunge", "dip", "shrug", "crunch", "plank", "rollout", "thrust", "clean", "carry"];
+        var qHeads = headNouns.filter(function (h) { return !!qSet[h]; });
+        var cHeads = headNouns.filter(function (h) { return !!cNameSet[h]; });
+        if (qHeads.length && cHeads.length) {
+          var sharedHead = qHeads.some(function (h) { return cNameSet[h]; });
+          if (!sharedHead) return 0;
+        }
+
+        // Equipment compatibility check when query explicitly specifies equipment
+        var equips = ["barbell", "dumbbell", "cable", "machine"];
+        for (var ei = 0; ei < equips.length; ei++) {
+          var eq = equips[ei];
+          if (qSet[eq] && !cAllSet[eq]) {
+            hitAll -= 0.95;
+          }
+        }
+        if (hitAll <= 0) return 0;
+
+        // Implied "bench" on shortened chest-press titles (e.g. "Incline DB Press (30°)") when query includes "bench"
+        var effectiveCandLen = cand.nameTokens.length;
+        if (qSet.bench && !cNameSet.bench && (cNameSet.incline || cNameSet.decline || cNameSet.flat || cAllSet.chest) && cNameSet.press && !cNameSet.shoulder && !cNameSet.overhead && !cNameSet.leg) {
+          hitName += 1;
+          hitAll += 1;
+          effectiveCandLen += 1;
+        }
+        // Flat bench default bonus when neither incline nor decline is in query
+        if (!qSet.flat && cNameSet.flat && !qSet.incline && !qSet.decline) {
+          effectiveCandLen = Math.max(1, effectiveCandLen - 1);
+        }
+        if (!qSet.wide && cNameSet.wide && qSet.pulldown && !qSet.close && !qSet.neutral) {
+          effectiveCandLen = Math.max(1, effectiveCandLen - 0.7);
+        }
+
+        var recallQuery = hitAll / qKeys.length;
+        var recallCand = Math.min(1, hitName / Math.max(1, effectiveCandLen));
+        var fScore = Math.min(1, (2 * recallQuery * recallCand) / Math.max(1e-6, recallQuery + recallCand));
+
+        // Prefer active programme and primary slot variants on ties (after clamping base F1 to 1.0 so ties aren't erased)
+        if (cand.isActiveCycle) fScore += 0.04;
+        if (cand.isPrimarySlotVariant) fScore += 0.015;
+        return fScore;
+      }
+
+      function matchImportedExerciseToApp(rawName, candidates) {
+        var qTokens = normalizeCsvMovementTokens(rawName);
+        if (!qTokens.length) {
+          return { confidence: "unmatched", score: 0, variantId: "", candidate: null };
+        }
+        var best = null;
+        var bestScore = 0;
+        for (var i = 0; i < candidates.length; i++) {
+          var sc = scoreCsvMovementCandidate(qTokens, candidates[i]);
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = candidates[i];
+          }
+        }
+        if (!best || bestScore < 0.54) {
+          return { confidence: "unmatched", score: bestScore, variantId: "", candidate: null };
+        }
+        var conf = bestScore >= 0.80 ? "confident" : "unsure";
+        return {
+          confidence: conf,
+          score: bestScore,
+          variantId: best.id,
+          candidate: best
+        };
+      }
+
+      function splitDelimitedCsvRows(rawText, delim) {
+        var rows = [];
+        var curRow = [];
+        var curField = "";
+        var inQuotes = false;
+        for (var i = 0; i < rawText.length; i++) {
+          var ch = rawText.charAt(i);
+          if (inQuotes) {
+            if (ch === '"') {
+              if (i + 1 < rawText.length && rawText.charAt(i + 1) === '"') {
+                curField += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              curField += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === delim) {
+              curRow.push(curField);
+              curField = "";
+            } else if (ch === "\r") {
+              if (i + 1 < rawText.length && rawText.charAt(i + 1) === "\n") i++;
+              curRow.push(curField);
+              rows.push(curRow);
+              curRow = [];
+              curField = "";
+            } else if (ch === "\n") {
+              curRow.push(curField);
+              rows.push(curRow);
+              curRow = [];
+              curField = "";
+            } else {
+              curField += ch;
+            }
+          }
+        }
+        if (inQuotes) {
+          return { ok: false, error: "That CSV file is truncated (an unclosed quote was found). Nothing was changed." };
+        }
+        if (curField.length > 0 || curRow.length > 0) {
+          curRow.push(curField);
+          rows.push(curRow);
+        }
+        var nonEmpty = rows.filter(function (r) {
+          return r.some(function (cell) { return String(cell || "").trim() !== ""; });
+        });
+        return { ok: true, rows: nonEmpty };
+      }
+
+      function detectCsvDelimiter(rawText) {
+        var firstLines = rawText.split(/\r?\n/).filter(function (l) { return l.trim() !== ""; }).slice(0, 5);
+        var cands = [",", ";", "\t"];
+        var bestDelim = ",";
+        var bestScore = -1;
+        cands.forEach(function (d) {
+          var counts = firstLines.map(function (line) {
+            var inQ = false;
+            var c = 0;
+            for (var i = 0; i < line.length; i++) {
+              var ch = line.charAt(i);
+              if (ch === '"') inQ = !inQ;
+              else if (!inQ && ch === d) c++;
+            }
+            return c;
+          });
+          var minC = counts.length ? Math.min.apply(null, counts) : 0;
+          var sumC = counts.reduce(function (a, b) { return a + b; }, 0);
+          var score = (minC > 0 ? 1000 : 0) + sumC;
+          if (score > bestScore) {
+            bestScore = score;
+            bestDelim = d;
+          }
+        });
+        return bestDelim;
+      }
+
+      function parseFlexibleWeightToKg(rawVal, unitHint) {
+        if (rawVal === null || rawVal === undefined) return "";
+        var s = String(rawVal).trim();
+        if (!s || s === "-" || /^bw|bodyweight$/i.test(s)) return "";
+        var isLb = unitHint === "lb";
+        if (/(?:^|[^a-z])(?:lbs?|pounds?)(?:$|[^a-z])/i.test(s)) isLb = true;
+        if (/(?:^|[^a-z])(?:kgs?|kilos?)(?:$|[^a-z])/i.test(s)) isLb = false;
+        var numPart = s.replace(/[a-zA-Z\s]+/g, "");
+        // Handle decimal comma ("82,5") vs thousands comma ("1,000" or "1,000.5")
+        if (numPart.indexOf(",") >= 0 && numPart.indexOf(".") >= 0) {
+          if (numPart.lastIndexOf(",") > numPart.lastIndexOf(".")) {
+            numPart = numPart.replace(/\./g, "").replace(",", ".");
+          } else {
+            numPart = numPart.replace(/,/g, "");
+          }
+        } else if (numPart.indexOf(",") >= 0) {
+          var parts = numPart.split(",");
+          if (parts.length === 2 && parts[1].length <= 2) {
+            numPart = parts[0] + "." + parts[1];
+          } else {
+            numPart = numPart.replace(/,/g, "");
+          }
+        }
+        var v = parseFloat(numPart);
+        if (isNaN(v) || !isFinite(v) || v < 0 || v > 1500) return "";
+        if (v === 0) return "";
+        var kg = isLb ? (Math.round((v * 0.45359237) * 10) / 10) : (Math.round(v * 100) / 100);
+        return sanitizeKg(String(kg));
+      }
+
+      function parseFlexibleDateListOrder(dateStrings) {
+        // Detect whether slash dates in this file are DD/MM/YYYY or MM/DD/YYYY
+        var preferMonthFirst = false;
+        for (var i = 0; i < dateStrings.length; i++) {
+          var m = String(dateStrings[i] || "").trim().match(/^(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{2,4})/);
+          if (m) {
+            var a = parseInt(m[1], 10);
+            var b = parseInt(m[2], 10);
+            if (a > 12 && b <= 12) { preferMonthFirst = false; break; }
+            if (b > 12 && a <= 12) { preferMonthFirst = true; break; }
+          }
+        }
+        return preferMonthFirst;
+      }
+
+      function parseFlexibleCsvDateMs(rawDate, preferMonthFirst) {
+        if (!rawDate) return 0;
+        var s = String(rawDate).trim();
+        if (!s) return 0;
+        // ISO YYYY-MM-DD or YYYY/MM/DD
+        var iso = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+        if (iso) {
+          var dtIso = new Date(
+            parseInt(iso[1], 10),
+            parseInt(iso[2], 10) - 1,
+            parseInt(iso[3], 10),
+            iso[4] ? parseInt(iso[4], 10) : 12,
+            iso[5] ? parseInt(iso[5], 10) : 0,
+            iso[6] ? parseInt(iso[6], 10) : 0
+          );
+          return isNaN(dtIso.getTime()) ? 0 : dtIso.getTime();
+        }
+        var slash = s.match(/^(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{2,4})(?:[T\s,]+(\d{1,2}):(\d{2}))?/);
+        if (slash) {
+          var p1 = parseInt(slash[1], 10);
+          var p2 = parseInt(slash[2], 10);
+          var yr = parseInt(slash[3], 10);
+          if (yr < 100) yr += 2000;
+          var day = preferMonthFirst ? p2 : p1;
+          var mon = preferMonthFirst ? p1 : p2;
+          if (mon > 12 && day <= 12) { var tmp = mon; mon = day; day = tmp; }
+          var dtSl = new Date(yr, mon - 1, day, slash[4] ? parseInt(slash[4], 10) : 12, slash[5] ? parseInt(slash[5], 10) : 0, 0);
+          return isNaN(dtSl.getTime()) ? 0 : dtSl.getTime();
+        }
+        var parsed = Date.parse(s);
+        return (!isNaN(parsed) && isFinite(parsed) && parsed > 0) ? parsed : 0;
+      }
+
+      function findLatestHistoryMsForVariant(variantId, historyArr) {
+        if (!variantId || !Array.isArray(historyArr)) return 0;
+        var bestMs = 0;
+        for (var i = 0; i < historyArr.length; i++) {
+          var h = historyArr[i];
+          if (!h || !Array.isArray(h.setDetails)) continue;
+          var hasVar = h.setDetails.some(function (d) { return d && d.variantId === variantId && (parseInt(d.setsDone, 10) || 0) > 0; });
+          if (hasVar) {
+            var ms = resolveHistoryEntryMs(h);
+            if (ms > bestMs) bestMs = ms;
+          }
+        }
+        return bestMs;
+      }
+
+      function parseTrainingCsvText(rawText, fileName) {
+        var cleanFileName = String(fileName || "").trim();
+        if (/\.json$/i.test(cleanFileName)) {
+          return { ok: false, error: "That is a JSON file — use Restore .JSON in Backup Vault for Atlas backups. Nothing was changed." };
+        }
+        if (typeof rawText !== "string") {
+          return { ok: false, error: "That file could not be read. Nothing was changed." };
+        }
+        if (/\x00/.test(rawText)) {
+          return { ok: false, error: "That file is binary rather than a CSV text sheet. Nothing was changed." };
+        }
+        var text = rawText.replace(/^\uFEFF/, "").trim();
+        if (!text) {
+          return { ok: false, error: "That CSV file is empty. Nothing was changed." };
+        }
+        if ((text.charAt(0) === "{" || text.charAt(0) === "[")) {
+          return { ok: false, error: "That looks like a JSON file — use Restore .JSON in Backup Vault for Atlas backups. Nothing was changed." };
+        }
+
+        var delim = detectCsvDelimiter(text);
+        var splitRes = splitDelimitedCsvRows(text, delim);
+        if (!splitRes.ok) return splitRes;
+        var rows = splitRes.rows;
+        if (rows.length < 2) {
+          return { ok: false, error: "That CSV has no workout rows below the header. Nothing was changed." };
+        }
+
+        var rawHeaders = rows[0].map(function (h) { return String(h || "").trim(); });
+        var normHeaders = rawHeaders.map(function (h) {
+          return h.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        });
+
+        function findCol(pred) {
+          for (var ci = 0; ci < normHeaders.length; ci++) {
+            if (pred(normHeaders[ci], rawHeaders[ci])) return ci;
+          }
+          return -1;
+        }
+
+        var exCol = findCol(function (nh) {
+          return nh === "exercise name" || nh === "exercise title" || nh === "exercise" || nh === "movement" || nh === "lift" || nh === "lift name" || nh === "workout exercise";
+        });
+        var dateCol = findCol(function (nh) {
+          return nh === "date" || nh === "start time" || nh === "workout date" || nh === "timestamp" || nh.indexOf("date ") === 0;
+        });
+        var weightCol = findCol(function (nh) {
+          return nh === "weight" || nh === "weight kg" || nh === "weight lbs" || nh === "weight lb" || nh === "kg" || nh === "lbs" || nh === "lb" || nh === "load" || nh === "load kg" || nh === "load lbs";
+        });
+        var repsCol = findCol(function (nh) {
+          return nh === "reps" || nh === "rep" || nh === "repetitions";
+        });
+        var setTypeCol = findCol(function (nh) {
+          return nh === "set type" || nh === "type";
+        });
+        var setOrderCol = findCol(function (nh) {
+          return nh === "set order" || nh === "set index" || nh === "set" || nh === "set number";
+        });
+        var unitCol = findCol(function (nh) {
+          return nh === "weight unit" || nh === "unit" || nh === "units";
+        });
+
+        // Check StrongLifts 5x5 wide formats ("Exercise 1, Weight 1, 1, 2, 3, 4, 5..." or "Exercise, Weight, Set 1, Set 2...")
+        var slExerciseCols = [];
+        for (var hi = 0; hi < normHeaders.length; hi++) {
+          if (/^exercise \d+$/.test(normHeaders[hi])) {
+            slExerciseCols.push(hi);
+          }
+        }
+        var wideRepCols = [];
+        if (exCol >= 0 && weightCol >= 0 && repsCol < 0) {
+          for (var wi = 0; wi < normHeaders.length; wi++) {
+            if (/^(?:set )?[1-9]\d?$/.test(normHeaders[wi]) && wi !== exCol && wi !== weightCol) {
+              wideRepCols.push(wi);
+            }
+          }
+        }
+
+        if (exCol < 0 && !slExerciseCols.length) {
+          return { ok: false, error: "Could not find an Exercise column in that CSV. Nothing was changed." };
+        }
+        if (!slExerciseCols.length && !wideRepCols.length && (weightCol < 0 && repsCol < 0)) {
+          return { ok: false, error: "Could not find Weight or Reps columns in that CSV. Nothing was changed." };
+        }
+
+        var headerUnitHint = "kg";
+        if (weightCol >= 0 && /\b(lbs?|pounds?)\b/i.test(rawHeaders[weightCol])) {
+          headerUnitHint = "lb";
+        }
+
+        // Check for severely truncated row shape (e.g. a single broken row cut mid-line without matching columns)
+        var minExpectedCols = slExerciseCols.length ? 4 : Math.max(exCol, weightCol, repsCol) + 1;
+        var validShapeRowCount = 0;
+        var dateSamples = [];
+        for (var ri = 1; ri < rows.length; ri++) {
+          if (rows[ri].length >= Math.min(2, minExpectedCols)) validShapeRowCount++;
+          if (dateCol >= 0 && rows[ri][dateCol]) dateSamples.push(rows[ri][dateCol]);
+        }
+        if (validShapeRowCount === 0) {
+          return { ok: false, error: "That CSV file has no readable set rows. Nothing was changed." };
+        }
+        // Detect truncated tail line (e.g. last row cut off with fewer columns than the required exercise/reps columns)
+        var lastRow = rows[rows.length - 1];
+        if (rows.length >= 2 && lastRow.length < minExpectedCols && lastRow.length < rawHeaders.length) {
+          return { ok: false, error: "That CSV file appears truncated on its final row. Nothing was changed." };
+        }
+
+        var preferMonthFirst = parseFlexibleDateListOrder(dateSamples);
+        var groupedByEx = {};
+        var exOrder = [];
+        var parsedWorkingSets = 0;
+
+        function recordParsedSet(rawExName, sessionKey, dateMs, dateLabel, kgStr, repsStr) {
+          var cleanEx = String(rawExName || "").trim();
+          if (!cleanEx) return;
+          var cleanReps = sanitizeReps(String(repsStr || "").trim());
+          if (!cleanReps && !kgStr) return;
+          if (!groupedByEx[cleanEx]) {
+            groupedByEx[cleanEx] = { rawName: cleanEx, sessions: {}, sessionOrder: [], totalRows: 0 };
+            exOrder.push(cleanEx);
+          }
+          var bucket = groupedByEx[cleanEx];
+          bucket.totalRows++;
+          if (!bucket.sessions[sessionKey]) {
+            bucket.sessions[sessionKey] = { key: sessionKey, dateMs: dateMs, dateLabel: dateLabel, sets: [] };
+            bucket.sessionOrder.push(sessionKey);
+          }
+          bucket.sessions[sessionKey].sets.push({ kg: kgStr || "", reps: cleanReps || "" });
+          parsedWorkingSets++;
+        }
+
+        for (var rIdx = 1; rIdx < rows.length; rIdx++) {
+          var row = rows[rIdx];
+          var rawDateStr = dateCol >= 0 ? String(row[dateCol] || "").trim() : "";
+          var rowDateMs = parseFlexibleCsvDateMs(rawDateStr, preferMonthFirst);
+          var sessionKey = rawDateStr || "undated_session";
+
+          if (slExerciseCols.length) {
+            // StrongLifts multi-exercise wide row
+            for (var sei = 0; sei < slExerciseCols.length; sei++) {
+              var eColIdx = slExerciseCols[sei];
+              var nextEColIdx = (sei + 1 < slExerciseCols.length) ? slExerciseCols[sei + 1] : row.length;
+              var slExName = String(row[eColIdx] || "").trim();
+              if (!slExName) continue;
+              var slWeightStr = "";
+              var repStartIdx = eColIdx + 1;
+              if (
+                repStartIdx < nextEColIdx &&
+                !/^(?:set )?[1-9]\d?$/.test(normHeaders[repStartIdx]) &&
+                (
+                  /weight|kg|lb|load/i.test(normHeaders[repStartIdx]) ||
+                  /^\d+\s*[x×]\s*\d+$/i.test(normHeaders[repStartIdx]) ||
+                  /^\d+(?:[.,]\d+)?\s*(?:kgs?|lbs?)$/i.test(String(row[repStartIdx] || "").trim())
+                )
+              ) {
+                var slUnit = /lb/i.test(rawHeaders[repStartIdx]) ? "lb" : "kg";
+                slWeightStr = parseFlexibleWeightToKg(row[repStartIdx], slUnit);
+                repStartIdx++;
+              }
+              for (var sri = repStartIdx; sri < nextEColIdx; sri++) {
+                if (/^(?:set )?[1-9]\d?$/.test(normHeaders[sri])) {
+                  var slRepVal = String(row[sri] || "").trim();
+                  if (/^\d+$/.test(slRepVal) && parseInt(slRepVal, 10) > 0) {
+                    recordParsedSet(slExName, sessionKey + "_r" + rIdx, rowDateMs, rawDateStr, slWeightStr, slRepVal);
+                  }
+                }
+              }
+            }
+            continue;
+          }
+
+          var exNameVal = exCol >= 0 ? String(row[exCol] || "").trim() : "";
+          if (!exNameVal) continue;
+
+          if (setTypeCol >= 0) {
+            var stVal = String(row[setTypeCol] || "").trim().toLowerCase();
+            if (stVal === "warmup" || stVal === "warm-up" || stVal === "w") continue;
+          }
+          if (setOrderCol >= 0) {
+            var soVal = String(row[setOrderCol] || "").trim().toLowerCase();
+            if (soVal === "w" || soVal === "warmup" || soVal === "warm-up") continue;
+          }
+
+          var rowUnit = headerUnitHint;
+          if (unitCol >= 0 && row[unitCol]) {
+            if (/lb|pound/i.test(String(row[unitCol]))) rowUnit = "lb";
+            else if (/kg|kilo/i.test(String(row[unitCol]))) rowUnit = "kg";
+          }
+          var kgParsed = weightCol >= 0 ? parseFlexibleWeightToKg(row[weightCol], rowUnit) : "";
+
+          if (wideRepCols.length) {
+            for (var wri = 0; wri < wideRepCols.length; wri++) {
+              var wrVal = String(row[wideRepCols[wri]] || "").trim();
+              if (/^\d+$/.test(wrVal) && parseInt(wrVal, 10) > 0) {
+                recordParsedSet(exNameVal, sessionKey + "_r" + rIdx, rowDateMs, rawDateStr, kgParsed, wrVal);
+              }
+            }
+            continue;
+          }
+
+          var rawRepCell = repsCol >= 0 ? String(row[repsCol] || "").trim() : "";
+          // Handle decimal reps ("8.0" -> "8") exported by Hevy/Pandas
+          if (/^\d+\.0+$/.test(rawRepCell)) rawRepCell = String(parseInt(rawRepCell, 10));
+          var cleanRepCell = sanitizeReps(rawRepCell);
+          if (!cleanRepCell && !kgParsed) continue;
+          recordParsedSet(exNameVal, sessionKey, rowDateMs, rawDateStr, kgParsed, cleanRepCell);
+        }
+
+        if (!exOrder.length || parsedWorkingSets === 0) {
+          return { ok: false, error: "No valid working sets with weights or reps were found in that CSV. Nothing was changed." };
+        }
+
+        var candidates = buildAllMatchableAppExercises();
+        var items = exOrder.map(function (rawName) {
+          var b = groupedByEx[rawName];
+          // Pick most recent dated session; if undated, pick the last session block in file order (or first if chronological newest-first)
+          var bestSession = null;
+          b.sessionOrder.forEach(function (sk) {
+            var sess = b.sessions[sk];
+            if (!sess.sets.length) return;
+            if (!bestSession) {
+              bestSession = sess;
+            } else if (sess.dateMs > 0 && sess.dateMs > bestSession.dateMs) {
+              bestSession = sess;
+            }
+          });
+          var chosenSets = bestSession ? bestSession.sets.slice(0, 12) : [];
+          var match = matchImportedExerciseToApp(rawName, candidates);
+          return {
+            rawName: rawName,
+            totalRows: b.totalRows,
+            sessionCount: b.sessionOrder.length,
+            latestDateMs: bestSession ? bestSession.dateMs : 0,
+            latestDateLabel: bestSession && bestSession.dateLabel ? bestSession.dateLabel : "",
+            sets: chosenSets,
+            confidence: match.confidence,
+            score: match.score,
+            selectedVariantId: match.variantId
+          };
+        });
+
+        return {
+          ok: true,
+          fileName: cleanFileName || "workout-history.csv",
+          totalWorkingSets: parsedWorkingSets,
+          candidates: candidates,
+          conflictPolicy: "newer", // "newer" (default: more recent dated session wins; undated keeps existing), "keep", or "imported"
+          items: items
+        };
+      }
+
+      function evaluateCsvItemWriteOutcome(item, policy) {
+        var vId = item && item.selectedVariantId ? String(item.selectedVariantId) : "";
+        if (!vId || !item.sets || !item.sets.length) {
+          return { action: "skip", reason: "Skipped" };
+        }
+        var existingRows = getBenchmarkRowsForVariant(vId);
+        var hasExisting = existingRows.some(function (r) { return r && (r.kg !== "" || r.reps !== ""); });
+        if (!hasExisting) {
+          return { action: "write", isConflict: false, reason: "Writes to empty PREV" };
+        }
+        if (policy === "keep") {
+          return { action: "keep", isConflict: true, reason: "Existing Atlas PREV kept" };
+        }
+        if (policy === "imported") {
+          return { action: "write", isConflict: true, reason: "Replaces existing Atlas PREV" };
+        }
+        // Default "newer": compare CSV session date with latest Atlas history session date for this variant
+        var atlasMs = findLatestHistoryMsForVariant(vId, state.history);
+        var csvMs = item.latestDateMs || 0;
+        if (csvMs > 0 && atlasMs > 0) {
+          if (csvMs > atlasMs) {
+            return { action: "write", isConflict: true, reason: "CSV session is newer → updates PREV" };
+          }
+          return { action: "keep", isConflict: true, reason: "Atlas session is newer → keeps existing PREV" };
+        }
+        // When one side has no date, never silently overwrite existing Atlas numbers under "newer"
+        return { action: "keep", isConflict: true, reason: "Existing Atlas PREV kept (no newer date)" };
+      }
+
+      function commitPendingCsvImport() {
+        if (!pendingCsvImport || !Array.isArray(pendingCsvImport.items)) {
+          closeModal();
+          return;
+        }
+        var policy = pendingCsvImport.conflictPolicy || "newer";
+        var plannedWrites = [];
+        pendingCsvImport.items.forEach(function (item) {
+          var outcome = evaluateCsvItemWriteOutcome(item, policy);
+          if (outcome.action === "write" && item.selectedVariantId) {
+            plannedWrites.push({
+              variantId: item.selectedVariantId,
+              sets: item.sets.map(function (s) { return { kg: s.kg || "", reps: s.reps || "" }; })
+            });
+          }
+        });
+        if (!plannedWrites.length) {
+          triggerHaptic("warning");
+          showToast("No exercises selected to write. Nothing was changed.", false);
+          return;
+        }
+        var preBenchmarksClone = JSON.parse(JSON.stringify(state.benchmarks || {}));
+        takeSnapshot(state, "before CSV import");
+        plannedWrites.forEach(function (pw) {
+          state.benchmarks[pw.variantId] = pw.sets;
+        });
+        lastCsvImportUndoBenchmarks = preBenchmarksClone;
+        pendingCsvImport = null;
+        saveState();
+        closeModal();
+        renderAll();
+        triggerHaptic("success");
+        var countLbl = plannedWrites.length === 1 ? "1 exercise" : (plannedWrites.length + " exercises");
+        showToast("Imported " + countLbl + " into PREV", true, {
+          durationMs: 6000,
+          actionLabel: "Undo",
+          onUndo: function () {
+            if (!lastCsvImportUndoBenchmarks) return;
+            state.benchmarks = JSON.parse(JSON.stringify(lastCsvImportUndoBenchmarks));
+            lastCsvImportUndoBenchmarks = null;
+            saveState();
+            renderAll();
+            triggerHaptic("success");
+            showToast("CSV import undone", false);
+          }
+        });
       }
 
       function applyPendingRestoreConfirm() {
@@ -15940,6 +16939,10 @@
           if (mi < 0) return;
           animateSeg(btn, mi, function () {
             state.liss.modeByDay[state.activeWorkoutId] = mVal;
+            if (!state.liss.doneModeByDay || typeof state.liss.doneModeByDay !== "object") state.liss.doneModeByDay = {};
+            if (state.liss.doneByDay && state.liss.doneByDay[state.activeWorkoutId]) {
+              state.liss.doneModeByDay[state.activeWorkoutId] = state.liss.modeByDay[state.activeWorkoutId] || resolveActiveLissMode(getActiveWorkout(), state).mode.id;
+            }
             saveState();
             renderLiss();
           });
@@ -16036,14 +17039,35 @@
             else keptCustom.push(cItem);
           }
           if (!removedName) return;
-          state.liss.customModes = keptCustom;
+          if (!state.liss.doneModeByDay || typeof state.liss.doneModeByDay !== "object") {
+            state.liss.doneModeByDay = {};
+          }
+          var affectedDays = {};
           if (state.liss.modeByDay && typeof state.liss.modeByDay === "object") {
             Object.keys(state.liss.modeByDay).forEach(function (widKey) {
               if (state.liss.modeByDay[widKey] === remId) {
+                affectedDays[widKey] = true;
                 delete state.liss.modeByDay[widKey];
               }
             });
           }
+          Object.keys(state.liss.doneModeByDay).forEach(function (widKey) {
+            if (state.liss.doneModeByDay[widKey] === remId) {
+              affectedDays[widKey] = true;
+            }
+          });
+          Object.keys(affectedDays).forEach(function (widKey) {
+            if (state.liss.doneByDay && state.liss.doneByDay[widKey]) {
+              var recordedDoneMode = state.liss.doneModeByDay[widKey];
+              if (!recordedDoneMode || recordedDoneMode === remId) {
+                delete state.liss.doneByDay[widKey];
+              }
+            }
+            if (state.liss.doneModeByDay[widKey] === remId) {
+              delete state.liss.doneModeByDay[widKey];
+            }
+          });
+          state.liss.customModes = keptCustom;
           saveState();
           triggerHaptic("medium");
           renderLiss();
@@ -16102,7 +17126,17 @@
         if (act === "liss-done") {
           triggerHaptic("medium");
           var curId = state.activeWorkoutId;
-          state.liss.doneByDay[curId] = !state.liss.doneByDay[curId];
+          var nextDone = !state.liss.doneByDay[curId];
+          state.liss.doneByDay[curId] = nextDone;
+          if (!state.liss.doneModeByDay || typeof state.liss.doneModeByDay !== "object") {
+            state.liss.doneModeByDay = {};
+          }
+          if (nextDone) {
+            var curWkForLiss = getWorkoutById(curId) || getActiveWorkout();
+            state.liss.doneModeByDay[curId] = resolveActiveLissMode(curWkForLiss, state).mode.id;
+          } else {
+            delete state.liss.doneModeByDay[curId];
+          }
           saveState();
           renderLiss();
           return;
@@ -16174,6 +17208,35 @@
         }
         if (act === "confirm-restore") { applyPendingRestoreConfirm(); return; }
         if (act === "cancel-restore") { pendingRestoreConfirm = null; closeModal(); return; }
+        if (act === "csv-import-pick") {
+          closeMenus();
+          var csvFi = document.getElementById("import-csv-input");
+          if (csvFi) { csvFi.value = ""; csvFi.click(); }
+          return;
+        }
+        if (act === "csv-conflict-policy") {
+          if (pendingCsvImport) {
+            var nextPol = btn.getAttribute("data-policy");
+            if (nextPol === "newer" || nextPol === "keep" || nextPol === "imported") {
+              pendingCsvImport.conflictPolicy = nextPol;
+              renderModal();
+            }
+          }
+          return;
+        }
+        if (act === "confirm-csv-import") { commitPendingCsvImport(); return; }
+        if (act === "cancel-csv-import") { pendingCsvImport = null; closeModal(); return; }
+        if (act === "csv-import-undo") {
+          if (lastCsvImportUndoBenchmarks) {
+            state.benchmarks = JSON.parse(JSON.stringify(lastCsvImportUndoBenchmarks));
+            lastCsvImportUndoBenchmarks = null;
+            saveState();
+            renderAll();
+            triggerHaptic("success");
+            showToast("CSV import undone", false);
+          }
+          return;
+        }
         if (act === "open-snapshot-restore") {
           var sSlot = btn.getAttribute("data-snap-slot");
           var snapObj = readSnapshotSlot(sSlot);
@@ -16446,6 +17509,47 @@
         var inp = e.target;
         if (syncAddExerciseFieldElement(inp)) return;
         if (syncEditExerciseFieldElement(inp)) return;
+        if (inp && inp.getAttribute && inp.getAttribute("data-csv-remap-idx") !== null) {
+          var remapIdx = parseInt(inp.getAttribute("data-csv-remap-idx"), 10);
+          if (pendingCsvImport && Array.isArray(pendingCsvImport.items) && pendingCsvImport.items[remapIdx]) {
+            pendingCsvImport.items[remapIdx].selectedVariantId = String(inp.value || "");
+            if (pendingCsvImport.items[remapIdx].selectedVariantId) {
+              pendingCsvImport.items[remapIdx].confidence = "confident";
+            }
+            renderModal();
+          }
+          return;
+        }
+        if (inp && inp.id === "import-csv-input") {
+          var csvFile = inp.files && inp.files[0];
+          if (!csvFile) return;
+          if (/\.json$/i.test(String(csvFile.name || ""))) {
+            try { inp.value = ""; } catch (ce0) {}
+            triggerHaptic("warning");
+            showToast("That is a JSON file — use Restore .JSON for Atlas backups. Nothing was changed.", false);
+            return;
+          }
+          var csvReader = new FileReader();
+          csvReader.onload = function (ev) {
+            try { inp.value = ""; } catch (ce1) {}
+            var rawCsv = (ev && ev.target && typeof ev.target.result === "string") ? ev.target.result : "";
+            var parsedCsv = parseTrainingCsvText(rawCsv, csvFile.name || "");
+            if (!parsedCsv.ok) {
+              triggerHaptic("warning");
+              showToast(parsedCsv.error || "That CSV file could not be imported. Nothing was changed.", false);
+              return;
+            }
+            pendingCsvImport = parsedCsv;
+            openModal("csv-import-preview");
+          };
+          csvReader.onerror = function () {
+            try { inp.value = ""; } catch (ce2) {}
+            triggerHaptic("warning");
+            showToast("That CSV file could not be read. Nothing was changed.", false);
+          };
+          csvReader.readAsText(csvFile);
+          return;
+        }
         if (inp && inp.id === "restore-file-input") {
           var file = inp.files && inp.files[0];
           if (!file) return;
@@ -16766,6 +17870,8 @@
             var showLocked = savedScrollY > 240;
             sbLocked.classList.toggle("is-visible", showLocked);
             setElementInertHidden(sbLocked, !showLocked);
+            var toastLocked = document.getElementById("island-toast");
+            if (toastLocked) toastLocked.classList.toggle("has-scroll-top", showLocked);
           }
           return;
         }
@@ -16774,6 +17880,8 @@
           var showSb = (window.scrollY || window.pageYOffset || 0) > 240;
           sb.classList.toggle("is-visible", showSb);
           setElementInertHidden(sb, !showSb);
+          var toastLive = document.getElementById("island-toast");
+          if (toastLive) toastLive.classList.toggle("has-scroll-top", showSb);
         }
         if (openMenu) positionPopover(openMenu);
       }, { passive: true });
@@ -17298,19 +18406,181 @@
         );
       }
 
-      // Compact, factual picture of the session the coach reasons over (contract preserved verbatim).
+      function sanitizeSnapshotField(raw, maxLen) {
+        if (raw === null || raw === undefined) return "";
+        var clean = String(raw)
+          .replace(/[\r\n\t]+/g, " ")
+          .replace(/[\x00-\x1f\x7f]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        var lim = maxLen || 80;
+        return clean.length > lim ? clean.slice(0, lim) : clean;
+      }
+
+      function buildProgressionSnapshotLine(cycleId, cycMeta) {
+        if (!cycMeta || !cycMeta.progression || !cycMeta.progression.lifts) return "";
+        var cid = normalizeCycleId(cycleId);
+        var progDef = cycMeta.progression;
+        var storedCyc = state && state.progression && state.progression[cid];
+        var storedLifts = (storedCyc && storedCyc.lifts) ? storedCyc.lifts : {};
+        var failLimit = progDef.failLimit || 3;
+        var parts = [];
+        Object.keys(progDef.lifts).forEach(function (lk) {
+          var lMeta = progDef.lifts[lk];
+          var st = storedLifts[lk];
+          var step = Number(lMeta.step) || 2.5;
+          if (progDef.mode === "linear") {
+            var load = st && Number(st.load) > 0 ? roundToHalfKg(st.load) : 0;
+            var fails = st ? (parseInt(st.fails, 10) || 0) : 0;
+            if (load <= 0) {
+              var seedE1 = findBestE1rmForProgressionLift(cid, lk);
+              if (seedE1 > 0) load = roundTo2p5Kg(seedE1 * 0.9);
+            }
+            parts.push(
+              lMeta.label + ": working load " + (load > 0 ? formatCleanNumber(load) + "kg" : "unseeded") +
+              " (+" + formatCleanNumber(step) + "kg step, misses " + fails + "/" + failLimit + ")"
+            );
+          } else if (progDef.mode === "wave") {
+            var tm = st && Number(st.tm) > 0 ? roundToHalfKg(st.tm) : 0;
+            var wkNum = (st && st.week >= 1 && st.week <= 4) ? st.week : 1;
+            var wFails = st ? (parseInt(st.fails, 10) || 0) : 0;
+            var lastOut = st && st.lastOutcome ? st.lastOutcome : "";
+            var lastWhy = st && st.lastReason ? sanitizeSnapshotField(st.lastReason, 48) : "";
+            if (tm <= 0) {
+              var seedWaveE1 = findBestE1rmForProgressionLift(cid, lk);
+              if (seedWaveE1 > 0) tm = roundTo2p5Kg(seedWaveE1 * 0.9);
+            }
+            var weeksArr = Array.isArray(progDef.weeks) ? progDef.weeks : [];
+            var wkObj = weeksArr[wkNum - 1] || weeksArr[0] || { week: 1, name: "5s Week", sets: [] };
+            var rxTxt = (wkObj.sets || []).map(function (s) {
+              var pctLbl = Math.round(s.pct * 100) + "%";
+              var wKg = tm > 0 ? " " + formatCleanNumber(roundToHalfKg(tm * s.pct)) + "kg" : "";
+              return pctLbl + wKg + " x" + s.reps;
+            }).join(", ");
+            var outNote = lastOut ? (", last outcome: " + lastOut + (lastWhy ? " (" + lastWhy + ")" : "")) : "";
+            parts.push(
+              lMeta.label + ": TM " + (tm > 0 ? formatCleanNumber(tm) + "kg" : "unseeded") +
+              ", Week " + wkNum + " (" + wkObj.name + ": " + rxTxt + "), step +" + formatCleanNumber(step) +
+              "kg, misses " + wFails + "/" + failLimit + outNote
+            );
+          }
+        });
+        if (!parts.length) return "";
+        return "Progression (" + progDef.mode + "): " + parts.join(" | ");
+      }
+
+      function buildNextWorkoutPreviewLine(cycleId, targetWk) {
+        if (!targetWk || !Array.isArray(targetWk.exercises) || !targetWk.exercises.length) return "";
+        var cid = normalizeCycleId(cycleId);
+        var items = targetWk.exercises.slice(0, 8).map(function (ex) {
+          var v = getSlotVariant(targetWk.id, ex);
+          var eff = resolveEffectiveLiftProgression(cid, targetWk.id, ex, v);
+          var rx = ex.sets + "x" + sanitizeSnapshotField(v.repsText, 12);
+          if (eff && eff.mode === "linear" && eff.load > 0) {
+            rx += " @" + formatCleanNumber(eff.load) + "kg";
+          } else if (eff && eff.mode === "wave" && eff.tm > 0 && Array.isArray(eff.setsRx) && eff.setsRx.length) {
+            var topRx = eff.setsRx[eff.setsRx.length - 1];
+            rx = "Wk" + eff.week + " top " + formatCleanNumber(topRx.kg) + "kg x" + topRx.repsLabel;
+          }
+          return sanitizeSnapshotField(v.name, 36) + " (" + rx + ")";
+        });
+        return items.join("; ");
+      }
+
+      // Compact, factual picture of the session the coach reasons over (top-anchored so the 6,800-char slice never cuts programme/position/lap/progression).
       function buildCoachSnapshot() {
+        var actCycId = normalizeCycleId(state.activeCycle);
+        var cycMeta = getCycleMeta(actCycId);
         var wk = getActiveWorkout();
         var st = getWorkoutStats(wk.id);
-        var nextWk = getWorkoutById(state.nextWorkoutId) || wk;
+        var totalDays = Math.max(1, WORKOUT_ORDER.length);
+        var openIdx = Math.max(0, WORKOUT_ORDER.indexOf(wk.id));
+        var followingId = WORKOUT_ORDER[(openIdx + 1) % totalDays] || wk.id;
+        var followingWk = getWorkoutById(followingId) || wk;
+        var queuedWk = getWorkoutById(state.nextWorkoutId) || wk;
+        var queuedIdx = Math.max(0, WORKOUT_ORDER.indexOf(queuedWk.id));
+        var tomorrowWk = (queuedWk.id !== wk.id) ? queuedWk : followingWk;
+        var tomorrowIdx = Math.max(0, WORKOUT_ORDER.indexOf(tomorrowWk.id));
+        var lapInfo = getCycleLapInfo(actCycId, state);
         var snapLabels = computeDayLabels(wk);
+
         var lines = [];
         lines.push("Date: " + new Date().toDateString());
-        lines.push("Workout open: " + wk.title + " (cycle " + wk.cycle + "). Next in the queue after this: " + nextWk.title + ". Order: " + WORKOUT_ORDER.map(function (id) { var d = getWorkoutById(id); return d ? d.title : id; }).join(" -> ") + ".");
+        lines.push(
+          "Programme: " + sanitizeSnapshotField(cycMeta.name, 60) +
+          " (" + formatCycleCountLabel(cycMeta) + "; " + totalDays + " distinct " + (totalDays === 1 ? "workout" : "workouts") +
+          (cycMeta.daysPerWeek && cycMeta.daysPerWeek !== totalDays ? ", " + cycMeta.daysPerWeek + " training days/week" : "") + ")."
+        );
+        var orderSummary = WORKOUT_ORDER.map(function (id, idx) {
+          var d = getWorkoutById(id);
+          return "Day " + (idx + 1) + " " + sanitizeSnapshotField(d ? d.title : id, 34);
+        }).join(" -> ");
+        lines.push(
+          "Position: Day " + (openIdx + 1) + " of " + totalDays + " open: " + sanitizeSnapshotField(wk.title, 44) +
+          " (group " + sanitizeSnapshotField(wk.cycle, 12) + "). Queued next: " + sanitizeSnapshotField(queuedWk.title, 44) +
+          " (Day " + (queuedIdx + 1) + " of " + totalDays + "). Following workout after today: " +
+          sanitizeSnapshotField(followingWk.title, 44) + " (Day " + ( WORKOUT_ORDER.indexOf(followingWk.id) + 1 ) + " of " + totalDays + "). Order: " + orderSummary + "."
+        );
+        lines.push(
+          "Lap: Lap " + lapInfo.currentLap + " in progress (" + lapInfo.completedLaps + " full " +
+          (lapInfo.completedLaps === 1 ? "lap" : "laps") + " completed; " + lapInfo.completedInCurrentLap + " of " +
+          totalDays + " sessions logged in current lap; " + lapInfo.totalSessions + " total sessions logged on " +
+          sanitizeSnapshotField(cycMeta.name, 40) + ")."
+        );
+        var progLine = buildProgressionSnapshotLine(actCycId, cycMeta);
+        if (progLine) {
+          lines.push(progLine);
+        }
+        if (state.deloadPending) {
+          lines.push("Deload status: Manual 60% deload is armed for this session.");
+        }
+        var nextPreview = buildNextWorkoutPreviewLine(actCycId, tomorrowWk);
+        if (nextPreview) {
+          lines.push("Next session (" + sanitizeSnapshotField(tomorrowWk.title, 40) + ", Day " + (tomorrowIdx + 1) + " of " + totalDays + "): " + nextPreview);
+        }
+        var activeLiss = resolveActiveLissMode(wk, state).mode;
+        var lissDoneToday = !!(state.liss && state.liss.doneByDay && state.liss.doneByDay[wk.id]);
+        lines.push(
+          "Cardio (Zone 2 LISS): machine=" + JSON.stringify(sanitizeSnapshotField(activeLiss ? activeLiss.name : "Incline Walk", 36)) +
+          ", target=" + (state.liss ? state.liss.targetMin : 15) + " min, today=" + (lissDoneToday ? "completed" : "not marked done") + "."
+        );
+        if (Array.isArray(state.bodyLog) && state.bodyLog.length > 0) {
+          var latestBw = state.bodyLog[0];
+          var bwVal = latestBw ? (latestBw.weightKg || latestBw.kg || latestBw.weight) : null;
+          var wstVal = latestBw ? (latestBw.waistCm || latestBw.waist) : null;
+          if (latestBw && (bwVal || wstVal)) {
+            var bwParts = [];
+            if (bwVal) bwParts.push(sanitizeSnapshotField(bwVal, 12) + " kg");
+            if (wstVal) bwParts.push("waist " + sanitizeSnapshotField(wstVal, 12) + " cm");
+            if (latestBw.date) bwParts.push("recorded " + sanitizeSnapshotField(formatShortDate(latestBw.date) !== "Never" ? formatShortDate(latestBw.date) : latestBw.date, 24));
+            if (bwParts.length) lines.push("Bodyweight log: " + bwParts.join(", ") + ".");
+          }
+        }
         lines.push("Track: " + (state.shiftMode ? "post-12h shift (machine track)" : "fresh / off-day (standard track)"));
         lines.push("Logged today: " + st.done + " of " + st.total + " sets, " + st.vol + " kg tonnage, about " + st.remMin + " min left.");
         lines.push("");
-        wk.exercises.forEach(function (ex, exIdx) {
+
+        // Guarantee space for recent sessions footer so per-slot detail on extreme custom days never truncates header or recent trend
+        var recentLines = [];
+        if (state.history.length) {
+          recentLines.push("");
+          recentLines.push("Recent sessions (newest first):");
+          state.history.slice(0, 6).forEach(function (h) {
+            var hCycMeta = getCycleMeta(resolveHistoryCycleId(h));
+            recentLines.push(
+              "- " + formatShortDate(h.timestamp) + " [" + sanitizeSnapshotField(hCycMeta.shortName || hCycMeta.name, 22) + "]: " +
+              sanitizeSnapshotField(h.workoutName, 36) + ", " + h.completedSets + "/" + h.totalSets +
+              " sets, " + h.tonnageKg + " kg" +
+              (h.overloads && h.overloads.length ? ", overload on " + sanitizeSnapshotField(h.overloads.join(", "), 70) : "")
+            );
+          });
+        }
+        var footerStr = recentLines.join("\n");
+        var slotBudget = 6760 - lines.join("\n").length - footerStr.length;
+
+        var slotLines = [];
+        for (var exIdx = 0; exIdx < wk.exercises.length; exIdx++) {
+          var ex = wk.exercises[exIdx];
           var v = getSlotVariant(wk.id, ex);
           var dispLbl = snapLabels[exIdx] || ex.slotId;
           var logs = getLogsForVariant(v.id, ex.sets);
@@ -17320,8 +18590,8 @@
           var anyToday = false;
           for (var i = 0; i < ex.sets; i++) {
             var row = logs[i];
-            var kg = row && row.kg !== "" ? row.kg + "kg" : "";
-            var rp = row && row.reps !== "" ? row.reps + " reps" : "";
+            var kg = row && row.kg !== "" ? sanitizeSnapshotField(row.kg, 10) + "kg" : "";
+            var rp = row && row.reps !== "" ? sanitizeSnapshotField(row.reps, 8) : "";
             if (kg || rp) anyToday = true;
             if (row && row.done) {
               today.push("S" + (i + 1) + " " + (kg || "?") + " x " + (rp || "?") + " (done)");
@@ -17331,16 +18601,20 @@
               today.push("S" + (i + 1) + " blank");
             }
             var b = bm[i];
-            if (b && (b.kg || b.reps)) prev.push((b.kg ? b.kg + "kg" : "BW") + " x " + (b.reps || "?"));
+            if (b && (b.kg || b.reps)) prev.push((b.kg ? sanitizeSnapshotField(b.kg, 10) + "kg" : "BW") + " x " + sanitizeSnapshotField(b.reps || "?", 8));
           }
-          lines.push(
-            "SLOT " + dispLbl + " | " + v.name + " [" + v.equipment + "] | target: " + ex.target +
-            " | " + ex.sets + " sets x " + v.repsText + " reps | " + ex.rir + " | rest " + ex.restSec + "s" +
-            (ex.superset ? " | superset " + ex.superset : "")
+          var entryLines = [];
+          entryLines.push(
+            "SLOT " + sanitizeSnapshotField(dispLbl, 8) + " | " + sanitizeSnapshotField(v.name, 48) +
+            " [" + sanitizeSnapshotField(v.equipment, 16) + "] | target: " + sanitizeSnapshotField(ex.target, 42) +
+            " | " + ex.sets + " sets x " + sanitizeSnapshotField(v.repsText, 14) + " reps | " +
+            sanitizeSnapshotField(ex.rir, 14) + " | rest " + ex.restSec + "s" +
+            (ex.superset ? " | superset " + sanitizeSnapshotField(ex.superset, 8) : "")
           );
-          lines.push("  cue: " + v.cue);
-          lines.push("  today: " + (anyToday ? today.join("; ") : "nothing logged yet"));
+          entryLines.push("  cue: " + sanitizeSnapshotField(v.cue, 110));
+          entryLines.push("  today: " + (anyToday ? today.join("; ") : "nothing logged yet"));
           if (!isSingleVariantSlot(ex)) {
+            var priorSwaps = [];
             VARIANT_KEYS.forEach(function (ovk) {
               var oOpt = ex.variants[ovk];
               if (!oOpt || oOpt.id === v.id) return;
@@ -17348,28 +18622,27 @@
               var oDone = [];
               oLogs.forEach(function (orow, oi) {
                 if (orow && orow.done) {
-                  oDone.push("S" + (oi + 1) + " " + (orow.kg ? orow.kg + "kg" : "?") + " x " + (orow.reps ? orow.reps + " reps" : "?") + " (done)");
+                  oDone.push("S" + (oi + 1) + " " + (orow.kg ? sanitizeSnapshotField(orow.kg, 10) + "kg" : "?") + "x" + (orow.reps ? sanitizeSnapshotField(orow.reps, 8) : "?"));
                 }
               });
               if (oDone.length) {
-                lines.push("  logged earlier on this slot before swap (" + oOpt.name + "): " + oDone.join("; "));
+                priorSwaps.push(sanitizeSnapshotField(oOpt.name, 30) + " (" + oDone.join(", ") + ")");
               }
             });
+            if (priorSwaps.length) {
+              entryLines.push("  logged before swap: " + priorSwaps.join("; "));
+            }
           }
-          lines.push("  last session: " + (prev.length ? prev.join(", ") : "no history yet"));
-        });
-        if (state.history.length) {
-          lines.push("");
-          lines.push("Recent sessions (newest first):");
-          state.history.slice(0, 6).forEach(function (h) {
-            lines.push(
-              "- " + formatShortDate(h.timestamp) + ": " + h.workoutName + ", " + h.completedSets + "/" + h.totalSets +
-              " sets, " + h.tonnageKg + " kg" +
-              (h.overloads && h.overloads.length ? ", overload unlocked on " + h.overloads.join(", ") : "")
-            );
-          });
+          entryLines.push("  last session: " + (prev.length ? prev.join(", ") : "no history yet"));
+          var chunk = entryLines.join("\n");
+          if (slotLines.join("\n").length + chunk.length + 2 > slotBudget) {
+            slotLines.push("  [+" + (wk.exercises.length - exIdx) + " additional edited slots omitted to fit snapshot budget]");
+            break;
+          }
+          slotLines.push(chunk);
         }
-        var out = lines.join("\n");
+
+        var out = lines.concat(slotLines).join("\n") + (footerStr ? "\n" + footerStr : "");
         return out.length > 6800 ? out.slice(0, 6800) : out;
       }
 
