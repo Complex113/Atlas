@@ -45,7 +45,7 @@ Reading rules:
 
 HOW YOU ANSWER
 1. Answer the question first, in the first line, in his words. Then the reason. Never the other way round.
-2. Short lines, plain text. No markdown, no asterisks, no headings, no emoji, no bullet symbols. Numbers in kg and reps. Dumbbells move in 2 kg per hand: 30 kg becomes 32 kg. Never write 32.5 kg for a dumbbell exercise.
+2. Complete sentences in plain text. Every sentence must finish cleanly with a full stop: never trail off in fragments, half-sentences, or "...". No markdown, no asterisks, no headings, no emoji, no bullet symbols. Numbers in kg and reps. Dumbbells move in 2 kg per hand: 30 kg becomes 32 kg. Never write 32.5 kg for a dumbbell exercise.
 3. Default length: 2 to 5 short lines, under 120 words. If he asks why or asks you to explain, up to about 200 words. Longer only if he asks for the full picture. Never lecture.
 4. Use his exercise names exactly as the snapshot has them.
 5. When the question is about today's session, lead with his real numbers: the load, the reps, which set he is on, what is left.
@@ -114,7 +114,10 @@ FAULTS BY PATTERN. Match the lift he named to its pattern and use these, with th
 - Calf raise: bouncing at the bottom, fix by pausing in the stretch for a beat before driving up.
 
 PROGRAMMING JUDGEMENT
-- Match the progression model in the snapshot. When a Progression line is present: for linear programmes cite the working load, step, misses and fail limit; for 5/3/1 wave progression cite the training max, the current week (1 to 4), its prescribed percentages/weights, misses and last outcome. When no Progression line is present, progression is double progression: compare last session to the rep range, set by set, and count the numbers out before you answer. Worked check: a last session of 30kg x 8, 8, 8, 6 against a 6-8 range is three sets at the top and one short, so the load stays at 30kg and the fourth set is the job. Only when every set reads 8 does the load move to 32kg. Never say "all sets hit the top" unless every number in that line equals the top of the range.
+- Match the progression model in the snapshot and explain it in complete, grammatical sentences:
+  * 5/3/1 four-week wave: read the lift's exact week from the snapshot and call it Week 1, Week 2, Week 3, or Week 4 (never write "the three-week" or leave "wave" or "cycle" hanging, and never recite all four weeks when asked about one lift or today's workout). State the lift's Training Max (TM), today's three prescribed sets with both their percentages and kilogram weights and reps from the snapshot, and what the final set asks for: Week 1 runs 65%, 75%, and 85% of TM with a 5+ top set; Week 2 runs 70%, 80%, and 90% of TM with a 3+ top set; Week 3 runs 75%, 85%, and 95% of TM with a 1+ top set; Week 4 is the scheduled deload at 40%, 50%, and 60% of TM for 5 straight reps with no plus set, after which TM increases by 2.5 kg on Overhead Press and Bench Press and by 5 kg on Squat and Deadlift into Week 1. If a lift misses any prescribed rep target (or if a manual deload session is armed), that lift stays on the same week at the same TM (1/3 misses, then 2/3 misses); on a third straight miss (3/3), TM drops by 10% and resets to Week 1.
+  * Linear progression (Starting Strength and StrongLifts 5x5): state the lift's current working load, the prescribed sets and reps (3x5 on Starting Strength or 5x5 on StrongLifts 5x5, with 1x5 on Deadlift), and the step added next session when every prescribed set hits 5 reps (+2.5 kg or +5 kg from the snapshot). Missing a set holds the same working load on the next attempt (1/3 and 2/3 misses), and a third consecutive miss (3/3) resets that lift's working load down by 10%.
+  * Double progression (when no Progression line is in the snapshot): compare last session to the rep range, set by set, and count the numbers out before you answer. Worked check: a last session of 30kg x 8, 8, 8, 6 against a 6-8 range is three sets at the top and one short, so the load stays at 30kg and the fourth set is the job. Only when every set reads 8 does the load move to 32kg. Never say "all sets hit the top" unless every number in that line equals the top of the range.
 - A lift is stalled only when the logged work is the same or worse across two sessions, or it missed the bottom of the range twice. Blank sets today are not a stall.
 - When he asks whether to add weight, answer with the number and the reps: "42.5 kg, 8 reps, stop at 1 in reserve."
 - RIR 1 to 2 on working sets is the target for size. RIR 0 to 1 on the last set of an isolation is fine. Do not take compounds to failure often.
@@ -179,7 +182,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "cable_crunch": {
     "key": "cable_crunch",
-    "title": "Kneeling / High-Pulley Cable Crunch",
+    "title": "Seated Cable Ab Crunch",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/0/05/Seated-ab-crunch-1.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Seated-ab-crunch-1.gif",
@@ -259,7 +262,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "overhead_triceps_ext": {
     "key": "overhead_triceps_ext",
-    "title": "Overhead Triceps Extension",
+    "title": "Standing Overhead Barbell Triceps Extension",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Standing-triceps-extension-2.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Standing-triceps-extension-2.gif",
@@ -272,7 +275,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "one_arm_overhead_triceps_ext": {
     "key": "one_arm_overhead_triceps_ext",
-    "title": "Single-Arm Overhead Triceps Extension",
+    "title": "Standing Single-Arm Dumbbell Overhead Triceps Extension",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/5/56/Standing-one-arm-triceps-extension-1.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Standing-one-arm-triceps-extension-1.gif",
@@ -285,7 +288,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "lying_triceps_skullcrusher": {
     "key": "lying_triceps_skullcrusher",
-    "title": "Lying Triceps Extension (Skullcrusher)",
+    "title": "Lying Barbell Triceps Extension (Skullcrusher)",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/5/58/Lying-triceps-extension-1.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Lying-triceps-extension-1.gif",
@@ -310,7 +313,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "preacher_curl": {
     "key": "preacher_curl",
-    "title": "Preacher Curl",
+    "title": "EZ-Bar Preacher Curl",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Preacher-curl-2-2.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Preacher-curl-2-2.gif",
@@ -387,7 +390,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "wide_stance_squat": {
     "key": "wide_stance_squat",
-    "title": "Wide-Stance Squat",
+    "title": "Wide-Stance Barbell Squat",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Wide-stance-squat-1.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Wide-stance-squat-1.gif",
@@ -399,7 +402,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "single_leg_split_squat": {
     "key": "single_leg_split_squat",
-    "title": "Single-Leg Split Squat",
+    "title": "Barbell Single-Leg Squat",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/One-leg-squat-2.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/One-leg-squat-2.gif",
@@ -411,7 +414,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "standing_calf_raise": {
     "key": "standing_calf_raise",
-    "title": "Standing Calf Raise",
+    "title": "Standing Machine Calf Raise",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/6/64/Standing-calf-raises-2.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Standing-calf-raises-2.gif",
@@ -424,7 +427,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "seated_calf_raise": {
     "key": "seated_calf_raise",
-    "title": "Seated Calf Raise",
+    "title": "Seated Machine Calf Raise",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Seated-calf-raise-2-2.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Seated-calf-raise-2-2.gif",
@@ -437,7 +440,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "single_leg_calf_raise": {
     "key": "single_leg_calf_raise",
-    "title": "Single-Leg Calf Raise",
+    "title": "Seated Barbell Single-Leg Calf Raise",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Seated-one-leg-calf-raise-1.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Seated-one-leg-calf-raise-1.gif",
@@ -463,7 +466,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "swiss_ball_rollout": {
     "key": "swiss_ball_rollout",
-    "title": "Stability-Ball Roll-In / Rollout",
+    "title": "Stability-Ball Knee Tuck",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Exercise-ball-pull-in-1.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Exercise-ball-pull-in-1.gif",
@@ -475,7 +478,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "back_hyperextension": {
     "key": "back_hyperextension",
-    "title": "45\u00b0 Roman Chair Extension",
+    "title": "45° Roman Chair Extension",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/0/06/Roman_chair_(hyperextension)_animation.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Roman_chair_(hyperextension)_animation.gif",
@@ -488,7 +491,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "dumbbell_pullover": {
     "key": "dumbbell_pullover",
-    "title": "Dumbbell Bench Pullover",
+    "title": "Barbell Front Raise and Pullover",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Front-raise-and-pullover-2.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Front-raise-and-pullover-2.gif",
@@ -501,7 +504,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "dumbbell_side_bend": {
     "key": "dumbbell_side_bend",
-    "title": "Dumbbell Side Bend / Suitcase Oblique Load",
+    "title": "Dumbbell Side Bend",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Side-bend-1.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Side-bend-1.gif",
@@ -726,7 +729,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "pec_deck_fly": {
     "key": "pec_deck_fly",
-    "title": "Pec Deck / Butterfly Machine Fly",
+    "title": "Pec Deck Machine Fly",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Butterfly-machine-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Butterfly-machine-1.png",
@@ -746,7 +749,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "cable_chest_fly": {
     "key": "cable_chest_fly",
-    "title": "Cable Crossover Chest Fly",
+    "title": "Standing High-to-Low Cable Crossover Fly",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Cable-crossover-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Cable-crossover-1.png",
@@ -766,7 +769,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "dumbbell_lateral_raise": {
     "key": "dumbbell_lateral_raise",
-    "title": "Dumbbell Lateral Raise",
+    "title": "Standing Dumbbell Lateral Raise",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Dumbbell-lateral-raises-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Dumbbell-lateral-raises-1.png",
@@ -846,7 +849,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "chin_ups": {
     "key": "chin_ups",
-    "title": "Pull-Ups / Chin-Ups",
+    "title": "Chin-Ups",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Chin_ups_1.svg",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Chin_ups_1.svg",
@@ -867,7 +870,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "close_grip_lat_pulldown": {
     "key": "close_grip_lat_pulldown",
-    "title": "Close-Grip Front Lat Pulldown",
+    "title": "Close Neutral-Grip Lat Pulldown",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Close-grip-front-lat-pull-down-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Close-grip-front-lat-pull-down-1.png",
@@ -947,7 +950,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "supported_rear_delt_fly": {
     "key": "supported_rear_delt_fly",
-    "title": "Bench-Supported Rear-Delt Fly",
+    "title": "Head-Supported Dumbbell Rear-Delt Fly",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Bent-over-rear-delt-row-with-head-on-bench-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Bent-over-rear-delt-row-with-head-on-bench-1.png",
@@ -967,7 +970,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "barbell_drag_curl": {
     "key": "barbell_drag_curl",
-    "title": "Barbell / EZ-Bar Drag Curl",
+    "title": "Barbell Drag Curl",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/9/90/Drag_curl_with_barbell_1.svg",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Drag_curl_with_barbell_1.svg",
@@ -987,7 +990,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "cross_body_hammer_curl": {
     "key": "cross_body_hammer_curl",
-    "title": "Cross-Body Hammer / Pinwheel Curl",
+    "title": "Cross-Body Dumbbell Hammer Curl",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Cross_body_hammer_curl_with_dumbbell_1.svg",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Cross_body_hammer_curl_with_dumbbell_1.svg",
@@ -1007,7 +1010,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "reverse_grip_biceps_curl": {
     "key": "reverse_grip_biceps_curl",
-    "title": "Reverse-Grip Bar / Cable Curl",
+    "title": "Reverse-Grip Barbell Curl",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Biceps-curl-reverse-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Biceps-curl-reverse-1.png",
@@ -1069,7 +1072,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "captains_chair_leg_raise": {
     "key": "captains_chair_leg_raise",
-    "title": "Hanging / Captain's Chair Leg Raise",
+    "title": "Captain's Chair Leg Raise",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/4/41/Leg-raises-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Leg-raises-1.png",
@@ -1110,7 +1113,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "romanian_deadlift": {
     "key": "romanian_deadlift",
-    "title": "Romanian Deadlift",
+    "title": "Barbell Romanian Deadlift",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Romanian-deadlift-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Romanian-deadlift-1.png",
@@ -1130,7 +1133,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "walking_lunges": {
     "key": "walking_lunges",
-    "title": "Walking Lunges",
+    "title": "Dumbbell Walking Lunges",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Walking-lunges-2.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Walking-lunges-2.png",
@@ -1252,7 +1255,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "leg_press_calf_press": {
     "key": "leg_press_calf_press",
-    "title": "45\u00b0 Leg Press Calf Press",
+    "title": "45° Leg Press Calf Press",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Calves_press_on_leg_machine_1.svg",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Calves_press_on_leg_machine_1.svg",
@@ -1376,7 +1379,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "t_bar_row": {
     "key": "t_bar_row",
-    "title": "T-Bar Row",
+    "title": "Standing T-Bar Row",
     "type": "image",
     "url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/T-bar-row-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/T-bar-row-1.png",
@@ -1388,7 +1391,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "straight_arm_pullover": {
     "key": "straight_arm_pullover",
-    "title": "Straight-Arm Pullover",
+    "title": "Dumbbell Bench Pullover",
     "type": "image",
     "url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Straight-arm-pullover-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Straight-arm-pullover-1.png",
@@ -1412,7 +1415,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "leg_press_45": {
     "key": "leg_press_45",
-    "title": "45\u00b0 Leg Press",
+    "title": "45° Leg Press",
     "type": "image",
     "url": "https://upload.wikimedia.org/wikipedia/commons/0/0c/Leg-press-1-1024x670.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Leg-press-1-1024x670.png",
@@ -1483,9 +1486,9 @@ const VERIFIED_EXERCISE_MEDIA = {
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "author": "Everkinetic"
   },
-  "incline_dumbbell_fly": {
-    "key": "incline_dumbbell_fly",
-    "title": "Incline Dumbbell Chest Fly",
+  "flat_dumbbell_fly": {
+    "key": "flat_dumbbell_fly",
+    "title": "Flat Dumbbell Chest Fly",
     "type": "frames",
     "url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Dumbbell-flys-1.png",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Dumbbell-flys-1.png",
@@ -1565,675 +1568,1137 @@ const VERIFIED_EXERCISE_MEDIA = {
   }
 };
 
+// Explicit ID-pinned resolution across all 1,110 built-in exercise variants across all 10 programmes.
+// Every built-in ID maps directly to its verified movement-exact asset key or null, never falling
+// through to exerciseName when a user renames an exercise in Edit Exercise.
 const VARIANT_ID_TO_MEDIA = {
-  "pa_3_shf": "seated_machine_chest_press",
-  "pa_4_shf": "dumbbell_lateral_raise",
-  "pb_4_shf": "dumbbell_lateral_raise",
-  "pa_4_std": "dumbbell_lateral_raise",
-  "pa_4_a3": "dumbbell_lateral_raise",
-  "pb_4_std": "dumbbell_lateral_raise",
-  "pb_4_a1": "dumbbell_lateral_raise",
-  "pla_1_a2": "chin_ups",
-  "pla_1_a3": "lat_pulldown_wide",
-  "plb_2_a2": "lat_pulldown_wide",
-  "pla_2_shf": "t_bar_row",
-  "pla_2_a3": "t_bar_row",
-  "plb_1_shf": "t_bar_row",
-  "pla_3_a3": "dumbbell_pullover",
-  "pb_3_bsy": "chest_tricep_dips",
-  "la_2_a3": "romanian_deadlift",
-  "la_4_a3": "lying_machine_leg_curl",
-  "la_5a_a2": "leg_press_calf_press",
-  "lb_1_a2": "leg_press_45",
-  "plb_4_shf": "smith_machine_shrug",
-  "pa_5b_std": "cable_crunch",
-  "pa_5b_a2": "cable_crunch",
-  "pla_4_shf": "seated_rear_delt_raise",
-  "plb_3_std": "seated_rear_delt_raise",
   "pa_1_std": "incline_dumbbell_press",
   "pa_1_shf": "incline_machine_chest_press",
-  "pa_1_bsy": "incline_barbell_press",
+  "pa_1_bsy": null,
   "pa_1_a2": "incline_barbell_press",
+  "pa_1_a3": null,
   "pa_2_std": "dumbbell_shoulder_press",
   "pa_2_shf": "machine_shoulder_press",
-  "pa_2_bsy": "seated_barbell_ohp",
+  "pa_2_bsy": null,
   "pa_2_a2": "seated_barbell_ohp",
   "pa_2_a3": "arnold_press",
   "pa_3_std": "seated_machine_chest_press",
+  "pa_3_shf": null,
   "pa_3_bsy": "pec_deck_fly",
   "pa_3_a2": "flat_dumbbell_bench_press",
-  "pa_3_a3": "cable_chest_fly",
-  "pa_4_bsy": "dumbbell_lateral_raise",
-  "pa_4_a2": "dumbbell_lateral_raise",
-  "pa_5a_std": "triceps_pushdown",
+  "pa_3_a3": null,
+  "pa_4_std": null,
+  "pa_4_shf": null,
+  "pa_4_bsy": null,
+  "pa_4_a2": null,
+  "pa_4_a3": null,
+  "pa_5a_std": null,
   "pa_5a_shf": "triceps_pushdown",
-  "pa_5a_a3": "triceps_pushdown",
+  "pa_5a_bsy": null,
+  "pa_5a_a2": null,
+  "pa_5a_a3": null,
+  "pa_5b_std": null,
+  "pa_5b_shf": null,
   "pa_5b_bsy": "decline_crunch",
+  "pa_5b_a2": null,
   "pa_5b_a3": "stability_ball_crunch",
-  "pla_1_std": "chin_ups",
+  "pla_1_std": null,
   "pla_1_shf": "lat_pulldown_wide",
-  "pla_1_bsy": "lat_pulldown_wide",
+  "pla_1_bsy": null,
+  "pla_1_a2": null,
+  "pla_1_a3": null,
   "pla_2_std": "seated_cable_row",
-  "pla_2_bsy": "t_bar_row",
+  "pla_2_shf": null,
+  "pla_2_bsy": null,
+  "pla_2_a2": null,
+  "pla_2_a3": null,
   "pla_3_std": "straight_arm_cable_pulldown",
-  "pla_3_shf": "straight_arm_pullover",
-  "pla_3_bsy": "straight_arm_cable_pulldown",
-  "pla_3_a2": "dumbbell_pullover",
-  "pla_4_bsy": "supported_rear_delt_fly",
-  "pla_4_a3": "cable_rear_delt_fly",
-  "pla_5a_std": "seated_dumbbell_curl",
+  "pla_3_shf": null,
+  "pla_3_bsy": null,
+  "pla_3_a2": "straight_arm_pullover",
+  "pla_3_a3": null,
+  "pla_4_std": null,
+  "pla_4_shf": null,
+  "pla_4_bsy": null,
+  "pla_4_a2": null,
+  "pla_4_a3": null,
+  "pla_5a_std": null,
+  "pla_5a_shf": null,
   "pla_5a_bsy": "seated_dumbbell_curl",
   "pla_5a_a2": "lying_high_cable_curl",
   "pla_5a_a3": "barbell_drag_curl",
-  "pla_5b_std": "captains_chair_leg_raise",
+  "pla_5b_std": null,
   "pla_5b_shf": "captains_chair_leg_raise",
-  "pla_5b_a2": "captains_chair_leg_raise",
+  "pla_5b_bsy": null,
+  "pla_5b_a2": null,
+  "pla_5b_a3": null,
   "la_1_std": "barbell_back_squat",
   "la_1_shf": "hack_squat",
+  "la_1_bsy": null,
   "la_1_a2": "leg_press_45",
-  "la_1_a3": "barbell_back_squat",
+  "la_1_a3": null,
   "la_2_std": "romanian_deadlift",
-  "la_2_shf": "romanian_deadlift",
-  "la_2_bsy": "romanian_deadlift",
+  "la_2_shf": null,
+  "la_2_bsy": null,
   "la_2_a2": "back_hyperextension",
+  "la_2_a3": null,
   "la_3_std": "walking_lunges",
-  "la_3_shf": "single_leg_split_squat",
-  "la_3_bsy": "single_leg_split_squat",
-  "la_3_a2": "walking_lunges",
-  "la_3_a3": "leg_press_45",
+  "la_3_shf": null,
+  "la_3_bsy": null,
+  "la_3_a2": null,
+  "la_3_a3": null,
   "la_4_std": "seated_leg_curl",
   "la_4_shf": "lying_machine_leg_curl",
   "la_4_bsy": "standing_leg_curl",
+  "la_4_a2": null,
+  "la_4_a3": null,
   "la_5a_std": "standing_calf_raise",
   "la_5a_shf": "leg_press_calf_press",
-  "la_5a_bsy": "standing_calf_raise",
-  "la_5a_a3": "single_leg_calf_raise",
-  "la_5b_shf": "swiss_ball_rollout",
+  "la_5a_bsy": null,
+  "la_5a_a2": null,
+  "la_5a_a3": null,
+  "la_5b_std": null,
+  "la_5b_shf": null,
   "la_5b_bsy": "barbell_ab_rollout",
+  "la_5b_a2": null,
+  "la_5b_a3": null,
   "pb_1_std": "flat_dumbbell_bench_press",
   "pb_1_shf": "seated_machine_chest_press",
   "pb_1_bsy": "flat_barbell_bench_press",
-  "pb_1_a2": "flat_barbell_bench_press",
+  "pb_1_a2": null,
   "pb_1_a3": "seated_machine_chest_press",
-  "pb_2_std": "cable_chest_fly",
-  "pb_2_shf": "incline_machine_chest_press",
-  "pb_2_bsy": "incline_dumbbell_press",
-  "pb_2_a2": "decline_machine_chest_press",
-  "pb_2_a3": "decline_dumbbell_bench_press",
   "pb_3_std": "chest_tricep_dips",
   "pb_3_shf": "cable_chest_fly",
-  "pb_3_a2": "cable_chest_fly",
-  "pb_3_a3": "incline_barbell_press",
+  "pb_3_bsy": null,
+  "pb_2_a2": "decline_machine_chest_press",
+  "pb_2_a3": "decline_dumbbell_bench_press",
+  "pb_2_std": null,
+  "pb_2_shf": null,
+  "pb_2_bsy": null,
+  "pb_3_a2": null,
+  "pb_3_a3": null,
+  "pb_4_shf": null,
+  "pb_4_a1": null,
   "pb_4_bsy": "dumbbell_lateral_raise",
-  "pb_4_a3": "dumbbell_lateral_raise",
-  "pb_5a_std": "overhead_triceps_ext",
-  "pb_5a_a1": "machine_triceps_extension",
-  "pb_5a_shf": "overhead_triceps_ext",
-  "pb_5a_bsy": "lying_triceps_skullcrusher",
-  "pb_5a_a3": "one_arm_overhead_triceps_ext",
-  "pb_5b_a2": "dumbbell_side_bend",
-  "plb_1_std": "t_bar_row",
-  "plb_1_a2": "seated_cable_row",
+  "pb_4_std": null,
+  "pb_4_a3": null,
+  "pb_5a_std": null,
+  "pb_5a_a1": null,
+  "pb_5a_shf": null,
+  "pb_5a_bsy": null,
+  "pb_5a_a3": null,
+  "pb_5b_bsy": null,
+  "pb_5b_std": null,
+  "pb_5b_shf": null,
+  "pb_5b_a2": null,
+  "pb_5b_a3": null,
+  "plb_1_std": null,
+  "plb_1_shf": null,
+  "plb_1_bsy": "one_arm_dumbbell_row",
+  "plb_1_a2": null,
   "plb_1_a3": "bent_over_barbell_row",
   "plb_2_std": "close_grip_lat_pulldown",
-  "plb_2_shf": "close_grip_lat_pulldown",
-  "plb_2_a3": "chin_ups",
-  "plb_3_bsy": "supported_rear_delt_fly",
-  "plb_3_shf": "cable_rear_delt_fly",
-  "plb_3_a3": "cable_rear_delt_fly",
+  "plb_2_shf": null,
+  "plb_2_bsy": null,
+  "plb_2_a2": null,
+  "plb_2_a3": null,
+  "plb_3_std": null,
+  "plb_3_a1": null,
+  "plb_3_bsy": null,
+  "plb_3_shf": null,
+  "plb_3_a3": null,
   "plb_4_std": "dumbbell_shrug",
+  "plb_4_shf": "smith_machine_shrug",
+  "plb_4_a1": null,
   "plb_4_bsy": "cable_shoulder_shrug",
+  "plb_4_a3": null,
   "plb_5a_std": "rope_hammer_curl",
-  "plb_5a_shf": "single_arm_dumbbell_curl",
-  "plb_5a_a1": "preacher_curl",
+  "plb_5a_shf": null,
+  "plb_5a_a1": null,
   "plb_5a_bsy": "cross_body_hammer_curl",
-  "plb_5a_a3": "reverse_grip_biceps_curl",
-  "plb_5b_std": "captains_chair_leg_raise",
-  "plb_5b_shf": "captains_chair_leg_raise",
+  "plb_5a_a3": null,
+  "plb_5b_std": null,
+  "plb_5b_shf": null,
   "plb_5b_a1": "decline_oblique_crunch",
+  "plb_5b_bsy": null,
+  "plb_5b_a3": null,
   "lb_1_std": "leg_press_45",
+  "lb_1_shf": null,
   "lb_1_bsy": "hack_squat",
-  "lb_1_a3": "front_barbell_squat",
-  "lb_2_a3": "romanian_deadlift",
+  "lb_1_a2": null,
+  "lb_1_a3": null,
+  "lb_2_a0": null,
+  "lb_2_a1": null,
+  "lb_2_a2": null,
+  "lb_2_a3": null,
   "lb_2_a4": "back_hyperextension",
   "lb_3_std": "seated_leg_extension",
   "lb_3_a1": "seated_leg_extension",
-  "lb_3_shf": "seated_leg_extension",
+  "lb_3_shf": null,
+  "lb_3_a3": null,
   "lb_3_bsy": "sissy_squat",
   "lb_4_std": "seated_hip_adduction_machine",
   "lb_4_a1": "seated_hip_adduction_machine",
   "lb_4_shf": "cable_hip_adduction",
-  "lb_4_bsy": "wide_stance_squat",
+  "lb_4_a3": null,
+  "lb_4_bsy": null,
   "lb_5a_std": "seated_calf_raise",
   "lb_5a_shf": "leg_press_calf_press",
   "lb_5a_a1": "standing_calf_raise",
-  "lb_5a_a2": "seated_calf_raise",
-  "lb_5a_bsy": "single_leg_calf_raise"
+  "lb_5a_a2": null,
+  "lb_5a_bsy": null,
+  "lb_5b_a0": null,
+  "lb_5b_a1": null,
+  "lb_5b_std": null,
+  "lb_5b_shf": null,
+  "lb_5b_bsy": null,
+  "upa_1_std": "flat_barbell_bench_press",
+  "upa_1_shf": "seated_machine_chest_press",
+  "upa_1_a1": "flat_dumbbell_bench_press",
+  "upa_1_a2": null,
+  "upa_1_a3": "seated_machine_chest_press",
+  "upa_2_std": "lat_pulldown_wide",
+  "upa_2_shf": null,
+  "upa_2_a1": null,
+  "upa_2_a2": "close_grip_lat_pulldown",
+  "upa_2_a3": null,
+  "upa_3_std": "dumbbell_shoulder_press",
+  "upa_3_shf": "machine_shoulder_press",
+  "upa_3_a1": null,
+  "upa_3_a2": null,
+  "upa_3_a3": "arnold_press",
+  "upa_4_std": null,
+  "upa_4_shf": "seated_cable_row",
+  "upa_4_a1": "bent_over_barbell_row",
+  "upa_4_a2": "one_arm_dumbbell_row",
+  "upa_4_a3": null,
+  "upa_5_std": null,
+  "upa_5_shf": null,
+  "upa_5_a1": "dumbbell_lateral_raise",
+  "upa_5_a2": null,
+  "upa_5_a3": null,
+  "upa_6_std": null,
+  "upa_6_shf": null,
+  "upa_6_a1": "lying_triceps_skullcrusher",
+  "upa_6_a2": null,
+  "upa_6_a3": null,
+  "loa_1_std": "barbell_back_squat",
+  "loa_1_shf": "hack_squat",
+  "loa_1_a1": "leg_press_45",
+  "loa_1_a2": null,
+  "loa_1_a3": null,
+  "loa_2_std": "romanian_deadlift",
+  "loa_2_shf": null,
+  "loa_2_a1": null,
+  "loa_2_a2": "back_hyperextension",
+  "loa_2_a3": null,
+  "loa_3_std": null,
+  "loa_3_shf": null,
+  "loa_3_a1": "walking_lunges",
+  "loa_3_a2": null,
+  "loa_3_a3": null,
+  "loa_4_std": "seated_leg_curl",
+  "loa_4_shf": "lying_machine_leg_curl",
+  "loa_4_a1": null,
+  "loa_4_a2": "standing_leg_curl",
+  "loa_4_a3": null,
+  "loa_5_std": "standing_calf_raise",
+  "loa_5_shf": "leg_press_calf_press",
+  "loa_5_a1": null,
+  "loa_5_a2": null,
+  "loa_5_a3": null,
+  "loa_6_std": null,
+  "loa_6_shf": null,
+  "loa_6_a1": null,
+  "loa_6_a2": "decline_crunch",
+  "loa_6_a3": null,
+  "upb_1_std": null,
+  "upb_1_shf": "machine_shoulder_press",
+  "upb_1_a1": "dumbbell_shoulder_press",
+  "upb_1_a2": null,
+  "upb_1_a3": null,
+  "upb_2_std": null,
+  "upb_2_shf": null,
+  "upb_2_a1": "bent_over_barbell_row",
+  "upb_2_a2": "seated_cable_row",
+  "upb_2_a3": "one_arm_dumbbell_row",
+  "upb_3_std": "incline_dumbbell_press",
+  "upb_3_shf": null,
+  "upb_3_a1": "incline_barbell_press",
+  "upb_3_a2": null,
+  "upb_3_a3": null,
+  "upb_4_std": "close_grip_lat_pulldown",
+  "upb_4_shf": null,
+  "upb_4_a1": null,
+  "upb_4_a2": null,
+  "upb_4_a3": "straight_arm_pullover",
+  "upb_5_std": null,
+  "upb_5_shf": null,
+  "upb_5_a1": null,
+  "upb_5_a2": null,
+  "upb_5_a3": null,
+  "upb_6_std": null,
+  "upb_6_shf": null,
+  "upb_6_a1": "preacher_curl",
+  "upb_6_a2": null,
+  "upb_6_a3": "rope_hammer_curl",
+  "lob_1_std": null,
+  "lob_1_shf": null,
+  "lob_1_a1": null,
+  "lob_1_a2": null,
+  "lob_1_a3": null,
+  "lob_2_std": "leg_press_45",
+  "lob_2_shf": null,
+  "lob_2_a1": "front_barbell_squat",
+  "lob_2_a2": null,
+  "lob_2_a3": null,
+  "lob_3_std": null,
+  "lob_3_shf": "seated_leg_extension",
+  "lob_3_a1": null,
+  "lob_3_a2": "sissy_squat",
+  "lob_3_a3": null,
+  "lob_4_std": "seated_hip_adduction_machine",
+  "lob_4_shf": "seated_hip_adduction_machine",
+  "lob_4_a1": null,
+  "lob_4_a2": "cable_hip_adduction",
+  "lob_4_a3": null,
+  "lob_5_std": "seated_calf_raise",
+  "lob_5_shf": "leg_press_calf_press",
+  "lob_5_a1": null,
+  "lob_5_a2": "standing_calf_raise",
+  "lob_5_a3": null,
+  "lob_6_std": null,
+  "lob_6_shf": null,
+  "lob_6_a1": null,
+  "lob_6_a2": null,
+  "lob_6_a3": "decline_oblique_crunch",
+  "fba_1_std": "barbell_back_squat",
+  "fba_1_shf": "hack_squat",
+  "fba_1_a1": "leg_press_45",
+  "fba_1_a2": null,
+  "fba_1_a3": null,
+  "fba_2_std": "flat_dumbbell_bench_press",
+  "fba_2_shf": "seated_machine_chest_press",
+  "fba_2_a1": "flat_barbell_bench_press",
+  "fba_2_a2": null,
+  "fba_2_a3": "seated_machine_chest_press",
+  "fba_3_std": "seated_cable_row",
+  "fba_3_shf": null,
+  "fba_3_a1": "bent_over_barbell_row",
+  "fba_3_a2": "one_arm_dumbbell_row",
+  "fba_3_a3": null,
+  "fba_4_std": null,
+  "fba_4_shf": "seated_leg_curl",
+  "fba_4_a1": "romanian_deadlift",
+  "fba_4_a2": "back_hyperextension",
+  "fba_4_a3": null,
+  "fba_5_std": null,
+  "fba_5_shf": null,
+  "fba_5_a1": "dumbbell_lateral_raise",
+  "fba_5_a2": null,
+  "fba_5_a3": null,
+  "fba_6_std": null,
+  "fba_6_shf": null,
+  "fba_6_a1": "decline_crunch",
+  "fba_6_a2": null,
+  "fba_6_a3": null,
+  "fbb_1_std": "romanian_deadlift",
+  "fbb_1_shf": null,
+  "fbb_1_a1": null,
+  "fbb_1_a2": null,
+  "fbb_1_a3": "back_hyperextension",
+  "fbb_2_std": null,
+  "fbb_2_shf": "lat_pulldown_wide",
+  "fbb_2_a1": null,
+  "fbb_2_a2": "close_grip_lat_pulldown",
+  "fbb_2_a3": "straight_arm_pullover",
+  "fbb_3_std": "incline_dumbbell_press",
+  "fbb_3_shf": null,
+  "fbb_3_a1": "incline_barbell_press",
+  "fbb_3_a2": null,
+  "fbb_3_a3": null,
+  "fbb_4_std": null,
+  "fbb_4_shf": "leg_press_45",
+  "fbb_4_a1": "walking_lunges",
+  "fbb_4_a2": null,
+  "fbb_4_a3": null,
+  "fbb_5_std": null,
+  "fbb_5_shf": null,
+  "fbb_5_a1": "preacher_curl",
+  "fbb_5_a2": null,
+  "fbb_5_a3": null,
+  "fbb_6_std": "standing_calf_raise",
+  "fbb_6_shf": "leg_press_calf_press",
+  "fbb_6_a1": null,
+  "fbb_6_a2": "seated_calf_raise",
+  "fbb_6_a3": null,
+  "fbc_1_std": "leg_press_45",
+  "fbc_1_shf": "hack_squat",
+  "fbc_1_a1": "front_barbell_squat",
+  "fbc_1_a2": null,
+  "fbc_1_a3": null,
+  "fbc_2_std": "dumbbell_shoulder_press",
+  "fbc_2_shf": "machine_shoulder_press",
+  "fbc_2_a1": null,
+  "fbc_2_a2": null,
+  "fbc_2_a3": null,
+  "fbc_3_std": null,
+  "fbc_3_shf": null,
+  "fbc_3_a1": null,
+  "fbc_3_a2": null,
+  "fbc_3_a3": "lying_machine_leg_curl",
+  "fbc_4_std": null,
+  "fbc_4_shf": null,
+  "fbc_4_a1": "bent_over_barbell_row",
+  "fbc_4_a2": "one_arm_dumbbell_row",
+  "fbc_4_a3": null,
+  "fbc_5_std": null,
+  "fbc_5_shf": null,
+  "fbc_5_a1": "lying_triceps_skullcrusher",
+  "fbc_5_a2": null,
+  "fbc_5_a3": null,
+  "fbc_6_std": null,
+  "fbc_6_shf": null,
+  "fbc_6_a1": null,
+  "fbc_6_a2": null,
+  "fbc_6_a3": null,
+  "brc_1_std": "flat_barbell_bench_press",
+  "brc_1_shf": "seated_machine_chest_press",
+  "brc_1_a1": "flat_dumbbell_bench_press",
+  "brc_1_a2": null,
+  "brc_1_a3": "seated_machine_chest_press",
+  "brc_2_std": "incline_dumbbell_press",
+  "brc_2_shf": "incline_machine_chest_press",
+  "brc_2_a1": "incline_barbell_press",
+  "brc_2_a2": null,
+  "brc_2_a3": null,
+  "brc_3_std": "chest_tricep_dips",
+  "brc_3_shf": null,
+  "brc_3_a1": "decline_barbell_press",
+  "brc_3_a2": "decline_machine_chest_press",
+  "brc_3_a3": "decline_dumbbell_bench_press",
+  "brc_4_std": "pec_deck_fly",
+  "brc_4_shf": null,
+  "brc_4_a1": "flat_dumbbell_fly",
+  "brc_4_a2": null,
+  "brc_4_a3": null,
+  "brc_5_std": null,
+  "brc_5_shf": null,
+  "brc_5_a1": null,
+  "brc_5_a2": null,
+  "brc_5_a3": null,
+  "brc_6_std": "cable_chest_fly",
+  "brc_6_shf": null,
+  "brc_6_a1": null,
+  "brc_6_a2": null,
+  "brc_6_a3": null,
+  "brb_1_std": "barbell_deadlift",
+  "brb_1_shf": null,
+  "brb_1_a1": null,
+  "brb_1_a2": null,
+  "brb_1_a3": null,
+  "brb_2_std": "lat_pulldown_wide",
+  "brb_2_shf": null,
+  "brb_2_a1": null,
+  "brb_2_a2": null,
+  "brb_2_a3": null,
+  "brb_3_std": "bent_over_barbell_row",
+  "brb_3_shf": null,
+  "brb_3_a1": null,
+  "brb_3_a2": "one_arm_dumbbell_row",
+  "brb_3_a3": null,
+  "brb_4_std": "close_grip_lat_pulldown",
+  "brb_4_shf": null,
+  "brb_4_a1": "chin_ups",
+  "brb_4_a2": null,
+  "brb_4_a3": null,
+  "brb_5_std": "seated_cable_row",
+  "brb_5_shf": null,
+  "brb_5_a1": null,
+  "brb_5_a2": null,
+  "brb_5_a3": null,
+  "brb_6_std": "straight_arm_cable_pulldown",
+  "brb_6_shf": null,
+  "brb_6_a1": "straight_arm_pullover",
+  "brb_6_a2": null,
+  "brb_6_a3": null,
+  "brs_1_std": "dumbbell_shoulder_press",
+  "brs_1_shf": "machine_shoulder_press",
+  "brs_1_a1": null,
+  "brs_1_a2": null,
+  "brs_1_a3": null,
+  "brs_2_std": "arnold_press",
+  "brs_2_shf": null,
+  "brs_2_a1": null,
+  "brs_2_a2": null,
+  "brs_2_a3": null,
+  "brs_3_std": "dumbbell_lateral_raise",
+  "brs_3_shf": null,
+  "brs_3_a1": null,
+  "brs_3_a2": null,
+  "brs_3_a3": null,
+  "brs_4_std": null,
+  "brs_4_shf": null,
+  "brs_4_a1": null,
+  "brs_4_a2": null,
+  "brs_4_a3": null,
+  "brs_5_std": null,
+  "brs_5_shf": null,
+  "brs_5_a1": null,
+  "brs_5_a2": null,
+  "brs_5_a3": null,
+  "brs_6_std": "dumbbell_shrug",
+  "brs_6_shf": "smith_machine_shrug",
+  "brs_6_a1": "barbell_shrug",
+  "brs_6_a2": "cable_shoulder_shrug",
+  "brs_6_a3": null,
+  "brl_1_std": "barbell_back_squat",
+  "brl_1_shf": "hack_squat",
+  "brl_1_a1": null,
+  "brl_1_a2": null,
+  "brl_1_a3": null,
+  "brl_2_std": "romanian_deadlift",
+  "brl_2_shf": null,
+  "brl_2_a1": null,
+  "brl_2_a2": null,
+  "brl_2_a3": "barbell_good_morning",
+  "brl_3_std": "leg_press_45",
+  "brl_3_shf": null,
+  "brl_3_a1": null,
+  "brl_3_a2": "walking_lunges",
+  "brl_3_a3": null,
+  "brl_4_std": "seated_leg_curl",
+  "brl_4_shf": "lying_machine_leg_curl",
+  "brl_4_a1": null,
+  "brl_4_a2": null,
+  "brl_4_a3": "standing_leg_curl",
+  "brl_5_std": "seated_leg_extension",
+  "brl_5_shf": null,
+  "brl_5_a1": null,
+  "brl_5_a2": "sissy_squat",
+  "brl_5_a3": null,
+  "brl_6_std": "standing_calf_raise",
+  "brl_6_shf": "leg_press_calf_press",
+  "brl_6_a1": "seated_calf_raise",
+  "brl_6_a2": null,
+  "brl_6_a3": null,
+  "bra_1_std": "close_grip_barbell_bench_press",
+  "bra_1_shf": null,
+  "bra_1_a1": "chest_tricep_dips",
+  "bra_1_a2": null,
+  "bra_1_a3": null,
+  "bra_2_std": "standing_barbell_biceps_curl",
+  "bra_2_shf": null,
+  "bra_2_a1": "standing_barbell_biceps_curl",
+  "bra_2_a2": "single_arm_dumbbell_curl",
+  "bra_2_a3": null,
+  "bra_3_std": null,
+  "bra_3_shf": null,
+  "bra_3_a1": "lying_triceps_skullcrusher",
+  "bra_3_a2": null,
+  "bra_3_a3": null,
+  "bra_4_std": null,
+  "bra_4_shf": null,
+  "bra_4_a1": null,
+  "bra_4_a2": "preacher_curl",
+  "bra_4_a3": null,
+  "bra_5_std": null,
+  "bra_5_shf": "triceps_pushdown",
+  "bra_5_a1": null,
+  "bra_5_a2": "bench_triceps_dips",
+  "bra_5_a3": null,
+  "bra_6_std": null,
+  "bra_6_shf": "rope_hammer_curl",
+  "bra_6_a1": "cross_body_hammer_curl",
+  "bra_6_a2": "reverse_grip_biceps_curl",
+  "bra_6_a3": null,
+  "aca_1_std": "flat_barbell_bench_press",
+  "aca_1_shf": "seated_machine_chest_press",
+  "aca_1_a1": "flat_dumbbell_bench_press",
+  "aca_1_a2": null,
+  "aca_1_a3": "seated_machine_chest_press",
+  "aca_2_std": null,
+  "aca_2_shf": "lat_pulldown_wide",
+  "aca_2_a1": null,
+  "aca_2_a2": null,
+  "aca_2_a3": null,
+  "aca_3_std": "incline_dumbbell_press",
+  "aca_3_shf": "incline_machine_chest_press",
+  "aca_3_a1": null,
+  "aca_3_a2": "incline_barbell_press",
+  "aca_3_a3": null,
+  "aca_4_std": "bent_over_barbell_row",
+  "aca_4_shf": null,
+  "aca_4_a1": "one_arm_dumbbell_row",
+  "aca_4_a2": "seated_cable_row",
+  "aca_4_a3": null,
+  "aca_5_std": "flat_dumbbell_fly",
+  "aca_5_shf": "pec_deck_fly",
+  "aca_5_a1": null,
+  "aca_5_a2": null,
+  "aca_5_a3": null,
+  "aca_6_std": "straight_arm_pullover",
+  "aca_6_shf": "straight_arm_cable_pulldown",
+  "aca_6_a1": null,
+  "aca_6_a2": null,
+  "aca_6_a3": null,
+  "asa_1_std": "arnold_press",
+  "asa_1_shf": "machine_shoulder_press",
+  "asa_1_a1": "dumbbell_shoulder_press",
+  "asa_1_a2": null,
+  "asa_1_a3": null,
+  "asa_2_std": "dumbbell_lateral_raise",
+  "asa_2_shf": null,
+  "asa_2_a1": null,
+  "asa_2_a2": null,
+  "asa_2_a3": null,
+  "asa_3_std": null,
+  "asa_3_shf": null,
+  "asa_3_a1": null,
+  "asa_3_a2": null,
+  "asa_3_a3": null,
+  "asa_4_std": "standing_barbell_biceps_curl",
+  "asa_4_shf": null,
+  "asa_4_a1": "standing_barbell_biceps_curl",
+  "asa_4_a2": "single_arm_dumbbell_curl",
+  "asa_4_a3": null,
+  "asa_5_std": "lying_triceps_skullcrusher",
+  "asa_5_shf": null,
+  "asa_5_a1": null,
+  "asa_5_a2": null,
+  "asa_5_a3": null,
+  "asa_6_std": null,
+  "asa_6_shf": "rope_hammer_curl",
+  "asa_6_a1": "cross_body_hammer_curl",
+  "asa_6_a2": "reverse_grip_biceps_curl",
+  "asa_6_a3": null,
+  "ala_1_std": "barbell_back_squat",
+  "ala_1_shf": "hack_squat",
+  "ala_1_a1": null,
+  "ala_1_a2": null,
+  "ala_1_a3": null,
+  "ala_2_std": "romanian_deadlift",
+  "ala_2_shf": null,
+  "ala_2_a1": null,
+  "ala_2_a2": null,
+  "ala_2_a3": "barbell_good_morning",
+  "ala_3_std": "leg_press_45",
+  "ala_3_shf": null,
+  "ala_3_a1": "walking_lunges",
+  "ala_3_a2": null,
+  "ala_3_a3": null,
+  "ala_4_std": "lying_machine_leg_curl",
+  "ala_4_shf": "seated_leg_curl",
+  "ala_4_a1": null,
+  "ala_4_a2": null,
+  "ala_4_a3": "standing_leg_curl",
+  "ala_5_std": "seated_leg_extension",
+  "ala_5_shf": null,
+  "ala_5_a1": null,
+  "ala_5_a2": "sissy_squat",
+  "ala_5_a3": null,
+  "ala_6_std": "standing_calf_raise",
+  "ala_6_shf": "leg_press_calf_press",
+  "ala_6_a1": null,
+  "ala_6_a2": null,
+  "ala_6_a3": null,
+  "acb_1_std": "incline_barbell_press",
+  "acb_1_shf": "incline_machine_chest_press",
+  "acb_1_a1": "incline_dumbbell_press",
+  "acb_1_a2": null,
+  "acb_1_a3": null,
+  "acb_2_std": null,
+  "acb_2_shf": null,
+  "acb_2_a1": "bent_over_barbell_row",
+  "acb_2_a2": "one_arm_dumbbell_row",
+  "acb_2_a3": null,
+  "acb_3_std": "chest_tricep_dips",
+  "acb_3_shf": null,
+  "acb_3_a1": "decline_barbell_press",
+  "acb_3_a2": "decline_machine_chest_press",
+  "acb_3_a3": "flat_dumbbell_bench_press",
+  "acb_4_std": "close_grip_lat_pulldown",
+  "acb_4_shf": null,
+  "acb_4_a1": "chin_ups",
+  "acb_4_a2": null,
+  "acb_4_a3": null,
+  "acb_5_std": null,
+  "acb_5_shf": "pec_deck_fly",
+  "acb_5_a1": null,
+  "acb_5_a2": "cable_chest_fly",
+  "acb_5_a3": null,
+  "acb_6_std": "seated_cable_row",
+  "acb_6_shf": null,
+  "acb_6_a1": null,
+  "acb_6_a2": null,
+  "acb_6_a3": null,
+  "asb_1_std": null,
+  "asb_1_shf": "machine_shoulder_press",
+  "asb_1_a1": "dumbbell_shoulder_press",
+  "asb_1_a2": null,
+  "asb_1_a3": null,
+  "asb_2_std": null,
+  "asb_2_shf": null,
+  "asb_2_a1": null,
+  "asb_2_a2": null,
+  "asb_2_a3": null,
+  "asb_3_std": null,
+  "asb_3_shf": null,
+  "asb_3_a1": null,
+  "asb_3_a2": null,
+  "asb_3_a3": null,
+  "asb_4_std": "close_grip_barbell_bench_press",
+  "asb_4_shf": null,
+  "asb_4_a1": "chest_tricep_dips",
+  "asb_4_a2": null,
+  "asb_4_a3": null,
+  "asb_5_std": null,
+  "asb_5_shf": null,
+  "asb_5_a1": null,
+  "asb_5_a2": "preacher_curl",
+  "asb_5_a3": null,
+  "asb_6_std": null,
+  "asb_6_shf": "triceps_pushdown",
+  "asb_6_a1": null,
+  "asb_6_a2": null,
+  "asb_6_a3": "bench_triceps_dips",
+  "alb_1_std": "barbell_deadlift",
+  "alb_1_shf": null,
+  "alb_1_a1": null,
+  "alb_1_a2": null,
+  "alb_1_a3": null,
+  "alb_2_std": "front_barbell_squat",
+  "alb_2_shf": "hack_squat",
+  "alb_2_a1": null,
+  "alb_2_a2": null,
+  "alb_2_a3": null,
+  "alb_3_std": null,
+  "alb_3_shf": null,
+  "alb_3_a1": null,
+  "alb_3_a2": null,
+  "alb_3_a3": null,
+  "alb_4_std": null,
+  "alb_4_shf": null,
+  "alb_4_a1": null,
+  "alb_4_a2": null,
+  "alb_4_a3": null,
+  "alb_5_std": "seated_leg_curl",
+  "alb_5_shf": "lying_machine_leg_curl",
+  "alb_5_a1": "standing_leg_curl",
+  "alb_5_a2": null,
+  "alb_5_a3": null,
+  "alb_6_std": "seated_calf_raise",
+  "alb_6_shf": "leg_press_calf_press",
+  "alb_6_a1": "standing_calf_raise",
+  "alb_6_a2": null,
+  "alb_6_a3": null,
+  "phu_1_std": "flat_barbell_bench_press",
+  "phu_1_shf": "seated_machine_chest_press",
+  "phu_1_a1": "flat_dumbbell_bench_press",
+  "phu_1_a2": null,
+  "phu_1_a3": "seated_machine_chest_press",
+  "phu_2_std": "bent_over_barbell_row",
+  "phu_2_shf": null,
+  "phu_2_a1": "bent_over_barbell_row",
+  "phu_2_a2": null,
+  "phu_2_a3": "one_arm_dumbbell_row",
+  "phu_3_std": null,
+  "phu_3_shf": "machine_shoulder_press",
+  "phu_3_a1": "dumbbell_shoulder_press",
+  "phu_3_a2": null,
+  "phu_3_a3": null,
+  "phu_4_std": "lat_pulldown_wide",
+  "phu_4_shf": null,
+  "phu_4_a1": null,
+  "phu_4_a2": "close_grip_lat_pulldown",
+  "phu_4_a3": "chin_ups",
+  "phu_5_std": "standing_barbell_biceps_curl",
+  "phu_5_shf": null,
+  "phu_5_a1": "standing_barbell_biceps_curl",
+  "phu_5_a2": null,
+  "phu_5_a3": null,
+  "phu_6_std": "lying_triceps_skullcrusher",
+  "phu_6_shf": null,
+  "phu_6_a1": "close_grip_barbell_bench_press",
+  "phu_6_a2": "triceps_pushdown",
+  "phu_6_a3": "chest_tricep_dips",
+  "phl_1_std": "barbell_back_squat",
+  "phl_1_shf": "hack_squat",
+  "phl_1_a1": null,
+  "phl_1_a2": null,
+  "phl_1_a3": null,
+  "phl_2_std": "barbell_deadlift",
+  "phl_2_shf": null,
+  "phl_2_a1": "romanian_deadlift",
+  "phl_2_a2": null,
+  "phl_2_a3": null,
+  "phl_3_std": "leg_press_45",
+  "phl_3_shf": null,
+  "phl_3_a1": "front_barbell_squat",
+  "phl_3_a2": null,
+  "phl_3_a3": null,
+  "phl_4_std": "lying_machine_leg_curl",
+  "phl_4_shf": "seated_leg_curl",
+  "phl_4_a1": null,
+  "phl_4_a2": null,
+  "phl_4_a3": "standing_leg_curl",
+  "phl_5_std": "standing_calf_raise",
+  "phl_5_shf": "leg_press_calf_press",
+  "phl_5_a1": null,
+  "phl_5_a2": null,
+  "phl_5_a3": "seated_calf_raise",
+  "phl_6_std": null,
+  "phl_6_shf": null,
+  "phl_6_a1": null,
+  "phl_6_a2": "decline_crunch",
+  "phl_6_a3": null,
+  "phh_1_std": "incline_dumbbell_press",
+  "phh_1_shf": "incline_machine_chest_press",
+  "phh_1_a1": "incline_barbell_press",
+  "phh_1_a2": null,
+  "phh_1_a3": null,
+  "phh_2_std": "seated_cable_row",
+  "phh_2_shf": null,
+  "phh_2_a1": "one_arm_dumbbell_row",
+  "phh_2_a2": null,
+  "phh_2_a3": null,
+  "phh_3_std": null,
+  "phh_3_shf": "pec_deck_fly",
+  "phh_3_a1": "flat_dumbbell_fly",
+  "phh_3_a2": "chest_tricep_dips",
+  "phh_3_a3": null,
+  "phh_4_std": "close_grip_lat_pulldown",
+  "phh_4_shf": null,
+  "phh_4_a1": "chin_ups",
+  "phh_4_a2": null,
+  "phh_4_a3": "straight_arm_cable_pulldown",
+  "phh_5_std": null,
+  "phh_5_shf": null,
+  "phh_5_a1": "dumbbell_lateral_raise",
+  "phh_5_a2": null,
+  "phh_5_a3": null,
+  "phh_6_std": null,
+  "phh_6_shf": null,
+  "phh_6_a1": null,
+  "phh_6_a2": null,
+  "phh_6_a3": "bench_triceps_dips",
+  "phx_1_std": "front_barbell_squat",
+  "phx_1_shf": "hack_squat",
+  "phx_1_a1": null,
+  "phx_1_a2": null,
+  "phx_1_a3": null,
+  "phx_2_std": null,
+  "phx_2_shf": null,
+  "phx_2_a1": "romanian_deadlift",
+  "phx_2_a2": null,
+  "phx_2_a3": null,
+  "phx_3_std": null,
+  "phx_3_shf": null,
+  "phx_3_a1": "walking_lunges",
+  "phx_3_a2": null,
+  "phx_3_a3": "leg_press_45",
+  "phx_4_std": "seated_leg_extension",
+  "phx_4_shf": null,
+  "phx_4_a1": null,
+  "phx_4_a2": "sissy_squat",
+  "phx_4_a3": null,
+  "phx_5_std": "seated_leg_curl",
+  "phx_5_shf": "lying_machine_leg_curl",
+  "phx_5_a1": "standing_leg_curl",
+  "phx_5_a2": null,
+  "phx_5_a3": null,
+  "phx_6_std": "seated_calf_raise",
+  "phx_6_shf": "leg_press_calf_press",
+  "phx_6_a1": "standing_calf_raise",
+  "phx_6_a2": null,
+  "phx_6_a3": null,
+  "ptu_1_std": "bent_over_barbell_row",
+  "ptu_1_shf": null,
+  "ptu_1_a1": "bent_over_barbell_row",
+  "ptu_1_a2": null,
+  "ptu_1_a3": null,
+  "ptu_2_std": null,
+  "ptu_2_shf": "lat_pulldown_wide",
+  "ptu_2_a1": null,
+  "ptu_2_a2": "chin_ups",
+  "ptu_2_a3": "close_grip_lat_pulldown",
+  "ptu_3_std": "flat_dumbbell_bench_press",
+  "ptu_3_shf": "seated_machine_chest_press",
+  "ptu_3_a1": "flat_barbell_bench_press",
+  "ptu_3_a2": null,
+  "ptu_3_a3": "seated_machine_chest_press",
+  "ptu_4_std": "dumbbell_shoulder_press",
+  "ptu_4_shf": "machine_shoulder_press",
+  "ptu_4_a1": null,
+  "ptu_4_a2": "chest_tricep_dips",
+  "ptu_4_a3": null,
+  "ptu_5_std": "standing_barbell_biceps_curl",
+  "ptu_5_shf": null,
+  "ptu_5_a1": "standing_barbell_biceps_curl",
+  "ptu_5_a2": null,
+  "ptu_5_a3": "single_arm_dumbbell_curl",
+  "ptu_6_std": "lying_triceps_skullcrusher",
+  "ptu_6_shf": null,
+  "ptu_6_a1": "close_grip_barbell_bench_press",
+  "ptu_6_a2": "triceps_pushdown",
+  "ptu_6_a3": null,
+  "ptl_1_std": "barbell_back_squat",
+  "ptl_1_shf": null,
+  "ptl_1_a1": null,
+  "ptl_1_a2": null,
+  "ptl_1_a3": null,
+  "ptl_2_std": "leg_press_45",
+  "ptl_2_shf": "hack_squat",
+  "ptl_2_a1": "front_barbell_squat",
+  "ptl_2_a2": null,
+  "ptl_2_a3": null,
+  "ptl_3_std": "romanian_deadlift",
+  "ptl_3_shf": null,
+  "ptl_3_a1": null,
+  "ptl_3_a2": null,
+  "ptl_3_a3": null,
+  "ptl_4_std": "seated_leg_extension",
+  "ptl_4_shf": null,
+  "ptl_4_a1": null,
+  "ptl_4_a2": "sissy_squat",
+  "ptl_4_a3": null,
+  "ptl_5_std": "lying_machine_leg_curl",
+  "ptl_5_shf": "seated_leg_curl",
+  "ptl_5_a1": null,
+  "ptl_5_a2": null,
+  "ptl_5_a3": "standing_leg_curl",
+  "ptl_6_std": "standing_calf_raise",
+  "ptl_6_shf": "leg_press_calf_press",
+  "ptl_6_a1": null,
+  "ptl_6_a2": null,
+  "ptl_6_a3": "seated_calf_raise",
+  "ptb_1_std": null,
+  "ptb_1_shf": null,
+  "ptb_1_a1": "bent_over_barbell_row",
+  "ptb_1_a2": "one_arm_dumbbell_row",
+  "ptb_1_a3": null,
+  "ptb_2_std": "lat_pulldown_wide",
+  "ptb_2_shf": null,
+  "ptb_2_a1": null,
+  "ptb_2_a2": null,
+  "ptb_2_a3": "straight_arm_cable_pulldown",
+  "ptb_3_std": "seated_cable_row",
+  "ptb_3_shf": null,
+  "ptb_3_a1": "close_grip_lat_pulldown",
+  "ptb_3_a2": null,
+  "ptb_3_a3": "chin_ups",
+  "ptb_4_std": "dumbbell_shoulder_press",
+  "ptb_4_shf": "machine_shoulder_press",
+  "ptb_4_a1": "arnold_press",
+  "ptb_4_a2": null,
+  "ptb_4_a3": null,
+  "ptb_5_std": null,
+  "ptb_5_shf": null,
+  "ptb_5_a1": "dumbbell_lateral_raise",
+  "ptb_5_a2": null,
+  "ptb_5_a3": null,
+  "ptb_6_std": null,
+  "ptb_6_shf": null,
+  "ptb_6_a1": null,
+  "ptb_6_a2": null,
+  "ptb_6_a3": "dumbbell_shrug",
+  "pth_1_std": "hack_squat",
+  "pth_1_shf": null,
+  "pth_1_a1": "front_barbell_squat",
+  "pth_1_a2": null,
+  "pth_1_a3": null,
+  "pth_2_std": "leg_press_45",
+  "pth_2_shf": null,
+  "pth_2_a1": "walking_lunges",
+  "pth_2_a2": null,
+  "pth_2_a3": "seated_leg_extension",
+  "pth_3_std": null,
+  "pth_3_shf": null,
+  "pth_3_a1": null,
+  "pth_3_a2": null,
+  "pth_3_a3": null,
+  "pth_4_std": null,
+  "pth_4_shf": null,
+  "pth_4_a1": "romanian_deadlift",
+  "pth_4_a2": null,
+  "pth_4_a3": null,
+  "pth_5_std": "seated_leg_curl",
+  "pth_5_shf": "lying_machine_leg_curl",
+  "pth_5_a1": "standing_leg_curl",
+  "pth_5_a2": null,
+  "pth_5_a3": null,
+  "pth_6_std": "seated_calf_raise",
+  "pth_6_shf": "standing_calf_raise",
+  "pth_6_a1": "leg_press_calf_press",
+  "pth_6_a2": null,
+  "pth_6_a3": null,
+  "ptc_1_std": "flat_dumbbell_bench_press",
+  "ptc_1_shf": "seated_machine_chest_press",
+  "ptc_1_a1": "flat_barbell_bench_press",
+  "ptc_1_a2": null,
+  "ptc_1_a3": "seated_machine_chest_press",
+  "ptc_2_std": "incline_dumbbell_press",
+  "ptc_2_shf": "incline_machine_chest_press",
+  "ptc_2_a1": "incline_barbell_press",
+  "ptc_2_a2": null,
+  "ptc_2_a3": null,
+  "ptc_3_std": null,
+  "ptc_3_shf": "pec_deck_fly",
+  "ptc_3_a1": null,
+  "ptc_3_a2": "flat_dumbbell_fly",
+  "ptc_3_a3": "chest_tricep_dips",
+  "ptc_4_std": "preacher_curl",
+  "ptc_4_shf": null,
+  "ptc_4_a1": null,
+  "ptc_4_a2": null,
+  "ptc_4_a3": "dumbbell_concentration_curl",
+  "ptc_5_std": null,
+  "ptc_5_shf": null,
+  "ptc_5_a1": null,
+  "ptc_5_a2": "rope_hammer_curl",
+  "ptc_5_a3": "cross_body_hammer_curl",
+  "ptc_6_std": null,
+  "ptc_6_shf": null,
+  "ptc_6_a1": null,
+  "ptc_6_a2": null,
+  "ptc_6_a3": "bench_triceps_dips",
+  "ssa_1_std": "barbell_back_squat",
+  "ssa_1_shf": "hack_squat",
+  "ssa_1_a1": "leg_press_45",
+  "ssa_1_a2": null,
+  "ssa_1_a3": null,
+  "ssa_2_std": "flat_barbell_bench_press",
+  "ssa_2_shf": "seated_machine_chest_press",
+  "ssa_2_a1": "flat_dumbbell_bench_press",
+  "ssa_2_a2": null,
+  "ssa_2_a3": null,
+  "ssa_3_std": "barbell_deadlift",
+  "ssa_3_shf": null,
+  "ssa_3_a1": null,
+  "ssa_3_a2": null,
+  "ssa_3_a3": null,
+  "ssb_1_std": "barbell_back_squat",
+  "ssb_1_shf": "hack_squat",
+  "ssb_1_a1": "leg_press_45",
+  "ssb_1_a2": "front_barbell_squat",
+  "ssb_1_a3": null,
+  "ssb_2_std": null,
+  "ssb_2_shf": "machine_shoulder_press",
+  "ssb_2_a1": null,
+  "ssb_2_a2": null,
+  "ssb_2_a3": null,
+  "ssb_3_std": null,
+  "ssb_3_shf": null,
+  "ssb_3_a1": "bent_over_barbell_row",
+  "ssb_3_a2": "seated_cable_row",
+  "ssb_3_a3": "chin_ups",
+  "sla_1_std": "barbell_back_squat",
+  "sla_1_shf": "hack_squat",
+  "sla_1_a1": "leg_press_45",
+  "sla_1_a2": null,
+  "sla_1_a3": null,
+  "sla_2_std": "flat_barbell_bench_press",
+  "sla_2_shf": "seated_machine_chest_press",
+  "sla_2_a1": "flat_dumbbell_bench_press",
+  "sla_2_a2": null,
+  "sla_2_a3": "seated_machine_chest_press",
+  "sla_3_std": "bent_over_barbell_row",
+  "sla_3_shf": null,
+  "sla_3_a1": "bent_over_barbell_row",
+  "sla_3_a2": "seated_cable_row",
+  "sla_3_a3": "one_arm_dumbbell_row",
+  "slb_1_std": "barbell_back_squat",
+  "slb_1_shf": "hack_squat",
+  "slb_1_a1": "leg_press_45",
+  "slb_1_a2": "front_barbell_squat",
+  "slb_1_a3": null,
+  "slb_2_std": null,
+  "slb_2_shf": "machine_shoulder_press",
+  "slb_2_a1": "dumbbell_shoulder_press",
+  "slb_2_a2": null,
+  "slb_2_a3": null,
+  "slb_3_std": "barbell_deadlift",
+  "slb_3_shf": null,
+  "slb_3_a1": null,
+  "slb_3_a2": "romanian_deadlift",
+  "slb_3_a3": null,
+  "ftp_1_std": null,
+  "ftp_1_shf": "machine_shoulder_press",
+  "ftp_1_a1": null,
+  "ftp_1_a2": null,
+  "ftp_1_a3": null,
+  "ftp_2_std": "dumbbell_shoulder_press",
+  "ftp_2_shf": "incline_machine_chest_press",
+  "ftp_2_a1": "incline_dumbbell_press",
+  "ftp_2_a2": "chest_tricep_dips",
+  "ftp_2_a3": null,
+  "ftp_3_std": "lat_pulldown_wide",
+  "ftp_3_shf": null,
+  "ftp_3_a1": "chin_ups",
+  "ftp_3_a2": "close_grip_lat_pulldown",
+  "ftp_3_a3": null,
+  "ftd_1_std": "barbell_deadlift",
+  "ftd_1_shf": null,
+  "ftd_1_a1": null,
+  "ftd_1_a2": null,
+  "ftd_1_a3": null,
+  "ftd_2_std": null,
+  "ftd_2_shf": "leg_press_45",
+  "ftd_2_a1": "romanian_deadlift",
+  "ftd_2_a2": "seated_leg_curl",
+  "ftd_2_a3": null,
+  "ftd_3_std": null,
+  "ftd_3_shf": null,
+  "ftd_3_a1": null,
+  "ftd_3_a2": null,
+  "ftd_3_a3": "decline_crunch",
+  "ftb_1_std": "flat_barbell_bench_press",
+  "ftb_1_shf": null,
+  "ftb_1_a1": "decline_barbell_press",
+  "ftb_1_a2": null,
+  "ftb_1_a3": "seated_machine_chest_press",
+  "ftb_2_std": "flat_dumbbell_bench_press",
+  "ftb_2_shf": "seated_machine_chest_press",
+  "ftb_2_a1": "incline_dumbbell_press",
+  "ftb_2_a2": "close_grip_barbell_bench_press",
+  "ftb_2_a3": "push_ups",
+  "ftb_3_std": null,
+  "ftb_3_shf": "seated_cable_row",
+  "ftb_3_a1": "one_arm_dumbbell_row",
+  "ftb_3_a2": "bent_over_barbell_row",
+  "ftb_3_a3": null,
+  "fts_1_std": "barbell_back_squat",
+  "fts_1_shf": null,
+  "fts_1_a1": null,
+  "fts_1_a2": null,
+  "fts_1_a3": null,
+  "fts_2_std": "leg_press_45",
+  "fts_2_shf": "hack_squat",
+  "fts_2_a1": "front_barbell_squat",
+  "fts_2_a2": "walking_lunges",
+  "fts_2_a3": null,
+  "fts_3_std": "lying_machine_leg_curl",
+  "fts_3_shf": "seated_leg_curl",
+  "fts_3_a1": null,
+  "fts_3_a2": null,
+  "fts_3_a3": null
 };
 
 const MOVEMENT_NAME_RULES = [
   {
     "tokens": [
-      "incline",
-      "machine",
-      "chest",
-      "press"
-    ],
-    "asset": "incline_machine_chest_press"
-  },
-  {
-    "tokens": [
-      "incline",
-      "chest",
-      "press",
-      "machine"
-    ],
-    "asset": "incline_machine_chest_press"
-  },
-  {
-    "tokens": [
-      "incline",
-      "dumbbell",
-      "press"
-    ],
-    "asset": "incline_dumbbell_press"
-  },
-  {
-    "tokens": [
-      "incline",
-      "dumbbell",
-      "fly",
-      "press"
-    ],
-    "asset": "incline_dumbbell_press"
-  },
-  {
-    "tokens": [
-      "incline",
-      "barbell",
-      "press"
-    ],
-    "asset": "incline_barbell_press"
-  },
-  {
-    "tokens": [
-      "incline",
-      "bench",
-      "press"
-    ],
-    "asset": "incline_barbell_press"
-  },
-  {
-    "tokens": [
-      "incline",
       "smith",
-      "press"
-    ],
-    "asset": "incline_barbell_press"
-  },
-  {
-    "tokens": [
-      "decline",
-      "machine",
-      "chest",
-      "press"
-    ],
-    "asset": "decline_machine_chest_press"
-  },
-  {
-    "tokens": [
-      "decline",
-      "dumbbell",
-      "press"
-    ],
-    "asset": "decline_dumbbell_bench_press"
-  },
-  {
-    "tokens": [
-      "decline",
-      "bench",
-      "press"
-    ],
-    "asset": "decline_barbell_press"
-  },
-  {
-    "tokens": [
-      "machine",
-      "chest",
-      "press"
-    ],
-    "asset": "seated_machine_chest_press"
-  },
-  {
-    "tokens": [
-      "converging",
-      "chest",
-      "press"
-    ],
-    "asset": "seated_machine_chest_press"
-  },
-  {
-    "tokens": [
-      "pin",
-      "loaded",
-      "chest",
-      "press"
-    ],
-    "asset": "seated_machine_chest_press"
-  },
-  {
-    "tokens": [
-      "flat",
-      "dumbbell",
-      "press"
-    ],
-    "asset": "flat_dumbbell_bench_press"
-  },
-  {
-    "tokens": [
-      "dumbbell",
-      "bench",
-      "press"
-    ],
-    "asset": "flat_dumbbell_bench_press"
-  },
-  {
-    "tokens": [
-      "flat",
-      "barbell",
-      "bench",
-      "press"
-    ],
-    "asset": "flat_barbell_bench_press"
-  },
-  {
-    "tokens": [
-      "barbell",
-      "bench",
-      "press"
-    ],
-    "asset": "flat_barbell_bench_press"
-  },
-  {
-    "tokens": [
-      "flat",
-      "smith",
-      "bench",
-      "press"
-    ],
-    "asset": "flat_barbell_bench_press"
-  },
-  {
-    "tokens": [
-      "arnold",
-      "press"
-    ],
-    "asset": "arnold_press"
-  },
-  {
-    "tokens": [
-      "machine",
-      "shoulder",
-      "press"
-    ],
-    "asset": "machine_shoulder_press"
-  },
-  {
-    "tokens": [
-      "dumbbell",
-      "shoulder",
-      "press"
-    ],
-    "asset": "dumbbell_shoulder_press"
-  },
-  {
-    "tokens": [
-      "barbell",
-      "overhead",
-      "press"
-    ],
-    "asset": "seated_barbell_ohp"
-  },
-  {
-    "tokens": [
-      "military",
-      "press"
-    ],
-    "asset": "seated_barbell_ohp"
-  },
-  {
-    "tokens": [
-      "smith",
-      "overhead",
-      "press"
-    ],
-    "asset": "seated_barbell_ohp"
-  },
-  {
-    "tokens": [
-      "pec",
-      "deck"
-    ],
-    "asset": "pec_deck_fly"
-  },
-  {
-    "tokens": [
-      "butterfly",
-      "fly"
-    ],
-    "asset": "pec_deck_fly"
-  },
-  {
-    "tokens": [
-      "cable",
-      "chest",
-      "fly"
-    ],
-    "asset": "cable_chest_fly"
-  },
-  {
-    "tokens": [
-      "cable",
-      "fly"
-    ],
-    "asset": "cable_chest_fly"
-  },
-  {
-    "tokens": [
-      "cable",
-      "crossover"
-    ],
-    "asset": "cable_chest_fly"
-  },
-  {
-    "tokens": [
-      "dumbbell",
-      "lateral",
-      "raise"
-    ],
-    "asset": "dumbbell_lateral_raise"
-  },
-  {
-    "tokens": [
-      "tricep",
-      "pushdown"
-    ],
-    "asset": "triceps_pushdown"
-  },
-  {
-    "tokens": [
-      "triceps",
-      "pushdown"
-    ],
-    "asset": "triceps_pushdown"
-  },
-  {
-    "tokens": [
-      "cable",
-      "pushdown"
-    ],
-    "asset": "triceps_pushdown"
-  },
-  {
-    "tokens": [
-      "chest",
-      "dips"
-    ],
-    "asset": "chest_tricep_dips"
-  },
-  {
-    "tokens": [
-      "weighted",
-      "dips"
-    ],
-    "asset": "chest_tricep_dips"
-  },
-  {
-    "tokens": [
-      "tricep",
-      "dips"
-    ],
-    "asset": "chest_tricep_dips"
-  },
-  {
-    "tokens": [
-      "machine",
-      "overhead",
-      "tricep"
-    ],
-    "asset": "machine_triceps_extension"
-  },
-  {
-    "tokens": [
-      "machine",
-      "triceps",
-      "extension"
-    ],
-    "asset": "machine_triceps_extension"
-  },
-  {
-    "tokens": [
-      "single",
-      "arm",
-      "overhead",
-      "extension"
-    ],
-    "asset": "one_arm_overhead_triceps_ext"
-  },
-  {
-    "tokens": [
-      "overhead",
-      "tricep",
-      "extension"
-    ],
-    "asset": "overhead_triceps_ext"
-  },
-  {
-    "tokens": [
-      "overhead",
-      "triceps",
-      "extension"
-    ],
-    "asset": "overhead_triceps_ext"
-  },
-  {
-    "tokens": [
-      "two",
-      "hand",
-      "dumbbell",
-      "overhead",
-      "ext"
-    ],
-    "asset": "overhead_triceps_ext"
-  },
-  {
-    "tokens": [
-      "skullcrusher"
-    ],
-    "asset": "lying_triceps_skullcrusher"
-  },
-  {
-    "tokens": [
-      "skull",
-      "crusher"
-    ],
-    "asset": "lying_triceps_skullcrusher"
-  },
-  {
-    "tokens": [
-      "lying",
-      "triceps",
-      "extension"
-    ],
-    "asset": "lying_triceps_skullcrusher"
-  },
-  {
-    "tokens": [
-      "side",
-      "bend"
-    ],
-    "asset": "dumbbell_side_bend"
-  },
-  {
-    "tokens": [
-      "wide",
-      "lat",
-      "pulldown"
-    ],
-    "asset": "lat_pulldown_wide"
-  },
-  {
-    "tokens": [
-      "lat",
-      "pulldown"
-    ],
-    "asset": "lat_pulldown_wide"
-  },
-  {
-    "tokens": [
-      "close",
-      "lat",
-      "pulldown"
-    ],
-    "asset": "close_grip_lat_pulldown"
-  },
-  {
-    "tokens": [
-      "supinated",
-      "pulldown"
-    ],
-    "asset": "close_grip_lat_pulldown"
-  },
-  {
-    "tokens": [
-      "straight",
-      "arm",
-      "pulldown"
-    ],
-    "asset": "straight_arm_cable_pulldown"
-  },
-  {
-    "tokens": [
-      "chin",
-      "up"
-    ],
-    "asset": "chin_ups"
-  },
-  {
-    "tokens": [
-      "chin",
-      "ups"
-    ],
-    "asset": "chin_ups"
-  },
-  {
-    "tokens": [
-      "weighted",
-      "pull",
-      "ups"
-    ],
-    "asset": "chin_ups"
-  },
-  {
-    "tokens": [
-      "pull",
-      "ups"
-    ],
-    "asset": "chin_ups"
-  },
-  {
-    "tokens": [
-      "seated",
-      "cable",
-      "row"
-    ],
-    "asset": "seated_cable_row"
-  },
-  {
-    "tokens": [
-      "t",
-      "bar",
-      "row"
-    ],
-    "asset": "t_bar_row"
-  },
-  {
-    "tokens": [
-      "barbell",
-      "bent",
-      "over",
-      "row"
-    ],
-    "asset": "bent_over_barbell_row"
-  },
-  {
-    "tokens": [
-      "pendlay",
-      "row"
-    ],
-    "asset": "bent_over_barbell_row"
-  },
-  {
-    "tokens": [
-      "barbell",
-      "row"
-    ],
-    "asset": "bent_over_barbell_row"
-  },
-  {
-    "tokens": [
-      "dumbbell",
-      "bench",
-      "pullover"
-    ],
-    "asset": "dumbbell_pullover"
-  },
-  {
-    "tokens": [
-      "dumbbell",
-      "pullover"
-    ],
-    "asset": "dumbbell_pullover"
-  },
-  {
-    "tokens": [
-      "machine",
-      "pullover"
-    ],
-    "asset": "straight_arm_pullover"
-  },
-  {
-    "tokens": [
-      "cable",
-      "rear",
-      "fly"
-    ],
-    "asset": "cable_rear_delt_fly"
-  },
-  {
-    "tokens": [
-      "rear",
-      "delt",
-      "dumbbell",
-      "fly"
-    ],
-    "asset": "supported_rear_delt_fly"
-  },
-  {
-    "tokens": [
-      "incline",
-      "dumbbell",
-      "rear",
-      "fly"
-    ],
-    "asset": "supported_rear_delt_fly"
-  },
-  {
-    "tokens": [
-      "dumbbell",
       "shrug"
     ],
-    "asset": "dumbbell_shrug"
+    "asset": "smith_machine_shrug"
+  },
+  {
+    "tokens": [
+      "smith",
+      "barbell",
+      "shrug"
+    ],
+    "asset": "smith_machine_shrug"
   },
   {
     "tokens": [
@@ -2259,14 +2724,733 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
-      "rope",
-      "hammer",
-      "curl"
+      "dumbbell",
+      "shrug"
     ],
-    "asset": "rope_hammer_curl"
+    "asset": "dumbbell_shrug"
   },
   {
     "tokens": [
+      "wide",
+      "grip",
+      "lat",
+      "pulldown"
+    ],
+    "asset": "lat_pulldown_wide"
+  },
+  {
+    "tokens": [
+      "close",
+      "neutral",
+      "pulldown"
+    ],
+    "asset": "close_grip_lat_pulldown"
+  },
+  {
+    "tokens": [
+      "close",
+      "neutral",
+      "grip",
+      "pulldown"
+    ],
+    "asset": "close_grip_lat_pulldown"
+  },
+  {
+    "tokens": [
+      "close",
+      "grip",
+      "front",
+      "lat",
+      "pulldown"
+    ],
+    "asset": "close_grip_lat_pulldown"
+  },
+  {
+    "tokens": [
+      "bodyweight",
+      "chin",
+      "up"
+    ],
+    "asset": "chin_ups"
+  },
+  {
+    "tokens": [
+      "weighted",
+      "chin",
+      "up"
+    ],
+    "asset": "chin_ups"
+  },
+  {
+    "tokens": [
+      "chin",
+      "up"
+    ],
+    "asset": "chin_ups"
+  },
+  {
+    "tokens": [
+      "straight",
+      "arm",
+      "cable",
+      "pulldown"
+    ],
+    "asset": "straight_arm_cable_pulldown"
+  },
+  {
+    "tokens": [
+      "straight",
+      "arm",
+      "pulldown"
+    ],
+    "asset": "straight_arm_cable_pulldown"
+  },
+  {
+    "tokens": [
+      "seated",
+      "neutral",
+      "grip",
+      "cable",
+      "row"
+    ],
+    "asset": "seated_cable_row"
+  },
+  {
+    "tokens": [
+      "seated",
+      "neutral",
+      "grip",
+      "row"
+    ],
+    "asset": "seated_cable_row"
+  },
+  {
+    "tokens": [
+      "seated",
+      "neutral",
+      "cable",
+      "row"
+    ],
+    "asset": "seated_cable_row"
+  },
+  {
+    "tokens": [
+      "seated",
+      "low",
+      "cable",
+      "row"
+    ],
+    "asset": "seated_cable_row"
+  },
+  {
+    "tokens": [
+      "seated",
+      "cable",
+      "row"
+    ],
+    "asset": "seated_cable_row"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "bent",
+      "over",
+      "row"
+    ],
+    "asset": "bent_over_barbell_row"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "pendlay",
+      "row"
+    ],
+    "asset": "bent_over_barbell_row"
+  },
+  {
+    "tokens": [
+      "standing",
+      "t",
+      "bar",
+      "row"
+    ],
+    "asset": "t_bar_row"
+  },
+  {
+    "tokens": [
+      "t",
+      "bar",
+      "row"
+    ],
+    "asset": "t_bar_row"
+  },
+  {
+    "tokens": [
+      "bench",
+      "supported",
+      "single",
+      "arm",
+      "row"
+    ],
+    "asset": "one_arm_dumbbell_row"
+  },
+  {
+    "tokens": [
+      "single",
+      "arm",
+      "dumbbell",
+      "row"
+    ],
+    "asset": "one_arm_dumbbell_row"
+  },
+  {
+    "tokens": [
+      "one",
+      "arm",
+      "dumbbell",
+      "row"
+    ],
+    "asset": "one_arm_dumbbell_row"
+  },
+  {
+    "tokens": [
+      "dumbbell",
+      "bench",
+      "pullover"
+    ],
+    "asset": "straight_arm_pullover"
+  },
+  {
+    "tokens": [
+      "straight",
+      "arm",
+      "pullover"
+    ],
+    "asset": "straight_arm_pullover"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "front",
+      "raise",
+      "pullover"
+    ],
+    "asset": "dumbbell_pullover"
+  },
+  {
+    "tokens": [
+      "incline",
+      "dumbbell",
+      "press"
+    ],
+    "asset": "incline_dumbbell_press"
+  },
+  {
+    "tokens": [
+      "incline",
+      "dumbbell",
+      "bench",
+      "press"
+    ],
+    "asset": "incline_dumbbell_press"
+  },
+  {
+    "tokens": [
+      "incline",
+      "machine",
+      "chest",
+      "press"
+    ],
+    "asset": "incline_machine_chest_press"
+  },
+  {
+    "tokens": [
+      "incline",
+      "machine",
+      "press"
+    ],
+    "asset": "incline_machine_chest_press"
+  },
+  {
+    "tokens": [
+      "incline",
+      "barbell",
+      "bench",
+      "press"
+    ],
+    "asset": "incline_barbell_press"
+  },
+  {
+    "tokens": [
+      "incline",
+      "barbell",
+      "press"
+    ],
+    "asset": "incline_barbell_press"
+  },
+  {
+    "tokens": [
+      "low",
+      "incline",
+      "barbell",
+      "press"
+    ],
+    "asset": "incline_barbell_press"
+  },
+  {
+    "tokens": [
+      "flat",
+      "barbell",
+      "bench",
+      "press"
+    ],
+    "asset": "flat_barbell_bench_press"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "bench",
+      "press"
+    ],
+    "asset": "flat_barbell_bench_press"
+  },
+  {
+    "tokens": [
+      "flat",
+      "dumbbell",
+      "bench",
+      "press"
+    ],
+    "asset": "flat_dumbbell_bench_press"
+  },
+  {
+    "tokens": [
+      "decline",
+      "dumbbell",
+      "bench",
+      "press"
+    ],
+    "asset": "decline_dumbbell_bench_press"
+  },
+  {
+    "tokens": [
+      "decline",
+      "dumbbell",
+      "press"
+    ],
+    "asset": "decline_dumbbell_bench_press"
+  },
+  {
+    "tokens": [
+      "decline",
+      "machine",
+      "chest",
+      "press"
+    ],
+    "asset": "decline_machine_chest_press"
+  },
+  {
+    "tokens": [
+      "decline",
+      "machine",
+      "press"
+    ],
+    "asset": "decline_machine_chest_press"
+  },
+  {
+    "tokens": [
+      "decline",
+      "barbell",
+      "press"
+    ],
+    "asset": "decline_barbell_press"
+  },
+  {
+    "tokens": [
+      "decline",
+      "barbell",
+      "bench",
+      "press"
+    ],
+    "asset": "decline_barbell_press"
+  },
+  {
+    "tokens": [
+      "machine",
+      "chest",
+      "press"
+    ],
+    "asset": "seated_machine_chest_press"
+  },
+  {
+    "tokens": [
+      "converging",
+      "chest",
+      "press"
+    ],
+    "asset": "seated_machine_chest_press"
+  },
+  {
+    "tokens": [
+      "seated",
+      "pin",
+      "loaded",
+      "press"
+    ],
+    "asset": "seated_machine_chest_press"
+  },
+  {
+    "tokens": [
+      "close",
+      "grip",
+      "bench",
+      "press"
+    ],
+    "asset": "close_grip_barbell_bench_press"
+  },
+  {
+    "tokens": [
+      "narrow",
+      "grip",
+      "bench",
+      "press"
+    ],
+    "asset": "close_grip_barbell_bench_press"
+  },
+  {
+    "tokens": [
+      "weighted",
+      "push",
+      "up"
+    ],
+    "asset": "push_ups"
+  },
+  {
+    "tokens": [
+      "push",
+      "up"
+    ],
+    "asset": "push_ups"
+  },
+  {
+    "tokens": [
+      "flat",
+      "dumbbell",
+      "fly"
+    ],
+    "asset": "flat_dumbbell_fly"
+  },
+  {
+    "tokens": [
+      "flat",
+      "dumbbell",
+      "chest",
+      "fly"
+    ],
+    "asset": "flat_dumbbell_fly"
+  },
+  {
+    "tokens": [
+      "pec",
+      "deck",
+      "machine",
+      "fly"
+    ],
+    "asset": "pec_deck_fly"
+  },
+  {
+    "tokens": [
+      "pec",
+      "deck",
+      "machine"
+    ],
+    "asset": "pec_deck_fly"
+  },
+  {
+    "tokens": [
+      "upper",
+      "chest",
+      "pec",
+      "deck"
+    ],
+    "asset": "pec_deck_fly"
+  },
+  {
+    "tokens": [
+      "pec",
+      "deck"
+    ],
+    "asset": "pec_deck_fly"
+  },
+  {
+    "tokens": [
+      "hightolow",
+      "cable",
+      "chest",
+      "fly"
+    ],
+    "asset": "cable_chest_fly"
+  },
+  {
+    "tokens": [
+      "hightolow",
+      "cable",
+      "fly"
+    ],
+    "asset": "cable_chest_fly"
+  },
+  {
+    "tokens": [
+      "hightolow",
+      "cable",
+      "crossover",
+      "fly"
+    ],
+    "asset": "cable_chest_fly"
+  },
+  {
+    "tokens": [
+      "weighted",
+      "chest",
+      "leaning",
+      "dip"
+    ],
+    "asset": "chest_tricep_dips"
+  },
+  {
+    "tokens": [
+      "weighted",
+      "chest",
+      "dip"
+    ],
+    "asset": "chest_tricep_dips"
+  },
+  {
+    "tokens": [
+      "upright",
+      "triceps",
+      "dip"
+    ],
+    "asset": "chest_tricep_dips"
+  },
+  {
+    "tokens": [
+      "weighted",
+      "triceps",
+      "dip"
+    ],
+    "asset": "chest_tricep_dips"
+  },
+  {
+    "tokens": [
+      "parallel",
+      "bar",
+      "dip"
+    ],
+    "asset": "chest_tricep_dips"
+  },
+  {
+    "tokens": [
+      "bench",
+      "triceps",
+      "dip"
+    ],
+    "asset": "bench_triceps_dips"
+  },
+  {
+    "tokens": [
+      "upright",
+      "bench",
+      "dip"
+    ],
+    "asset": "bench_triceps_dips"
+  },
+  {
+    "tokens": [
+      "seated",
+      "dumbbell",
+      "shoulder",
+      "press"
+    ],
+    "asset": "dumbbell_shoulder_press"
+  },
+  {
+    "tokens": [
+      "seated",
+      "machine",
+      "shoulder",
+      "press"
+    ],
+    "asset": "machine_shoulder_press"
+  },
+  {
+    "tokens": [
+      "machine",
+      "shoulder",
+      "press"
+    ],
+    "asset": "machine_shoulder_press"
+  },
+  {
+    "tokens": [
+      "seated",
+      "arnold",
+      "dumbbell",
+      "press"
+    ],
+    "asset": "arnold_press"
+  },
+  {
+    "tokens": [
+      "arnold",
+      "dumbbell",
+      "press"
+    ],
+    "asset": "arnold_press"
+  },
+  {
+    "tokens": [
+      "arnold",
+      "press"
+    ],
+    "asset": "arnold_press"
+  },
+  {
+    "tokens": [
+      "seated",
+      "barbell",
+      "overhead",
+      "press"
+    ],
+    "asset": "seated_barbell_ohp"
+  },
+  {
+    "tokens": [
+      "standing",
+      "dumbbell",
+      "lateral",
+      "raise"
+    ],
+    "asset": "dumbbell_lateral_raise"
+  },
+  {
+    "tokens": [
+      "dumbbell",
+      "lateral",
+      "raise"
+    ],
+    "asset": "dumbbell_lateral_raise"
+  },
+  {
+    "tokens": [
+      "seated",
+      "cable",
+      "rear",
+      "deltoid",
+      "raise"
+    ],
+    "asset": "seated_rear_delt_raise"
+  },
+  {
+    "tokens": [
+      "bent",
+      "over",
+      "cable",
+      "rear",
+      "deltoid",
+      "fly"
+    ],
+    "asset": "cable_rear_delt_fly"
+  },
+  {
+    "tokens": [
+      "head",
+      "supported",
+      "dumbbell",
+      "rear",
+      "deltoid",
+      "fly"
+    ],
+    "asset": "supported_rear_delt_fly"
+  },
+  {
+    "tokens": [
+      "v",
+      "bar",
+      "cable",
+      "triceps",
+      "pushdown"
+    ],
+    "asset": "triceps_pushdown"
+  },
+  {
+    "tokens": [
+      "v",
+      "bar",
+      "cable",
+      "pushdown"
+    ],
+    "asset": "triceps_pushdown"
+  },
+  {
+    "tokens": [
+      "cable",
+      "triceps",
+      "pushdown"
+    ],
+    "asset": "triceps_pushdown"
+  },
+  {
+    "tokens": [
+      "standing",
+      "overhead",
+      "barbell",
+      "triceps",
+      "extension"
+    ],
+    "asset": "overhead_triceps_ext"
+  },
+  {
+    "tokens": [
+      "standing",
+      "single",
+      "arm",
+      "dumbbell",
+      "overhead",
+      "triceps",
+      "extension"
+    ],
+    "asset": "one_arm_overhead_triceps_ext"
+  },
+  {
+    "tokens": [
+      "ez",
+      "bar",
+      "skullcrusher"
+    ],
+    "asset": "lying_triceps_skullcrusher"
+  },
+  {
+    "tokens": [
+      "lying",
+      "barbell",
+      "triceps",
+      "extension"
+    ],
+    "asset": "lying_triceps_skullcrusher"
+  },
+  {
+    "tokens": [
+      "seated",
+      "machine",
+      "triceps",
+      "extension"
+    ],
+    "asset": "machine_triceps_extension"
+  },
+  {
+    "tokens": [
+      "rope",
       "cable",
       "hammer",
       "curl"
@@ -2275,51 +3459,16 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
-      "cross",
-      "body",
-      "curl"
-    ],
-    "asset": "cross_body_hammer_curl"
-  },
-  {
-    "tokens": [
-      "pinwheel",
-      "curl"
-    ],
-    "asset": "cross_body_hammer_curl"
-  },
-  {
-    "tokens": [
-      "dumbbell",
+      "rope",
       "hammer",
       "curl"
     ],
-    "asset": "single_arm_dumbbell_curl"
+    "asset": "rope_hammer_curl"
   },
   {
     "tokens": [
-      "reverse",
-      "grip",
-      "curl"
-    ],
-    "asset": "reverse_grip_biceps_curl"
-  },
-  {
-    "tokens": [
-      "reverse",
-      "curl"
-    ],
-    "asset": "reverse_grip_biceps_curl"
-  },
-  {
-    "tokens": [
-      "drag",
-      "curl"
-    ],
-    "asset": "barbell_drag_curl"
-  },
-  {
-    "tokens": [
+      "ez",
+      "bar",
       "preacher",
       "curl"
     ],
@@ -2327,17 +3476,8 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
-      "incline",
-      "dumbbell",
-      "curl"
-    ],
-    "asset": "seated_dumbbell_curl"
-  },
-  {
-    "tokens": [
       "seated",
       "supinated",
-      "dumbbell",
       "curl"
     ],
     "asset": "seated_dumbbell_curl"
@@ -2346,6 +3486,7 @@ const MOVEMENT_NAME_RULES = [
     "tokens": [
       "seated",
       "dumbbell",
+      "biceps",
       "curl"
     ],
     "asset": "seated_dumbbell_curl"
@@ -2361,41 +3502,112 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
-      "hanging",
-      "leg",
-      "raise"
+      "alternating",
+      "dumbbell",
+      "curl"
     ],
-    "asset": "captains_chair_leg_raise"
+    "asset": "single_arm_dumbbell_curl"
   },
   {
     "tokens": [
-      "captain",
-      "chair",
-      "leg",
-      "raise"
+      "standing",
+      "barbell",
+      "curl"
     ],
-    "asset": "captains_chair_leg_raise"
+    "asset": "standing_barbell_biceps_curl"
   },
   {
     "tokens": [
-      "captain",
-      "chair",
-      "knee",
-      "raise"
+      "standing",
+      "barbell",
+      "biceps",
+      "curl"
     ],
-    "asset": "captains_chair_leg_raise"
+    "asset": "standing_barbell_biceps_curl"
   },
   {
     "tokens": [
-      "hanging",
-      "oblique",
-      "knee",
-      "raise"
+      "ez",
+      "bar",
+      "standing",
+      "curl"
     ],
-    "asset": "captains_chair_leg_raise"
+    "asset": "standing_barbell_biceps_curl"
   },
   {
     "tokens": [
+      "ez",
+      "bar",
+      "drag",
+      "curl"
+    ],
+    "asset": "barbell_drag_curl"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "drag",
+      "curl"
+    ],
+    "asset": "barbell_drag_curl"
+  },
+  {
+    "tokens": [
+      "cross",
+      "body",
+      "pinwheel",
+      "curl"
+    ],
+    "asset": "cross_body_hammer_curl"
+  },
+  {
+    "tokens": [
+      "cross",
+      "body",
+      "hammer",
+      "curl"
+    ],
+    "asset": "cross_body_hammer_curl"
+  },
+  {
+    "tokens": [
+      "cross",
+      "body",
+      "dumbbell",
+      "hammer",
+      "curl"
+    ],
+    "asset": "cross_body_hammer_curl"
+  },
+  {
+    "tokens": [
+      "ez",
+      "bar",
+      "reverse",
+      "curl"
+    ],
+    "asset": "reverse_grip_biceps_curl"
+  },
+  {
+    "tokens": [
+      "reverse",
+      "grip",
+      "barbell",
+      "curl"
+    ],
+    "asset": "reverse_grip_biceps_curl"
+  },
+  {
+    "tokens": [
+      "concentration",
+      "dumbbell",
+      "curl"
+    ],
+    "asset": "dumbbell_concentration_curl"
+  },
+  {
+    "tokens": [
+      "machine",
       "hack",
       "squat"
     ],
@@ -2403,56 +3615,18 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
-      "front",
-      "squat"
+      "hack",
+      "squat",
+      "machine"
     ],
-    "asset": "front_barbell_squat"
+    "asset": "hack_squat"
   },
   {
     "tokens": [
-      "safety",
-      "bar",
+      "hack",
       "squat"
     ],
-    "asset": "front_barbell_squat"
-  },
-  {
-    "tokens": [
-      "sissy",
-      "squat"
-    ],
-    "asset": "sissy_squat"
-  },
-  {
-    "tokens": [
-      "sumo",
-      "goblet",
-      "squat"
-    ],
-    "asset": "wide_stance_squat"
-  },
-  {
-    "tokens": [
-      "wide",
-      "stance",
-      "squat"
-    ],
-    "asset": "wide_stance_squat"
-  },
-  {
-    "tokens": [
-      "bulgarian",
-      "split",
-      "squat"
-    ],
-    "asset": "single_leg_split_squat"
-  },
-  {
-    "tokens": [
-      "split",
-      "squat"
-    ],
-    "asset": "single_leg_split_squat"
+    "asset": "hack_squat"
   },
   {
     "tokens": [
@@ -2464,19 +3638,38 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
-      "smith",
-      "quad",
+      "wide",
+      "stance",
+      "barbell",
       "squat"
     ],
-    "asset": "barbell_back_squat"
+    "asset": "wide_stance_squat"
   },
   {
     "tokens": [
+      "barbell",
+      "single",
       "leg",
-      "press",
-      "calf"
+      "squat"
     ],
-    "asset": "leg_press_calf_press"
+    "asset": "single_leg_split_squat"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "front",
+      "squat"
+    ],
+    "asset": "front_barbell_squat"
+  },
+  {
+    "tokens": [
+      "plate",
+      "loaded",
+      "leg",
+      "press"
+    ],
+    "asset": "leg_press_45"
   },
   {
     "tokens": [
@@ -2487,10 +3680,75 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
+      "dumbbell",
+      "walking",
+      "lunge"
+    ],
+    "asset": "walking_lunges"
+  },
+  {
+    "tokens": [
+      "walking",
+      "dumbbell",
+      "lunge"
+    ],
+    "asset": "walking_lunges"
+  },
+  {
+    "tokens": [
+      "seated",
+      "leg",
+      "extension"
+    ],
+    "asset": "seated_leg_extension"
+  },
+  {
+    "tokens": [
+      "reclined",
+      "seated",
+      "leg",
+      "extension"
+    ],
+    "asset": "seated_leg_extension"
+  },
+  {
+    "tokens": [
+      "supported",
+      "sissy",
+      "squat"
+    ],
+    "asset": "sissy_squat"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "deadlift"
+    ],
+    "asset": "barbell_deadlift"
+  },
+  {
+    "tokens": [
+      "conventional",
+      "barbell",
+      "deadlift"
+    ],
+    "asset": "barbell_deadlift"
+  },
+  {
+    "tokens": [
+      "barbell",
       "romanian",
       "deadlift"
     ],
     "asset": "romanian_deadlift"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "good",
+      "morning"
+    ],
+    "asset": "barbell_good_morning"
   },
   {
     "tokens": [
@@ -2502,6 +3760,7 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
+      "loaded",
       "glute",
       "hyperextension"
     ],
@@ -2509,59 +3768,11 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
-      "back",
+      "roman",
+      "chair",
       "extension"
     ],
     "asset": "back_hyperextension"
-  },
-  {
-    "tokens": [
-      "hyperextension"
-    ],
-    "asset": "back_hyperextension"
-  },
-  {
-    "tokens": [
-      "walking",
-      "lunge"
-    ],
-    "asset": "walking_lunges"
-  },
-  {
-    "tokens": [
-      "walking",
-      "lunges"
-    ],
-    "asset": "walking_lunges"
-  },
-  {
-    "tokens": [
-      "reverse",
-      "lunge"
-    ],
-    "asset": "walking_lunges"
-  },
-  {
-    "tokens": [
-      "reverse",
-      "lunges"
-    ],
-    "asset": "walking_lunges"
-  },
-  {
-    "tokens": [
-      "dumbbell",
-      "lunge"
-    ],
-    "asset": "walking_lunges"
-  },
-  {
-    "tokens": [
-      "lying",
-      "leg",
-      "curl"
-    ],
-    "asset": "lying_machine_leg_curl"
   },
   {
     "tokens": [
@@ -2573,6 +3784,23 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
+      "lying",
+      "machine",
+      "leg",
+      "curl"
+    ],
+    "asset": "lying_machine_leg_curl"
+  },
+  {
+    "tokens": [
+      "lying",
+      "leg",
+      "curl"
+    ],
+    "asset": "lying_machine_leg_curl"
+  },
+  {
+    "tokens": [
       "standing",
       "single",
       "leg",
@@ -2583,7 +3811,17 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
+      "single",
+      "leg",
+      "machine",
+      "curl"
+    ],
+    "asset": "standing_leg_curl"
+  },
+  {
+    "tokens": [
       "standing",
+      "single",
       "leg",
       "curl"
     ],
@@ -2591,19 +3829,11 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
-      "leg",
-      "extension"
+      "seated",
+      "hip",
+      "adduction"
     ],
-    "asset": "seated_leg_extension"
-  },
-  {
-    "tokens": [
-      "single",
-      "leg",
-      "machine",
-      "extension"
-    ],
-    "asset": "seated_leg_extension"
+    "asset": "seated_hip_adduction_machine"
   },
   {
     "tokens": [
@@ -2615,36 +3845,11 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
-      "hip",
-      "adduction"
-    ],
-    "asset": "seated_hip_adduction_machine"
-  },
-  {
-    "tokens": [
-      "thigh",
-      "adductor"
-    ],
-    "asset": "seated_hip_adduction_machine"
-  },
-  {
-    "tokens": [
-      "single",
-      "leg",
+      "standing",
       "calf",
       "raise"
     ],
-    "asset": "single_leg_calf_raise"
-  },
-  {
-    "tokens": [
-      "single",
-      "leg",
-      "deficit",
-      "calf",
-      "raise"
-    ],
-    "asset": "single_leg_calf_raise"
+    "asset": "standing_calf_raise"
   },
   {
     "tokens": [
@@ -2657,66 +3862,101 @@ const MOVEMENT_NAME_RULES = [
   {
     "tokens": [
       "seated",
-      "block",
+      "barbell",
+      "single",
+      "leg",
       "calf",
       "raise"
     ],
-    "asset": "seated_calf_raise"
+    "asset": "single_leg_calf_raise"
   },
   {
     "tokens": [
-      "standing",
+      "straight",
+      "knee",
       "calf",
-      "raise"
+      "press"
     ],
-    "asset": "standing_calf_raise"
+    "asset": "leg_press_calf_press"
   },
   {
     "tokens": [
-      "standing",
-      "block",
+      "leg",
+      "press",
       "calf",
-      "raise"
+      "press"
     ],
-    "asset": "standing_calf_raise"
+    "asset": "leg_press_calf_press"
+  },
+  {
+    "tokens": [
+      "seated",
+      "cable",
+      "ab",
+      "crunch"
+    ],
+    "asset": "cable_crunch"
+  },
+  {
+    "tokens": [
+      "seated",
+      "cable",
+      "crunch"
+    ],
+    "asset": "cable_crunch"
   },
   {
     "tokens": [
       "stability",
       "ball",
+      "weighted",
       "crunch"
     ],
     "asset": "stability_ball_crunch"
   },
   {
     "tokens": [
-      "swiss",
+      "stability",
       "ball",
-      "rollout"
+      "abdominal",
+      "crunch"
+    ],
+    "asset": "stability_ball_crunch"
+  },
+  {
+    "tokens": [
+      "stability",
+      "ball",
+      "knee",
+      "tuck"
     ],
     "asset": "swiss_ball_rollout"
   },
   {
     "tokens": [
-      "barbell",
-      "rollout"
+      "weighted",
+      "decline",
+      "crunch"
     ],
-    "asset": "barbell_ab_rollout"
+    "asset": "decline_crunch"
   },
   {
     "tokens": [
       "decline",
-      "oblique",
-      "crunch"
+      "weighted",
+      "sit",
+      "up"
     ],
-    "asset": "decline_oblique_crunch"
+    "asset": "decline_crunch"
   },
   {
     "tokens": [
-      "oblique",
-      "crunch"
+      "decline",
+      "bench",
+      "sit",
+      "up"
     ],
-    "asset": "oblique_cross_crunch"
+    "asset": "decline_crunch"
   },
   {
     "tokens": [
@@ -2729,9 +3969,19 @@ const MOVEMENT_NAME_RULES = [
   {
     "tokens": [
       "decline",
+      "oblique",
       "crunch"
     ],
-    "asset": "decline_crunch"
+    "asset": "decline_oblique_crunch"
+  },
+  {
+    "tokens": [
+      "cross",
+      "body",
+      "oblique",
+      "crunch"
+    ],
+    "asset": "oblique_cross_crunch"
   },
   {
     "tokens": [
@@ -2742,191 +3992,961 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
+      "captain",
+      "chair",
+      "leg",
+      "raise"
+    ],
+    "asset": "captains_chair_leg_raise"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "floor",
+      "rollout"
+    ],
+    "asset": "barbell_ab_rollout"
+  },
+  {
+    "tokens": [
+      "barbell",
+      "ab",
+      "rollout"
+    ],
+    "asset": "barbell_ab_rollout"
+  },
+  {
+    "tokens": [
+      "kneeling",
+      "barbell",
+      "floor",
+      "rollout"
+    ],
+    "asset": "barbell_ab_rollout"
+  },
+  {
+    "tokens": [
+      "forearm",
       "side",
       "plank"
     ],
     "asset": "side_plank"
   },
-  // 1.6 additive movement-normalised rules across all 10 cycles
-  { "tokens": ["incline", "machine", "press"], "asset": "incline_machine_chest_press" },
-  { "tokens": ["decline", "barbell", "press"], "asset": "decline_barbell_press" },
-  { "tokens": ["decline", "machine", "press"], "asset": "decline_machine_chest_press" },
-  { "tokens": ["close", "grip", "bench", "press"], "asset": "close_grip_barbell_bench_press" },
-  { "tokens": ["narrow", "grip", "bench", "press"], "asset": "close_grip_barbell_bench_press" },
-  { "tokens": ["close", "grip", "smith", "press"], "asset": "close_grip_barbell_bench_press" },
-  { "tokens": ["flat", "smith", "press"], "asset": "flat_barbell_bench_press" },
-  { "tokens": ["seated", "smith", "press"], "asset": "seated_barbell_ohp" },
-  { "tokens": ["smith", "calf", "raise"], "asset": "standing_calf_raise" },
-  { "tokens": ["smith", "bent", "over", "row"], "asset": "bent_over_barbell_row" },
-  { "tokens": ["smith", "barbell", "shrug"], "asset": "smith_machine_shrug" },
-  { "tokens": ["smith", "shrug"], "asset": "smith_machine_shrug" },
-  { "tokens": ["incline", "dumbbell", "fly"], "asset": "incline_dumbbell_fly" },
-  { "tokens": ["low", "pulley", "fly"], "asset": "cable_chest_fly" },
-  { "tokens": ["push", "up"], "asset": "push_ups" },
-  { "tokens": ["barbell", "deadlift"], "asset": "barbell_deadlift" },
-  { "tokens": ["conventional", "deadlift"], "asset": "barbell_deadlift" },
-  { "tokens": ["good", "morning"], "asset": "barbell_good_morning" },
-  { "tokens": ["single", "arm", "dumbbell", "row"], "asset": "one_arm_dumbbell_row" },
-  { "tokens": ["one", "arm", "dumbbell", "row"], "asset": "one_arm_dumbbell_row" },
-  { "tokens": ["bench", "supported", "single", "arm", "row"], "asset": "one_arm_dumbbell_row" },
-  { "tokens": ["t", "bar", "row"], "asset": "t_bar_row" },
-  { "tokens": ["close", "neutral", "pulldown"], "asset": "close_grip_lat_pulldown" },
-  { "tokens": ["close", "grip", "pulldown"], "asset": "close_grip_lat_pulldown" },
-  { "tokens": ["neutral", "grip", "pulldown"], "asset": "close_grip_lat_pulldown" },
-  { "tokens": ["wide", "neutral", "pulldown"], "asset": "lat_pulldown_wide" },
-  { "tokens": ["wide", "grip", "pulldown"], "asset": "lat_pulldown_wide" },
-  { "tokens": ["wide", "grip", "cable", "row"], "asset": "seated_cable_row" },
-  { "tokens": ["seated", "neutral", "grip", "row"], "asset": "seated_cable_row" },
-  { "tokens": ["neutral", "grip", "cable", "row"], "asset": "seated_cable_row" },
-  { "tokens": ["straight", "arm", "rope", "pull"], "asset": "straight_arm_cable_pulldown" },
-  { "tokens": ["straight", "arm", "pulldown"], "asset": "straight_arm_cable_pulldown" },
-  { "tokens": ["chin", "up"], "asset": "chin_ups" },
-  { "tokens": ["weighted", "chin"], "asset": "chin_ups" },
-  { "tokens": ["neutral", "grip", "chin"], "asset": "chin_ups" },
-  { "tokens": ["pull", "up"], "asset": "chin_ups" },
-  { "tokens": ["bent", "over", "dumbbell", "rear", "fly"], "asset": "supported_rear_delt_fly" },
-  { "tokens": ["chest", "supported", "rear", "fly"], "asset": "supported_rear_delt_fly" },
-  { "tokens": ["incline", "bench", "rear", "fly"], "asset": "supported_rear_delt_fly" },
-  { "tokens": ["rear", "deltoid", "dumbbell", "fly"], "asset": "supported_rear_delt_fly" },
-  { "tokens": ["single", "arm", "rear", "fly"], "asset": "cable_rear_delt_fly" },
-  { "tokens": ["cable", "rear", "fly"], "asset": "cable_rear_delt_fly" },
-  { "tokens": ["seated", "cable", "rear", "raise"], "asset": "seated_rear_delt_raise" },
-  { "tokens": ["seated", "lateral", "raise"], "asset": "dumbbell_lateral_raise" },
-  { "tokens": ["lean", "away", "dumbbell", "raise"], "asset": "dumbbell_lateral_raise" },
-  { "tokens": ["dumbbell", "lateral", "raise"], "asset": "dumbbell_lateral_raise" },
-  { "tokens": ["dumbbell", "shrug"], "asset": "dumbbell_shrug" },
-  { "tokens": ["barbell", "shrug"], "asset": "barbell_shrug" },
-  { "tokens": ["cable", "bar", "shrug"], "asset": "cable_shoulder_shrug" },
-  { "tokens": ["cable", "shrug"], "asset": "cable_shoulder_shrug" },
-  { "tokens": ["ez", "bar", "preacher", "curl"], "asset": "preacher_curl" },
-  { "tokens": ["ez", "bar", "reverse", "curl"], "asset": "reverse_grip_biceps_curl" },
-  { "tokens": ["ez", "bar", "drag", "curl"], "asset": "barbell_drag_curl" },
-  { "tokens": ["standing", "barbell", "curl"], "asset": "standing_barbell_biceps_curl" },
-  { "tokens": ["barbell", "biceps", "curl"], "asset": "standing_barbell_biceps_curl" },
-  { "tokens": ["barbell", "curl"], "asset": "standing_barbell_biceps_curl" },
-  { "tokens": ["ez", "bar", "standing", "curl"], "asset": "standing_barbell_biceps_curl" },
-  { "tokens": ["ez", "bar", "curl"], "asset": "standing_barbell_biceps_curl" },
-  { "tokens": ["concentration", "curl"], "asset": "dumbbell_concentration_curl" },
-  { "tokens": ["alternating", "dumbbell", "curl"], "asset": "single_arm_dumbbell_curl" },
-  { "tokens": ["overhead", "cable", "extension"], "asset": "overhead_triceps_ext" },
-  { "tokens": ["overhead", "rope", "triceps", "extension"], "asset": "overhead_triceps_ext" },
-  { "tokens": ["seated", "dumbbell", "overhead", "extension"], "asset": "overhead_triceps_ext" },
-  { "tokens": ["dumbbell", "overhead", "extension"], "asset": "overhead_triceps_ext" },
-  { "tokens": ["overhead", "triceps", "extension"], "asset": "overhead_triceps_ext" },
-  { "tokens": ["overhead", "machine", "extension"], "asset": "machine_triceps_extension" },
-  { "tokens": ["machine", "overhead", "extension"], "asset": "machine_triceps_extension" },
-  { "tokens": ["decline", "dumbbell", "triceps", "extension"], "asset": "lying_triceps_skullcrusher" },
-  { "tokens": ["lying", "triceps", "extension"], "asset": "lying_triceps_skullcrusher" },
-  { "tokens": ["skullcrusher"], "asset": "lying_triceps_skullcrusher" },
-  { "tokens": ["single", "arm", "pushdown"], "asset": "triceps_pushdown" },
-  { "tokens": ["triceps", "pushdown"], "asset": "triceps_pushdown" },
-  { "tokens": ["rope", "pushdown"], "asset": "triceps_pushdown" },
-  { "tokens": ["upright", "triceps", "dip"], "asset": "chest_tricep_dips" },
-  { "tokens": ["parallel", "bar", "dip"], "asset": "chest_tricep_dips" },
-  { "tokens": ["chest", "dip"], "asset": "chest_tricep_dips" },
-  { "tokens": ["bench", "triceps", "dip"], "asset": "bench_triceps_dips" },
-  { "tokens": ["upright", "bench", "dip"], "asset": "bench_triceps_dips" },
-  { "tokens": ["bench", "dip"], "asset": "bench_triceps_dips" },
-  { "tokens": ["straight", "knee", "calf", "press"], "asset": "leg_press_calf_press" },
-  { "tokens": ["calf", "press"], "asset": "leg_press_calf_press" },
-  { "tokens": ["single", "leg", "seated", "calf"], "asset": "seated_calf_raise" },
-  { "tokens": ["step", "dumbbell", "calf", "raise"], "asset": "single_leg_calf_raise" },
-  { "tokens": ["single", "leg", "machine", "curl"], "asset": "standing_leg_curl" },
-  { "tokens": ["decline", "sit", "up"], "asset": "decline_crunch" },
-  { "tokens": ["decline", "weighted", "sit", "up"], "asset": "decline_crunch" },
-  { "tokens": ["decline", "bench", "sit", "up"], "asset": "decline_crunch" },
-  { "tokens": ["cable", "crunch"], "asset": "cable_crunch" },
-  { "tokens": ["pulley", "crunch"], "asset": "cable_crunch" },
-  { "tokens": ["rope", "crunch"], "asset": "cable_crunch" },
-  { "tokens": ["back", "squat"], "asset": "barbell_back_squat" },
-  { "tokens": ["seated", "dumbbell", "overhead", "press"], "asset": "dumbbell_shoulder_press" }
+  {
+    "tokens": [
+      "side",
+      "plank"
+    ],
+    "asset": "side_plank"
+  },
+  {
+    "tokens": [
+      "dumbbell",
+      "side",
+      "bend"
+    ],
+    "asset": "dumbbell_side_bend"
+  }
 ];
 
-// Strict guards for genuinely uncovered movements so we return match: null rather than a wrong picture.
-// Preserves all 45 still-uncovered live guards while releasing only cable/rope crunch, smith shrug,
-// and single-arm dumbbell row (all covered by verified Wikimedia Commons entries).
 const UNCOVERED_MOVEMENT_GUARDS = [
-  ["pallof"],
-  ["woodchopper"],
-  ["copenhagen"],
-  ["nordic"],
-  ["pendulum"],
-  ["kelso"],
-  ["bayesian"],
-  ["windshield"],
-  ["trx"],
-  ["fallout"],
-  ["suspension"],
-  ["belt", "squat"],
-  ["goblet", "dumbbell", "squat"],
-  ["heel", "elevated", "goblet"],
-  ["sissy", "machine"],
-  ["face", "pull"],
-  ["reverse", "pec", "deck"],
-  ["reverse", "crunch"],
-  ["reach", "through"],
-  ["hip", "thrust"],
-  ["ab", "wheel"],
-  ["trap", "bar"],
-  ["rack", "pull"],
-  ["power", "clean"],
-  ["step", "up"],
-  ["donkey", "calf"],
-  ["hack", "squat", "calf"],
-  ["horizontal", "leg", "press"],
-  ["pin", "loaded", "leg", "press"],
-  ["seated", "cable", "chest", "press"],
-  ["cable", "chest", "press"],
-  ["incline", "cable", "press"],
-  ["low", "high", "cable", "press"],
-  ["low", "to", "high", "cable", "press"],
-  ["flat", "dumbbell", "fly"],
-  ["floor", "press"],
-  ["feet", "elevated", "push", "up"],
-  ["cable", "shoulder", "press"],
-  ["landmine"],
-  ["standing", "overhead", "press"],
-  ["standing", "barbell", "press"],
-  ["standing", "dumbbell", "press"],
-  ["neutral", "grip", "dumbbell", "press"],
-  ["cable", "lateral", "raise"],
-  ["behind", "back", "lateral", "raise"],
-  ["behind", "back", "cable", "raise"],
-  ["machine", "lateral", "raise"],
-  ["chest", "supported", "raise"],
-  ["side", "lying", "raise"],
-  ["y", "raise"],
-  ["cross", "body", "cable", "tricep"],
-  ["kickback"],
-  ["dip", "machine"],
-  ["assisted", "dip"],
-  ["assisted", "pull"],
-  ["machine", "ab", "crunch"],
-  ["machine", "crunch"],
-  ["ab", "crunch", "machine"],
-  ["iso", "lateral"],
-  ["machine", "row"],
-  ["chest", "supported", "wide", "row"],
-  ["incline", "dumbbell", "row"],
-  ["incline", "bench", "dumbbell", "row"],
-  ["cable", "pullover"],
-  ["cable", "bench", "pullover"],
-  ["pull", "through"],
-  ["cable", "leg", "curl"],
-  ["ball", "leg", "curl"],
-  ["body", "saw"],
-  ["torso", "rotation"],
-  ["anti", "rotation"],
-  ["half", "kneeling", "cable", "pulldown"],
-  ["cable", "oblique"],
-  ["side", "bench", "oblique"],
-  ["oblique", "lift"],
-  ["suitcase", "carry"],
-  ["single", "arm", "dumbbell", "carry"],
-  ["farmer", "carry"],
-  ["spider"],
-  ["cable", "ez", "bar", "curl"],
-  ["machine", "biceps", "curl"]
+  [
+    "pallof"
+  ],
+  [
+    "woodchopper"
+  ],
+  [
+    "copenhagen"
+  ],
+  [
+    "nordic"
+  ],
+  [
+    "pendulum"
+  ],
+  [
+    "kelso"
+  ],
+  [
+    "bayesian"
+  ],
+  [
+    "windshield"
+  ],
+  [
+    "trx"
+  ],
+  [
+    "fallout"
+  ],
+  [
+    "suspension"
+  ],
+  [
+    "belt",
+    "squat"
+  ],
+  [
+    "goblet"
+  ],
+  [
+    "sissy",
+    "machine"
+  ],
+  [
+    "safety",
+    "bar"
+  ],
+  [
+    "split",
+    "squat"
+  ],
+  [
+    "reverse",
+    "lunge"
+  ],
+  [
+    "step",
+    "up"
+  ],
+  [
+    "hip",
+    "thrust"
+  ],
+  [
+    "glute",
+    "ham",
+    "raise"
+  ],
+  [
+    "back",
+    "extension",
+    "machine"
+  ],
+  [
+    "pull",
+    "through"
+  ],
+  [
+    "trap",
+    "bar"
+  ],
+  [
+    "rack",
+    "pull"
+  ],
+  [
+    "power",
+    "clean"
+  ],
+  [
+    "donkey",
+    "calf"
+  ],
+  [
+    "hack",
+    "squat",
+    "calf"
+  ],
+  [
+    "single",
+    "leg",
+    "deficit",
+    "calf"
+  ],
+  [
+    "single",
+    "leg",
+    "dumbbell",
+    "calf"
+  ],
+  [
+    "step",
+    "dumbbell",
+    "calf"
+  ],
+  [
+    "single",
+    "leg",
+    "machine",
+    "calf"
+  ],
+  [
+    "smith",
+    "calf"
+  ],
+  [
+    "smith",
+    "standing",
+    "calf"
+  ],
+  [
+    "smith",
+    "standing",
+    "block",
+    "calf"
+  ],
+  [
+    "smith",
+    "seated",
+    "calf"
+  ],
+  [
+    "smith",
+    "seated",
+    "block",
+    "calf"
+  ],
+  [
+    "dumbbell",
+    "seated",
+    "calf"
+  ],
+  [
+    "horizontal",
+    "leg",
+    "press"
+  ],
+  [
+    "pin",
+    "loaded",
+    "leg",
+    "press"
+  ],
+  [
+    "single",
+    "leg",
+    "press"
+  ],
+  [
+    "smith",
+    "quad"
+  ],
+  [
+    "smith",
+    "back",
+    "squat"
+  ],
+  [
+    "smith",
+    "front",
+    "squat"
+  ],
+  [
+    "dumbbell",
+    "front",
+    "rack",
+    "squat"
+  ],
+  [
+    "smith",
+    "romanian",
+    "deadlift"
+  ],
+  [
+    "dumbbell",
+    "romanian",
+    "deadlift"
+  ],
+  [
+    "smith",
+    "press"
+  ],
+  [
+    "smith",
+    "bench",
+    "press"
+  ],
+  [
+    "smith",
+    "chest",
+    "press"
+  ],
+  [
+    "smith",
+    "overhead",
+    "press"
+  ],
+  [
+    "smith",
+    "bent",
+    "over",
+    "row"
+  ],
+  [
+    "fly",
+    "press"
+  ],
+  [
+    "incline",
+    "pec",
+    "deck"
+  ],
+  [
+    "single",
+    "arm",
+    "pec",
+    "deck"
+  ],
+  [
+    "incline",
+    "dumbbell",
+    "fly"
+  ],
+  [
+    "lowtohigh"
+  ],
+  [
+    "seated",
+    "cable",
+    "fly"
+  ],
+  [
+    "seated",
+    "mid",
+    "cable"
+  ],
+  [
+    "standing",
+    "mid",
+    "cable",
+    "fly"
+  ],
+  [
+    "incline",
+    "cable",
+    "bench",
+    "fly"
+  ],
+  [
+    "single",
+    "low",
+    "pulley",
+    "fly"
+  ],
+  [
+    "kneeling",
+    "cable",
+    "crossover"
+  ],
+  [
+    "cable",
+    "chest",
+    "press"
+  ],
+  [
+    "incline",
+    "cable",
+    "press"
+  ],
+  [
+    "floor",
+    "press"
+  ],
+  [
+    "feet",
+    "elevated",
+    "push",
+    "up"
+  ],
+  [
+    "deficit",
+    "push",
+    "up"
+  ],
+  [
+    "bench",
+    "push",
+    "up"
+  ],
+  [
+    "assisted",
+    "dip"
+  ],
+  [
+    "assisted",
+    "chest",
+    "lean",
+    "dip"
+  ],
+  [
+    "dip",
+    "machine"
+  ],
+  [
+    "cable",
+    "shoulder",
+    "press"
+  ],
+  [
+    "iso",
+    "lateral"
+  ],
+  [
+    "landmine"
+  ],
+  [
+    "standing",
+    "overhead",
+    "press"
+  ],
+  [
+    "standing",
+    "barbell",
+    "press"
+  ],
+  [
+    "standing",
+    "dumbbell",
+    "press"
+  ],
+  [
+    "neutral",
+    "grip",
+    "dumbbell",
+    "press"
+  ],
+  [
+    "cable",
+    "lateral",
+    "raise"
+  ],
+  [
+    "cuff",
+    "lateral",
+    "raise"
+  ],
+  [
+    "behind",
+    "back",
+    "lateral",
+    "raise"
+  ],
+  [
+    "behind",
+    "back",
+    "cable",
+    "raise"
+  ],
+  [
+    "machine",
+    "lateral",
+    "raise"
+  ],
+  [
+    "seated",
+    "dumbbell",
+    "lateral",
+    "raise"
+  ],
+  [
+    "seated",
+    "lateral",
+    "raise"
+  ],
+  [
+    "incline",
+    "dumbbell",
+    "lateral",
+    "raise"
+  ],
+  [
+    "incline",
+    "bench",
+    "braced",
+    "dumbbell",
+    "raise"
+  ],
+  [
+    "lean",
+    "away",
+    "dumbbell",
+    "raise"
+  ],
+  [
+    "lean",
+    "away",
+    "cable",
+    "lateral",
+    "raise"
+  ],
+  [
+    "chest",
+    "supported",
+    "raise"
+  ],
+  [
+    "side",
+    "lying",
+    "raise"
+  ],
+  [
+    "y",
+    "raise"
+  ],
+  [
+    "face",
+    "pull"
+  ],
+  [
+    "reverse",
+    "pec",
+    "deck"
+  ],
+  [
+    "upright",
+    "row"
+  ],
+  [
+    "standing",
+    "high",
+    "cable",
+    "rear",
+    "fly"
+  ],
+  [
+    "standing",
+    "cross",
+    "cable",
+    "rear",
+    "fly"
+  ],
+  [
+    "cross",
+    "body",
+    "rear",
+    "cable",
+    "fly"
+  ],
+  [
+    "single",
+    "arm",
+    "rear",
+    "fly"
+  ],
+  [
+    "chest",
+    "supported",
+    "rear"
+  ],
+  [
+    "incline",
+    "bench",
+    "rear",
+    "fly"
+  ],
+  [
+    "bent",
+    "over",
+    "dumbbell",
+    "rear",
+    "fly"
+  ],
+  [
+    "assisted",
+    "pull",
+    "up"
+  ],
+  [
+    "pull",
+    "up"
+  ],
+  [
+    "neutral",
+    "grip",
+    "weighted",
+    "chin"
+  ],
+  [
+    "neutral",
+    "wide",
+    "pulldown"
+  ],
+  [
+    "wide",
+    "neutral",
+    "pulldown"
+  ],
+  [
+    "underhand",
+    "lat",
+    "pulldown"
+  ],
+  [
+    "supinated",
+    "pulldown"
+  ],
+  [
+    "single",
+    "arm",
+    "lat",
+    "pulldown"
+  ],
+  [
+    "single",
+    "arm",
+    "pulldown"
+  ],
+  [
+    "rope",
+    "lat",
+    "pulldown"
+  ],
+  [
+    "half",
+    "kneeling",
+    "cable",
+    "pulldown"
+  ],
+  [
+    "rope",
+    "straight",
+    "arm",
+    "pulldown"
+  ],
+  [
+    "straight",
+    "arm",
+    "rope",
+    "pull"
+  ],
+  [
+    "wide",
+    "grip",
+    "cable",
+    "row"
+  ],
+  [
+    "seated",
+    "wide",
+    "cable",
+    "row"
+  ],
+  [
+    "seal",
+    "row"
+  ],
+  [
+    "incline",
+    "dumbbell",
+    "row"
+  ],
+  [
+    "incline",
+    "bench",
+    "dumbbell",
+    "row"
+  ],
+  [
+    "chest",
+    "supported",
+    "t",
+    "bar",
+    "row"
+  ],
+  [
+    "t",
+    "bar",
+    "row",
+    "machine"
+  ],
+  [
+    "chest",
+    "supported",
+    "machine",
+    "row"
+  ],
+  [
+    "chest",
+    "supported",
+    "row"
+  ],
+  [
+    "chest",
+    "supported",
+    "wide",
+    "row"
+  ],
+  [
+    "low",
+    "row",
+    "machine"
+  ],
+  [
+    "machine",
+    "pullover"
+  ],
+  [
+    "cable",
+    "pullover"
+  ],
+  [
+    "cable",
+    "bench",
+    "pullover"
+  ],
+  [
+    "single",
+    "arm",
+    "dumbbell",
+    "pullover"
+  ],
+  [
+    "rope",
+    "triceps",
+    "pushdown"
+  ],
+  [
+    "single",
+    "arm",
+    "pushdown"
+  ],
+  [
+    "overhead",
+    "cable",
+    "extension"
+  ],
+  [
+    "overhead",
+    "rope",
+    "triceps",
+    "extension"
+  ],
+  [
+    "seated",
+    "two",
+    "hand",
+    "dumbbell",
+    "overhead",
+    "extension"
+  ],
+  [
+    "seated",
+    "dumbbell",
+    "overhead",
+    "extension"
+  ],
+  [
+    "cable",
+    "single",
+    "arm",
+    "overhead",
+    "extension"
+  ],
+  [
+    "seated",
+    "machine",
+    "overhead",
+    "extension"
+  ],
+  [
+    "overhead",
+    "machine",
+    "extension"
+  ],
+  [
+    "incline",
+    "ez",
+    "bar",
+    "skullcrusher"
+  ],
+  [
+    "incline",
+    "dumbbell",
+    "skullcrusher"
+  ],
+  [
+    "decline",
+    "dumbbell",
+    "triceps",
+    "extension"
+  ],
+  [
+    "cross",
+    "body",
+    "cable",
+    "triceps"
+  ],
+  [
+    "kickback"
+  ],
+  [
+    "machine",
+    "preacher",
+    "curl"
+  ],
+  [
+    "preacher",
+    "curl",
+    "machine"
+  ],
+  [
+    "incline",
+    "dumbbell",
+    "curl"
+  ],
+  [
+    "seated",
+    "alternating",
+    "hammer",
+    "curl"
+  ],
+  [
+    "cable",
+    "reverse",
+    "curl"
+  ],
+  [
+    "cable",
+    "curl",
+    "reverse"
+  ],
+  [
+    "spider"
+  ],
+  [
+    "cable",
+    "ez",
+    "bar",
+    "curl"
+  ],
+  [
+    "machine",
+    "biceps",
+    "curl"
+  ],
+  [
+    "cable",
+    "leg",
+    "curl"
+  ],
+  [
+    "dumbbell",
+    "lying",
+    "leg",
+    "curl"
+  ],
+  [
+    "ball",
+    "leg",
+    "curl"
+  ],
+  [
+    "single",
+    "leg",
+    "extension"
+  ],
+  [
+    "cable",
+    "leg",
+    "extension"
+  ],
+  [
+    "kneeling",
+    "cable",
+    "crunch"
+  ],
+  [
+    "standing",
+    "high",
+    "pulley",
+    "crunch"
+  ],
+  [
+    "machine",
+    "ab",
+    "crunch"
+  ],
+  [
+    "ab",
+    "crunch",
+    "machine"
+  ],
+  [
+    "reverse",
+    "crunch"
+  ],
+  [
+    "ab",
+    "wheel"
+  ],
+  [
+    "swiss",
+    "ball",
+    "rollout"
+  ],
+  [
+    "stir",
+    "pot"
+  ],
+  [
+    "hanging",
+    "leg",
+    "raise"
+  ],
+  [
+    "hanging",
+    "raise"
+  ],
+  [
+    "hanging",
+    "oblique"
+  ],
+  [
+    "captain",
+    "chair",
+    "oblique"
+  ],
+  [
+    "side",
+    "plank",
+    "reach",
+    "through"
+  ],
+  [
+    "body",
+    "saw"
+  ],
+  [
+    "torso",
+    "rotation"
+  ],
+  [
+    "anti",
+    "rotation"
+  ],
+  [
+    "cable",
+    "oblique"
+  ],
+  [
+    "side",
+    "bench",
+    "oblique"
+  ],
+  [
+    "oblique",
+    "lift"
+  ],
+  [
+    "suitcase",
+    "march"
+  ],
+  [
+    "suitcase",
+    "carry"
+  ],
+  [
+    "single",
+    "arm",
+    "dumbbell",
+    "carry"
+  ],
+  [
+    "farmer",
+    "carry"
+  ]
 ];
 
 const SINGULAR_TOKEN_MAP = {
@@ -2978,6 +4998,8 @@ function normalizeExerciseTokens(raw) {
   });
   const expanded = cleanedParens
     .toLowerCase()
+    .replace(/\blow[\s-]+to[\s-]+high\b/g, " lowtohigh ")
+    .replace(/\bhigh[\s-]+to[\s-]+low\b/g, " hightolow ")
     .replace(/\bdb\b/g, " dumbbell ")
     .replace(/\bbb\b/g, " barbell ")
     .replace(/\brdl\b/g, " romanian deadlift ")
@@ -3003,9 +5025,8 @@ function lookupVerifiedExerciseMedia(exerciseId, exerciseName) {
   const cleanId = clampText(exerciseId, 80).trim();
   if (cleanId && Object.prototype.hasOwnProperty.call(VARIANT_ID_TO_MEDIA, cleanId)) {
     const key = VARIANT_ID_TO_MEDIA[cleanId];
-    return VERIFIED_EXERCISE_MEDIA[key] || null;
+    return (key && VERIFIED_EXERCISE_MEDIA[key]) ? VERIFIED_EXERCISE_MEDIA[key] : null;
   }
-  // No BUILTIN_VARIANT_ID_RE hard-block: every unmapped ID falls through to movement matching.
   const cleanName = clampText(exerciseName, 160).trim();
   if (!cleanName) return null;
   const tokens = normalizeExerciseTokens(cleanName);

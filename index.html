@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.6" />
+  <meta id="meta-app-version" name="app-version" content="1.6.1" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -870,17 +870,22 @@
     /* Quick Action Capsule Strip on Train View */
     .quick-strip {
       display: grid;
-      grid-template-columns: minmax(0, 1.06fr) minmax(0, 1.02fr) auto;
-      gap: 8px;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.02fr) auto auto;
+      gap: 6px;
+    }
+    @media (max-width: 374px) {
+      .quick-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
     .quick-pill {
       height: 40px;
       border-radius: 999px;
-      padding: 0 11px;
+      padding: 0 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5.5px;
+      gap: 5px;
       font-size: 11.5px;
       font-weight: 700;
       color: #f1f5f9;
@@ -892,6 +897,11 @@
       border-color: rgba(251, 191, 36, 0.55);
       background: linear-gradient(180deg, rgba(251, 191, 36, 0.22), rgba(245, 158, 11, 0.08));
       color: #fef3c7;
+    }
+    .quick-pill.is-deload-on {
+      border-color: rgba(var(--accent-rgb), 0.60);
+      background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.09));
+      color: #ffffff;
     }
 
     /* Sliding Liquid Glass Segmented Control */
@@ -3430,6 +3440,12 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.6.1", date: "December 22, 2026", fixes: [
+          "Exercise illustrations in Atlas Coach now appear only when the picture matches the exact movement, grip, bench angle, posture, and equipment on your card.",
+          "Coach exercise detection now recognises movements across all ten programmes, pins built-in slots by ID even after you rename a lift, and falls back cleanly if a two-frame SVG illustration fails to decode.",
+          "Deload sessions now show your held 5/3/1 week and Training Max (or linear working load) alongside ~60% rounded weights, and you can turn Deload on or off mid-block from the Train bar.",
+          "Atlas Coach now explains 5/3/1 weeks, top-set targets, misses, and resets in complete sentences without trailing off."
+        ] },
         { version: "1.6", date: "December 22, 2026", features: [
           "Atlas Coach now knows your active programme, your current day and lap in the cycle, your next scheduled workout, your Zone 2 cardio setup, any logged bodyweight, and your live linear or 5/3/1 progression.",
           "Exercise illustrations now match movements across all ten programmes instead of covering mainly Push / Pull / Legs, while leaving genuinely uncovered movements clean.",
@@ -10378,6 +10394,10 @@
             '<button type="button" data-action="quick-rest" data-sec="' + state.quickRestSec + '" class="quick-pill glass-pill tabular">' +
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>' +
               '<span>' + state.quickRestSec + 's</span>' +
+            '</button>' +
+            '<button id="quick-deload-btn" type="button" data-action="toggle-session-deload" aria-pressed="' + (state.deloadPending ? "true" : "false") + '" class="quick-pill glass-pill ' + (state.deloadPending ? "is-deload-on" : "") + '">' +
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M18 13l-6 6-6-6"/></svg>' +
+              '<span>' + (state.deloadPending ? "Deload ON" : "Deload") + '</span>' +
             '</button>';
         }
       }
@@ -10697,8 +10717,9 @@
         if (!slot) return;
         if (state.deloadPending) {
           slot.innerHTML =
-            '<div id="deload-session-banner" class="deload-session-banner glass-well">' +
-              'Deload session · loads at 60% of last time. Type over any cell.' +
+            '<div id="deload-session-banner" class="deload-session-banner glass-well" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+              '<span style="flex:1;min-width:195px;">Deload session · loads at ~60% of last time (rounded to 2.5 kg / 2 kg DB). Type over any cell.</span>' +
+              '<button id="cancel-deload-btn" type="button" data-action="cancel-session-deload" class="glass-pill" style="height:28px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:800;color:#f1f5f9;flex-shrink:0;">Cancel deload</button>' +
             '</div>';
         } else {
           slot.innerHTML = "";
@@ -10786,42 +10807,46 @@
           var rawVariantCount = ex.variants ? Object.keys(ex.variants).length : 0;
           var swapBadge = rawVariantCount > 9 ? "9+" : String(rawVariantCount);
 
-          var progRx = !state.deloadPending ? resolveEffectiveLiftProgression(state.activeCycle, wk.id, ex, v) : null;
+          var displayProgRx = resolveEffectiveLiftProgression(state.activeCycle, wk.id, ex, v);
+          var progRx = !state.deloadPending ? displayProgRx : null;
+          var deloadHoldSuffix = state.deloadPending ? " · Held for deload" : "";
           var progLineHTML = "";
-          if (progRx) {
-            if (progRx.mode === "linear") {
-              if (progRx.load > 0) {
-                var linLoadTxt = formatCleanNumber(progRx.load) + " kg";
-                var linTailTxt = progRx.fails > 0
-                  ? ("Retry (" + progRx.fails + "/" + progRx.failLimit + " misses) · +" + formatCleanNumber(progRx.step) + " kg on " + ex.sets + "×" + progRx.targetReps)
-                  : ("+" + formatCleanNumber(progRx.step) + " kg next session");
+          if (displayProgRx) {
+            if (displayProgRx.mode === "linear") {
+              if (displayProgRx.load > 0) {
+                var linLoadTxt = formatCleanNumber(displayProgRx.load) + " kg";
+                var linTailTxt = state.deloadPending
+                  ? "Held for deload (~60% loads active)"
+                  : (displayProgRx.fails > 0
+                    ? ("Retry (" + displayProgRx.fails + "/" + displayProgRx.failLimit + " misses) · +" + formatCleanNumber(displayProgRx.step) + " kg on " + ex.sets + "×" + displayProgRx.targetReps)
+                    : ("+" + formatCleanNumber(displayProgRx.step) + " kg next session"));
                 progLineHTML = '<div class="rx-prog-line tabular">Working Load: <strong>' + esc(linLoadTxt) + '</strong> · ' + esc(linTailTxt) + '</div>';
               } else {
-                progLineHTML = '<div class="rx-prog-line tabular">Linear Progression: <strong>+' + esc(formatCleanNumber(progRx.step)) + ' kg</strong> per completed ' + ex.sets + '×' + progRx.targetReps + ' session</div>';
+                progLineHTML = '<div class="rx-prog-line tabular">Linear Progression: <strong>+' + esc(formatCleanNumber(displayProgRx.step)) + ' kg</strong> per completed ' + ex.sets + '×' + displayProgRx.targetReps + ' session' + esc(deloadHoldSuffix) + '</div>';
               }
-            } else if (progRx.mode === "wave") {
-              if (progRx.tm > 0) {
-                var waveSetsSummary = progRx.setsRx.map(function (ws) {
+            } else if (displayProgRx.mode === "wave") {
+              if (displayProgRx.tm > 0) {
+                var waveSetsSummary = displayProgRx.setsRx.map(function (ws) {
                   return formatCleanNumber(ws.kg) + "×" + ws.repsLabel;
                 }).join(", ");
-                if (progRx.fails > 0) {
-                  var waveRetryReason = progRx.lastReason ? (" — " + progRx.lastReason) : "";
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ') · Held</strong> · Retry (' + progRx.fails + '/' + progRx.failLimit + ' misses' + esc(waveRetryReason) + ') · TM ' + esc(formatCleanNumber(progRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg</div>';
-                } else if (progRx.lastOutcome === "reset") {
-                  var prevTmPart = progRx.prevTm > 0 ? (formatCleanNumber(progRx.prevTm) + " → " + formatCleanNumber(progRx.tm) + " kg") : (formatCleanNumber(progRx.tm) + " kg");
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ') · TM −10%</strong> · Reset (' + esc(prevTmPart) + ' after ' + progRx.failLimit + '/' + progRx.failLimit + ' misses) → ' + esc(waveSetsSummary) + ' kg</div>';
+                if (displayProgRx.fails > 0) {
+                  var waveRetryReason = displayProgRx.lastReason ? (" — " + displayProgRx.lastReason) : "";
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held</strong> · Retry (' + displayProgRx.fails + '/' + displayProgRx.failLimit + ' misses' + esc(waveRetryReason) + ') · TM ' + esc(formatCleanNumber(displayProgRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg' + esc(deloadHoldSuffix) + '</div>';
+                } else if (displayProgRx.lastOutcome === "reset") {
+                  var prevTmPart = displayProgRx.prevTm > 0 ? (formatCleanNumber(displayProgRx.prevTm) + " → " + formatCleanNumber(displayProgRx.tm) + " kg") : (formatCleanNumber(displayProgRx.tm) + " kg");
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · TM −10%</strong> · Reset (' + esc(prevTmPart) + ' after ' + displayProgRx.failLimit + '/' + displayProgRx.failLimit + ' misses) → ' + esc(waveSetsSummary) + ' kg' + esc(deloadHoldSuffix) + '</div>';
                 } else {
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ')</strong> · TM ' + esc(formatCleanNumber(progRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ')</strong> · TM ' + esc(formatCleanNumber(displayProgRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg' + esc(deloadHoldSuffix) + '</div>';
                 }
               } else {
-                var wavePctSummary = progRx.setsRx.map(function (ws) {
+                var wavePctSummary = displayProgRx.setsRx.map(function (ws) {
                   return ws.pctInt + "%×" + ws.repsLabel;
                 }).join(", ");
-                if (progRx.fails > 0) {
-                  var waveNoTmReason = progRx.lastReason ? (" — " + progRx.lastReason) : "";
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ') · Held</strong> · Retry (' + progRx.fails + '/' + progRx.failLimit + ' misses' + esc(waveNoTmReason) + ') · Set Training Max in Edit (' + esc(wavePctSummary) + ')</div>';
+                if (displayProgRx.fails > 0) {
+                  var waveNoTmReason = displayProgRx.lastReason ? (" — " + displayProgRx.lastReason) : "";
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held</strong> · Retry (' + displayProgRx.fails + '/' + displayProgRx.failLimit + ' misses' + esc(waveNoTmReason) + ') · Set Training Max in Edit (' + esc(wavePctSummary) + ')' + esc(deloadHoldSuffix) + '</div>';
                 } else {
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + progRx.week + ' (' + esc(progRx.weekName) + ')</strong> · Set Training Max in Edit (' + esc(wavePctSummary) + ')</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ')</strong> · Set Training Max in Edit (' + esc(wavePctSummary) + ')' + esc(deloadHoldSuffix) + '</div>';
                 }
               }
             }
@@ -12998,33 +13023,72 @@
         return sanitizeKg(capped);
       }
 
-      function applyNextWorkoutDeloadPrefill() {
-        var targetId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "pushA");
-        var wk = getWorkoutById(targetId) || getActiveWorkout();
+      function resolveDeloadReferenceKgForSet(wk, ex, v, bm, setIdx) {
+        var bmRow = Array.isArray(bm) ? bm[setIdx] : null;
+        var bmKgStr = (bmRow && bmRow.kg !== undefined) ? sanitizeKg(bmRow.kg) : "";
+        var lastKg = parseFloat(bmKgStr);
+        if (lastKg > 0) return { refKg: lastKg, bmKgStr: bmKgStr, rxKgStr: "" };
+        var eff = resolveEffectiveLiftProgression(state.activeCycle, wk.id, ex, v);
+        if (eff) {
+          if (eff.mode === "linear" && eff.load > 0) {
+            return { refKg: eff.load, bmKgStr: bmKgStr, rxKgStr: sanitizeKg(formatCleanNumber(eff.load)) };
+          }
+          if (eff.mode === "wave" && eff.tm > 0 && eff.setsRx && eff.setsRx[setIdx] && eff.setsRx[setIdx].kg > 0) {
+            return { refKg: eff.setsRx[setIdx].kg, bmKgStr: bmKgStr, rxKgStr: sanitizeKg(formatCleanNumber(eff.setsRx[setIdx].kg)) };
+          }
+        }
+        return { refKg: 0, bmKgStr: bmKgStr, rxKgStr: "" };
+      }
+
+      function applyWorkoutDeloadPrefill(targetWorkoutId) {
+        var wk = (targetWorkoutId && getWorkoutById(targetWorkoutId)) || getActiveWorkout();
+        if (!wk || !Array.isArray(wk.exercises)) return;
         var useShift = !!state.shiftMode;
         wk.exercises.forEach(function (ex) {
           var v = getSlotVariantForTrack(wk.id, ex, useShift);
           var bm = getBenchmarkRowsForVariant(v.id);
           clearS1AutoFillLinksForVariant(v.id);
-          if (!Array.isArray(bm) || !bm.length) return;
           var rawExisting = Array.isArray(state.logs[v.id]) ? state.logs[v.id] : null;
           var logs = getLogsForVariant(v.id, ex.sets);
           for (var i = 0; i < ex.sets; i++) {
             var row = logs[i];
             if (!row || row.done) continue;
-            var bmRow = bm[i];
-            var bmKgStr = (bmRow && bmRow.kg !== undefined) ? sanitizeKg(bmRow.kg) : "";
-            var lastKg = parseFloat(bmKgStr);
-            if (!(lastKg > 0)) {
-              continue;
-            }
+            var refInfo = resolveDeloadReferenceKgForSet(wk, ex, v, bm, i);
+            if (!(refInfo.refKg > 0)) continue;
             var curKgStr = sanitizeKg(row.kg);
-            // Fill only cells that are empty or holding the untouched auto-seeded benchmark from getLogsForVariant/reset
-            if (curKgStr === "" || !rawExisting || curKgStr === bmKgStr) {
-              row.kg = computeDeload60Kg(lastKg, v.equipment);
+            if (curKgStr === "" || !rawExisting || curKgStr === refInfo.bmKgStr || (refInfo.rxKgStr && curKgStr === refInfo.rxKgStr)) {
+              row.kg = computeDeload60Kg(refInfo.refKg, v.equipment);
             }
           }
         });
+      }
+
+      function clearUntouchedDeloadPrefill(targetWorkoutId) {
+        var wk = (targetWorkoutId && getWorkoutById(targetWorkoutId)) || getActiveWorkout();
+        if (!wk || !Array.isArray(wk.exercises)) return;
+        var useShift = !!state.shiftMode;
+        wk.exercises.forEach(function (ex) {
+          var v = getSlotVariantForTrack(wk.id, ex, useShift);
+          var rawExisting = Array.isArray(state.logs[v.id]) ? state.logs[v.id] : null;
+          if (!rawExisting) return;
+          var bm = getBenchmarkRowsForVariant(v.id);
+          clearS1AutoFillLinksForVariant(v.id);
+          for (var i = 0; i < Math.min(ex.sets, rawExisting.length); i++) {
+            var row = rawExisting[i];
+            if (!row || row.done) continue;
+            var refInfo = resolveDeloadReferenceKgForSet(wk, ex, v, bm, i);
+            if (!(refInfo.refKg > 0)) continue;
+            var expectedDeloadKg = computeDeload60Kg(refInfo.refKg, v.equipment);
+            if (expectedDeloadKg && sanitizeKg(row.kg) === expectedDeloadKg) {
+              row.kg = (!isProgressionManagedVariant(v.id) && refInfo.bmKgStr) ? refInfo.bmKgStr : "";
+            }
+          }
+        });
+      }
+
+      function applyNextWorkoutDeloadPrefill() {
+        var targetId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "pushA");
+        applyWorkoutDeloadPrefill(targetId);
       }
 
       var modalTransitionState = "idle";
@@ -17178,13 +17242,32 @@
           var dldNextWk = getWorkoutById(dldNextId) || getActiveWorkout();
           state.activeWorkoutId = dldNextId;
           state.nextWorkoutId = dldNextId;
-          applyNextWorkoutDeloadPrefill();
+          applyWorkoutDeloadPrefill(dldNextId);
           state.deloadPending = true;
           syncCurrentCyclePosition(null, computeDeliberatePickStamp(state.activeCycle, state.history));
           saveState();
           closeModal();
           renderAll();
-          showToast("Deload set · Next up: " + dldNextWk.shortTitle + " at 60%", true);
+          showToast("Deload set · Next up: " + dldNextWk.shortTitle + " at ~60%", true);
+          return;
+        }
+        if (act === "toggle-session-deload" || act === "cancel-session-deload") {
+          triggerHaptic("medium");
+          var curDeloadWk = getActiveWorkout();
+          var turnOnDeload = act === "cancel-session-deload" ? false : !state.deloadPending;
+          if (turnOnDeload) {
+            applyWorkoutDeloadPrefill(curDeloadWk.id);
+            state.deloadPending = true;
+            saveState();
+            renderAll();
+            showToast("Deload armed · ~60% loads pre-filled", true);
+          } else {
+            state.deloadPending = false;
+            clearUntouchedDeloadPrefill(curDeloadWk.id);
+            saveState();
+            renderAll();
+            showToast("Deload cancelled · Normal loads restored", false);
+          }
           return;
         }
         if (act === "open-modal") { openModal(btn.getAttribute("data-modal")); return; }
@@ -17931,7 +18014,7 @@
       // =====================================================================
       var COACH_ENDPOINT = "https://ppl-coach.ahmedkassab2009.workers.dev/";
       var COACH_KEY = "pplcoach_chat_v1";
-      var MEDIA_META_CACHE_KEY = "atlas_exercise_media_meta_v1";
+      var MEDIA_META_CACHE_KEY = "atlas_exercise_media_meta_v2";
       var MEDIA_CACHE_BUCKET = "atlas-exercise-media-v1";
       var MEDIA_IDB_NAME = "atlas_exercise_media_idb_v1";
       var MEDIA_IDB_STORE = "blobs";
@@ -18083,10 +18166,16 @@
       }
 
       function saveMediaMetaEntry(lookupKey, matchObj) {
-        if (!lookupKey || !matchObj) return;
+        if (!lookupKey) return;
         try {
           var map = loadMediaMetaCache();
-          map[lookupKey] = sanitizeStoredMediaMeta(matchObj);
+          if (matchObj === null) {
+            map[lookupKey] = { none: true, cachedAt: Date.now() };
+          } else {
+            var clean = sanitizeStoredMediaMeta(matchObj);
+            if (!clean) return;
+            map[lookupKey] = clean;
+          }
           safeStorageSet(MEDIA_META_CACHE_KEY, JSON.stringify(map));
         } catch (e) {}
       }
@@ -18176,6 +18265,7 @@
       }
 
       function prepareVerifiedMediaForDisplay(rawMatch) {
+        if (!rawMatch || rawMatch.none) return Promise.resolve(null);
         var clean = sanitizeStoredMediaMeta(rawMatch);
         if (!clean) return Promise.resolve(null);
         if (clean.type === "frames" && Array.isArray(clean.frames) && clean.frames.length >= 2) {
@@ -18184,8 +18274,20 @@
             return fetchAndCacheSingleAssetUrl(fUrl, fbArr[idx] || "", "");
           })).then(function (resolvedFrames) {
             var allGood = resolvedFrames.every(function (u) { return !!u; });
-            if (!allGood) return null;
-            return clean;
+            if (allGood) return clean;
+            if (clean.secondaryFallbackUrl) {
+              return fetchAndCacheSingleAssetUrl(clean.secondaryFallbackUrl, "", "").then(function (secResolved) {
+                if (!secResolved) return null;
+                return Object.assign({}, clean, {
+                  type: "image",
+                  url: clean.secondaryFallbackUrl,
+                  fallbackUrl: "",
+                  frames: null,
+                  fallbackFrames: null
+                });
+              });
+            }
+            return null;
           });
         }
         return fetchAndCacheSingleAssetUrl(clean.url, clean.fallbackUrl, clean.secondaryFallbackUrl).then(function (finalUrl) {
@@ -18193,19 +18295,39 @@
         });
       }
 
+      var CLIENT_SINGULAR_TOKEN_MAP = {
+        dumbbells: "dumbbell", barbells: "barbell", cables: "cable", machines: "machine",
+        shrugs: "shrug", curls: "curl", extensions: "extension", raises: "raise",
+        presses: "press", rows: "row", squats: "squat", lunges: "lunge",
+        deadlifts: "deadlift", pulldowns: "pulldown", pullovers: "pullover", pushdowns: "pushdown",
+        dips: "dip", crunches: "crunch", flys: "fly", flies: "fly",
+        chins: "chin", ups: "up", rollouts: "rollout", planks: "plank",
+        tricep: "triceps", bicep: "biceps", delts: "deltoid", delt: "deltoid",
+        calves: "calf", pecs: "pec"
+      };
+
       function normalizeMatchTokens(str) {
-        return String(str || "")
+        var cleaned = String(str || "").replace(/\(([^)]*)\)/g, function (_m, inner) {
+          if (/\d+\s*[°x×]|\bset\b|\brep\b|\bgap\b/i.test(inner)) return " ";
+          return " " + inner + " ";
+        });
+        return cleaned
           .toLowerCase()
-          .replace(/\bdb\b/g, "dumbbell")
-          .replace(/\bbb\b/g, "barbell")
-          .replace(/\brdl\b/g, "romanian deadlift")
-          .replace(/\bohp\b/g, "overhead press")
-          .replace(/\bext\b/g, "extension")
+          .replace(/\blow[\s-]+to[\s-]+high\b/g, " lowtohigh ")
+          .replace(/\bhigh[\s-]+to[\s-]+low\b/g, " hightolow ")
+          .replace(/\bdb\b/g, " dumbbell ")
+          .replace(/\bbb\b/g, " barbell ")
+          .replace(/\brdl\b/g, " romanian deadlift ")
+          .replace(/\bohp\b/g, " overhead press ")
+          .replace(/\bext\.?\b/g, " extension ")
+          .replace(/\balt\.?\b/g, " alternating ")
+          .replace(/\blat\.?(?=\s+raises?\b)/g, " lateral ")
           .replace(/['’]/g, " ")
           .replace(/[^a-z0-9]+/g, " ")
           .trim()
           .split(/\s+/)
-          .filter(Boolean);
+          .filter(Boolean)
+          .map(function (tok) { return CLIENT_SINGULAR_TOKEN_MAP[tok] || tok; });
       }
 
       var STOP_EXERCISE_TOKENS = {
@@ -18215,45 +18337,75 @@
         "30": 1, "45": 1, "2s": 1
       };
 
+      var FREE_TEXT_MOVEMENT_TOKENS = {
+        squat: 1, press: 1, row: 1, deadlift: 1, curl: 1, extension: 1,
+        pulldown: 1, pullover: 1, pushdown: 1, fly: 1, raise: 1, lunge: 1,
+        crunch: 1, plank: 1, rollout: 1, dip: 1, shrug: 1, chin: 1,
+        skullcrusher: 1, hyperextension: 1, adduction: 1, tuck: 1, bend: 1
+      };
+
       function detectNamedProgrammeExercise(questionText) {
         var qRaw = String(questionText || "").trim();
         if (!qRaw) return null;
-        var qLower = qRaw
-          .toLowerCase()
-          .replace(/\bdb\b/g, "dumbbell")
-          .replace(/\bbb\b/g, "barbell")
-          .replace(/\brdl\b/g, "romanian deadlift")
-          .replace(/\bohp\b/g, "overhead press")
-          .replace(/[^a-z0-9]+/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-        if (!qLower) return null;
+        var qNormArr = normalizeMatchTokens(qRaw).filter(function (t) {
+          return !STOP_EXERCISE_TOKENS[t] && !/^\d+$/.test(t);
+        });
+        if (!qNormArr.length) return null;
+        var qLower = qNormArr.join(" ");
         var qTokSet = {};
-        qLower.split(" ").forEach(function (t) { if (t) qTokSet[t] = 1; });
+        qNormArr.forEach(function (t) { qTokSet[t] = 1; });
 
         var catalog = [];
+        var seenEntryKey = {};
+        function pushCatEntry(id, name, boost) {
+          if (!id || !name) return;
+          var ek = id + "::" + String(name).toLowerCase();
+          if (seenEntryKey[ek] !== undefined) {
+            if (boost > catalog[seenEntryKey[ek]].activeBoost) {
+              catalog[seenEntryKey[ek]].activeBoost = boost;
+            }
+            return;
+          }
+          seenEntryKey[ek] = catalog.length;
+          catalog.push({ id: id, name: name, activeBoost: boost });
+        }
+
         var activeWk = getActiveWorkout();
-        activeWk.exercises.forEach(function (ex) {
-          var v = getSlotVariant(activeWk.id, ex);
-          catalog.push({ id: v.id, name: v.name, activeBoost: 2 });
-        });
-        WORKOUT_ORDER.forEach(function (wid) {
-          var cWk = getWorkoutById(wid);
-          if (!cWk || !Array.isArray(cWk.exercises)) return;
-          cWk.exercises.forEach(function (ex) {
-            var seenCat = {};
-            VARIANT_KEYS.forEach(function (vk) {
-              var opt = ex.variants[vk];
-              if (!opt || !opt.id || seenCat[opt.id]) return;
-              seenCat[opt.id] = 1;
-              catalog.push({ id: opt.id, name: opt.name, activeBoost: wid === activeWk.id ? 1 : 0 });
+        if (activeWk && Array.isArray(activeWk.exercises)) {
+          activeWk.exercises.forEach(function (ex) {
+            var v = getSlotVariant(activeWk.id, ex);
+            if (v) pushCatEntry(v.id, v.name, 3);
+          });
+        }
+
+        var activeCycleId = normalizeCycleId(state && state.activeCycle);
+        CYCLES.forEach(function (cyc) {
+          var cid = cyc.id;
+          var isActCyc = cid === activeCycleId;
+          var liveProg = (state && state.programs && state.programs[cid] && Array.isArray(state.programs[cid].days))
+            ? state.programs[cid]
+            : null;
+          var defProg = buildDefaultProgram(cid);
+          [liveProg, defProg].forEach(function (progObj) {
+            if (!progObj || !Array.isArray(progObj.days)) return;
+            progObj.days.forEach(function (d) {
+              if (!d || !Array.isArray(d.exercises)) return;
+              var boost = isActCyc ? (activeWk && d.id === activeWk.id ? 2 : 1) : 0;
+              d.exercises.forEach(function (ex) {
+                if (!ex || !ex.variants) return;
+                VARIANT_KEYS.forEach(function (vk) {
+                  var opt = ex.variants[vk];
+                  if (opt && opt.id && opt.name) pushCatEntry(opt.id, opt.name, boost);
+                });
+              });
             });
           });
         });
 
         var best = null;
+        var bestPhrase = "";
         var bestScore = 0;
-        var tiedDiffName = false;
+        var tiedDiffMovement = false;
 
         for (var i = 0; i < catalog.length; i++) {
           var item = catalog[i];
@@ -18264,7 +18416,7 @@
           var strippedPhrase = coreTokens.join(" ");
 
           var score = 0;
-          if (strippedPhrase.length >= 6 && qLower.indexOf(strippedPhrase) >= 0) {
+          if (strippedPhrase.length >= 5 && (" " + qLower + " ").indexOf(" " + strippedPhrase + " ") >= 0) {
             score = 100 + coreTokens.length * 12 + item.activeBoost;
           } else if (coreTokens.length >= 2) {
             var matched = 0;
@@ -18280,20 +18432,29 @@
           if (score > bestScore) {
             bestScore = score;
             best = item;
-            tiedDiffName = false;
-          } else if (score > 0 && score === bestScore && best && best.name.toLowerCase() !== item.name.toLowerCase()) {
-            tiedDiffName = true;
+            bestPhrase = strippedPhrase;
+            tiedDiffMovement = false;
+          } else if (score > 0 && score === bestScore && best && bestPhrase !== strippedPhrase) {
+            tiedDiffMovement = true;
           }
         }
 
-        if (!best || bestScore < 40 || tiedDiffName) return null;
-        return { exerciseId: best.id, exerciseName: best.name };
+        if (best && bestScore >= 40 && !tiedDiffMovement) {
+          return { exerciseId: best.id, exerciseName: best.name };
+        }
+
+        var hasMovementWord = qNormArr.some(function (t) { return !!FREE_TEXT_MOVEMENT_TOKENS[t]; });
+        if (hasMovementWord && qNormArr.length >= 2) {
+          return { exerciseId: "", exerciseName: qRaw.slice(0, 140) };
+        }
+        return null;
       }
 
       function requestExerciseMediaFromServer(exCtx) {
         if (!exCtx || (!exCtx.exerciseId && !exCtx.exerciseName)) return Promise.resolve(null);
         var cleanLookupId = baseAddedVariantId(exCtx.exerciseId || "");
-        var cacheKey = (cleanLookupId ? "id:" + cleanLookupId : "") + "|name:" + String(exCtx.exerciseName || "").toLowerCase();
+        var normNameKey = normalizeMatchTokens(exCtx.exerciseName || "").join(" ");
+        var cacheKey = cleanLookupId ? ("id:" + cleanLookupId) : ("name:" + normNameKey);
         var metaMap = loadMediaMetaCache();
 
         return fetch(COACH_ENDPOINT, {
@@ -18308,12 +18469,16 @@
           if (!res || !res.ok) throw new Error("media_http_" + (res ? res.status : 0));
           return res.json();
         }).then(function (data) {
-          if (!data || !data.ok || !data.match) return null;
+          if (!data || !data.ok) return null;
+          if (!data.match) {
+            saveMediaMetaEntry(cacheKey, null);
+            return null;
+          }
           saveMediaMetaEntry(cacheKey, data.match);
           return prepareVerifiedMediaForDisplay(data.match);
         }).catch(function () {
           var cachedMeta = metaMap[cacheKey];
-          if (!cachedMeta) return null;
+          if (!cachedMeta || cachedMeta.none) return null;
           return prepareVerifiedMediaForDisplay(cachedMeta);
         });
       }
@@ -18325,6 +18490,7 @@
           if (m && m.role === "assistant" && m.media && m.mediaReady) {
             jobs.push(prepareVerifiedMediaForDisplay(m.media).then(function (okMedia) {
               if (okMedia) {
+                m.media = okMedia;
                 needsRender = true;
               }
             }));
@@ -18532,7 +18698,7 @@
           lines.push(progLine);
         }
         if (state.deloadPending) {
-          lines.push("Deload status: Manual 60% deload is armed for this session.");
+          lines.push("Deload status: Manual ~60% deload (rounded to 2.5 kg / 2 kg DB) is armed for this session; progression holds.");
         }
         var nextPreview = buildNextWorkoutPreviewLine(actCycId, tomorrowWk);
         if (nextPreview) {
@@ -18853,13 +19019,22 @@
             throw new Error((out.data && (out.data.error || out.data.detail)) || "coach_error");
           }
           var turnObj = { role: "assistant", content: out.data.reply };
-          if (mediaDone && resolvedMedia) {
-            turnObj.media = resolvedMedia;
-            turnObj.mediaReady = true;
-          }
           assistantMsgRef = turnObj;
           coachMessages.push(turnObj);
           triggerHaptic("success");
+          var waitMedia = mediaDone
+            ? Promise.resolve(resolvedMedia)
+            : Promise.race([
+                mediaPromise,
+                new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2500); })
+              ]);
+          return waitMedia.then(function (settledMedia) {
+            var finalMedia = settledMedia || resolvedMedia;
+            if (finalMedia && !turnObj.error) {
+              turnObj.media = finalMedia;
+              turnObj.mediaReady = true;
+            }
+          });
         }).catch(function (err) {
           return mediaPromise.then(function (offlineMedia) {
             var errTurn = {
