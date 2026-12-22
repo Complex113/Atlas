@@ -57,8 +57,8 @@ jobs:
       - name: Build signed release APK
         working-directory: android
         env:
-          ATLAS_VERSION_CODE: '25'
-          ATLAS_VERSION_NAME: '1.6.1'
+          ATLAS_VERSION_CODE: '26'
+          ATLAS_VERSION_NAME: '1.6.2'
           ATLAS_KEYSTORE: atlas-release.jks
           ATLAS_KEYSTORE_PASSWORD: ${{ secrets.ATLAS_KEYSTORE_PASSWORD }}
           ATLAS_KEY_ALIAS: atlas
@@ -95,7 +95,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=v1.6.1-android
+          TAG=v1.6.2-android
           VER="${TAG#v}"
           VER="${VER%-android}"
           cp android/app/build/outputs/apk/release/app-release.apk Atlas-Android.apk

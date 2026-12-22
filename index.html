@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.6.1" />
+  <meta id="meta-app-version" name="app-version" content="1.6.2" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -2507,6 +2507,15 @@
       .cycle-tile-title { font-size: 11.5px; }
       .add-ex-name-equip-grid { grid-template-columns: 1fr !important; }
       .add-ex-rx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #coach-panel { padding-left: 10px; padding-right: 10px; }
+      .coach-head { gap: 6px; padding-left: 0; padding-right: 0; }
+      .coach-sub { font-size: 10px; letter-spacing: -0.015em; }
+      [data-action="coach-clear"] { height: 28px !important; padding: 0 8px !important; font-size: 10px !important; }
+      #coach-close { width: 30px; height: 30px; min-width: 30px; }
+      .coach-turn-group { max-width: 94%; }
+      .coach-inst-card { width: 100%; }
+      .coach-inst-stage { height: 108px; }
+      .coach-inst-svg { height: 102px; }
     }
 
     .sheet-stack { display: flex; flex-direction: column; gap: 11px; }
@@ -2773,7 +2782,167 @@
     .coach-grip { width: 38px; height: 4.5px; border-radius: 999px; background: rgba(255, 255, 255, 0.26); margin: 2px auto 8px; }
     .coach-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.10); }
     .coach-title { font-size: 15px; font-weight: 800; color: #ffffff; letter-spacing: -0.01em; }
-    .coach-sub { font-size: 10.5px; font-weight: 600; color: rgba(203, 213, 225, 0.74); margin-top: 2px; }
+    .coach-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: rgba(203, 213, 225, 0.78);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .coach-inst-card {
+      --inst-bg: rgba(8, 14, 26, 0.84);
+      --inst-border: rgba(255, 255, 255, 0.15);
+      --inst-stage-bg: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(8, 13, 24, 0.96) 100%);
+      --inst-grid: rgba(148, 163, 184, 0.16);
+      --inst-equip: rgba(148, 163, 184, 0.46);
+      --inst-figure: #e2e8f0;
+      --inst-joint: #ffffff;
+      --inst-title: #f8fafc;
+      --inst-body: #dbe4f0;
+      --inst-muted: rgba(148, 163, 184, 0.90);
+      --inst-pill-bg: rgba(255, 255, 255, 0.08);
+      --inst-pill-border: rgba(255, 255, 255, 0.14);
+      --inst-pill-fg: #e2e8f0;
+      width: min(272px, 100%);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--inst-bg);
+      border: 1px solid var(--inst-border);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      animation: coachMediaFadeIn 0.2s ease-out;
+    }
+    html[data-theme-mode="light"] .coach-inst-card,
+    body.theme-light .coach-inst-card {
+      --inst-bg: rgba(248, 250, 252, 0.96);
+      --inst-border: rgba(15, 23, 42, 0.14);
+      --inst-stage-bg: linear-gradient(180deg, rgba(241, 245, 249, 0.98) 0%, rgba(226, 232, 240, 0.95) 100%);
+      --inst-grid: rgba(15, 23, 42, 0.10);
+      --inst-equip: rgba(51, 65, 85, 0.48);
+      --inst-figure: #0f172a;
+      --inst-joint: #1e293b;
+      --inst-title: #0f172a;
+      --inst-body: #1e293b;
+      --inst-muted: #475569;
+      --inst-pill-bg: rgba(15, 23, 42, 0.06);
+      --inst-pill-border: rgba(15, 23, 42, 0.13);
+      --inst-pill-fg: #0f172a;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .coach-inst-notice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background: rgba(var(--accent-rgb), 0.13);
+      border-bottom: 1px solid rgba(var(--accent-rgb), 0.22);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--inst-title);
+    }
+    .coach-inst-notice-sub {
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-transform: none;
+      color: var(--inst-muted);
+      white-space: nowrap;
+    }
+    .coach-inst-stage {
+      position: relative;
+      width: 100%;
+      height: 118px;
+      background: var(--inst-stage-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid var(--inst-border);
+      overflow: hidden;
+    }
+    .coach-inst-svg {
+      width: 100%;
+      max-width: 244px;
+      height: 112px;
+      display: block;
+    }
+    .coach-inst-pattern-tag {
+      position: absolute;
+      bottom: 6px;
+      right: 7px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(var(--accent-rgb), 0.42);
+      color: #f8fafc;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      max-width: calc(100% - 14px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .coach-inst-body {
+      padding: 9px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .coach-inst-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--inst-title);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .coach-inst-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .coach-inst-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6.5px;
+      border-radius: 999px;
+      background: var(--inst-pill-bg);
+      border: 1px solid var(--inst-pill-border);
+      color: var(--inst-pill-fg);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.25;
+      max-width: 100%;
+    }
+    .coach-inst-pill.is-muscle {
+      background: rgba(var(--accent-rgb), 0.16);
+      border-color: rgba(var(--accent-rgb), 0.36);
+    }
+    .coach-inst-sec {
+      font-size: 10.2px;
+      line-height: 1.38;
+      color: var(--inst-body);
+    }
+    .coach-inst-lbl {
+      font-weight: 800;
+      color: var(--inst-title);
+      margin-right: 3px;
+    }
+    .coach-inst-cues {
+      margin: 0;
+      padding-left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10.2px;
+      line-height: 1.36;
+      color: var(--inst-body);
+    }
+    .coach-inst-cues li::marker {
+      color: var(--accent-hex);
+    }
     .coach-messages {
       flex: 1 1 auto; min-height: 0;
       overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
@@ -3440,6 +3609,13 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.6.2", date: "December 22, 2026", features: [
+          "Every exercise you ask Atlas Coach about now shows a theme-coloured visual cue card with a movement-pattern diagram, primary muscle, equipment, setup, and execution cues whenever no exact photo demonstration exists — including custom movements and offline sessions."
+        ], fixes: [
+          "The Atlas Coach header now names your active programme's actual progression mode — wave and current week on 5/3/1, linear progression on Starting Strength and StrongLifts 5×5, and double progression on hypertrophy splits.",
+          "Armed 5/3/1 and linear deload cards now state a single reference basis, a consistent 5-rep deload target, and each set's rounded percentage directly on the card.",
+          "Restored the exact demonstration for Single-Arm Overhead Extension on Push B and moved 45° Glute-Ham Extension to its dedicated Hinge visual cue card."
+        ] },
         { version: "1.6.1", date: "December 22, 2026", fixes: [
           "Exercise illustrations in Atlas Coach now appear only when the picture matches the exact movement, grip, bench angle, posture, and equipment on your card.",
           "Coach exercise detection now recognises movements across all ten programmes, pins built-in slots by ID even after you rename a lift, and falls back cleanly if a two-frame SVG illustration fails to decode.",
@@ -9690,13 +9866,17 @@
       // to its exact AUDIT_ROWS muscle index (0..7):
       // 0: Chest | 1: Back & Upper Traps | 2: Deltoids | 3: Quadriceps |
       // 4: Glutes, Hamstrings & Hip Adductors | 5: Arms | 6: 360° Core | 7: Calves
-      function classifyExerciseMuscleIndex(exName, variantId, equipment, fallbackTheme) {
+      function classifyExerciseMuscleIndex(exName, variantId, equipment, fallbackTheme, slotTarget) {
         var bMeta = variantId ? (BUILTIN_VARIANT_META[variantId] || findAddedExerciseMetaById(variantId)) : null;
         var resolvedName = String(exName || (bMeta && bMeta.name) || "").trim();
         var n = resolvedName.toLowerCase();
+        var t = String(slotTarget || (bMeta && bMeta.target) || "").toLowerCase();
         var th = fallbackTheme || (bMeta && bMeta.theme) || "push";
 
         if (n) {
+          if (/seated\s+dip\s+machine/.test(n) && /(?:tricep|skullcrusher)/.test(t)) {
+            return 5;
+          }
           // 7: Calves (check before leg press / hack squat / smith)
           if (/\b(?:calf|calves|gastroc|soleus|tibialis|donkey\s+raise|toe\s+press)\b/.test(n)) {
             return 7;
@@ -9706,7 +9886,7 @@
             return 4;
           }
           // 6: 360° Core (Flexion, Tilt, Bracing & Obliques)
-          if (/(?:crunch|ab\s*wheel|ab-strap|rollout|plank|pallof|anti-rotation|woodchop|oblique|torso\s+rotation|russian\s+twist|windshield|leg\s+raise|knee\s+raise|captain'?s\s+chair|suitcase|side\s+bend|side-bench|stir-the-pot|body-saw|fallout|sit-up|situp|v-up|dead\s+bug|bird\s+dog|hollow\s+hold|dragon\s+flag|l-sit|\babdomin|\bcore\b)/.test(n)) {
+          if (/(?:crunch|ab\s*wheel|ab-strap|rollout|plank|pallof|anti-rotation|woodchop|oblique|torso\s+rotation|russian\s+twist|windshield|leg\s+raise|knee\s+raise|hip\s+raise|captain'?s\s+chair|suitcase|\bcarry\b|farmer|waiter'?s?\s+walk|side\s+bend|side-bench|stir-the-pot|body-saw|fallout|sit-up|situp|v-up|dead\s+bug|bird\s+dog|hollow\s+hold|dragon\s+flag|l-sit|hanging\s+tuck|\babdomin|\bcore\b)/.test(n)) {
             return 6;
           }
           // 3: Reverse Nordic is fixed-hip Rectus Femoris (check before Nordic hamstring curl)
@@ -9722,11 +9902,11 @@
             return 3;
           }
           // 5: Arms (Triceps, Biceps & Brachialis/Forearms — check close-grip bench & tricep dips before Chest)
-          if (/(?:tricep|pushdown|pressdown|skullcrusher|jm\s+press|close-grip\s+bench|close\s+grip\s+bench|bench\s+dip|upright\s+dip|overhead\s+(?:rope\s+|cable\s+|db\s+|dumbbell\s+|machine\s+|two-hand\s+)*ext|overhead\s+cable\s+extension|french\s+press|tate\s+press|kickback|\bbicep|\bcurl|preacher|hammer|brachialis|brachioradialis|bayesian|pinwheel|zottman|forearm)/.test(n)) {
+          if (/(?:tricep|pushdown|pressdown|skullcrusher|jm\s+press|close-grip\s+bench|close\s+grip\s+bench|bench\s+dip|upright\s+dip|overhead\s+(?:rope\s+|cable\s+|db\s+|dumbbell\s+|machine\s+|two-hand\s+|ez-bar\s+|bar\s+)*ext|single-arm\s+overhead\s+ext|overhead\s+cable\s+extension|french\s+press|tate\s+press|kickback|\bbicep|\bcurl|preacher|hammer|brachialis|brachioradialis|bayesian|pinwheel|zottman|forearm)/.test(n)) {
             return 5;
           }
           // 2: Deltoids (Front, Side & Rear/Cuff — check reverse pec deck, rear fly & upright row before Back/Chest)
-          if (/(?:shoulder\s+press|overhead\s+press|military\s+press|\barnold\b|lateral\s+raise|side\s+raise|front\s+raise|y-raise|face\s+pull|rear-delt|rear\s+delt|rear\s+fly|reverse\s+pec\s+deck|reverse\s+fly|upright\s+row|\bdelt)/.test(n)) {
+          if (/(?:shoulder\s+press|overhead\s+press|military\s+press|\bohp\b|seated\s+smith\s+press|standing\s+db\s+press|\barnold\b|lateral\s+raise|side\s+raise|front\s+raise|y-raise|(?:bench-braced|chest-supported|lean-away|behind-back|side-lying)\s+(?:db\s+|dumbbell\s+|cable\s+)*raise|face\s+pull|rear-delt|rear\s+delt|rear\s+fly|rear\s+cable\s+fly|reverse\s+pec\s+deck|reverse\s+fly|upright\s+row|\bdelt)/.test(n)) {
             return 2;
           }
           // 1: Back & Upper Traps (word boundaries prevent 'flat' matching 'lat'; includes power/hang cleans)
@@ -10716,9 +10896,28 @@
         var slot = document.getElementById("deload-session-slot");
         if (!slot) return;
         if (state.deloadPending) {
+          var wk = getActiveWorkout();
+          var hasPrevBasis = false;
+          var hasHeldRxBasis = false;
+          if (wk && Array.isArray(wk.exercises)) {
+            wk.exercises.forEach(function (ex) {
+              var v = getSlotVariant(wk.id, ex);
+              var bm = getBenchmarkRowsForVariant(v.id);
+              for (var si = 0; si < ex.sets; si++) {
+                var ri = resolveDeloadReferenceKgForSet(wk, ex, v, bm, si);
+                if (ri.refKg > 0) {
+                  if (ri.bmKgStr) hasPrevBasis = true;
+                  else hasHeldRxBasis = true;
+                }
+              }
+            });
+          }
+          var basisBannerPhrase = (hasHeldRxBasis && !hasPrevBasis)
+            ? "of your held prescription"
+            : ((hasHeldRxBasis && hasPrevBasis) ? "of last session or held prescription" : "of last session");
           slot.innerHTML =
             '<div id="deload-session-banner" class="deload-session-banner glass-well" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-              '<span style="flex:1;min-width:195px;">Deload session · loads at ~60% of last time (rounded to 2.5 kg / 2 kg DB). Type over any cell.</span>' +
+              '<span style="flex:1;min-width:195px;">Deload session · loads at ~60% ' + basisBannerPhrase + ' (rounded to 2.5 kg / 2 kg DB). Type over any cell.</span>' +
               '<button id="cancel-deload-btn" type="button" data-action="cancel-session-deload" class="glass-pill" style="height:28px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:800;color:#f1f5f9;flex-shrink:0;">Cancel deload</button>' +
             '</div>';
         } else {
@@ -10813,30 +11012,62 @@
           var progLineHTML = "";
           if (displayProgRx) {
             if (displayProgRx.mode === "linear") {
-              if (displayProgRx.load > 0) {
+              if (state.deloadPending) {
+                var linRef0 = resolveDeloadReferenceKgForSet(wk, ex, v, prev, 0);
+                if (linRef0.refKg > 0) {
+                  var linDeloadKg = computeDeload60Kg(linRef0.refKg, v.equipment);
+                  var linActualPct = Math.round(((parseFloat(linDeloadKg) || 0) / linRef0.refKg) * 100);
+                  var linBasisSrc = linRef0.bmKgStr ? (formatCleanNumber(linRef0.refKg) + " kg Prev") : (formatCleanNumber(linRef0.refKg) + " kg working load");
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Working Load · Held for deload</strong> · ' + esc(linDeloadKg) + ' kg (' + linActualPct + '%) × ' + displayProgRx.targetReps + ' reps (from ' + esc(linBasisSrc) + ')</div>';
+                } else {
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Linear Progression · Held for deload</strong> · ' + ex.sets + '×' + displayProgRx.targetReps + ' reps (enter light deload loads)</div>';
+                }
+              } else if (displayProgRx.load > 0) {
                 var linLoadTxt = formatCleanNumber(displayProgRx.load) + " kg";
-                var linTailTxt = state.deloadPending
-                  ? "Held for deload (~60% loads active)"
-                  : (displayProgRx.fails > 0
-                    ? ("Retry (" + displayProgRx.fails + "/" + displayProgRx.failLimit + " misses) · +" + formatCleanNumber(displayProgRx.step) + " kg on " + ex.sets + "×" + displayProgRx.targetReps)
-                    : ("+" + formatCleanNumber(displayProgRx.step) + " kg next session"));
+                var linTailTxt = displayProgRx.fails > 0
+                  ? ("Retry (" + displayProgRx.fails + "/" + displayProgRx.failLimit + " misses) · +" + formatCleanNumber(displayProgRx.step) + " kg on " + ex.sets + "×" + displayProgRx.targetReps)
+                  : ("+" + formatCleanNumber(displayProgRx.step) + " kg next session");
                 progLineHTML = '<div class="rx-prog-line tabular">Working Load: <strong>' + esc(linLoadTxt) + '</strong> · ' + esc(linTailTxt) + '</div>';
               } else {
-                progLineHTML = '<div class="rx-prog-line tabular">Linear Progression: <strong>+' + esc(formatCleanNumber(displayProgRx.step)) + ' kg</strong> per completed ' + ex.sets + '×' + displayProgRx.targetReps + ' session' + esc(deloadHoldSuffix) + '</div>';
+                progLineHTML = '<div class="rx-prog-line tabular">Linear Progression: <strong>+' + esc(formatCleanNumber(displayProgRx.step)) + ' kg</strong> per completed ' + ex.sets + '×' + displayProgRx.targetReps + ' session</div>';
               }
             } else if (displayProgRx.mode === "wave") {
-              if (displayProgRx.tm > 0) {
+              if (state.deloadPending) {
+                var wDeloadParts = [];
+                var wBasisParts = [];
+                var wUsedPrev = false;
+                var wUsedWaveRx = false;
+                for (var dsi = 0; dsi < ex.sets; dsi++) {
+                  var wRef = resolveDeloadReferenceKgForSet(wk, ex, v, prev, dsi);
+                  if (wRef.refKg > 0) {
+                    var wDk = computeDeload60Kg(wRef.refKg, v.equipment);
+                    var wPct = Math.round(((parseFloat(wDk) || 0) / wRef.refKg) * 100);
+                    wDeloadParts.push(wDk + " kg (" + wPct + "%)");
+                    wBasisParts.push(formatCleanNumber(wRef.refKg));
+                    if (wRef.bmKgStr) wUsedPrev = true;
+                    else wUsedWaveRx = true;
+                  }
+                }
+                if (wDeloadParts.length > 0) {
+                  var wBasisKind = (wUsedWaveRx && !wUsedPrev)
+                    ? ("Week " + displayProgRx.week + " sets")
+                    : ((wUsedPrev && !wUsedWaveRx) ? "Prev sets" : "ref sets");
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held for deload</strong> · ' + esc(wDeloadParts.join(", ")) + ' × 5 reps (from ' + esc(wBasisParts.join(" / ")) + ' kg ' + esc(wBasisKind) + ')</div>';
+                } else {
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held for deload</strong> · 5 reps per set (set Training Max in Edit or enter light loads)</div>';
+                }
+              } else if (displayProgRx.tm > 0) {
                 var waveSetsSummary = displayProgRx.setsRx.map(function (ws) {
                   return formatCleanNumber(ws.kg) + "×" + ws.repsLabel;
                 }).join(", ");
                 if (displayProgRx.fails > 0) {
                   var waveRetryReason = displayProgRx.lastReason ? (" — " + displayProgRx.lastReason) : "";
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held</strong> · Retry (' + displayProgRx.fails + '/' + displayProgRx.failLimit + ' misses' + esc(waveRetryReason) + ') · TM ' + esc(formatCleanNumber(displayProgRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg' + esc(deloadHoldSuffix) + '</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held</strong> · Retry (' + displayProgRx.fails + '/' + displayProgRx.failLimit + ' misses' + esc(waveRetryReason) + ') · TM ' + esc(formatCleanNumber(displayProgRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg</div>';
                 } else if (displayProgRx.lastOutcome === "reset") {
                   var prevTmPart = displayProgRx.prevTm > 0 ? (formatCleanNumber(displayProgRx.prevTm) + " → " + formatCleanNumber(displayProgRx.tm) + " kg") : (formatCleanNumber(displayProgRx.tm) + " kg");
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · TM −10%</strong> · Reset (' + esc(prevTmPart) + ' after ' + displayProgRx.failLimit + '/' + displayProgRx.failLimit + ' misses) → ' + esc(waveSetsSummary) + ' kg' + esc(deloadHoldSuffix) + '</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · TM −10%</strong> · Reset (' + esc(prevTmPart) + ' after ' + displayProgRx.failLimit + '/' + displayProgRx.failLimit + ' misses) → ' + esc(waveSetsSummary) + ' kg</div>';
                 } else {
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ')</strong> · TM ' + esc(formatCleanNumber(displayProgRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg' + esc(deloadHoldSuffix) + '</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ')</strong> · TM ' + esc(formatCleanNumber(displayProgRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg</div>';
                 }
               } else {
                 var wavePctSummary = displayProgRx.setsRx.map(function (ws) {
@@ -10844,9 +11075,9 @@
                 }).join(", ");
                 if (displayProgRx.fails > 0) {
                   var waveNoTmReason = displayProgRx.lastReason ? (" — " + displayProgRx.lastReason) : "";
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held</strong> · Retry (' + displayProgRx.fails + '/' + displayProgRx.failLimit + ' misses' + esc(waveNoTmReason) + ') · Set Training Max in Edit (' + esc(wavePctSummary) + ')' + esc(deloadHoldSuffix) + '</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held</strong> · Retry (' + displayProgRx.fails + '/' + displayProgRx.failLimit + ' misses' + esc(waveNoTmReason) + ') · Set Training Max in Edit (' + esc(wavePctSummary) + ')</div>';
                 } else {
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ')</strong> · Set Training Max in Edit (' + esc(wavePctSummary) + ')' + esc(deloadHoldSuffix) + '</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ')</strong> · Set Training Max in Edit (' + esc(wavePctSummary) + ')</div>';
                 }
               }
             }
@@ -10889,8 +11120,11 @@
                   rxSetReps = progRx.setsRx[i].repsLabel;
                 }
               }
-              var kgPh = rxSetKg || (p && p.kg ? p.kg : (isBw ? "BW/kg" : "kg"));
-              var rpPh = rxSetReps || (p && p.reps ? p.reps : String(v.maxReps));
+              var deloadRowRef = (state.deloadPending && displayProgRx) ? resolveDeloadReferenceKgForSet(wk, ex, v, prev, i) : null;
+              var deloadRowKgPh = (deloadRowRef && deloadRowRef.refKg > 0) ? computeDeload60Kg(deloadRowRef.refKg, v.equipment) : "";
+              var deloadRowRpPh = (state.deloadPending && displayProgRx) ? (displayProgRx.mode === "wave" ? "5" : String(displayProgRx.targetReps || v.maxReps)) : "";
+              var kgPh = rxSetKg || deloadRowKgPh || (p && p.kg ? p.kg : (isBw ? "BW/kg" : "kg"));
+              var rpPh = rxSetReps || deloadRowRpPh || (p && p.reps ? p.reps : String(v.maxReps));
               var tagKey = v.id + "_" + i;
               var sTag = state.setTags[tagKey] || "";
 
@@ -10981,7 +11215,7 @@
                 '</div>' +
               '</div>' +
               '<div class="rx-row tabular">' +
-                '<span class="rx-pill glass-well">' + ex.sets + ' × ' + esc(v.repsText) + '</span>' +
+                '<span class="rx-pill glass-well">' + ex.sets + ' × ' + esc((state.deloadPending && displayProgRx && displayProgRx.mode === "wave") ? "5" : ((progRx && progRx.mode === "wave" && Array.isArray(progRx.setsRx) && progRx.setsRx.length) ? progRx.setsRx.map(function (ws) { return ws.repsLabel; }).join("/") : v.repsText)) + '</span>' +
                 (ex.restSec === 0
                   ? '<span class="rx-pill glass-well is-rest">' + zeroRestText + '</span>'
                   : '<button type="button" data-action="manual-card-rest" data-sec="' + scaledRest + '" data-label="' + esc(v.name) + '" class="rx-pill glass-well is-rest">' + scaledRest + 's rest</button>') +
@@ -12313,6 +12547,7 @@
         if (activeTab === "tools") renderToolsView();
         if (activeTab === "settings") renderSettingsView();
         renderRestDock();
+        if (typeof renderCoachHeaderSub === "function") renderCoachHeaderSub();
         bindCloseButtonsIn(document);
       }
 
@@ -18014,7 +18249,8 @@
       // =====================================================================
       var COACH_ENDPOINT = "https://ppl-coach.ahmedkassab2009.workers.dev/";
       var COACH_KEY = "pplcoach_chat_v1";
-      var MEDIA_META_CACHE_KEY = "atlas_exercise_media_meta_v2";
+      var MEDIA_META_CACHE_KEY = "atlas_exercise_media_meta_v3";
+      try { safeStorageRemove("atlas_exercise_media_meta_v1"); safeStorageRemove("atlas_exercise_media_meta_v2"); } catch (e) {}
       var MEDIA_CACHE_BUCKET = "atlas-exercise-media-v1";
       var MEDIA_IDB_NAME = "atlas_exercise_media_idb_v1";
       var MEDIA_IDB_STORE = "blobs";
@@ -18030,9 +18266,25 @@
       }
 
       function sanitizeStoredMediaMeta(rawMedia) {
-        if (!rawMedia || typeof rawMedia !== "object" || !rawMedia.url) return null;
+        if (!rawMedia || typeof rawMedia !== "object") return null;
+        if (rawMedia.type === "instruction") {
+          if (!rawMedia.title || !rawMedia.pattern) return null;
+          return {
+            type: "instruction",
+            exerciseId: String(rawMedia.exerciseId || ""),
+            title: String(rawMedia.title || ""),
+            muscle: String(rawMedia.muscle || ""),
+            equipment: String(rawMedia.equipment || ""),
+            pattern: String(rawMedia.pattern || ""),
+            setup: String(rawMedia.setup || ""),
+            cues: Array.isArray(rawMedia.cues) ? rawMedia.cues.map(String).slice(0, 3) : []
+          };
+        }
+        if (!rawMedia.url) return null;
         return {
           key: String(rawMedia.key || ""),
+          exerciseId: String(rawMedia.exerciseId || ""),
+          exerciseName: String(rawMedia.exerciseName || ""),
           title: String(rawMedia.title || ""),
           type: rawMedia.type === "frames" ? "frames" : (rawMedia.type === "gif" ? "gif" : "image"),
           url: String(rawMedia.url || ""),
@@ -18339,9 +18591,12 @@
 
       var FREE_TEXT_MOVEMENT_TOKENS = {
         squat: 1, press: 1, row: 1, deadlift: 1, curl: 1, extension: 1,
-        pulldown: 1, pullover: 1, pushdown: 1, fly: 1, raise: 1, lunge: 1,
+        pulldown: 1, pullover: 1, pushdown: 1, pressdown: 1, fly: 1, raise: 1, lunge: 1,
         crunch: 1, plank: 1, rollout: 1, dip: 1, shrug: 1, chin: 1,
-        skullcrusher: 1, hyperextension: 1, adduction: 1, tuck: 1, bend: 1
+        skullcrusher: 1, hyperextension: 1, adduction: 1, abduction: 1, clamshell: 1,
+        tuck: 1, bend: 1, thrust: 1, bridge: 1, clean: 1, swing: 1, carry: 1, march: 1,
+        step: 1, woodchop: 1, woodchopper: 1, pallof: 1, rotation: 1, twist: 1,
+        kickback: 1, wheel: 1, situp: 1, nordic: 1, sissy: 1
       };
 
       function detectNamedProgrammeExercise(questionText) {
@@ -18375,6 +18630,11 @@
           activeWk.exercises.forEach(function (ex) {
             var v = getSlotVariant(activeWk.id, ex);
             if (v) pushCatEntry(v.id, v.name, 3);
+          });
+        }
+        if (state && Array.isArray(state.addedExercises)) {
+          state.addedExercises.forEach(function (ae) {
+            if (ae && ae.id && ae.name) pushCatEntry(ae.id, ae.name, 2);
           });
         }
 
@@ -18450,12 +18710,602 @@
         return null;
       }
 
+      // --- Layer 2 Visual Instruction Card Engine (14 Movement Patterns, Offline-Ready Inline SVG) ---
+      var MOVEMENT_PATTERNS = [
+        "Horizontal press",
+        "Vertical press",
+        "Horizontal pull",
+        "Vertical pull",
+        "Squat",
+        "Hinge",
+        "Lunge",
+        "Knee flexion",
+        "Calf raise",
+        "Shoulder raise",
+        "Elbow flexion",
+        "Elbow extension",
+        "Trunk and carry",
+        "Hip adduction and abduction"
+      ];
+
+      // Single ordered classification table mapping every built-in or custom exercise to one of the 14 movement patterns.
+      var MOVEMENT_PATTERN_TABLE = [
+        { pattern: "Calf raise", rx: /\b(?:calf|calves|gastroc|soleus|tibialis|donkey\s+raise|toe\s+press)\b/ },
+        { pattern: "Hip adduction and abduction", rx: /\b(?:adduct|abduct|clamshell|inner\s+thigh|outer\s+thigh|copenhagen|fire\s+hydrant)/ },
+        { pattern: "Squat", rx: /\breverse\s+nordic\b/ },
+        { pattern: "Lunge", rx: /\b(?:lunge|split\s+squat|bulgarian|step-up|step\s+up|pistol\s+squat|single-leg\s+press|single-leg\s+leg\s+press)\b/ },
+        { pattern: "Trunk and carry", rx: /\b(?:crunch|ab\s*wheel|ab-strap|rollout|plank|pallof|anti-rotation|woodchop|woodchopper|oblique|torso\s+rotation|russian\s+twist|windshield|leg\s+raise|knee\s+raise|hip\s+raise|captain'?s\s+chair|suitcase|farmer|carry|waiter'?s?\s+walk|side\s+bend|side-bench|stir-the-pot|body-saw|fallout|sit-up|situp|v-up|dead\s+bug|bird\s+dog|hollow\s+hold|dragon\s+flag|l-sit|hanging\s+tuck|knee\s+tuck|ab\s+tuck|loaded\s+march)\b/ },
+        { pattern: "Hinge", rx: /\b(?:glute-ham\s+extension|hyperextension|back\s+extension|hip\s+extension)\b/ },
+        { pattern: "Knee flexion", rx: /\b(?:leg\s+curl|hamstring\s+curl|nordic|single-leg\s+machine\s+curl|glute-ham\s+raise|ghr|sliding\s+curl|ball\s+curl)\b/ },
+        { pattern: "Hinge", rx: /\b(?:deadlift|rdl|stiff-leg|stiff\s+leg|hip\s+thrust|glute\s+bridge|glute\s+drive|pull-through|good\s+morning|jefferson\s+curl|power\s+clean|hang\s+clean|clean\s+pull|kettlebell\s+swing)\b/ },
+        { pattern: "Squat", rx: /\b(?:squat|leg\s+press|hack\s+press|pendulum|leg\s+extension|single-leg\s+machine\s+extension|quad\s+extension|sissy)\b/ },
+        { pattern: "Elbow extension", rx: /\b(?:tricep|pushdown|pressdown|skullcrusher|jm\s+press|close-grip\s+bench|close\s+grip\s+bench|bench\s+dip|upright\s+dip|triceps?\s+dip|overhead\s+(?:rope\s+|cable\s+|db\s+|dumbbell\s+|machine\s+|two-hand\s+|ez-bar\s+|bar\s+)*ext|single-arm\s+overhead\s+ext|french\s+press|tate\s+press|kickback)\b/ },
+        { pattern: "Elbow flexion", rx: /\b(?:bicep|curl|preacher|hammer|brachialis|brachioradialis|bayesian|pinwheel|zottman|concentration)\b/ },
+        { pattern: "Horizontal pull", rx: /\b(?:face\s+pull|rear-delt\s+row|rear\s+delt\s+row)\b/ },
+        { pattern: "Shoulder raise", rx: /\b(?:lateral\s+raise|side\s+raise|front\s+raise|y-raise|rear-delt|rear\s+delt|rear\s+fly|rear\s+cable\s+fly|reverse\s+pec\s+deck|reverse\s+fly|lu\s+raise|upright\s+row|(?:cable|db|dumbbell|machine|lean-away|behind-back|chest-supported|bench-braced|side-lying)\s+(?:lateral\s+|side\s+|front\s+|rear\s+)*raise)\b/ },
+        { pattern: "Vertical press", rx: /\b(?:overhead\s+press|shoulder\s+press|military\s+press|ohp|arnold\s+press|push\s+press|landmine\s+press|viking\s+press|z-press|(?:seated|standing|machine|smith|db|dumbbell|barbell|iso-lateral)\s+(?:db\s+|dumbbell\s+|barbell\s+|machine\s+|smith\s+)*(?:shoulder|overhead)\s+press|seated\s+smith\s+press|standing\s+db\s+press)\b/ },
+        { pattern: "Vertical pull", rx: /\b(?:pull-up|pullup|chin-up|chinup|pulldown|lat\s+pull|pullover|straight-arm\s+pull|straight\s+arm\s+pull|rack\s+chin|assisted\s+pull|assisted\s+chin)\b/ },
+        { pattern: "Horizontal pull", rx: /\b(?:row|rowing|rows|t-bar|shrug|kelso|rhomboid|scapular|pendlay)\b/ },
+        { pattern: "Horizontal press", rx: /\b(?:bench\s+press|chest\s+press|incline.*press|decline.*press|flat.*press|converging.*press|pin-loaded.*press|floor\s+press|cable\s+press|pec\s+deck|fly|flye|flies|flys|crossover|push-up|pushup|dip|dips|svend)\b/ },
+        { pattern: "Horizontal press", muscleIdx: 0 },
+        { pattern: "Horizontal pull", muscleIdx: 1 },
+        { pattern: "Vertical press", muscleIdx: 2 },
+        { pattern: "Squat", muscleIdx: 3 },
+        { pattern: "Hinge", muscleIdx: 4 },
+        { pattern: "Elbow flexion", muscleIdx: 5 },
+        { pattern: "Trunk and carry", muscleIdx: 6 },
+        { pattern: "Calf raise", muscleIdx: 7 }
+      ];
+
+      function cleanAuditMuscleName(muscleIdx) {
+        var row = AUDIT_ROWS[muscleIdx] || AUDIT_ROWS[0];
+        return String(row && row.name ? row.name : "Chest").replace(/\s*\([^)]*\)\s*$/, "").trim();
+      }
+
+      function lookupExerciseMetaAnywhere(exerciseId, exerciseName) {
+        var rawId = String(exerciseId || "").trim();
+        var baseId = baseAddedVariantId(rawId);
+        var found = null;
+        if (rawId && typeof findAddedExerciseMetaById === "function") {
+          var added = findAddedExerciseMetaById(rawId);
+          if (added) {
+            found = {
+              id: rawId,
+              name: exerciseName || added.name || "",
+              equipment: added.equipment || "",
+              cue: added.cue || "",
+              target: added.target || "",
+              theme: added.theme || ""
+            };
+          }
+        }
+        var activeWk = getActiveWorkout();
+        if (activeWk && Array.isArray(activeWk.exercises)) {
+          for (var ai = 0; ai < activeWk.exercises.length; ai++) {
+            var aEx = activeWk.exercises[ai];
+            if (!aEx || !aEx.variants) continue;
+            for (var avk = 0; avk < VARIANT_KEYS.length; avk++) {
+              var aOpt = aEx.variants[VARIANT_KEYS[avk]];
+              if (aOpt && ((rawId && aOpt.id === rawId) || (baseId && aOpt.id === baseId))) {
+                return {
+                  id: aOpt.id,
+                  name: exerciseName || aOpt.name,
+                  equipment: aOpt.equipment || "",
+                  cue: aOpt.cue || "",
+                  target: aEx.target || "",
+                  theme: activeWk.theme || ""
+                };
+              }
+            }
+          }
+        }
+        for (var ci = 0; ci < CYCLES.length; ci++) {
+          var cid = CYCLES[ci].id;
+          var progs = [
+            (state && state.programs && state.programs[cid]) ? state.programs[cid] : null,
+            buildDefaultProgram(cid)
+          ];
+          for (var pi = 0; pi < progs.length; pi++) {
+            var pObj = progs[pi];
+            if (!pObj || !Array.isArray(pObj.days)) continue;
+            for (var di = 0; di < pObj.days.length; di++) {
+              var d = pObj.days[di];
+              if (!d || !Array.isArray(d.exercises)) continue;
+              for (var ei = 0; ei < d.exercises.length; ei++) {
+                var ex = d.exercises[ei];
+                if (!ex || !ex.variants) continue;
+                for (var vkIdx = 0; vkIdx < VARIANT_KEYS.length; vkIdx++) {
+                  var opt = ex.variants[VARIANT_KEYS[vkIdx]];
+                  if (!opt) continue;
+                  if ((rawId && opt.id === rawId) || (baseId && opt.id === baseId)) {
+                    return {
+                      id: opt.id,
+                      name: exerciseName || opt.name,
+                      equipment: opt.equipment || "",
+                      cue: opt.cue || "",
+                      target: ex.target || "",
+                      theme: d.theme || ""
+                    };
+                  }
+                  if (!found && !rawId && exerciseName && String(opt.name).toLowerCase() === String(exerciseName).trim().toLowerCase()) {
+                    found = {
+                      id: opt.id,
+                      name: opt.name,
+                      equipment: opt.equipment || "",
+                      cue: opt.cue || "",
+                      target: ex.target || "",
+                      theme: d.theme || ""
+                    };
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (found) return found;
+        if (baseId && BUILTIN_VARIANT_META[baseId]) {
+          var bm = BUILTIN_VARIANT_META[baseId];
+          return {
+            id: baseId,
+            name: exerciseName || bm.name || "",
+            equipment: bm.equipment || "",
+            cue: bm.cue || "",
+            target: bm.target || "",
+            theme: bm.theme || ""
+          };
+        }
+        return null;
+      }
+
+      function cleanCustomExerciseDisplayTitle(rawName) {
+        var s = String(rawName || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+        s = s
+          .replace(/^(?:how\s+do\s+i\s+(?:do|perform|set\s+up|execute)|show\s+me\s+(?:how\s+to\s+do\s+)?|form\s+(?:for|on)|cues?\s+(?:for|on)|technique\s+(?:for|on)|what\s+is\s+the\s+form\s+for)\s+/i, "")
+          .replace(/^(?:the|a|an|my)\s+/i, "")
+          .replace(/\s+(?:form|technique|cues?|setup|execution|properly|correctly)\s*\?*$/i, "")
+          .replace(/[?!.]+$/g, "")
+          .trim();
+        if (!s) return "Custom Exercise";
+        if (s === s.toLowerCase()) {
+          s = s.replace(/\b([a-z])([a-z']*)/g, function (_m, c1, rest) {
+            var w = (c1 + rest).toLowerCase();
+            if (w === "db") return "DB";
+            if (w === "bb") return "Barbell";
+            if (w === "rdl") return "RDL";
+            if (w === "ohp") return "OHP";
+            if (w === "ez") return "EZ";
+            return c1.toUpperCase() + rest;
+          });
+        }
+        return s.length > 68 ? s.slice(0, 68).trim() : s;
+      }
+
+      function inferEquipmentFromText(nameStr, explicitEquip) {
+        if (explicitEquip && String(explicitEquip).trim()) return String(explicitEquip).trim();
+        var n = String(nameStr || "").toLowerCase();
+        if (/\b(?:cable|rope|pulley|crossover|pulldown|pushdown|woodchop|pallof|face\s+pull|pull-through|bayesian)\b/.test(n)) return "Cable";
+        if (/\b(?:smith)\b/.test(n)) return "Smith";
+        if (/\b(?:db|dumbbell|dumbbells|arnold|zottman|pinwheel|tate)\b/.test(n)) return "Dumbbells";
+        if (/\b(?:kettlebell|\bkb\b)\b/.test(n)) return "Kettlebell";
+        if (/\b(?:ez-bar|ez\s+bar)\b/.test(n)) return "Barbell";
+        if (/\b(?:machine|pec\s+deck|leg\s+press|hack\s+squat|pendulum|leg\s+extension|leg\s+curl|iso-lateral|hammer\s+strength|converging|pin-loaded|assisted|glute\s+drive)\b/.test(n)) return "Machine";
+        if (/\b(?:push-up|pushup|pull-up|pullup|chin-up|chinup|plank|copenhagen|nordic|bird\s+dog|dead\s+bug|hollow|hanging|captain'?s\s+chair|ab\s*wheel|dip|pistol|sissy|clamshell|glute-ham)\b/.test(n)) return "Bodyweight";
+        if (/\b(?:barbell|\bbb\b|deadlift|\brdl\b|bench\s+press|overhead\s+press|military\s+press|back\s+squat|front\s+squat|zercher|good\s+morning|power\s+clean|hang\s+clean|pendlay|t-bar|trap-bar|landmine)\b/.test(n)) return "Barbell";
+        return "Gym";
+      }
+
+      function classifyMovementPattern(displayName, variantId, equipment, fallbackTheme, slotTarget) {
+        var nRaw = String(displayName || "").toLowerCase();
+        var nNorm = normalizeMatchTokens(displayName || "").join(" ");
+        var n = nRaw + " | " + nNorm;
+        var t = String(slotTarget || "").toLowerCase();
+        var mIdx = classifyExerciseMuscleIndex(displayName, variantId, equipment, fallbackTheme, slotTarget);
+        if (/seated\s+dip\s+machine/.test(nRaw) && /(?:tricep|skullcrusher|arm)/.test(t)) {
+          return { pattern: "Elbow extension", muscleIdx: 5 };
+        }
+        for (var i = 0; i < MOVEMENT_PATTERN_TABLE.length; i++) {
+          var rule = MOVEMENT_PATTERN_TABLE[i];
+          if (rule.rx && rule.rx.test(n)) {
+            return { pattern: rule.pattern, muscleIdx: mIdx };
+          }
+          if (rule.muscleIdx !== undefined && rule.muscleIdx === mIdx) {
+            return { pattern: rule.pattern, muscleIdx: mIdx };
+          }
+        }
+        return { pattern: "Horizontal press", muscleIdx: mIdx };
+      }
+
+      function renderMovementPatternSVG(patternName) {
+        var label = patternName + " movement pattern";
+        var open = '<svg class="coach-inst-svg" viewBox="0 0 240 116" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(label) + '">' +
+          '<defs>' +
+            '<marker id="atlas-vec-head" markerWidth="6" markerHeight="6" refX="4.8" refY="3" orient="auto">' +
+              '<path d="M0.6 0.8L5.2 3L0.6 5.2" fill="none" stroke="var(--accent-hex)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '</marker>' +
+          '</defs>' +
+          '<line x1="18" y1="98" x2="222" y2="98" stroke="var(--inst-grid)" stroke-width="1.4" stroke-linecap="round"/>' +
+          '<line x1="26" y1="22" x2="26" y2="98" stroke="var(--inst-grid)" stroke-width="1" stroke-dasharray="3 3"/>';
+        var body = "";
+        switch (patternName) {
+          case "Horizontal press":
+            body =
+              '<rect x="52" y="72" width="104" height="7" rx="3.5" fill="var(--inst-equip)"/>' +
+              '<line x1="68" y1="79" x2="68" y2="98" stroke="var(--inst-equip)" stroke-width="3" stroke-linecap="round"/>' +
+              '<line x1="140" y1="79" x2="140" y2="98" stroke="var(--inst-equip)" stroke-width="3" stroke-linecap="round"/>' +
+              '<circle cx="114" cy="40" r="14" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="66" cy="64" r="7" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M76 66H138L158 68L170 96" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<path d="M98 66L104 49L114 34" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="98" y1="34" x2="130" y2="34" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round"/>' +
+              '<circle cx="114" cy="34" r="3.4" fill="var(--accent-hex)"/>' +
+              '<line x1="114" y1="56" x2="114" y2="21" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Vertical press":
+            body =
+              '<path d="M84 98V68" stroke="var(--inst-equip)" stroke-width="2.6" stroke-linecap="round"/>' +
+              '<circle cx="116" cy="28" r="15" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="116" cy="46" r="7" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M116 54V78M116 78L104 97M116 78L128 97" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<path d="M100 58L94 42L102 24M132 58L138 42L130 24" stroke="var(--inst-figure)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="88" y1="24" x2="144" y2="24" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round"/>' +
+              '<line x1="158" y1="54" x2="158" y2="20" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Horizontal pull":
+            body =
+              '<line x1="184" y1="24" x2="184" y2="98" stroke="var(--inst-equip)" stroke-width="3.2" stroke-linecap="round"/>' +
+              '<circle cx="184" cy="56" r="4" fill="var(--inst-equip)"/>' +
+              '<line x1="180" y1="56" x2="124" y2="56" stroke="rgba(var(--accent-rgb),0.45)" stroke-width="1.8" stroke-dasharray="3 3"/>' +
+              '<circle cx="98" cy="56" r="13" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="96" cy="36" r="7" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M96 44V74L130 74L142 97" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<path d="M98 52L108 62L124 56" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="156" y1="45" x2="114" y2="45" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Vertical pull":
+            body =
+              '<line x1="76" y1="18" x2="164" y2="18" stroke="var(--inst-equip)" stroke-width="3.4" stroke-linecap="round"/>' +
+              '<line x1="120" y1="18" x2="120" y2="34" stroke="rgba(var(--accent-rgb),0.45)" stroke-width="2"/>' +
+              '<line x1="94" y1="34" x2="146" y2="34" stroke="var(--accent-hex)" stroke-width="3" stroke-linecap="round"/>' +
+              '<circle cx="120" cy="56" r="14" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="120" cy="48" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M120 56V82M120 82L106 97M120 82L134 97" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<path d="M98 34L104 56L116 58M142 34L136 56L124 58" stroke="var(--inst-figure)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="164" y1="28" x2="164" y2="62" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Squat":
+            body =
+              '<circle cx="118" cy="68" r="16" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="126" cy="34" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<line x1="98" y1="43" x2="142" y2="43" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round"/>' +
+              '<path d="M120 43L102 68L132 70L128 97" stroke="var(--inst-figure)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<circle cx="102" cy="68" r="3" fill="var(--accent-hex)"/>' +
+              '<circle cx="132" cy="70" r="3" fill="var(--accent-hex)"/>' +
+              '<line x1="162" y1="74" x2="162" y2="34" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Hinge":
+            body =
+              '<circle cx="98" cy="58" r="16" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="144" cy="40" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M136 45L96 58L110 78L112 97" stroke="var(--inst-figure)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="128" y1="49" x2="128" y2="82" stroke="var(--inst-figure)" stroke-width="2.5" stroke-linecap="round"/>' +
+              '<circle cx="128" cy="84" r="7.5" stroke="var(--accent-hex)" stroke-width="2.8"/>' +
+              '<circle cx="96" cy="58" r="3.4" fill="var(--accent-hex)"/>' +
+              '<path d="M80 46C70 54 70 64 82 70" stroke="var(--accent-hex)" stroke-width="2.1" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Lunge":
+            body =
+              '<circle cx="124" cy="68" r="15" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="122" cy="32" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M122 40V64M122 64L150 68L150 97M122 64L96 82L76 97" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<circle cx="150" cy="68" r="3.2" fill="var(--accent-hex)"/>' +
+              '<circle cx="96" cy="82" r="3.2" fill="var(--accent-hex)"/>' +
+              '<line x1="172" y1="78" x2="172" y2="38" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Knee flexion":
+            body =
+              '<rect x="64" y="62" width="76" height="7" rx="3.5" fill="var(--inst-equip)"/>' +
+              '<line x1="80" y1="69" x2="80" y2="98" stroke="var(--inst-equip)" stroke-width="2.8"/>' +
+              '<line x1="128" y1="69" x2="128" y2="98" stroke="var(--inst-equip)" stroke-width="2.8"/>' +
+              '<circle cx="140" cy="64" r="14" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="72" cy="52" r="6.5" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M80 56L138 62" stroke="var(--inst-figure)" stroke-width="2.9" stroke-linecap="round"/>' +
+              '<line x1="138" y1="62" x2="176" y2="66" stroke="rgba(var(--accent-rgb),0.38)" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round"/>' +
+              '<line x1="138" y1="62" x2="152" y2="32" stroke="var(--accent-hex)" stroke-width="3" stroke-linecap="round"/>' +
+              '<circle cx="138" cy="62" r="3.4" fill="var(--accent-hex)"/>' +
+              '<path d="M174 58C174 44 166 35 156 31" stroke="var(--accent-hex)" stroke-width="2.1" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Calf raise":
+            body =
+              '<rect x="86" y="88" width="44" height="10" rx="3" fill="var(--inst-equip)"/>' +
+              '<circle cx="116" cy="76" r="14" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="116" cy="26" r="6.5" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M116 34V62L116 82L104 88" stroke="var(--inst-figure)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<circle cx="116" cy="82" r="3.4" fill="var(--accent-hex)"/>' +
+              '<line x1="146" y1="86" x2="146" y2="48" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Shoulder raise":
+            body =
+              '<circle cx="120" cy="48" r="16" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="120" cy="30" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M120 38V74M120 74L108 97M120 74L132 97" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="114" y1="45" x2="102" y2="70" stroke="rgba(var(--accent-rgb),0.36)" stroke-width="2.2" stroke-dasharray="3 3" stroke-linecap="round"/>' +
+              '<line x1="126" y1="45" x2="138" y2="70" stroke="rgba(var(--accent-rgb),0.36)" stroke-width="2.2" stroke-dasharray="3 3" stroke-linecap="round"/>' +
+              '<line x1="116" y1="45" x2="78" y2="42" stroke="var(--accent-hex)" stroke-width="2.9" stroke-linecap="round"/>' +
+              '<line x1="124" y1="45" x2="162" y2="42" stroke="var(--accent-hex)" stroke-width="2.9" stroke-linecap="round"/>' +
+              '<path d="M148 68C158 60 164 52 164 45" stroke="var(--accent-hex)" stroke-width="2.1" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Elbow flexion":
+            body =
+              '<circle cx="124" cy="58" r="14" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="114" cy="28" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M114 36V74M114 74L104 97M114 74L124 97" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="118" y1="42" x2="122" y2="60" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round"/>' +
+              '<line x1="122" y1="60" x2="132" y2="82" stroke="rgba(var(--accent-rgb),0.38)" stroke-width="2.3" stroke-dasharray="3 3" stroke-linecap="round"/>' +
+              '<line x1="122" y1="60" x2="144" y2="40" stroke="var(--accent-hex)" stroke-width="3" stroke-linecap="round"/>' +
+              '<circle cx="122" cy="60" r="3.4" fill="var(--accent-hex)"/>' +
+              '<path d="M144 76C152 66 154 52 147 42" stroke="var(--accent-hex)" stroke-width="2.1" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Elbow extension":
+            body =
+              '<line x1="168" y1="20" x2="168" y2="98" stroke="var(--inst-equip)" stroke-width="3" stroke-linecap="round"/>' +
+              '<line x1="168" y1="24" x2="136" y2="54" stroke="rgba(var(--accent-rgb),0.45)" stroke-width="1.8" stroke-dasharray="3 3"/>' +
+              '<circle cx="122" cy="58" r="14" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="110" cy="28" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M110 36V74M110 74L100 97M110 74L120 97" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="114" y1="42" x2="120" y2="58" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round"/>' +
+              '<line x1="120" y1="58" x2="138" y2="50" stroke="rgba(var(--accent-rgb),0.38)" stroke-width="2.3" stroke-dasharray="3 3" stroke-linecap="round"/>' +
+              '<line x1="120" y1="58" x2="132" y2="82" stroke="var(--accent-hex)" stroke-width="3" stroke-linecap="round"/>' +
+              '<circle cx="120" cy="58" r="3.4" fill="var(--accent-hex)"/>' +
+              '<path d="M146 52C148 64 144 74 136 81" stroke="var(--accent-hex)" stroke-width="2.1" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Trunk and carry":
+            body =
+              '<rect x="98" y="48" width="28" height="26" rx="6" fill="rgba(var(--accent-rgb),0.16)" stroke="var(--accent-hex)" stroke-width="1.8"/>' +
+              '<circle cx="112" cy="28" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M112 36V74M112 74L100 97M112 74L124 97M96 44L90 70M128 44L134 70" stroke="var(--inst-figure)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<rect x="84" y="70" width="11" height="11" rx="2.5" stroke="var(--accent-hex)" stroke-width="2.2"/>' +
+              '<rect x="129" y="70" width="11" height="11" rx="2.5" stroke="var(--accent-hex)" stroke-width="2.2"/>' +
+              '<line x1="150" y1="58" x2="178" y2="58" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Hip adduction and abduction":
+            body =
+              '<circle cx="120" cy="56" r="15" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="120" cy="28" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M120 36V62" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round"/>' +
+              '<line x1="120" y1="62" x2="90" y2="95" stroke="var(--accent-hex)" stroke-width="2.9" stroke-linecap="round"/>' +
+              '<line x1="120" y1="62" x2="150" y2="95" stroke="var(--accent-hex)" stroke-width="2.9" stroke-linecap="round"/>' +
+              '<circle cx="120" cy="62" r="3.4" fill="var(--accent-hex)"/>' +
+              '<line x1="98" y1="78" x2="74" y2="78" stroke="var(--accent-hex)" stroke-width="2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>' +
+              '<line x1="142" y1="78" x2="166" y2="78" stroke="var(--accent-hex)" stroke-width="2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+        }
+        return open + body + '</svg>';
+      }
+
+      function stripSelfReferenceFromCue(rawCue, displayName) {
+        var c = String(rawCue || "").replace(/\s+/g, " ").trim();
+        if (!c) return "";
+        var titleNorm = String(displayName || "").trim();
+        if (titleNorm && titleNorm.length >= 4) {
+          var escTitle = titleNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          c = c.replace(new RegExp("^" + escTitle + "\\s*[:—–-]\\s*", "i"), "").trim();
+        }
+        if (!c) return "";
+        c = c.charAt(0).toUpperCase() + c.slice(1);
+        if (!/[.!?]$/.test(c)) c += ".";
+        return c;
+      }
+
+      function buildInstructionCopyForMovement(displayName, equipment, pattern, seedCue) {
+        var n = String(displayName || "").toLowerCase();
+        var eq = String(equipment || "Gym");
+        var isUnilateral = /\b(?:single-arm|one-arm|single-leg|one-leg|unilateral|bulgarian|split\s+squat|suitcase|side\s+bend|copenhagen|pistol|kickback|concentration|meadows)\b/.test(n);
+        var angleNote = "";
+        if (/\b30°|\b30\s*deg|\blow\s+incline/.test(n)) angleNote = "Set the bench to a low 30° incline";
+        else if (/\b45°/.test(n) && !/leg\s+press|glute-ham|hyperextension|back\s+extension/.test(n)) angleNote = "Set the bench to a 45° incline";
+        else if (/\bincline\b/.test(n)) angleNote = "Set the bench to an upper-chest/shoulder incline (30°–45°)";
+        else if (/\bdecline\b/.test(n)) angleNote = "Secure your hips and legs on a slight decline bench";
+        else if (/\bchest-supported|bench-braced|seal\s+row|spider\s+curl/.test(n)) angleNote = "Brace your sternum firmly against the angled support pad";
+        else if (/\bpreacher\b/.test(n)) angleNote = "Seat your armpits snugly over the top of the preacher pad";
+        else if (/\bhanging|captain'?s\s+chair\b/.test(n)) angleNote = "Establish an active shoulder hang or forearm brace with ribs stacked";
+        else if (/\bkneeling|half-kneeling|ab\s*wheel\b/.test(n)) angleNote = "Set your knees on a pad with glutes lightly squeezed and ribs down";
+        else if (/\bseated\b/.test(n)) angleNote = "Sit tall with hips and upper back locked into the pad";
+        else if (/\blying|supine|skullcrusher|floor\s+press\b/.test(n)) angleNote = "Lie flat with shoulder blades tucked and feet planted firmly";
+        else if (/\blean-away\b/.test(n)) angleNote = "Hold the upright post with your free hand and lean away at a slight angle";
+        else if (/\bbehind-back|bayesian\b/.test(n)) angleNote = "Step half a pace forward so the cable tracks cleanly behind your torso";
+
+        var gripNote = "";
+        if (/\brope\b/.test(n)) gripNote = "using a neutral rope attachment";
+        else if (/\bv-bar\b/.test(n)) gripNote = "with a compact V-bar handle";
+        else if (/\bez-bar|ez\s+bar\b/.test(n)) gripNote = "on the angled EZ-bar camber to spare your wrists";
+        else if (/\bneutral|hammer|trap-bar|pinwheel\b/.test(n)) gripNote = "with palms facing in a neutral grip";
+        else if (/\bunderhand|reverse-grip|supinated|chin-up\b/.test(n)) gripNote = "with a supinated underhand grip";
+        else if (/\bwide-grip|wide\s+grip\b/.test(n)) gripNote = "with a controlled wide overhand grip";
+        else if (/\bclose-grip|close\s+grip\b/.test(n)) gripNote = "with hands set just inside shoulder width";
+
+        var equipSetup = {
+          Barbell: "Unrack or set the bar close to your centre of mass with wrists stacked",
+          Dumbbells: "Start with dumbbells balanced over the working joints and shoulders packed",
+          Cable: "Set the pulley height to match your line of pull so tension starts before rep one",
+          Machine: "Align the machine pivot with your working joint and lock your torso into the pad",
+          Smith: "Position the bench or your mid-foot directly beneath the guided bar path",
+          Bodyweight: "Set a solid hand or foot anchor and brace your trunk in one rigid line",
+          Kettlebell: "Pack your lats and centre the kettlebell handle cleanly through your palm",
+          Gym: "Set a stable stance and align the load directly with the target joint path"
+        }[eq] || "Set a stable base and align the resistance cleanly with the working joint";
+
+        var anchorTail = /\bhanging|captain'?s\s+chair\b/.test(n)
+          ? ", keeping shoulders packed and legs controlled."
+          : (/\bkneeling|half-kneeling|ab\s*wheel\b/.test(n)
+            ? ", keeping shoulders packed and shins anchored."
+            : ", keeping shoulders packed and feet planted.");
+        var setupSentence = angleNote ? (angleNote + (gripNote ? " " + gripNote : "") + anchorTail) : (equipSetup + (gripNote ? " " + gripNote : "") + ".");
+        if (isUnilateral && !/free hand|unilateral|working side/i.test(setupSentence)) {
+          setupSentence = setupSentence.replace(/\.$/, "") + "; brace your non-working side to prevent torso twist.";
+        }
+
+        var patternDefaults = {
+          "Horizontal press": [
+            "Lower under control with elbows tucked roughly 45°–60° until you feel a clean pec stretch.",
+            "Drive smoothly back to full press without letting your shoulders roll forward off the pad.",
+            "Hold ribcage tension throughout so the prime movers—not low-back arch—move the load."
+          ],
+          "Vertical press": [
+            "Brace glutes and abs hard so ribs stay stacked over your pelvis as you press.",
+            "Drive the load straight overhead, moving your head slightly through as the bar clears.",
+            "Lower evenly back to shoulder level with forearms vertical beneath the handles."
+          ],
+          "Horizontal pull": [
+            "Initiate by gliding your shoulder blades back rather than jerking with your lower back.",
+            "Pull elbows past your torso toward your hips or upper back and hold a brief squeeze.",
+            "Let the weight protract your shoulder blades smoothly on the return without losing chest posture."
+          ],
+          "Vertical pull": [
+            "Depress your shoulder blades first, then drive elbows down toward your front pockets.",
+            "Keep your chest proud to meet the pull without swinging backward through your hips.",
+            "Control the upward return into a full lat stretch while keeping shoulders out of your ears."
+          ],
+          "Squat": (/leg\s+extension|single-leg\s+machine\s+extension|quad\s+extension|reverse\s+nordic|sissy/.test(n))
+            ? [
+                "Keep hips anchored firmly so movement happens cleanly through knee extension.",
+                "Extend smoothly to a controlled 1-second quad squeeze at the top of the arc.",
+                "Lower on a 2–3 second count into full knee bend without bouncing off the stack."
+              ]
+            : [
+                "Take a 360° breath into your belt line and unlock hips and knees together.",
+                "Track knees directly over mid-foot down to full comfortable depth without heel lift.",
+                "Drive evenly through the whole foot, keeping chest and hips rising at the same rate."
+              ],
+          "Hinge": [
+            "Push your hips straight back with a neutral spine while keeping the load or pad close.",
+            "Load tension into hamstrings and glutes without rounding your lumbar spine at the bottom.",
+            "Drive hips through to tall lockout with ribs down—finish with glutes, never low-back hyperextension."
+          ],
+          "Lunge": [
+            "Plant your lead foot flat and descend under control while keeping your torso poised.",
+            "Let the front knee track naturally over your toes to load quads and glutes through full depth.",
+            "Drive predominantly through your front mid-foot and heel to stand tall without hip shift."
+          ],
+          "Knee flexion": [
+            "Pin your pelvis firmly into the pad or floor so your hips cannot pop up mid-rep.",
+            "Curl heels smoothly through full range and pause briefly at peak hamstring contraction.",
+            "Resist the eccentric for 2–3 seconds right down to a controlled straight-knee stretch."
+          ],
+          "Calf raise": [
+            "Lower heels all the way into a deep 2-second stretch at the bottom of every rep.",
+            "Drive straight up through the ball of your big toe rather than rolling onto outer edges.",
+            "Pause 1 second at full ankle plantarflexion without knee bounce."
+          ],
+          "Shoulder raise": [
+            "Sweep your arms outward in the scapular plane, leading with elbows rather than wrists.",
+            "Keep upper traps relaxed so deltoids carry tension up to shoulder height.",
+            "Lower smoothly and stop just shy of resting against your sides to keep constant tension."
+          ],
+          "Elbow flexion": [
+            "Pin your upper arms quiet so the elbow acts as a fixed hinge with zero body swing.",
+            "Curl smoothly to a full squeeze without letting elbows drift forward under the load.",
+            "Lower all the way to full elbow extension under control to load the stretched position."
+          ],
+          "Elbow extension": [
+            "Lock your upper arms in place so all motion comes from extending the elbow joint.",
+            "Extend cleanly to a firm triceps lockout while keeping shoulders down and stable.",
+            "Control the return into deep elbow flexion to load the triceps long head safely."
+          ],
+          "Trunk and carry": [
+            "Exhale lightly to stack your ribcage directly over your pelvis before taking tension.",
+            "Move or stride smoothly while resisting any unwanted spinal extension, twist, or side-tilt.",
+            "Breathe behind the brace and stop the set before posture or hip level drifts."
+          ],
+          "Hip adduction and abduction": [
+            "Anchor your pelvis square against the seat or floor so your lumbar spine stays quiet.",
+            "Drive smoothly through the full hip arc and hold a 1-second contraction at end range.",
+            "Return slowly under tension without letting the weight stack clank or knees collapse."
+          ]
+        };
+
+        var pCues = patternDefaults[pattern] || patternDefaults["Horizontal press"];
+        var finalCues = [];
+        var cleanedSeed = stripSelfReferenceFromCue(seedCue, displayName);
+        if (cleanedSeed) {
+          finalCues.push(cleanedSeed);
+          finalCues.push(pCues[1]);
+          finalCues.push(pCues[2]);
+        } else {
+          finalCues.push(pCues[0]);
+          finalCues.push(pCues[1]);
+          finalCues.push(pCues[2]);
+        }
+        return {
+          setup: setupSentence,
+          cues: finalCues
+        };
+      }
+
+      function buildVisualInstructionMedia(exCtx) {
+        if (!exCtx || (!exCtx.exerciseId && !exCtx.exerciseName)) return null;
+        var meta = lookupExerciseMetaAnywhere(exCtx.exerciseId, "");
+        if (!meta && exCtx.exerciseName) {
+          meta = lookupExerciseMetaAnywhere("", exCtx.exerciseName);
+        }
+        var providedName = String(exCtx.exerciseName || "").trim();
+        var metaOrigName = meta && meta.name ? String(meta.name).trim() : "";
+        var sameAsMeta = !providedName || !metaOrigName || (normalizeMatchTokens(providedName).join(" ") === normalizeMatchTokens(metaOrigName).join(" "));
+        var rawTitle = sameAsMeta ? (metaOrigName || providedName) : providedName;
+        var displayName = (meta && sameAsMeta) ? String(rawTitle).trim() : cleanCustomExerciseDisplayTitle(rawTitle);
+        if (!displayName) displayName = "Exercise Form Cue";
+        var equip = sameAsMeta
+          ? inferEquipmentFromText(displayName, meta && meta.equipment ? meta.equipment : "")
+          : inferEquipmentFromText(displayName, "");
+        if (equip === "Gym" && meta && meta.equipment) equip = meta.equipment;
+        var activeWk = getActiveWorkout();
+        var fallbackTheme = (meta && meta.theme) ? meta.theme : (activeWk && activeWk.theme ? activeWk.theme : "pushA");
+        var slotTarget = (meta && sameAsMeta && meta.target) ? meta.target : "";
+        var effectiveVarId = sameAsMeta ? (exCtx.exerciseId || (meta && meta.id) || "") : "";
+        var cls = classifyMovementPattern(displayName, effectiveVarId, equip, fallbackTheme, slotTarget);
+        var muscleLabel = cleanAuditMuscleName(cls.muscleIdx);
+        var seedCue = (meta && sameAsMeta && meta.cue) ? meta.cue : "";
+        var copy = buildInstructionCopyForMovement(displayName, equip, cls.pattern, seedCue);
+        return {
+          type: "instruction",
+          exerciseId: String(exCtx.exerciseId || (meta && meta.id) || ""),
+          title: displayName,
+          muscle: muscleLabel,
+          equipment: equip,
+          pattern: cls.pattern,
+          setup: copy.setup,
+          cues: copy.cues
+        };
+      }
+
+      window.__atlasFallbackMediaCard = function (imgEl) {
+        try {
+          var card = imgEl && imgEl.closest ? imgEl.closest(".coach-media-card") : null;
+          if (!card) return;
+          var exId = card.getAttribute("data-ex-id") || "";
+          var exName = card.getAttribute("data-ex-name") || "";
+          var inst = buildVisualInstructionMedia({ exerciseId: exId, exerciseName: exName });
+          if (inst) {
+            card.outerHTML = renderCoachMediaCardHTML(inst);
+          } else {
+            card.remove();
+          }
+        } catch (e) {}
+      };
+
       function requestExerciseMediaFromServer(exCtx) {
         if (!exCtx || (!exCtx.exerciseId && !exCtx.exerciseName)) return Promise.resolve(null);
         var cleanLookupId = baseAddedVariantId(exCtx.exerciseId || "");
         var normNameKey = normalizeMatchTokens(exCtx.exerciseName || "").join(" ");
         var cacheKey = cleanLookupId ? ("id:" + cleanLookupId) : ("name:" + normNameKey);
         var metaMap = loadMediaMetaCache();
+        var attachExCtx = function (mObj) {
+          if (!mObj) return buildVisualInstructionMedia(exCtx);
+          if (mObj.type !== "instruction") {
+            mObj.exerciseId = String(exCtx.exerciseId || "");
+            mObj.exerciseName = String(exCtx.exerciseName || mObj.title || "");
+          }
+          return mObj;
+        };
 
         return fetch(COACH_ENDPOINT, {
           method: "POST",
@@ -18469,17 +19319,21 @@
           if (!res || !res.ok) throw new Error("media_http_" + (res ? res.status : 0));
           return res.json();
         }).then(function (data) {
-          if (!data || !data.ok) return null;
+          if (!data || !data.ok) return buildVisualInstructionMedia(exCtx);
           if (!data.match) {
             saveMediaMetaEntry(cacheKey, null);
-            return null;
+            return buildVisualInstructionMedia(exCtx);
           }
-          saveMediaMetaEntry(cacheKey, data.match);
-          return prepareVerifiedMediaForDisplay(data.match);
+          var taggedMatch = Object.assign({}, data.match, {
+            exerciseId: String(exCtx.exerciseId || ""),
+            exerciseName: String(exCtx.exerciseName || data.match.title || "")
+          });
+          saveMediaMetaEntry(cacheKey, taggedMatch);
+          return prepareVerifiedMediaForDisplay(taggedMatch).then(attachExCtx);
         }).catch(function () {
           var cachedMeta = metaMap[cacheKey];
-          if (!cachedMeta || cachedMeta.none) return null;
-          return prepareVerifiedMediaForDisplay(cachedMeta);
+          if (!cachedMeta || cachedMeta.none) return buildVisualInstructionMedia(exCtx);
+          return prepareVerifiedMediaForDisplay(cachedMeta).then(attachExCtx);
         });
       }
 
@@ -18488,10 +19342,20 @@
         var jobs = [];
         coachMessages.forEach(function (m) {
           if (m && m.role === "assistant" && m.media && m.mediaReady) {
+            if (m.media.type === "instruction") return;
             jobs.push(prepareVerifiedMediaForDisplay(m.media).then(function (okMedia) {
               if (okMedia) {
                 m.media = okMedia;
                 needsRender = true;
+              } else if (!navigator.onLine) {
+                var fbInst = buildVisualInstructionMedia({
+                  exerciseId: m.media.exerciseId || "",
+                  exerciseName: m.media.exerciseName || m.media.title || ""
+                });
+                if (fbInst) {
+                  m.media = fbInst;
+                  needsRender = true;
+                }
               }
             }));
           }
@@ -18534,16 +19398,47 @@
       }
 
       function renderCoachMediaCardHTML(media) {
-        if (!media || !media.url) return "";
+        if (!media) return "";
+        if (media.type === "instruction") {
+          var cueItems = (Array.isArray(media.cues) ? media.cues : []).slice(0, 3).map(function (c) {
+            return "<li>" + esc(c) + "</li>";
+          }).join("");
+          return (
+            '<div class="coach-inst-card" data-pattern="' + esc(media.pattern) + '">' +
+              '<div class="coach-inst-notice">' +
+                '<span>Visual cue card</span>' +
+                '<span class="coach-inst-notice-sub">No photo demo</span>' +
+              '</div>' +
+              '<div class="coach-inst-stage">' +
+                renderMovementPatternSVG(media.pattern) +
+                '<span class="coach-inst-pattern-tag">' + esc(media.pattern) + '</span>' +
+              '</div>' +
+              '<div class="coach-inst-body">' +
+                '<div class="coach-inst-title">' + esc(media.title) + '</div>' +
+                '<div class="coach-inst-pills">' +
+                  (media.muscle ? ('<span class="coach-inst-pill is-muscle">' + esc(media.muscle) + '</span>') : '') +
+                  (media.equipment ? ('<span class="coach-inst-pill">' + esc(media.equipment) + '</span>') : '') +
+                '</div>' +
+                (media.setup ? ('<div class="coach-inst-sec"><span class="coach-inst-lbl">Setup:</span>' + esc(media.setup) + '</div>') : '') +
+                (cueItems ? ('<ul class="coach-inst-cues">' + cueItems + '</ul>') : '') +
+              '</div>' +
+            '</div>'
+          );
+        }
+        if (!media.url) return "";
+        var fallbackExAttr = ' data-ex-id="' + esc(media.exerciseId || "") + '" data-ex-name="' + esc(media.exerciseName || media.title || "") + '"';
         if (media.type === "frames" && Array.isArray(media.frames) && media.frames.length >= 2) {
           var allLoaded = media.frames.every(function (u) { return !!resolvedMediaUrls[u]; });
+          if (!allLoaded && !navigator.onLine) {
+            var offLoopInst = buildVisualInstructionMedia({ exerciseId: media.exerciseId || "", exerciseName: media.exerciseName || media.title || "" });
+            return offLoopInst ? renderCoachMediaCardHTML(offLoopInst) : "";
+          }
           var frameImgs = media.frames.map(function (u, fIdx) {
             var dispSrc = resolvedMediaUrls[u] || u;
-            return '<img src="' + esc(dispSrc) + '" alt="' + esc(media.title || "Exercise movement") + ' pose ' + (fIdx + 1) + '" class="coach-media-img is-frame-layer' + (fIdx === 0 ? ' is-shown' : '') + '" />';
+            return '<img src="' + esc(dispSrc) + '" alt="' + esc(media.title || "Exercise movement") + ' pose ' + (fIdx + 1) + '" class="coach-media-img is-frame-layer' + (fIdx === 0 ? ' is-shown' : '') + '" onerror="window.__atlasFallbackMediaCard&&window.__atlasFallbackMediaCard(this)" />';
           }).join("");
-          if (!allLoaded && !navigator.onLine) return "";
           return (
-            '<div class="coach-media-card">' +
+            '<div class="coach-media-card"' + fallbackExAttr + '>' +
               '<div class="coach-media-stage" data-frame-loop="1">' +
                 frameImgs +
                 '<span class="coach-media-badge">Loop</span>' +
@@ -18556,12 +19451,15 @@
           );
         }
         var displaySrc = resolvedMediaUrls[media.url] || (navigator.onLine ? media.url : "");
-        if (!displaySrc) return "";
+        if (!displaySrc) {
+          var offImgInst = buildVisualInstructionMedia({ exerciseId: media.exerciseId || "", exerciseName: media.exerciseName || media.title || "" });
+          return offImgInst ? renderCoachMediaCardHTML(offImgInst) : "";
+        }
         var badgeLbl = media.type === "gif" ? "GIF" : "Form";
         return (
-          '<div class="coach-media-card">' +
+          '<div class="coach-media-card"' + fallbackExAttr + '>' +
             '<div class="coach-media-stage">' +
-              '<img src="' + esc(displaySrc) + '" alt="' + esc(media.title || "Exercise demonstration") + '" class="coach-media-img" onerror="if(this.parentNode&&this.parentNode.parentNode)this.parentNode.parentNode.remove();" />' +
+              '<img src="' + esc(displaySrc) + '" alt="' + esc(media.title || "Exercise demonstration") + '" class="coach-media-img" onerror="window.__atlasFallbackMediaCard&&window.__atlasFallbackMediaCard(this)" />' +
               '<span class="coach-media-badge">' + badgeLbl + '</span>' +
             '</div>' +
             '<div class="coach-media-meta">' +
@@ -18878,6 +19776,46 @@
         }
       }
 
+      function formatCoachProgressionLabel(cycleId, workoutObj) {
+        var cid = normalizeCycleId(cycleId || (state && state.activeCycle));
+        var cycMeta = getCycleMeta(cid);
+        var progDef = cycMeta && cycMeta.progression ? cycMeta.progression : null;
+        if (!progDef) return "double progression";
+        if (progDef.mode === "linear") return "linear progression";
+        if (progDef.mode === "wave") {
+          var wk = workoutObj || getActiveWorkout();
+          var weekNum = 0;
+          if (wk && Array.isArray(wk.exercises)) {
+            for (var i = 0; i < wk.exercises.length; i++) {
+              var ex = wk.exercises[i];
+              var v = getSlotVariant(wk.id, ex);
+              var eff = resolveEffectiveLiftProgression(cid, wk.id, ex, v);
+              if (eff && eff.mode === "wave" && eff.week >= 1 && eff.week <= 4) {
+                weekNum = eff.week;
+                break;
+              }
+            }
+          }
+          if (!weekNum) {
+            var storedCyc = state && state.progression && state.progression[cid];
+            var storedLifts = (storedCyc && storedCyc.lifts) ? storedCyc.lifts : {};
+            var slotMap = (progDef.slots && wk && progDef.slots[wk.id]) ? progDef.slots[wk.id] : null;
+            var lk = slotMap ? slotMap[Object.keys(slotMap)[0]] : Object.keys(progDef.lifts || {})[0];
+            var st = lk ? storedLifts[lk] : null;
+            weekNum = (st && st.week >= 1 && st.week <= 4) ? st.week : 1;
+          }
+          return "wave · Week " + weekNum;
+        }
+        return "double progression";
+      }
+
+      function renderCoachHeaderSub() {
+        var sub = coachNode("coach-sub");
+        if (!sub) return;
+        var wk = getActiveWorkout();
+        sub.textContent = (wk && wk.title ? wk.title : "Session") + " • " + formatCoachProgressionLabel(state && state.activeCycle, wk);
+      }
+
       function setCoachOpen(next) {
         var drawer = coachNode("coach-drawer");
         var backdrop = coachNode("coach-backdrop");
@@ -18903,11 +19841,7 @@
         }
         renderBottomBar();
         if (coachOpen) {
-          var sub = coachNode("coach-sub");
-          if (sub) {
-            var wk = getActiveWorkout();
-            sub.textContent = wk.title + " • double progression";
-          }
+          renderCoachHeaderSub();
           hydrateOfflineMediaForStoredHistory();
           renderCoachMessages();
           syncCoachViewport();
@@ -19029,7 +19963,7 @@
                 new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2500); })
               ]);
           return waitMedia.then(function (settledMedia) {
-            var finalMedia = settledMedia || resolvedMedia;
+            var finalMedia = settledMedia || resolvedMedia || (targetEx ? buildVisualInstructionMedia(targetEx) : null);
             if (finalMedia && !turnObj.error) {
               turnObj.media = finalMedia;
               turnObj.mediaReady = true;
@@ -19042,9 +19976,10 @@
               content: "Atlas can't reach the server right now. Check your signal and send that again.",
               error: true
             };
-            if (offlineMedia) {
+            var finalOfflineMedia = offlineMedia || (targetEx ? buildVisualInstructionMedia(targetEx) : null);
+            if (finalOfflineMedia) {
               errTurn.error = false;
-              errTurn.media = offlineMedia;
+              errTurn.media = finalOfflineMedia;
               errTurn.mediaReady = true;
             }
             assistantMsgRef = errTurn;
@@ -19163,6 +20098,7 @@
           window.visualViewport.addEventListener("scroll", scheduleModalViewportSync);
         }
         coachMessages = loadCoachMessages();
+        renderCoachHeaderSub();
         renderCoachMessages();
       }
 

@@ -275,7 +275,7 @@ const VERIFIED_EXERCISE_MEDIA = {
   },
   "one_arm_overhead_triceps_ext": {
     "key": "one_arm_overhead_triceps_ext",
-    "title": "Standing Single-Arm Dumbbell Overhead Triceps Extension",
+    "title": "Single-Arm Overhead Triceps Extension",
     "type": "gif",
     "url": "https://upload.wikimedia.org/wikipedia/commons/5/56/Standing-one-arm-triceps-extension-1.gif",
     "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Standing-one-arm-triceps-extension-1.gif",
@@ -1640,7 +1640,7 @@ const VARIANT_ID_TO_MEDIA = {
   "la_2_std": "romanian_deadlift",
   "la_2_shf": null,
   "la_2_bsy": null,
-  "la_2_a2": "back_hyperextension",
+  "la_2_a2": null,
   "la_2_a3": null,
   "la_3_std": "walking_lunges",
   "la_3_shf": null,
@@ -1686,7 +1686,7 @@ const VARIANT_ID_TO_MEDIA = {
   "pb_5a_a1": null,
   "pb_5a_shf": null,
   "pb_5a_bsy": null,
-  "pb_5a_a3": null,
+  "pb_5a_a3": "one_arm_overhead_triceps_ext",
   "pb_5b_bsy": null,
   "pb_5b_std": null,
   "pb_5b_shf": null,
@@ -1790,7 +1790,7 @@ const VARIANT_ID_TO_MEDIA = {
   "loa_2_std": "romanian_deadlift",
   "loa_2_shf": null,
   "loa_2_a1": null,
-  "loa_2_a2": "back_hyperextension",
+  "loa_2_a2": null,
   "loa_2_a3": null,
   "loa_3_std": null,
   "loa_3_shf": null,
@@ -1890,7 +1890,7 @@ const VARIANT_ID_TO_MEDIA = {
   "fba_4_std": null,
   "fba_4_shf": "seated_leg_curl",
   "fba_4_a1": "romanian_deadlift",
-  "fba_4_a2": "back_hyperextension",
+  "fba_4_a2": null,
   "fba_4_a3": null,
   "fba_5_std": null,
   "fba_5_shf": null,
@@ -1906,7 +1906,7 @@ const VARIANT_ID_TO_MEDIA = {
   "fbb_1_shf": null,
   "fbb_1_a1": null,
   "fbb_1_a2": null,
-  "fbb_1_a3": "back_hyperextension",
+  "fbb_1_a3": null,
   "fbb_2_std": null,
   "fbb_2_shf": "lat_pulldown_wide",
   "fbb_2_a1": null,
@@ -3424,6 +3424,15 @@ const MOVEMENT_NAME_RULES = [
   },
   {
     "tokens": [
+      "single",
+      "arm",
+      "overhead",
+      "extension"
+    ],
+    "asset": "one_arm_overhead_triceps_ext"
+  },
+  {
+    "tokens": [
       "ez",
       "bar",
       "skullcrusher"
@@ -3749,14 +3758,6 @@ const MOVEMENT_NAME_RULES = [
       "morning"
     ],
     "asset": "barbell_good_morning"
-  },
-  {
-    "tokens": [
-      "glute",
-      "ham",
-      "extension"
-    ],
-    "asset": "back_hyperextension"
   },
   {
     "tokens": [
@@ -4116,8 +4117,7 @@ const UNCOVERED_MOVEMENT_GUARDS = [
   ],
   [
     "glute",
-    "ham",
-    "raise"
+    "ham"
   ],
   [
     "back",
@@ -4724,13 +4724,6 @@ const UNCOVERED_MOVEMENT_GUARDS = [
   [
     "seated",
     "dumbbell",
-    "overhead",
-    "extension"
-  ],
-  [
-    "cable",
-    "single",
-    "arm",
     "overhead",
     "extension"
   ],
