@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.5.2" />
+  <meta id="meta-app-version" name="app-version" content="1.5.3" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -296,7 +296,11 @@
     button svg *,
     .glass-sheen,
     .specular-rim,
-    .exercise-card::after {
+    .exercise-card::after,
+    .ambient-stage,
+    .ambient-stage *,
+    .top-scrim,
+    .bottom-scrim {
       pointer-events: none !important;
     }
 
@@ -491,9 +495,13 @@
       #coach-drawer.is-open,
       #island-toast,
       #island-toast.is-visible,
-      #rest-dock {
-        transition-property: opacity !important;
+      #scroll-top-btn,
+      #scroll-top-btn.is-visible,
+      #rest-dock,
+      #rest-dock.is-hidden-dock {
+        transition-property: opacity, visibility !important;
         transition-duration: 1ms !important;
+        transition-delay: 0ms !important;
       }
       .modal-card,
       #modal-portal.is-open .modal-card {
@@ -561,7 +569,7 @@
       position: absolute;
       inset: -6px;
       border-radius: 50%;
-      pointer-events: auto;
+      pointer-events: inherit;
     }
     .glass-close-btn:active {
       transform: scale(0.88);
@@ -1301,6 +1309,68 @@
     .liss-badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .liss-title { font-size: 15px; font-weight: 800; color: #ffffff; margin: 6px 0 2px; }
     .liss-sub { font-size: 11.5px; color: rgba(203, 213, 225, 0.80); margin: 0; }
+    .liss-equip-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .liss-equip-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+    .liss-equip-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: rgba(203, 213, 225, 0.72);
+    }
+    .liss-equip-manage-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-hex);
+      border-color: rgba(var(--accent-rgb), 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .seg-track.liss-mode-track {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 4px;
+    }
+    .seg-track.liss-mode-track .seg-thumb {
+      width: calc((100% - 8px) / 3);
+      height: 36px;
+      bottom: auto;
+      transform: translate3d(calc(var(--col, 0) * 100%), calc(var(--row, 0) * 40px), 0);
+    }
+    .seg-track.liss-mode-track .seg-thumb.is-stretching {
+      transform: translate3d(calc(var(--col, 0) * 100%), calc(var(--row, 0) * 40px), 0) scaleX(1.05) scaleY(0.94);
+    }
+    .seg-track.liss-mode-track .seg-btn {
+      height: 36px;
+      min-width: 0;
+      padding: 2px 5px;
+      font-size: 11px;
+      line-height: 1.14;
+      text-align: center;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .seg-track.liss-mode-track .seg-btn-lbl {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      max-width: 100%;
+    }
     .liss-timer-box {
       padding: 12px 13px;
       border-radius: 18px;
@@ -1793,14 +1863,27 @@
       justify-content: space-between;
       -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
       backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      visibility: visible;
       transition:
         transform 0.20s var(--spring-fluid),
-        opacity 0.20s var(--spring-fluid);
+        opacity 0.20s var(--spring-fluid),
+        visibility 0s linear 0s;
     }
     #rest-dock.is-hidden-dock {
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       transform: translate3d(0, 10px, 0) scale(0.94);
+      transition:
+        transform 0.20s var(--spring-fluid),
+        opacity 0.20s var(--spring-fluid),
+        visibility 0s linear 0.20s;
+    }
+    #rest-dock.is-hidden-dock,
+    #rest-dock.is-hidden-dock *,
+    #rest-dock.is-hidden-dock *::before,
+    #rest-dock.is-hidden-dock *::after {
+      pointer-events: none !important;
     }
     #rest-dock.is-compact {
       width: 134px;
@@ -1837,14 +1920,21 @@
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       opacity: 0;
+      visibility: hidden;
       transform: translate3d(0, -10px, 0) scale(0.9);
       pointer-events: none;
-      transition: opacity 0.24s ease, transform 0.28s var(--spring-bounce);
+      transition: opacity 0.24s ease, transform 0.28s var(--spring-bounce), visibility 0s linear 0.28s;
     }
     #scroll-top-btn.is-visible {
       opacity: 1;
+      visibility: visible;
       transform: translate3d(0, 0, 0) scale(1);
       pointer-events: auto;
+      transition: opacity 0.24s ease, transform 0.28s var(--spring-bounce), visibility 0s linear 0s;
+    }
+    #scroll-top-btn:not(.is-visible),
+    #scroll-top-btn:not(.is-visible) * {
+      pointer-events: none !important;
     }
 
     /* Top-Level Popover Portal */
@@ -1856,15 +1946,20 @@
       -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       overscroll-behavior: none;
       touch-action: none;
-      transition: opacity var(--mo-scrim-out);
+      transition: opacity var(--mo-scrim-out), visibility 0s linear 0.16s;
     }
     #popover-scrim.is-open {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
-      transition: opacity var(--mo-scrim-in);
+      transition: opacity var(--mo-scrim-in), visibility 0s linear 0s;
+    }
+    #popover-scrim:not(.is-open) {
+      pointer-events: none !important;
     }
 
     #popover-portal {
@@ -1882,8 +1977,9 @@
       border-radius: 26px;
       padding: 15px;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity var(--mo-sink), translate var(--mo-sink), scale var(--mo-sink);
+      transition: opacity var(--mo-sink), translate var(--mo-sink), scale var(--mo-sink), visibility 0s linear 0.20s;
       max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 140px);
       max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 140px);
       overflow-y: auto;
@@ -1894,8 +1990,15 @@
       translate: -50% 0;
       scale: 1;
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
-      transition: opacity var(--mo-scrim-in), translate var(--mo-rise), scale var(--mo-settle);
+      transition: opacity var(--mo-scrim-in), translate var(--mo-rise), scale var(--mo-settle), visibility 0s linear 0s;
+    }
+    .popover-sheet:not(.is-open),
+    .popover-sheet:not(.is-open) *,
+    .popover-sheet:not(.is-open) *::before,
+    .popover-sheet:not(.is-open) *::after {
+      pointer-events: none !important;
     }
     .popover-hdr {
       display: flex;
@@ -1978,7 +2081,15 @@
       padding: calc(max(var(--safe-top), 14px) + 10px) calc(var(--safe-right) + 16px) calc(max(var(--safe-bottom), 16px) + 20px) calc(var(--safe-left) + 16px);
       color: #f8fafc;
     }
-    .onboarding-screen.is-open { display: flex; }
+    .onboarding-screen:not(.is-open),
+    .onboarding-screen:not(.is-open) * {
+      pointer-events: none !important;
+      visibility: hidden;
+    }
+    .onboarding-screen.is-open {
+      display: flex;
+      visibility: visible;
+    }
     .onboard-top-bar {
       width: 100%;
       max-width: 460px;
@@ -2399,9 +2510,10 @@
       justify-content: center;
       padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       overscroll-behavior: none;
-      transition: opacity var(--mo-scrim-out);
+      transition: opacity var(--mo-scrim-out), visibility 0s linear 0.22s;
     }
     #modal-portal.is-centered {
       align-items: center;
@@ -2419,8 +2531,15 @@
     }
     #modal-portal.is-open {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
-      transition: opacity var(--mo-scrim-in);
+      transition: opacity var(--mo-scrim-in), visibility 0s linear 0s;
+    }
+    #modal-portal:not(.is-open),
+    #modal-portal:not(.is-open) *,
+    #modal-portal:not(.is-open) *::before,
+    #modal-portal:not(.is-open) *::after {
+      pointer-events: none !important;
     }
     .modal-card {
       width: 100%;
@@ -2476,12 +2595,16 @@
       position: fixed;
       inset: 0;
       z-index: 9990;
-      pointer-events: none;
+      pointer-events: none !important;
+      visibility: hidden;
       opacity: 0;
       box-shadow: inset 0 0 42px 10px rgba(var(--accent-rgb), 0.80), inset 0 0 90px 18px rgba(56, 189, 248, 0.45);
       border: 2px solid var(--accent-hex);
     }
-    #edge-strobe.is-flashing { animation: strobePulse 1.15s ease-out forwards; }
+    #edge-strobe.is-flashing {
+      visibility: visible;
+      animation: strobePulse 1.15s ease-out forwards;
+    }
     @keyframes strobePulse {
       0% { opacity: 0; }
       16% { opacity: 1; }
@@ -2498,22 +2621,33 @@
       display: flex;
       justify-content: center;
       pointer-events: none;
+      visibility: hidden;
       opacity: 0;
       transform: translate3d(0, -14px, 0) scale(0.95);
-      transition: opacity 0.16s var(--spring-fluid), transform 0.16s var(--spring-fluid);
+      transition: opacity 0.16s var(--spring-fluid), transform 0.16s var(--spring-fluid), visibility 0s linear 0.16s;
     }
     #island-toast.is-visible {
+      visibility: visible;
       opacity: 1;
       transform: translate3d(0, 0, 0) scale(1);
-      transition-duration: 0.20s;
+      transition: opacity 0.20s var(--spring-fluid), transform 0.20s var(--spring-fluid), visibility 0s linear 0s;
+    }
+    #island-toast:not(.is-visible),
+    #island-toast:not(.is-visible) *,
+    #island-toast:not(.is-visible) *::before,
+    #island-toast:not(.is-visible) *::after {
+      pointer-events: none !important;
     }
     .toast-pill {
-      pointer-events: auto;
+      pointer-events: none;
       max-width: 440px;
       width: 100%;
       border-radius: 999px;
       padding: 9px 12px 9px 14px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    #island-toast.is-visible .toast-pill {
+      pointer-events: auto;
     }
     .toast-action-btn {
       height: 28px;
@@ -2542,15 +2676,20 @@
       -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       overscroll-behavior: none;
       touch-action: none;
-      transition: opacity var(--mo-scrim-out);
+      transition: opacity var(--mo-scrim-out), visibility 0s linear 0.16s;
     }
     #coach-backdrop.is-open {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
-      transition: opacity var(--mo-scrim-in);
+      transition: opacity var(--mo-scrim-in), visibility 0s linear 0s;
+    }
+    #coach-backdrop:not(.is-open) {
+      pointer-events: none !important;
     }
 
     #coach-drawer {
@@ -2558,13 +2697,21 @@
       padding-left: var(--safe-left);
       padding-right: var(--safe-right);
       translate: 0 106%;
-      transition: translate 220ms cubic-bezier(0.40, 0, 0.90, 1);
+      visibility: hidden;
+      transition: translate 220ms cubic-bezier(0.40, 0, 0.90, 1), visibility 0s linear 0.22s;
       pointer-events: none;
     }
     #coach-drawer.is-open {
       translate: 0 0;
+      visibility: visible;
       pointer-events: auto;
-      transition: translate 340ms cubic-bezier(0.22, 0.61, 0.24, 1);
+      transition: translate 340ms cubic-bezier(0.22, 0.61, 0.24, 1), visibility 0s linear 0s;
+    }
+    #coach-drawer:not(.is-open),
+    #coach-drawer:not(.is-open) *,
+    #coach-drawer:not(.is-open) *::before,
+    #coach-drawer:not(.is-open) *::after {
+      pointer-events: none !important;
     }
     #coach-panel {
       width: min(520px, 100%);
@@ -2661,6 +2808,7 @@
       inset: 0;
       margin: auto;
       opacity: 0;
+      pointer-events: none !important;
       transition: opacity 0.28s ease;
     }
     .coach-media-img.is-frame-layer.is-shown {
@@ -2819,7 +2967,7 @@
   <div id="edge-strobe" aria-hidden="true"></div>
 
   <!-- Dynamic Island Top Toast -->
-  <div id="island-toast" role="status" aria-live="polite">
+  <div id="island-toast" role="status" aria-live="polite" aria-hidden="true" inert>
     <div class="toast-pill popover-glass">
       <button type="button" data-action="dismiss-toast" style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;text-align:left;">
         <span class="glass-btn-accent" style="width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
@@ -2835,7 +2983,7 @@
   </div>
 
   <!-- Floating Circular Glass Scroll-To-Top Button -->
-  <button id="scroll-top-btn" type="button" data-action="scroll-top" class="popover-glass" aria-label="Scroll to top">
+  <button id="scroll-top-btn" type="button" data-action="scroll-top" class="popover-glass" aria-label="Scroll to top" aria-hidden="true" inert>
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
   </button>
 
@@ -2985,8 +3133,8 @@
   </nav>
 
   <!-- Unified Atlas Liquid Glass Coach Drawer (Identical across Web, iPhone & Android) -->
-  <div id="coach-backdrop" data-action="coach-close"></div>
-  <div id="coach-drawer" aria-hidden="true">
+  <div id="coach-backdrop" data-action="coach-close" aria-hidden="true"></div>
+  <div id="coach-drawer" aria-hidden="true" inert>
     <div id="coach-panel" class="popover-glass" role="dialog" aria-modal="true" aria-label="Atlas chat">
       <div class="coach-grip" aria-hidden="true"></div>
       <div class="coach-head">
@@ -3012,9 +3160,9 @@
   </div>
 
   <!-- Top-Level Popover Backdrop Scrim & Workout Cycle Popover -->
-  <div id="popover-scrim"></div>
+  <div id="popover-scrim" aria-hidden="true"></div>
   <div id="popover-portal">
-    <div id="sheet-workout" class="popover-sheet popover-glass" role="dialog" aria-label="Select Workout Cycle">
+    <div id="sheet-workout" class="popover-sheet popover-glass" role="dialog" aria-label="Select Workout Cycle" aria-hidden="true" inert>
       <div class="popover-hdr">
         <h3 class="popover-hdr-title">Workout Cycle (A &amp; B)</h3>
         <button type="button" class="glass-close-btn" data-action="close-overlay" data-close-kind="popover" aria-label="Close Workout Cycle Menu">
@@ -3031,10 +3179,10 @@
   <input id="restore-file-input" type="file" accept=".json,application/json" class="hidden" />
 
   <!-- Full-Screen Guided Onboarding Overlay -->
-  <div id="onboarding-screen" class="onboarding-screen" role="dialog" aria-modal="true" aria-label="Programme Setup" aria-hidden="true"></div>
+  <div id="onboarding-screen" class="onboarding-screen" role="dialog" aria-modal="true" aria-label="Programme Setup" aria-hidden="true" inert></div>
 
   <!-- Top-Level Modal Portal -->
-  <div id="modal-portal" role="dialog" aria-modal="true">
+  <div id="modal-portal" role="dialog" aria-modal="true" aria-hidden="true" inert>
     <div class="modal-card popover-glass">
       <div id="modal-header" class="modal-hdr"></div>
       <div id="modal-body" class="modal-body"></div>
@@ -3246,6 +3394,12 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.5.3", date: "December 22, 2026", lines: [
+          "Close buttons at the top of pop-ups, menus, and setup screens now work on the first tap without an invisible notification banner blocking them.",
+          "Every button on iPhone and Android registers cleanly on the first tap, even when your thumb shifts slightly as you press.",
+          "Opening the app or switching back to a programme automatically advances past a workout you already finished, while keeping any day you deliberately picked to repeat.",
+          "You can now add, rename, and remove your own cardio machines on the Zone 2 LISS card alongside Incline Walk, Bike, and Elliptical."
+        ] },
         { version: "1.5.2", date: "December 21, 2026", lines: [
           "5/3/1 holds your wave week when you miss a prescribed rep target or run a deload session, and drops the training max 10% back to Week 1 after three straight misses.",
           "The Muscle Volume Audit in Stats now counts only sessions from your active programme, so its set totals and percentages match the blueprint it compares against.",
@@ -6315,7 +6469,7 @@
           sessionStartedAt: null,
           lastAppearanceFocus: "theme",
           lastBackupAt: null,
-          liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, modeByDay: {}, doneByDay: {} },
+          liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, customModes: [], modeByDay: {}, doneByDay: {} },
           history: [],
           addedExercises: {},
           variantTracks: {},
@@ -6388,6 +6542,169 @@
         var n = parseInt(s, 10);
         if (isNaN(n) || !isFinite(n) || n < 0) return "";
         return String(Math.min(999, n));
+      }
+
+      var BUILTIN_LISS_MODES = [
+        { id: "walk", name: "Incline Walk", desc: "Incline Treadmill Walk • 8–12% grade @ 4.5–5.2 km/h", builtin: true },
+        { id: "bike", name: "Bike", desc: "Stationary Spin Bike • 80–90 RPM (protects lower-body recovery)", builtin: true },
+        { id: "elliptical", name: "Elliptical", desc: "Zero-Impact Elliptical • Conversational nasal-breathing pace", builtin: true }
+      ];
+      var BUILTIN_LISS_ID_MAP = { walk: 1, bike: 1, elliptical: 1 };
+
+      function sanitizeLissEquipmentName(raw) {
+        return String(raw === null || raw === undefined ? "" : raw).replace(/\s+/g, " ").trim().slice(0, 28);
+      }
+
+      function sanitizeCustomLissModes(rawArr) {
+        if (!Array.isArray(rawArr) || !rawArr.length) return [];
+        var out = [];
+        var seenIds = { walk: 1, bike: 1, elliptical: 1 };
+        var seenNames = { "incline walk": 1, "bike": 1, "elliptical": 1 };
+        for (var i = 0; i < rawArr.length && out.length < 24; i++) {
+          var item = rawArr[i];
+          if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+          var nm = sanitizeLissEquipmentName(item.name);
+          if (!nm) continue;
+          var nmKey = nm.toLowerCase();
+          if (seenNames[nmKey]) continue;
+          var rawId = String(item.id || "").trim().slice(0, 48);
+          var rawIdLow = rawId.toLowerCase();
+          if (rawIdLow === "walk" || rawIdLow === "bike" || rawIdLow === "elliptical") continue;
+          if (!rawId || !/^[A-Za-z0-9_-]+$/.test(rawId) || seenIds[rawId]) {
+            rawId = "liss_" + Date.now().toString(36) + "_" + (i + 1) + "_" + Math.random().toString(36).slice(2, 6);
+          }
+          seenIds[rawId] = 1;
+          seenNames[nmKey] = 1;
+          out.push({ id: rawId, name: nm });
+        }
+        return out;
+      }
+
+      function getAllLissModes(stOverride) {
+        var st = stOverride || state;
+        var customArr = (st && st.liss && Array.isArray(st.liss.customModes)) ? st.liss.customModes : [];
+        var list = BUILTIN_LISS_MODES.slice();
+        for (var i = 0; i < customArr.length; i++) {
+          var cm = customArr[i];
+          if (!cm || !cm.id || !cm.name) continue;
+          list.push({
+            id: cm.id,
+            name: cm.name,
+            desc: cm.name + " • Steady Zone 2 conversational pace (125–135 BPM)",
+            builtin: false
+          });
+        }
+        return list;
+      }
+
+      function resolveActiveLissMode(wk, stOverride) {
+        var st = stOverride || state;
+        var modes = getAllLissModes(st);
+        var fallbackId = (wk && wk.defaultLiss && BUILTIN_LISS_ID_MAP[wk.defaultLiss]) ? wk.defaultLiss : "walk";
+        var savedId = (st && st.liss && st.liss.modeByDay && wk && st.liss.modeByDay[wk.id]) ? st.liss.modeByDay[wk.id] : fallbackId;
+        var idx = -1;
+        for (var i = 0; i < modes.length; i++) {
+          if (modes[i].id === savedId) { idx = i; break; }
+        }
+        if (idx < 0) {
+          for (var j = 0; j < modes.length; j++) {
+            if (modes[j].id === fallbackId) { idx = j; break; }
+          }
+        }
+        if (idx < 0) idx = 0;
+        return { mode: modes[idx], index: idx, modes: modes };
+      }
+
+      function resolveHistoryLissName(h, stOverride) {
+        if (!h || !h.lissCompleted) return "";
+        if (typeof h.lissModeId === "string" && h.lissModeId) {
+          var modes = getAllLissModes(stOverride);
+          for (var i = 0; i < modes.length; i++) {
+            if (modes[i].id === h.lissModeId) return modes[i].name;
+          }
+        }
+        if (typeof h.lissModeName === "string" && h.lissModeName.trim()) {
+          return sanitizeLissEquipmentName(h.lissModeName);
+        }
+        return "";
+      }
+
+      function resolveHistoryEntryMs(h) {
+        if (!h || typeof h !== "object") return 0;
+        if (typeof h.timestamp === "string" && h.timestamp.trim()) {
+          var parsedMs = Date.parse(h.timestamp);
+          if (!isNaN(parsedMs) && isFinite(parsedMs) && parsedMs > 0) return parsedMs;
+        } else if (typeof h.timestamp === "number" && isFinite(h.timestamp) && h.timestamp > 0) {
+          return h.timestamp;
+        }
+        if (typeof h.id === "number" && isFinite(h.id) && h.id > 946684800000) {
+          return h.id;
+        }
+        return 0;
+      }
+
+      function findNewestCycleHistoryEntry(cycleId, historyArr) {
+        if (!Array.isArray(historyArr) || !historyArr.length) return null;
+        var targetCycle = normalizeCycleId(cycleId);
+        var bestEntry = null;
+        var bestMs = -1;
+        var fallbackFirst = null;
+        for (var i = 0; i < historyArr.length; i++) {
+          var h = historyArr[i];
+          if (!h || typeof h !== "object" || typeof h.workoutId !== "string") continue;
+          if (resolveHistoryCycleId(h) !== targetCycle) continue;
+          if (!fallbackFirst) fallbackFirst = h;
+          var ms = resolveHistoryEntryMs(h);
+          if (ms > 0 && ms > bestMs) {
+            bestMs = ms;
+            bestEntry = h;
+          }
+        }
+        if (bestEntry) return { entry: bestEntry, ms: bestMs };
+        if (fallbackFirst) return { entry: fallbackFirst, ms: 0 };
+        return null;
+      }
+
+      function computeDeliberatePickStamp(cycleId, historyArr) {
+        var nowMs = Date.now();
+        var newest = findNewestCycleHistoryEntry(cycleId, historyArr || (state && state.history));
+        if (newest && newest.ms >= nowMs) {
+          return newest.ms + 1;
+        }
+        return nowMs;
+      }
+
+      function reconcileCyclePositionWithHistory(cycleId, posObj, cycleOrder, historyArr) {
+        if (!posObj || typeof posObj !== "object" || !Array.isArray(cycleOrder) || !cycleOrder.length) {
+          return false;
+        }
+        var newest = findNewestCycleHistoryEntry(cycleId, historyArr);
+        if (!newest || !newest.entry) return false;
+        var lastWid = newest.entry.workoutId;
+        var lastIdx = cycleOrder.indexOf(lastWid);
+        if (lastIdx < 0) return false;
+        var pickedAt = (typeof posObj.pickedAt === "number" && isFinite(posObj.pickedAt) && posObj.pickedAt > 0)
+          ? posObj.pickedAt
+          : 0;
+        var isDeliberate = pickedAt > 0 && (newest.ms <= 0 || pickedAt > newest.ms);
+        if (isDeliberate) return false;
+
+        var followingWid = cycleOrder[(lastIdx + 1) % cycleOrder.length];
+        var changed = false;
+        if (posObj.nextWorkoutId === lastWid && followingWid !== lastWid) {
+          posObj.nextWorkoutId = followingWid;
+          changed = true;
+        }
+        if (posObj.activeWorkoutId === lastWid) {
+          var targetAct = (posObj.nextWorkoutId && posObj.nextWorkoutId !== lastWid && cycleOrder.indexOf(posObj.nextWorkoutId) >= 0)
+            ? posObj.nextWorkoutId
+            : followingWid;
+          if (targetAct !== posObj.activeWorkoutId) {
+            posObj.activeWorkoutId = targetAct;
+            changed = true;
+          }
+        }
+        return changed;
       }
 
       function hydrateState(p) {
@@ -6507,8 +6824,30 @@
           base.liss.remSec = (typeof p.liss.remSec === "number" && isFinite(p.liss.remSec) && p.liss.remSec > 0)
             ? Math.round(p.liss.remSec)
             : base.liss.targetMin * 60;
-          base.liss.modeByDay = (p.liss.modeByDay && typeof p.liss.modeByDay === "object") ? p.liss.modeByDay : {};
-          base.liss.doneByDay = (p.liss.doneByDay && typeof p.liss.doneByDay === "object") ? p.liss.doneByDay : {};
+          base.liss.customModes = sanitizeCustomLissModes(p.liss.customModes);
+          var validLissIds = { walk: 1, bike: 1, elliptical: 1 };
+          for (var lmi = 0; lmi < base.liss.customModes.length; lmi++) {
+            validLissIds[base.liss.customModes[lmi].id] = 1;
+          }
+          var cleanModeByDay = {};
+          if (p.liss.modeByDay && typeof p.liss.modeByDay === "object" && !Array.isArray(p.liss.modeByDay)) {
+            Object.keys(p.liss.modeByDay).forEach(function (widKey) {
+              var mIdVal = p.liss.modeByDay[widKey];
+              if (ALL_KNOWN_DAY_IDS.indexOf(widKey) >= 0 && typeof mIdVal === "string" && validLissIds[mIdVal] === 1) {
+                cleanModeByDay[widKey] = mIdVal;
+              }
+            });
+          }
+          var cleanDoneByDay = {};
+          if (p.liss.doneByDay && typeof p.liss.doneByDay === "object" && !Array.isArray(p.liss.doneByDay)) {
+            Object.keys(p.liss.doneByDay).forEach(function (widKey) {
+              if (ALL_KNOWN_DAY_IDS.indexOf(widKey) >= 0 && p.liss.doneByDay[widKey]) {
+                cleanDoneByDay[widKey] = true;
+              }
+            });
+          }
+          base.liss.modeByDay = cleanModeByDay;
+          base.liss.doneByDay = cleanDoneByDay;
         }
         var hist = p.history || p.sessionHistory;
         base.history = Array.isArray(hist) ? hist : [];
@@ -6587,7 +6926,12 @@
             if (!allowedDays.length) return;
             var posAct = allowedDays.indexOf(rawPos.activeWorkoutId) >= 0 ? rawPos.activeWorkoutId : allowedDays[0];
             var posNxt = allowedDays.indexOf(rawPos.nextWorkoutId) >= 0 ? rawPos.nextWorkoutId : posAct;
-            cleanPositions[c.id] = { activeWorkoutId: posAct, nextWorkoutId: posNxt };
+            var cleanPosObj = { activeWorkoutId: posAct, nextWorkoutId: posNxt };
+            var rawPicked = Number(rawPos.pickedAt);
+            if (!isNaN(rawPicked) && isFinite(rawPicked) && rawPicked > 0) {
+              cleanPosObj.pickedAt = Math.round(rawPicked);
+            }
+            cleanPositions[c.id] = cleanPosObj;
           });
         }
 
@@ -6641,20 +6985,29 @@
         var activeProg = base.programs[base.activeCycle] || base.programs.ppl;
         var progOrder = activeProg.days.map(function (d) { return d.id; });
         var storedActPos = cleanPositions[base.activeCycle];
-        if (progOrder.indexOf(base.nextWorkoutId) < 0) {
+        var hadExplicitTopActive = typeof p.activeWorkoutId === "string" && progOrder.indexOf(p.activeWorkoutId) >= 0;
+        var hadExplicitTopNext = typeof (p.nextWorkoutId || p.nextUpWorkoutId) === "string" && progOrder.indexOf(p.nextWorkoutId || p.nextUpWorkoutId) >= 0;
+        if (!hadExplicitTopNext) {
           base.nextWorkoutId = (storedActPos && progOrder.indexOf(storedActPos.nextWorkoutId) >= 0)
             ? storedActPos.nextWorkoutId
             : (progOrder[0] || "pushA");
         }
-        if (progOrder.indexOf(base.activeWorkoutId) < 0) {
+        if (!hadExplicitTopActive) {
           base.activeWorkoutId = (storedActPos && progOrder.indexOf(storedActPos.activeWorkoutId) >= 0)
             ? storedActPos.activeWorkoutId
             : base.nextWorkoutId;
         }
-        cleanPositions[base.activeCycle] = {
+        var activePosEntry = {
           activeWorkoutId: base.activeWorkoutId,
           nextWorkoutId: base.nextWorkoutId
         };
+        if (storedActPos && storedActPos.pickedAt > 0 && storedActPos.activeWorkoutId === base.activeWorkoutId) {
+          activePosEntry.pickedAt = storedActPos.pickedAt;
+        }
+        reconcileCyclePositionWithHistory(base.activeCycle, activePosEntry, progOrder, base.history);
+        base.activeWorkoutId = activePosEntry.activeWorkoutId;
+        base.nextWorkoutId = activePosEntry.nextWorkoutId;
+        cleanPositions[base.activeCycle] = activePosEntry;
         base.cyclePositions = cleanPositions;
         return base;
       }
@@ -7102,7 +7455,11 @@
               var rp = parsedRaw.programs[pk];
               return !rp || typeof rp !== "object" || Number(rp.version) >= 3;
             });
-            if (!hadProgramsMap || !allStoredV3) {
+            var positionAutoCorrected = !!(parsedRaw && (
+              parsedRaw.activeWorkoutId !== loadedState.activeWorkoutId ||
+              parsedRaw.nextWorkoutId !== loadedState.nextWorkoutId
+            ));
+            if (!hadProgramsMap || !allStoredV3 || positionAutoCorrected) {
               safeStorageSet(STORAGE_KEY, JSON.stringify(loadedState));
             }
             refreshProgramOrder(getProgram(loadedState));
@@ -7211,17 +7568,24 @@
       var onboardingFromSummary = false;
       var emptyFinishNudged = false;
 
-      function syncCurrentCyclePosition(stateOverride) {
+      function syncCurrentCyclePosition(stateOverride, pickedAtOpt) {
         var st = stateOverride || state;
         if (!st) return;
         if (!st.cyclePositions || typeof st.cyclePositions !== "object" || Array.isArray(st.cyclePositions)) {
           st.cyclePositions = {};
         }
         var curCyc = normalizeCycleId(st.activeCycle);
-        st.cyclePositions[curCyc] = {
+        var prevEntry = st.cyclePositions[curCyc];
+        var nextEntry = {
           activeWorkoutId: st.activeWorkoutId,
           nextWorkoutId: st.nextWorkoutId
         };
+        if (typeof pickedAtOpt === "number") {
+          if (pickedAtOpt > 0) nextEntry.pickedAt = Math.round(pickedAtOpt);
+        } else if (prevEntry && prevEntry.pickedAt > 0 && prevEntry.activeWorkoutId === st.activeWorkoutId) {
+          nextEntry.pickedAt = prevEntry.pickedAt;
+        }
+        st.cyclePositions[curCyc] = nextEntry;
       }
 
       function resolveHistoryCycleId(h) {
@@ -7636,19 +8000,37 @@
         });
       }
 
+      function setElementInertHidden(el, isHidden) {
+        if (!el) return;
+        if (isHidden) {
+          if (document.activeElement && (document.activeElement === el || (el.contains && el.contains(document.activeElement))) && document.activeElement.blur) {
+            try { document.activeElement.blur(); } catch (e) {}
+          }
+          el.inert = true;
+          if (el.setAttribute) {
+            el.setAttribute("inert", "");
+            el.setAttribute("aria-hidden", "true");
+          }
+        } else {
+          el.inert = false;
+          if (el.removeAttribute) el.removeAttribute("inert");
+          if (el.setAttribute) el.setAttribute("aria-hidden", "false");
+        }
+      }
+
       function renderOnboardingScreen() {
         var host = document.getElementById("onboarding-screen");
         if (!host) return;
         if (!onboardingOpen) {
           host.classList.remove("is-open");
-          host.setAttribute("aria-hidden", "true");
+          setElementInertHidden(host, true);
           host.innerHTML = "";
           return;
         }
         if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
         var ob = onboardingDraft;
         host.classList.add("is-open");
-        host.setAttribute("aria-hidden", "false");
+        setElementInertHidden(host, false);
 
         var stepLbl = ob.step <= 3 ? ("Step " + ob.step + " of 3") : "Recommended Split";
         var dotsHTML = [1, 2, 3, 4].map(function (sIdx) {
@@ -7779,7 +8161,7 @@
             document.activeElement.blur();
           }
           host.classList.remove("is-open");
-          host.setAttribute("aria-hidden", "true");
+          setElementInertHidden(host, true);
           host.innerHTML = "";
         }
         syncBodyScrollLock();
@@ -7934,16 +8316,23 @@
         refreshProgramOrder();
         var savedPos = state.cyclePositions && state.cyclePositions[destCycle];
         var firstDayId = WORKOUT_ORDER[0] || "pushA";
+        var entryPos = {
+          activeWorkoutId: firstDayId,
+          nextWorkoutId: firstDayId
+        };
         if (savedPos && WORKOUT_ORDER.indexOf(savedPos.activeWorkoutId) >= 0) {
-          state.activeWorkoutId = savedPos.activeWorkoutId;
-          state.nextWorkoutId = WORKOUT_ORDER.indexOf(savedPos.nextWorkoutId) >= 0
+          entryPos.activeWorkoutId = savedPos.activeWorkoutId;
+          entryPos.nextWorkoutId = WORKOUT_ORDER.indexOf(savedPos.nextWorkoutId) >= 0
             ? savedPos.nextWorkoutId
-            : state.activeWorkoutId;
-        } else {
-          state.activeWorkoutId = firstDayId;
-          state.nextWorkoutId = firstDayId;
+            : savedPos.activeWorkoutId;
+          if (savedPos.pickedAt > 0) {
+            entryPos.pickedAt = savedPos.pickedAt;
+          }
         }
-        syncCurrentCyclePosition();
+        reconcileCyclePositionWithHistory(destCycle, entryPos, WORKOUT_ORDER, state.history);
+        state.activeWorkoutId = entryPos.activeWorkoutId;
+        state.nextWorkoutId = entryPos.nextWorkoutId;
+        syncCurrentCyclePosition(null, entryPos.pickedAt || 0);
         pendingCycleSwitch = null;
         cascadeCards = true;
         rebuildVariantMeta();
@@ -8346,7 +8735,7 @@
       }
 
       function isCenteredModalKind(kind) {
-        return kind === "add-exercise" || kind === "swap" || kind === "restore-confirm" || kind === "edit-exercise" || kind === "cycle-switch";
+        return kind === "add-exercise" || kind === "swap" || kind === "restore-confirm" || kind === "edit-exercise" || kind === "cycle-switch" || kind === "liss-equip";
       }
 
       function dismissSwapConfirmBackToSwap() {
@@ -8475,7 +8864,10 @@
         var actBtn = document.getElementById("island-toast-action");
         if (actBtn) actBtn.classList.add("hidden");
         var wrap = document.getElementById("island-toast");
-        if (wrap) wrap.classList.remove("is-visible");
+        if (wrap) {
+          wrap.classList.remove("is-visible");
+          setElementInertHidden(wrap, true);
+        }
       }
 
       function unlockAudio() {
@@ -8546,14 +8938,20 @@
           toastUndoHandler = null;
           if (actBtn) actBtn.classList.add("hidden");
         }
-        if (wrap) wrap.classList.add("is-visible");
+        if (wrap) {
+          setElementInertHidden(wrap, false);
+          wrap.classList.add("is-visible");
+        }
         if (withStrobe) triggerStrobe();
         clearTimeout(toastTimer);
         var durMs = (opts && typeof opts.durationMs === "number" && opts.durationMs > 0) ? opts.durationMs : 3200;
         toastTimer = setTimeout(function () {
           toastUndoHandler = null;
           if (actBtn) actBtn.classList.add("hidden");
-          if (wrap) wrap.classList.remove("is-visible");
+          if (wrap) {
+            wrap.classList.remove("is-visible");
+            setElementInertHidden(wrap, true);
+          }
         }, durMs);
       }
 
@@ -10466,14 +10864,24 @@
         var nxtWk = getWorkoutById(nxtId) || wk;
         var pct = Math.min(100, Math.round((st.done / Math.max(1, st.total)) * 100));
 
-        var mode = state.liss.modeByDay[wk.id] || wk.defaultLiss || "walk";
-        var mIdx = mode === "walk" ? 0 : (mode === "bike" ? 1 : 2);
+        var resolvedLiss = resolveActiveLissMode(wk, state);
+        var activeModeObj = resolvedLiss.mode;
+        var mIdx = resolvedLiss.index;
+        var allModes = resolvedLiss.modes;
+        var customCount = Array.isArray(state.liss.customModes) ? state.liss.customModes.length : 0;
+        var mCol = mIdx % 3;
+        var mRow = Math.floor(mIdx / 3);
         var done = !!state.liss.doneByDay[wk.id];
         var mm = String(Math.floor(state.liss.remSec / 60)).padStart(2, "0");
         var ss = String(Math.floor(state.liss.remSec % 60)).padStart(2, "0");
-        var desc = mode === "bike"
-          ? "Stationary Spin Bike • 80–90 RPM (protects lower-body recovery)"
-          : (mode === "elliptical" ? "Zero-Impact Elliptical • Conversational nasal-breathing pace" : "Incline Treadmill Walk • 8–12% grade @ 4.5–5.2 km/h");
+        var desc = activeModeObj.desc;
+        var modeBtnsHTML = allModes.map(function (mItem, idx) {
+          return (
+            '<button type="button" data-action="liss-mode" data-val="' + esc(mItem.id) + '" class="seg-btn ' + (idx === mIdx ? "is-active" : "") + '">' +
+              '<span class="seg-btn-lbl">' + esc(mItem.name) + '</span>' +
+            '</button>'
+          );
+        }).join("");
 
         host.innerHTML =
           '<div class="liss-card glass-panel">' +
@@ -10491,11 +10899,17 @@
               '</button>' +
             '</div>' +
 
-            '<div class="seg-track" data-cols="3">' +
-              '<div class="seg-thumb" style="--idx:' + mIdx + ';"></div>' +
-              '<button type="button" data-action="liss-mode" data-val="walk" class="seg-btn ' + (mIdx === 0 ? "is-active" : "") + '">Incline Walk</button>' +
-              '<button type="button" data-action="liss-mode" data-val="bike" class="seg-btn ' + (mIdx === 1 ? "is-active" : "") + '">Bike</button>' +
-              '<button type="button" data-action="liss-mode" data-val="elliptical" class="seg-btn ' + (mIdx === 2 ? "is-active" : "") + '">Elliptical</button>' +
+            '<div class="liss-equip-wrap">' +
+              '<div class="liss-equip-bar">' +
+                '<span class="liss-equip-kicker">Cardio Equipment</span>' +
+                '<button id="liss-equip-btn" type="button" data-action="open-liss-equip" class="liss-equip-manage-btn glass-pill">' +
+                  (customCount > 0 ? ('Edit Machines (' + customCount + ')') : '+ Add Machine') +
+                '</button>' +
+              '</div>' +
+              '<div class="seg-track liss-mode-track" data-cols="3">' +
+                '<div class="seg-thumb" style="--idx:' + mIdx + ';--col:' + mCol + ';--row:' + mRow + ';"></div>' +
+                modeBtnsHTML +
+              '</div>' +
             '</div>' +
 
             '<div class="liss-timer-box glass-well tabular">' +
@@ -10911,7 +11325,7 @@
                             '<button type="button" data-action="delete-history" data-id="' + esc(String(h.id)) + '" aria-label="Delete ' + esc(h.workoutName || h.workoutId) + ' session" class="glass-pill" style="height:25px;min-width:25px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:800;color:#94a3b8;">×</button>' +
                           '</div>' +
                         '</div>' +
-                        '<div style="font-size:11.5px;color:#e2e8f0;">Sets: <strong>' + h.completedSets + '/' + h.totalSets + '</strong> • Volume: <strong style="color:var(--accent-hex);">' + (h.tonnageKg || 0).toLocaleString() + ' kg</strong> • ' + (h.lissCompleted ? "Zone 2 LISS ✓" : "No LISS") + '</div>' +
+                        '<div style="font-size:11.5px;color:#e2e8f0;">Sets: <strong>' + h.completedSets + '/' + h.totalSets + '</strong> • Volume: <strong style="color:var(--accent-hex);">' + (h.tonnageKg || 0).toLocaleString() + ' kg</strong> • ' + (h.lissCompleted ? (resolveHistoryLissName(h) ? ('Zone 2 LISS (' + esc(resolveHistoryLissName(h)) + ') ✓') : "Zone 2 LISS ✓") : "No LISS") + '</div>' +
                         (exSummary ? '<div class="logbook-ex-breakdown" style="font-size:10.5px;line-height:1.42;color:rgba(203,213,225,0.86);">' + esc(exSummary) + '</div>' : '') +
                         (h.overloads && h.overloads.length ? '<div style="font-size:10.5px;color:#a7f3d0;">Overload Unlocked: ' + esc(h.overloads.join(", ")) + '</div>' : '') +
                       '</div>'
@@ -11637,8 +12051,10 @@
             dock.className = "popover-glass is-compact is-hidden-dock";
             dock.innerHTML = "";
           }
+          setElementInertHidden(dock, true);
           return;
         }
+        setElementInertHidden(dock, false);
 
         var mode = state.timerCollapsed ? "pill" : "expanded";
         var nextKey = mode + "|" + (restPaused ? "1" : "0") + "|" + String(restLabel || "");
@@ -11844,6 +12260,8 @@
         positionPopover(menuName);
         var sh = document.getElementById("sheet-" + menuName);
         var scrim = document.getElementById("popover-scrim");
+        if (sh) setElementInertHidden(sh, false);
+        if (scrim) scrim.setAttribute("aria-hidden", "false");
         if (sh) void sh.offsetHeight;
         popoverTransitionState = "opening";
         popoverOpenRaf = requestAnimationFrame(function () {
@@ -11867,15 +12285,25 @@
         var sh = document.getElementById("sheet-workout");
         var wasVisiblyOpen = !!(sh && sh.classList.contains("is-open"));
         if (!openMenu && !wasVisiblyOpen) {
-          if (scrim) scrim.classList.remove("is-open");
+          if (sh) setElementInertHidden(sh, true);
+          if (scrim) {
+            scrim.classList.remove("is-open");
+            scrim.setAttribute("aria-hidden", "true");
+          }
           popoverTransitionState = "idle";
           return;
         }
         openMenu = null;
-        if (sh) sh.classList.remove("is-open");
+        if (sh) {
+          sh.classList.remove("is-open");
+          setElementInertHidden(sh, true);
+        }
         var tr = document.getElementById("trig-workout");
         if (tr) tr.classList.remove("is-open");
-        if (scrim) scrim.classList.remove("is-open");
+        if (scrim) {
+          scrim.classList.remove("is-open");
+          scrim.setAttribute("aria-hidden", "true");
+        }
         if (wasVisiblyOpen) {
           ensurePopoverTransitionListener();
           popoverTransitionState = "closing";
@@ -11893,6 +12321,10 @@
         var thumb = track ? track.querySelector(".seg-thumb") : null;
         if (thumb) {
           thumb.style.setProperty("--idx", String(newIdx));
+          if (track && track.classList && track.classList.contains("liss-mode-track")) {
+            thumb.style.setProperty("--col", String(newIdx % 3));
+            thumb.style.setProperty("--row", String(Math.floor(newIdx / 3)));
+          }
           thumb.classList.add("is-stretching");
           setTimeout(function () {
             thumb.classList.remove("is-stretching");
@@ -12441,6 +12873,11 @@
         var mp = document.getElementById("modal-portal");
         if (mp && !activeModal) {
           mp.classList.remove("is-centered");
+          setElementInertHidden(mp, true);
+          var mHdr = document.getElementById("modal-header");
+          var mBdy = document.getElementById("modal-body");
+          if (mHdr) mHdr.innerHTML = "";
+          if (mBdy) mBdy.innerHTML = "";
         }
       }
 
@@ -12528,10 +12965,14 @@
         }
         if (mp) {
           mp.classList.toggle("is-centered", wantCentered);
+          setElementInertHidden(mp, false);
         }
 
         renderModal();
-        if (!activeModal) return;
+        if (!activeModal) {
+          if (mp) setElementInertHidden(mp, true);
+          return;
+        }
 
         syncModalViewport();
 
@@ -12596,6 +13037,7 @@
           mp.style.paddingBottom = "";
           var mCard = mp.querySelector ? mp.querySelector(".modal-card") : null;
           if (mCard) mCard.style.maxHeight = "";
+          setElementInertHidden(mp, true);
         }
         if (wasVisiblyOpen) {
           ensureModalTransitionListener();
@@ -12604,6 +13046,10 @@
         } else {
           modalTransitionState = "idle";
           if (mp) mp.classList.remove("is-centered");
+          var mHdrNow = document.getElementById("modal-header");
+          var mBdyNow = document.getElementById("modal-body");
+          if (mHdrNow) mHdrNow.innerHTML = "";
+          if (mBdyNow) mBdyNow.innerHTML = "";
         }
         syncBodyScrollLock();
       }
@@ -12613,6 +13059,55 @@
         var body = document.getElementById("modal-body");
         if (!hdr || !body || !activeModal) return;
         var wk = getActiveWorkout();
+
+        if (activeModal === "liss-equip") {
+          var customList = Array.isArray(state.liss.customModes) ? state.liss.customModes : [];
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-shift">Zone 2 LISS Finisher</span>' +
+                '<h2 style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Cardio Equipment</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Close Cardio Equipment") +
+            '</div>';
+          var customRowsHTML = customList.length
+            ? customList.map(function (cm) {
+                var isCurSel = resolveActiveLissMode(wk, state).mode.id === cm.id;
+                return (
+                  '<div class="glass-well" data-custom-liss-row="' + esc(cm.id) + '" style="padding:10px 11px;border-radius:15px;display:flex;flex-direction:column;gap:8px;">' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                      '<span style="font-size:11px;font-weight:700;color:' + (isCurSel ? 'var(--accent-hex)' : '#cbd5e1') + ';">' +
+                        (isCurSel ? 'Selected on ' + esc(wk.shortTitle) + ' ✓' : 'Custom machine') +
+                      '</span>' +
+                      '<button type="button" data-action="remove-liss-equip" data-id="' + esc(cm.id) + '" aria-label="Remove ' + esc(cm.name) + '" class="glass-pill" style="height:26px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;color:#fca5a5;border-color:rgba(248,113,113,0.34);">Remove</button>' +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;gap:7px;">' +
+                      '<input type="text" data-liss-rename-id="' + esc(cm.id) + '" maxlength="28" value="' + esc(cm.name) + '" class="glass-input" aria-label="Rename ' + esc(cm.name) + '" style="flex:1;min-width:0;height:38px;border-radius:12px;padding:0 11px;font-size:14px;font-weight:700;text-align:left;" />' +
+                      '<button type="button" data-action="rename-liss-equip" data-id="' + esc(cm.id) + '" class="glass-btn-neutral" style="height:38px;padding:0 13px;border-radius:12px;font-size:12px;font-weight:700;flex-shrink:0;">Save</button>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join("")
+            : '<div class="glass-well" style="padding:12px 13px;border-radius:14px;font-size:12px;color:#94a3b8;line-height:1.45;">No custom machines added yet. Add a rower, stair climber, ski erg, air bike, or track above.</div>';
+
+          body.innerHTML =
+            '<div class="glass-well" style="padding:12px;border-radius:16px;display:flex;flex-direction:column;gap:8px;">' +
+              '<label for="liss-equip-new-input" style="font-size:11px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#cbd5e1;">Add Equipment</label>' +
+              '<div style="display:flex;align-items:center;gap:8px;">' +
+                '<input id="liss-equip-new-input" type="text" maxlength="28" placeholder="e.g. Rower, StairMaster, SkiErg" class="glass-input" aria-label="New cardio equipment name" style="flex:1;min-width:0;height:40px;border-radius:12px;padding:0 12px;font-size:14px;font-weight:700;text-align:left;" />' +
+                '<button id="liss-equip-add-btn" type="button" data-action="add-liss-equip" class="glass-btn-accent" style="height:40px;padding:0 15px;border-radius:12px;font-size:12.5px;font-weight:800;flex-shrink:0;">Add</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;flex-direction:column;gap:8px;">' +
+              '<div style="font-size:10.5px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:rgba(203,213,225,0.72);padding:0 2px;">Your Equipment (' + customList.length + ')</div>' +
+              customRowsHTML +
+            '</div>' +
+            '<div class="glass-well" style="padding:10px 12px;border-radius:14px;font-size:11.5px;color:rgba(203,213,225,0.78);line-height:1.42;">' +
+              '<strong style="color:#f8fafc;">Built in:</strong> Incline Walk, Bike, and Elliptical are always available on every workout.' +
+            '</div>';
+          bindCloseButtonsIn(hdr);
+          return;
+        }
 
         if (activeModal === "restore-confirm") {
           if (!pendingRestoreConfirm) {
@@ -13397,7 +13892,9 @@
           ? true
           : ((fSt.freshDone > 0 && fSt.shiftDone === 0) ? false : !!state.shiftMode);
 
-        state.history.unshift({
+        var lissWasDone = !!state.liss.doneByDay[fId];
+        var committedLiss = resolveActiveLissMode(fWk, state).mode;
+        var historyEntry = {
           id: Date.now(),
           timestamp: new Date().toISOString(),
           cycleId: normalizeCycleId(state.activeCycle),
@@ -13411,8 +13908,13 @@
           durationMin: durMin,
           overloads: unlocked,
           setDetails: setDetails,
-          lissCompleted: !!state.liss.doneByDay[fId]
-        });
+          lissCompleted: lissWasDone
+        };
+        if (lissWasDone && committedLiss) {
+          historyEntry.lissModeId = committedLiss.id;
+          historyEntry.lissModeName = committedLiss.name;
+        }
+        state.history.unshift(historyEntry);
 
         emptyFinishNudged = false;
         state.sessionStartedAt = null;
@@ -13428,7 +13930,7 @@
         var nxt = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(fId) + 1) % WORKOUT_ORDER.length];
         state.nextWorkoutId = nxt;
         state.activeWorkoutId = nxt;
-        syncCurrentCyclePosition();
+        syncCurrentCyclePosition(null, 0);
         closeModal();
         cascadeCards = true;
         backupReminderDue = evaluateBackupReminderDue();
@@ -13713,7 +14215,13 @@
             h.completedSets,
             h.totalSets,
             h.tonnageKg || 0,
-            h.lissCompleted ? "Yes" : "No",
+            (function () {
+              if (!h.lissCompleted) return "No";
+              var eqName = resolveHistoryLissName(h);
+              if (!eqName) return "Yes";
+              var cell = "Yes (" + eqName + ")";
+              return /[",\n]/.test(cell) ? ('"' + cell.replace(/"/g, '""') + '"') : cell;
+            })(),
             '"' + String((h.overloads || []).join("; ")).replace(/"/g, '""') + '"',
             '"' + String(exCols).replace(/"/g, '""') + '"'
           ].join(","));
@@ -14598,7 +15106,13 @@
           if (switchingWorkout) return;
           var pickId = btn.getAttribute("data-pick-workout");
           if (!getWorkoutById(pickId)) return;
-          if (pickId === state.activeWorkoutId) { closeMenus(); return; }
+          var pickStamp = computeDeliberatePickStamp(state.activeCycle, state.history);
+          if (pickId === state.activeWorkoutId) {
+            syncCurrentCyclePosition(null, pickStamp);
+            saveState();
+            closeMenus();
+            return;
+          }
           triggerHaptic("medium");
           switchingWorkout = true;
           var wgWrap = document.getElementById("workout-grid-wrap");
@@ -14611,7 +15125,7 @@
           setTimeout(function () {
             emptyFinishNudged = false;
             state.activeWorkoutId = pickId;
-            syncCurrentCyclePosition();
+            syncCurrentCyclePosition(null, pickStamp);
             saveState();
             closeMenus();
             requestAnimationFrame(function () {
@@ -15418,12 +15932,123 @@
         // LISS Controls
         if (act === "liss-mode") {
           var mVal = btn.getAttribute("data-val");
-          var mi = mVal === "walk" ? 0 : (mVal === "bike" ? 1 : 2);
+          var allLissOpts = getAllLissModes(state);
+          var mi = -1;
+          for (var lIdx = 0; lIdx < allLissOpts.length; lIdx++) {
+            if (allLissOpts[lIdx].id === mVal) { mi = lIdx; break; }
+          }
+          if (mi < 0) return;
           animateSeg(btn, mi, function () {
             state.liss.modeByDay[state.activeWorkoutId] = mVal;
             saveState();
             renderLiss();
           });
+          return;
+        }
+        if (act === "open-liss-equip") {
+          openModal("liss-equip");
+          return;
+        }
+        if (act === "add-liss-equip") {
+          var newEqInp = document.getElementById("liss-equip-new-input");
+          var cleanEqName = sanitizeLissEquipmentName(newEqInp ? newEqInp.value : "");
+          if (!cleanEqName) {
+            triggerHaptic("warning");
+            showToast("Enter a cardio machine name", false);
+            if (newEqInp) newEqInp.focus();
+            return;
+          }
+          if (!Array.isArray(state.liss.customModes)) state.liss.customModes = [];
+          if (state.liss.customModes.length >= 24) {
+            triggerHaptic("warning");
+            showToast("Maximum of 24 custom cardio machines reached", false);
+            return;
+          }
+          var lowerCand = cleanEqName.toLowerCase();
+          var dupExists = getAllLissModes(state).some(function (m) { return m.name.toLowerCase() === lowerCand; });
+          if (dupExists) {
+            triggerHaptic("warning");
+            showToast(cleanEqName + " is already on the card", false);
+            if (newEqInp) newEqInp.focus();
+            return;
+          }
+          var usedIds = { walk: 1, bike: 1, elliptical: 1 };
+          state.liss.customModes.forEach(function (cm) { usedIds[cm.id] = 1; });
+          var newEqId = "";
+          do {
+            newEqId = "liss_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+          } while (usedIds[newEqId]);
+          state.liss.customModes.push({ id: newEqId, name: cleanEqName });
+          state.liss.modeByDay[state.activeWorkoutId] = newEqId;
+          saveState();
+          triggerHaptic("success");
+          renderLiss();
+          renderModal();
+          showToast("Added " + cleanEqName, false);
+          return;
+        }
+        if (act === "rename-liss-equip") {
+          var renId = btn.getAttribute("data-id");
+          if (!renId || BUILTIN_LISS_ID_MAP[renId] || !Array.isArray(state.liss.customModes)) return;
+          var renInp = document.querySelector('[data-liss-rename-id="' + renId + '"]');
+          var nextEqName = sanitizeLissEquipmentName(renInp ? renInp.value : "");
+          if (!nextEqName) {
+            triggerHaptic("warning");
+            showToast("Enter a cardio machine name", false);
+            if (renInp) renInp.focus();
+            return;
+          }
+          var lowerNext = nextEqName.toLowerCase();
+          var conflict = getAllLissModes(state).some(function (m) {
+            return m.id !== renId && m.name.toLowerCase() === lowerNext;
+          });
+          if (conflict) {
+            triggerHaptic("warning");
+            showToast(nextEqName + " is already on the card", false);
+            if (renInp) renInp.focus();
+            return;
+          }
+          var targetCustom = null;
+          for (var rci = 0; rci < state.liss.customModes.length; rci++) {
+            if (state.liss.customModes[rci].id === renId) {
+              targetCustom = state.liss.customModes[rci];
+              break;
+            }
+          }
+          if (!targetCustom) return;
+          targetCustom.name = nextEqName;
+          saveState();
+          triggerHaptic("success");
+          renderLiss();
+          if (activeTab === "stats") renderStatsView();
+          renderModal();
+          showToast("Renamed to " + nextEqName, false);
+          return;
+        }
+        if (act === "remove-liss-equip") {
+          var remId = btn.getAttribute("data-id");
+          if (!remId || BUILTIN_LISS_ID_MAP[remId] || !Array.isArray(state.liss.customModes)) return;
+          var removedName = "";
+          var keptCustom = [];
+          for (var kci = 0; kci < state.liss.customModes.length; kci++) {
+            var cItem = state.liss.customModes[kci];
+            if (cItem.id === remId) removedName = cItem.name;
+            else keptCustom.push(cItem);
+          }
+          if (!removedName) return;
+          state.liss.customModes = keptCustom;
+          if (state.liss.modeByDay && typeof state.liss.modeByDay === "object") {
+            Object.keys(state.liss.modeByDay).forEach(function (widKey) {
+              if (state.liss.modeByDay[widKey] === remId) {
+                delete state.liss.modeByDay[widKey];
+              }
+            });
+          }
+          saveState();
+          triggerHaptic("medium");
+          renderLiss();
+          renderModal();
+          showToast("Removed " + removedName, false);
           return;
         }
         if (act === "liss-dur") {
@@ -15493,7 +16118,7 @@
           state.activeWorkoutId = repFirstId;
           state.nextWorkoutId = repFirstId;
           state.deloadPending = false;
-          syncCurrentCyclePosition();
+          syncCurrentCyclePosition(null, computeDeliberatePickStamp(state.activeCycle, state.history));
           saveState();
           closeModal();
           renderAll();
@@ -15521,7 +16146,7 @@
           state.nextWorkoutId = dldNextId;
           applyNextWorkoutDeloadPrefill();
           state.deloadPending = true;
-          syncCurrentCyclePosition();
+          syncCurrentCyclePosition(null, computeDeliberatePickStamp(state.activeCycle, state.history));
           saveState();
           closeModal();
           renderAll();
@@ -15939,22 +16564,18 @@
         return null;
       }
 
-      var OVERLAY_TAP_DRIFT_PX = 8;
-      var overlayTouchStartY = null;
-      var overlayTouchStartX = null;
       var overlayTouchLastY = null;
       var overlayTouchLastX = null;
-      var overlayTouchDragging = false;
-      var overlayTouchInsideSurface = false;
+      var overlayTouchInteractive = false;
 
       function isTargetInsideActiveOverlaySurface(target) {
         if (!target) return false;
         var surfaceRoot = null;
-        if (onboardingOpen) {
-          surfaceRoot = document.getElementById("onboarding-screen");
-        } else if (activeModal) {
+        if (activeModal) {
           var mpNode = document.getElementById("modal-portal");
           surfaceRoot = mpNode && mpNode.querySelector ? mpNode.querySelector(".modal-card") : null;
+        } else if (onboardingOpen) {
+          surfaceRoot = document.getElementById("onboarding-screen");
         } else if (coachOpen) {
           surfaceRoot = document.getElementById("coach-panel");
         } else if (openMenu) {
@@ -15969,13 +16590,30 @@
         return false;
       }
 
+      function isInteractiveOverlayTouchTarget(target) {
+        if (!target || !target.closest) return false;
+        if (target.id === "modal-portal" || target.id === "popover-scrim" || target.id === "coach-backdrop") {
+          return false;
+        }
+        var toastEl = document.getElementById("island-toast");
+        var inVisibleToast = !!(toastEl && toastEl.classList.contains("is-visible") && toastEl.contains && toastEl.contains(target));
+        if (!inVisibleToast && !isTargetInsideActiveOverlaySurface(target)) {
+          return false;
+        }
+        var control = target.closest(
+          'button, a[href], input, select, textarea, label, [role="button"], [role="switch"], [role="tab"], [role="checkbox"], [role="option"], [data-action], [data-pick-workout], [contenteditable="true"]'
+        );
+        if (!control) return false;
+        if (control.id === "modal-portal" || control.id === "popover-scrim" || control.id === "coach-backdrop") {
+          return false;
+        }
+        return !control.disabled;
+      }
+
       function clearOverlayTouchState() {
-        overlayTouchStartY = null;
-        overlayTouchStartX = null;
         overlayTouchLastY = null;
         overlayTouchLastX = null;
-        overlayTouchDragging = false;
-        overlayTouchInsideSurface = false;
+        overlayTouchInteractive = false;
       }
 
       document.addEventListener("touchstart", function (ev) {
@@ -15983,12 +16621,9 @@
           clearOverlayTouchState();
           return;
         }
-        overlayTouchStartY = ev.touches[0].clientY;
-        overlayTouchStartX = ev.touches[0].clientX;
-        overlayTouchLastY = overlayTouchStartY;
-        overlayTouchLastX = overlayTouchStartX;
-        overlayTouchDragging = false;
-        overlayTouchInsideSurface = isTargetInsideActiveOverlaySurface(ev.target);
+        overlayTouchLastY = ev.touches[0].clientY;
+        overlayTouchLastX = ev.touches[0].clientX;
+        overlayTouchInteractive = isInteractiveOverlayTouchTarget(ev.target);
       }, { passive: true });
 
       document.addEventListener("touchmove", function (ev) {
@@ -16000,24 +16635,10 @@
         var curY = ev.touches[0].clientY;
         var curX = ev.touches[0].clientX;
         var dy = overlayTouchLastY === null ? 0 : (curY - overlayTouchLastY);
-        var dx = overlayTouchLastX === null ? 0 : (curX - overlayTouchLastX);
         overlayTouchLastY = curY;
         overlayTouchLastX = curX;
 
-        if (!overlayTouchDragging && overlayTouchStartX !== null && overlayTouchStartY !== null) {
-          var distSq = (curX - overlayTouchStartX) * (curX - overlayTouchStartX) + (curY - overlayTouchStartY) * (curY - overlayTouchStartY);
-          if (distSq >= OVERLAY_TAP_DRIFT_PX * OVERLAY_TAP_DRIFT_PX) {
-            overlayTouchDragging = true;
-          }
-        }
-
-        // Preserve native click synthesis for micro-drift taps (< 8px) inside the active overlay surface
-        if (!overlayTouchDragging && overlayTouchInsideSurface) {
-          return;
-        }
-
-        var tTag = ev.target && ev.target.tagName ? String(ev.target.tagName).toUpperCase() : "";
-        if ((tTag === "INPUT" || tTag === "TEXTAREA") && Math.abs(dx) > Math.abs(dy)) {
+        if (overlayTouchInteractive) {
           return;
         }
 
@@ -16057,6 +16678,21 @@
           syncAddExerciseFieldElement(e.target);
           addExtraExerciseToActiveWorkout();
           return;
+        }
+        if ((e.key === "Enter" || e.keyCode === 13) && activeModal === "liss-equip" && e.target) {
+          if (e.target.id === "liss-equip-new-input") {
+            e.preventDefault();
+            var addEqBtn = document.getElementById("liss-equip-add-btn");
+            if (addEqBtn) addEqBtn.click();
+            return;
+          }
+          var renAttrId = e.target.getAttribute ? e.target.getAttribute("data-liss-rename-id") : "";
+          if (renAttrId) {
+            e.preventDefault();
+            var saveEqBtn = document.querySelector('[data-action="rename-liss-equip"][data-id="' + renAttrId + '"]');
+            if (saveEqBtn) saveEqBtn.click();
+            return;
+          }
         }
         if ((e.key === "Enter" || e.keyCode === 13) && e.target && e.target.id === "liss-custom-input") {
           e.preventDefault();
@@ -16126,11 +16762,19 @@
             window.scrollTo(0, 0);
           }
           var sbLocked = document.getElementById("scroll-top-btn");
-          if (sbLocked) sbLocked.classList.toggle("is-visible", savedScrollY > 240);
+          if (sbLocked) {
+            var showLocked = savedScrollY > 240;
+            sbLocked.classList.toggle("is-visible", showLocked);
+            setElementInertHidden(sbLocked, !showLocked);
+          }
           return;
         }
         var sb = document.getElementById("scroll-top-btn");
-        if (sb) sb.classList.toggle("is-visible", (window.scrollY || window.pageYOffset || 0) > 240);
+        if (sb) {
+          var showSb = (window.scrollY || window.pageYOffset || 0) > 240;
+          sb.classList.toggle("is-visible", showSb);
+          setElementInertHidden(sb, !showSb);
+        }
         if (openMenu) positionPopover(openMenu);
       }, { passive: true });
 
@@ -16828,9 +17472,12 @@
           hydrateOfflineMediaForStoredHistory();
           renderCoachMessages();
           syncCoachViewport();
-          drawer.setAttribute("aria-hidden", "false");
+          setElementInertHidden(drawer, false);
           drawer.classList.add("is-open");
-          if (backdrop) backdrop.classList.add("is-open");
+          if (backdrop) {
+            backdrop.setAttribute("aria-hidden", "false");
+            backdrop.classList.add("is-open");
+          }
           syncBodyScrollLock();
           setTimeout(function () {
             var list = coachNode("coach-messages");
@@ -16840,8 +17487,11 @@
           }, 280);
         } else {
           drawer.classList.remove("is-open");
-          drawer.setAttribute("aria-hidden", "true");
-          if (backdrop) backdrop.classList.remove("is-open");
+          setElementInertHidden(drawer, true);
+          if (backdrop) {
+            backdrop.classList.remove("is-open");
+            backdrop.setAttribute("aria-hidden", "true");
+          }
           drawer.style.bottom = "0px";
           syncBodyScrollLock();
         }
