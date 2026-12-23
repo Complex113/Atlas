@@ -18,10 +18,14 @@ concurrency:
   group: android-apk
   cancel-in-progress: true
 
+env:
+  ANDROID_VERSION_NAME: '1.7'
+  ANDROID_VERSION_CODE: '30'
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,15 +48,27 @@ jobs:
             exit 1
           fi
           ls "$SDK/platforms" "$SDK/build-tools" || true
-          if [ ! -d "$SDK/platforms/android-34" ] || [ ! -d "$SDK/build-tools/34.0.0" ]; then
+          NEED=""
+          [ -d "$SDK/platforms/android-36" ] || NEED="$NEED platforms;android-36"
+          [ -d "$SDK/build-tools/36.0.0" ] || NEED="$NEED build-tools;36.0.0"
+          [ -d "$SDK/build-tools/35.0.0" ] || NEED="$NEED build-tools;35.0.0"
+          if [ -n "$NEED" ]; then
             yes | "$SDKM" --licenses > /dev/null 2>&1 || true
-            "$SDKM" "platforms;android-34" "build-tools;34.0.0"
+            "$SDKM" $NEED
           fi
+          ls "$SDK/platforms" "$SDK/build-tools" || true
 
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
+
+      - name: Verify Android version pins
+        run: |
+          set -euo pipefail
+          grep -q "versionCode ${ANDROID_VERSION_CODE}" android/app/build.gradle
+          grep -q "versionName \"${ANDROID_VERSION_NAME}\"" android/app/build.gradle
+          echo "pins ok: versionCode ${ANDROID_VERSION_CODE} versionName ${ANDROID_VERSION_NAME}"
 
       - name: Decode signing keystore
         env:
@@ -76,8 +92,6 @@ jobs:
       - name: Build signed release APK
         working-directory: android
         env:
-          ATLAS_VERSION_CODE: '28'
-          ATLAS_VERSION_NAME: '1.6.4'
           ATLAS_KEYSTORE: ${{ runner.temp }}/atlas-release.jks
           ATLAS_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           ATLAS_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -91,13 +105,12 @@ jobs:
           set -euo pipefail
           APK=android/app/build/outputs/apk/release/app-release.apk
           test -f "$APK"
-          BT="$ANDROID_HOME/build-tools/34.0.0"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
           echo "--- signature"
           "$BT/apksigner" verify --print-certs "$APK"
           echo "--- badging"
           "$BT/aapt2" dump badging "$APK" | head -12
-          echo "--- contents"
-          unzip -l "$APK" | grep -E 'classes.dex|resources.arsc|ic_launcher' | head -8
           echo "--- size and hash"
           ls -l "$APK"
           sha256sum "$APK"
@@ -114,14 +127,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=v1.6.4-android
-          VER="${TAG#v}"
-          VER="${VER%-android}"
+          TAG=v${ANDROID_VERSION_NAME}-android
           cp android/app/build/outputs/apk/release/app-release.apk Atlas-Android.apk
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" Atlas-Android.apk --clobber
           else
             gh release create "$TAG" Atlas-Android.apk \
-              --title "Atlas Android ${VER} (sideload APK)" \
+              --title "Atlas Android ${ANDROID_VERSION_NAME} (sideload APK)" \
               --notes "Android wrapper around the live Atlas web app at https://ppl-recomp.pages.dev. Sideload only: enable install from unknown sources. Same signing key as every future build, so updates install over the top."
           fi

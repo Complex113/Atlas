@@ -8,3 +8,9 @@ key.properties
 keystore.properties
 *.keystore.b64
 atlas-release.jks
+
+# Gradle output
+.gradle/
+build/
+android/**/build/
+local.properties

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Atlas</string>
+    <string name="rationale_title">Atlas Health Connect Privacy</string>
+    <string name="rationale_body">Atlas reads heart rate, resting heart rate, active and total calories, distance, and cardio exercise sessions on-device to populate your local cardio log. Atlas never writes records to Health Connect and never uploads your health data to any external server.</string>
+    <string name="rationale_close">Close</string>
 </resources>

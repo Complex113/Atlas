@@ -1,4 +1,4 @@
-// PPL Recomp - Coach worker
+// Atlas 1.7 - Coach worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?ppl-recomp\.pages\.dev$/;
@@ -791,40 +791,40 @@ const VERIFIED_EXERCISE_MEDIA = {
     "key": "decline_crunch",
     "title": "Decline Bench Crunch",
     "type": "frames",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Decline_crunch_1.svg",
-    "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Decline_crunch_1.svg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Decline_crunch_1.svg/960px-Decline_crunch_1.svg.png",
+    "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Decline_crunch_1.svg/960px-Decline_crunch_1.svg.png",
     "source": "Wikimedia Commons / Everkinetic (wger)",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Decline_crunch_1.svg",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "author": "Everkinetic",
     "frames": [
-      "https://upload.wikimedia.org/wikipedia/commons/9/96/Decline_crunch_1.svg",
-      "https://upload.wikimedia.org/wikipedia/commons/8/8c/Decline_crunch_2.svg"
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Decline_crunch_1.svg/960px-Decline_crunch_1.svg.png",
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Decline_crunch_2.svg/960px-Decline_crunch_2.svg.png"
     ],
     "fallbackFrames": [
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Decline_crunch_1.svg",
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Decline_crunch_2.svg"
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Decline_crunch_1.svg/960px-Decline_crunch_1.svg.png",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Decline_crunch_2.svg/960px-Decline_crunch_2.svg.png"
     ]
   },
   "decline_oblique_crunch": {
     "key": "decline_oblique_crunch",
     "title": "Decline Oblique Crunch",
     "type": "frames",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/a/a7/Decline_oblique_crunch_1.svg",
-    "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Decline_oblique_crunch_1.svg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Decline_oblique_crunch_1.svg/960px-Decline_oblique_crunch_1.svg.png",
+    "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Decline_oblique_crunch_1.svg/960px-Decline_oblique_crunch_1.svg.png",
     "source": "Wikimedia Commons / Everkinetic (wger)",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Decline_oblique_crunch_1.svg",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "author": "Everkinetic",
     "frames": [
-      "https://upload.wikimedia.org/wikipedia/commons/a/a7/Decline_oblique_crunch_1.svg",
-      "https://upload.wikimedia.org/wikipedia/commons/a/af/Decline_oblique_crunch_2.svg"
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Decline_oblique_crunch_1.svg/960px-Decline_oblique_crunch_1.svg.png",
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Decline_oblique_crunch_2.svg/960px-Decline_oblique_crunch_2.svg.png"
     ],
     "fallbackFrames": [
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Decline_oblique_crunch_1.svg",
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Decline_oblique_crunch_2.svg"
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Decline_oblique_crunch_1.svg/960px-Decline_oblique_crunch_1.svg.png",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Decline_oblique_crunch_2.svg/960px-Decline_oblique_crunch_2.svg.png"
     ]
   },
   "abdominal_crunch": {
@@ -972,40 +972,40 @@ const VERIFIED_EXERCISE_MEDIA = {
     "key": "barbell_drag_curl",
     "title": "Barbell Drag Curl",
     "type": "frames",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/9/90/Drag_curl_with_barbell_1.svg",
-    "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Drag_curl_with_barbell_1.svg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Drag_curl_with_barbell_1.svg/960px-Drag_curl_with_barbell_1.svg.png",
+    "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Drag_curl_with_barbell_1.svg/960px-Drag_curl_with_barbell_1.svg.png",
     "source": "Wikimedia Commons / Everkinetic (wger)",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Drag_curl_with_barbell_1.svg",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "author": "Everkinetic",
     "frames": [
-      "https://upload.wikimedia.org/wikipedia/commons/9/90/Drag_curl_with_barbell_1.svg",
-      "https://upload.wikimedia.org/wikipedia/commons/e/ee/Drag_curl_with_barbell_2.svg"
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Drag_curl_with_barbell_1.svg/960px-Drag_curl_with_barbell_1.svg.png",
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Drag_curl_with_barbell_2.svg/960px-Drag_curl_with_barbell_2.svg.png"
     ],
     "fallbackFrames": [
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Drag_curl_with_barbell_1.svg",
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Drag_curl_with_barbell_2.svg"
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Drag_curl_with_barbell_1.svg/960px-Drag_curl_with_barbell_1.svg.png",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Drag_curl_with_barbell_2.svg/960px-Drag_curl_with_barbell_2.svg.png"
     ]
   },
   "cross_body_hammer_curl": {
     "key": "cross_body_hammer_curl",
     "title": "Cross-Body Dumbbell Hammer Curl",
     "type": "frames",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Cross_body_hammer_curl_with_dumbbell_1.svg",
-    "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Cross_body_hammer_curl_with_dumbbell_1.svg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Cross_body_hammer_curl_with_dumbbell_1.svg/960px-Cross_body_hammer_curl_with_dumbbell_1.svg.png",
+    "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Cross_body_hammer_curl_with_dumbbell_1.svg/960px-Cross_body_hammer_curl_with_dumbbell_1.svg.png",
     "source": "Wikimedia Commons / Everkinetic (wger)",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cross_body_hammer_curl_with_dumbbell_1.svg",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "author": "Everkinetic",
     "frames": [
-      "https://upload.wikimedia.org/wikipedia/commons/e/ea/Cross_body_hammer_curl_with_dumbbell_1.svg",
-      "https://upload.wikimedia.org/wikipedia/commons/9/92/Cross_body_hammer_curl_with_dumbbell_2.svg"
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Cross_body_hammer_curl_with_dumbbell_1.svg/960px-Cross_body_hammer_curl_with_dumbbell_1.svg.png",
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Cross_body_hammer_curl_with_dumbbell_2.svg/960px-Cross_body_hammer_curl_with_dumbbell_2.svg.png"
     ],
     "fallbackFrames": [
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Cross_body_hammer_curl_with_dumbbell_1.svg",
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Cross_body_hammer_curl_with_dumbbell_2.svg"
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Cross_body_hammer_curl_with_dumbbell_1.svg/960px-Cross_body_hammer_curl_with_dumbbell_1.svg.png",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Cross_body_hammer_curl_with_dumbbell_2.svg/960px-Cross_body_hammer_curl_with_dumbbell_2.svg.png"
     ]
   },
   "reverse_grip_biceps_curl": {
@@ -1177,20 +1177,20 @@ const VERIFIED_EXERCISE_MEDIA = {
     "key": "lying_machine_leg_curl",
     "title": "Lying Machine Leg Curl",
     "type": "frames",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Lying_leg_curl_machine_1.svg",
-    "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Lying_leg_curl_machine_1.svg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Lying_leg_curl_machine_1.svg/960px-Lying_leg_curl_machine_1.svg.png",
+    "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Lying_leg_curl_machine_1.svg/960px-Lying_leg_curl_machine_1.svg.png",
     "source": "Wikimedia Commons / Everkinetic (wger)",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lying_leg_curl_machine_1.svg",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "author": "Everkinetic",
     "frames": [
-      "https://upload.wikimedia.org/wikipedia/commons/9/96/Lying_leg_curl_machine_1.svg",
-      "https://upload.wikimedia.org/wikipedia/commons/c/cd/Lying_leg_curl_machine_2.svg"
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Lying_leg_curl_machine_1.svg/960px-Lying_leg_curl_machine_1.svg.png",
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Lying_leg_curl_machine_2.svg/960px-Lying_leg_curl_machine_2.svg.png"
     ],
     "fallbackFrames": [
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Lying_leg_curl_machine_1.svg",
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Lying_leg_curl_machine_2.svg"
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Lying_leg_curl_machine_1.svg/960px-Lying_leg_curl_machine_1.svg.png",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Lying_leg_curl_machine_2.svg/960px-Lying_leg_curl_machine_2.svg.png"
     ]
   },
   "seated_leg_extension": {
@@ -1466,8 +1466,8 @@ const VERIFIED_EXERCISE_MEDIA = {
     "key": "standing_barbell_biceps_curl",
     "title": "Standing Barbell Biceps Curl",
     "type": "image",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Wide_grip_standing_biceps_curl_with_barbell_2.svg",
-    "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Wide_grip_standing_biceps_curl_with_barbell_2.svg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Wide_grip_standing_biceps_curl_with_barbell_2.svg/960px-Wide_grip_standing_biceps_curl_with_barbell_2.svg.png",
+    "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Wide_grip_standing_biceps_curl_with_barbell_2.svg/960px-Wide_grip_standing_biceps_curl_with_barbell_2.svg.png",
     "source": "Wikimedia Commons / Everkinetic (wger)",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wide_grip_standing_biceps_curl_with_barbell_2.svg",
     "license": "CC BY-SA 3.0",
@@ -1534,8 +1534,8 @@ const VERIFIED_EXERCISE_MEDIA = {
     "key": "bench_triceps_dips",
     "title": "Bench Triceps Dips",
     "type": "image",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Bench_dips_2.svg",
-    "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Bench_dips_2.svg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Bench_dips_2.svg/960px-Bench_dips_2.svg.png",
+    "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Bench_dips_2.svg/960px-Bench_dips_2.svg.png",
     "source": "Wikimedia Commons / Everkinetic (wger)",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bench_dips_2.svg",
     "license": "CC BY-SA 3.0",
@@ -1558,8 +1558,8 @@ const VERIFIED_EXERCISE_MEDIA = {
     "key": "dumbbell_concentration_curl",
     "title": "Seated Dumbbell Concentration Curl",
     "type": "image",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/8/85/Concentration_curls_with_dumbbell_1.svg",
-    "fallbackUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Concentration_curls_with_dumbbell_1.svg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Concentration_curls_with_dumbbell_1.svg/960px-Concentration_curls_with_dumbbell_1.svg.png",
+    "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Concentration_curls_with_dumbbell_1.svg/960px-Concentration_curls_with_dumbbell_1.svg.png",
     "source": "Wikimedia Commons / Everkinetic (wger)",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Concentration_curls_with_dumbbell_1.svg",
     "license": "CC BY-SA 3.0",
@@ -5233,7 +5233,7 @@ export default {
         const match = lookupVerifiedExerciseMedia(qId, qName);
         return jsonResponse({ ok: true, match: match }, 200, origin);
       }
-      return jsonResponse({ ok: true, service: "ppl-coach", model: MODELS[0] }, 200, origin);
+      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.7", model: MODELS[0] }, 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405, origin);

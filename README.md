@@ -1,24 +1,36 @@
-# Atlas - iOS wrapper (`v1.6.4`)
+# Atlas — iOS & Android Native Wrappers (`v1.7`)
 
-Unsigned iOS build of the Atlas Liquid Glass gym dashboard (`https://ppl-recomp.pages.dev`).
+Unsigned iOS Capacitor build and Android Health Connect WebView wrapper for the Atlas Liquid Glass gym app (`https://ppl-recomp.pages.dev`).
 
 ## Version pins
 
 | File | Key | Value now |
 | --- | --- | --- |
-| `.github/workflows/ios.yml` | `APP_VERSION` | `1.6.4` |
-| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `35` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `ca231f49d48143baf1aff33f24e7beb8a78866673afbcbac45a70e9670b50342` |
-| `index.html` | `<meta id="meta-app-version">` | `1.6.4` |
-| `widget/Info.plist` | `CFBundleShortVersionString` | `1.6.4` |
-| `widget/Info.plist` | `CFBundleVersion` | `35` |
+| `.github/workflows/ios.yml` | `APP_VERSION` | `1.7` |
+| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `37` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `374176cb6e6f4c1c43b6dc2fab734402f9f97c8a9135fb71b699c67070a42c53` |
+| `index.html` | `<meta id="meta-app-version">` | `1.7` |
+| `widget/Info.plist` | `CFBundleShortVersionString` | `1.7` |
+| `widget/Info.plist` | `CFBundleVersion` | `37` |
+| `android/app/build.gradle` | `versionName` | `1.7` |
+| `android/app/build.gradle` | `versionCode` | `30` |
 
 ## Architecture
 
-- `index.html` is bundled inside the Capacitor 9 `WKWebView` shell (`EXPECTED=ca231f49d48143baf1aff33f24e7beb8a78866673afbcbac45a70e9670b50342` SHA-256 and `app-version` `1.6.4` sync verified at build time in `.github/workflows/ios.yml`).
-- `App.entitlements` and `widget/AtlasWidget.entitlements` declare the base App Group `group.com.ahmedkassab.pplrecomp`, while `AtlasWidgetSnapshot.resolvedAppGroupId` in both `coach-shell.swift` and `widget/Sources/AtlasWidgetSnapshot.swift` probes `ALTAppGroups` via `FileManager.default.containerURL(forSecurityApplicationGroupIdentifier:)` first so the widget works when re-signed on a free Apple ID by SideStore or AltStore.
-- `icons/render-icons.mjs` renders all 7 `1024x1024` opaque RGB Home Screen icons (`icon.png` + `icons/<id>.png` and `.svg`) and all `512x512` opaque RGB WidgetKit marks (`widget/Resources/atlas-icon.png` + `widget/Resources/Atlas*.png`) directly from `ATLAS_ICON_SPECS` and `renderAtlasIconSVG` in `index.html`.
-- `coach-shell.swift` is appended to `ios/App/App/CapacitorView.swift` at build time and swaps `CAPBridgeViewController()` for `CoachBridgeViewController()` (`pplCoachProxy`, `atlasRest`, `atlasIcon`, `atlasHaptics`, and `atlasWidget`).
-- `widget/` builds `AtlasWidgetExtension.appex` via `xcodegen`, exposing both `RestTimerLiveActivity` (Lock Screen & Dynamic Island) and `AtlasNextWidget` (`AtlasNext`, `systemMedium` Home Screen widget).
+- **iOS (`index.html`, `coach-shell.swift`, `widget/`)**:
+  - `index.html` is bundled inside the Capacitor 9 `WKWebView` shell (`EXPECTED=374176cb6e6f4c1c43b6dc2fab734402f9f97c8a9135fb71b699c67070a42c53` SHA-256 and `app-version` `1.7` sync verified at build time in `.github/workflows/ios.yml`).
+  - `App.entitlements` and `widget/AtlasWidget.entitlements` declare the base App Group `group.com.ahmedkassab.pplrecomp`, while `AtlasWidgetSnapshot.resolvedAppGroupId` probes `ALTAppGroups` first so the widget works when re-signed on a free Apple ID by SideStore or AltStore.
+  - `coach-shell.swift` remains untouched (`27,313` bytes, SHA-256 `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd`) and registers `pplCoachProxy`, `atlasRest`, `atlasIcon`, `atlasHaptics`, and `atlasWidget`.
+  - Built unsigned (`CODE_SIGNING_ALLOWED=NO`) on `macos-26` by `.github/workflows/ios.yml` as `Atlas.ipa` (`v1.7`, build `37`).
+- **Android (`android/`, `.github/workflows/android.yml`)**:
+  - Gradle `8.11.1` / AGP `8.9.1` Kotlin wrapper (`applicationId com.ahmedkassab.atlas`, Kotlin namespace `com.ahmedkassab.pplrecomp`, `compileSdk 36`, `minSdk 24`, `targetSdk 34`, `versionCode 30`, `versionName "1.7"`).
+  - Registers `AtlasAndroid` and `AtlasHealthNative` (`HealthBridge.kt`) backed by `androidx.health.connect:connect-client:1.1.0` with read-only permissions for heart rate, resting heart rate, active calories, total calories, distance, and exercise sessions (31-day window cap, 10-second timeout, on-device only).
 
-Built unsigned (`CODE_SIGNING_ALLOWED=NO`) on `macos-26` by `.github/workflows/ios.yml` and packaged as `Atlas.ipa` (`v1.6.4`, build `35`). Sign weekly on-device with SideStore or AltStore using a free Apple ID.
+## Future iOS HealthKit Activation (Paid Apple Developer Account Only)
+
+Free Apple ID signing via SideStore or AltStore cannot grant the `com.apple.developer.healthkit` entitlement, so `1.7` leaves `coach-shell.swift` and `App.entitlements` untouched and states that limit directly in `Tools -> Body & profile`. Because the web app's `window.AtlasHealth` facade already auto-detects `window.webkit.messageHandlers.atlasHealth`, enabling native iOS HealthKit later requires only four native-side additions (zero web app edits):
+
+1. Add `com.apple.developer.healthkit` (`true`) to `App.entitlements` under a paid Apple Developer provisioning profile.
+2. Add `NSHealthShareUsageDescription` to `Info.plist` explaining that Atlas reads heart rate, active energy, distance, and workouts on-device for your local cardio log.
+3. Register a `WKScriptMessageHandler` named `atlasHealth` on the `WKUserContentController` in `coach-shell.swift` handling `{ id, method, params }` for `capabilities`, `requestPermissions`, `read`, and `sessions` via `HKHealthStore`.
+4. Settle each request back into the existing web promise registry via `window.AtlasHealthBridge.resolve(id, json)` or `window.AtlasHealthBridge.reject(id, json)`.

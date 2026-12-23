@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="atlas_navy">#060B14</color>
-    <color name="atlas_icon_bg">#060B14</color>
+    <color name="atlas_bg">#050912</color>
+    <color name="atlas_surface">#0F172A</color>
+    <color name="atlas_accent">#6EE7B7</color>
+    <color name="atlas_text">#F8FAFC</color>
+    <color name="atlas_subtext">#94A3B8</color>
 </resources>
