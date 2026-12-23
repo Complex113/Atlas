@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.6.3" />
+  <meta id="meta-app-version" name="app-version" content="1.6.4" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -2878,6 +2878,25 @@
       height: 112px;
       display: block;
     }
+    @media (min-width: 480px) {
+      .coach-turn-group {
+        max-width: 88%;
+      }
+      .coach-inst-card {
+        width: 420px;
+        max-width: 100%;
+      }
+      .coach-inst-stage {
+        height: auto;
+        padding: 4px 0;
+      }
+      .coach-inst-svg {
+        width: 89.7%;
+        max-width: 376px;
+        height: auto;
+        aspect-ratio: 240 / 116;
+      }
+    }
     .coach-inst-pattern-tag {
       position: absolute;
       bottom: 6px;
@@ -2906,6 +2925,7 @@
       font-weight: 800;
       color: var(--inst-title);
       line-height: 1.25;
+      overflow-wrap: break-word;
       word-break: break-word;
     }
     .coach-inst-pills {
@@ -3619,6 +3639,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.6.4", date: "December 23, 2026", fixes: [
+          "Visual cue cards in Atlas Coach now include dedicated Knee extension, Leg press, and Shrug pattern guides, match the full dip press machine family and neutral-grip dumbbell presses from their workout slot, label Olympic clean pulls under glutes and hamstrings, and use an honest no-pattern card for Reverse Nordics instead of a squat diagram.",
+          "No-pattern cue cards for unfamiliar movements now show only muscle and equipment badges earned from the exercise name or your chosen equipment — omitting guessed split muscles and generic Gym badges — while long custom names wrap cleanly up to 120 characters without cutting mid-word.",
+          "Visual cue cards now widen up to 420 px with a scaled movement diagram on tablet and desktop Coach panels (480 px and wider), keeping phone layouts unchanged."
+        ] },
         { version: "1.6.3", date: "December 22, 2026", fixes: [
           "Visual cue cards in Atlas Coach now classify pull-ups and weighted chins as vertical pulls, rack pulls as hinges, trap-bar and Kelso shrugs with scapular-elevation cues, straight-arm rope pulls as back vertical pulls, and overhead cable extensions and close-grip Smith presses as triceps elbow extensions across every slot.",
           "Movement patterns now resolve from one canonical exercise name with explicit collision overrides rather than guessing from a slot's muscle group — when an unfamiliar or custom movement matches no pattern rule, Atlas shows an honest partial cue card with setup and any saved cue instead of inventing the wrong diagram."
@@ -6170,11 +6195,22 @@
         return Math.round(totalSets * 2.4);
       }
 
+      function truncateCueCardTitle(rawStr) {
+        var s = String(rawStr || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+        if (s.length <= 120) return s;
+        var cut = s.slice(0, 120);
+        var lastSpace = cut.lastIndexOf(" ");
+        if (lastSpace > 0) {
+          return cut.slice(0, lastSpace).replace(/[\s,;:–—-]+$/, "") + "…";
+        }
+        return s.slice(0, 119) + "…";
+      }
+
       function cloneProgramVariant(v) {
         var repsTxt = String((v && (v.repsText || v.repRange)) || "10–12").replace(/-/g, "–").trim().slice(0, 18) || "10–12";
         return {
           id: String(v.id).trim().slice(0, 80),
-          name: String(v.name).trim().slice(0, 64),
+          name: truncateCueCardTitle(v.name),
           equipment: VALID_ADDED_EQUIP.indexOf(v.equipment) >= 0 ? v.equipment : "Dumbbells",
           repsText: repsTxt,
           maxReps: parseRepRangeMax(repsTxt),
@@ -6540,7 +6576,7 @@
       function sanitizeProgramVariantEntry(rawV) {
         if (!rawV || typeof rawV !== "object") return null;
         var vid = String(rawV.id || "").trim().slice(0, 80);
-        var vname = String(rawV.name || "").trim().slice(0, 64);
+        var vname = truncateCueCardTitle(rawV.name || "");
         if (!vid || !vname) return null;
         var vequip = VALID_ADDED_EQUIP.indexOf(rawV.equipment) >= 0 ? rawV.equipment : "Dumbbells";
         var vreps = normalizeRepRangeText(rawV.repsText !== undefined ? rawV.repsText : rawV.repRange);
@@ -6751,7 +6787,7 @@
 
       function sanitizeAddedExerciseEntry(raw, workoutId, idx) {
         if (!raw || typeof raw !== "object") return null;
-        var exName = String(raw.name || "").trim().slice(0, 64);
+        var exName = truncateCueCardTitle(raw.name || "");
         if (!exName) return null;
         var exId = String(raw.id || "").trim();
         if (!exId || /^(?:pa|pb|pla|plb|la|lb|upa|upb|loa|lob|fba|fbb|fbc|aca|acb|ala|alb|asa|asb|bra|brb|brc|brl|brs|ftb|ftd|ftp|fts|phh|phl|phu|phx|ptb|ptc|pth|ptl|ptu|sla|slb|ssa|ssb)_/.test(exId)) {
@@ -15866,7 +15902,7 @@
           var svWk = getWorkoutById(editExerciseDraft.workoutId) || getActiveWorkout();
           var svEx = svWk && svWk.exercises.find(function (x) { return x.slotId === editExerciseDraft.slotId; });
           if (!svEx) { closeModal(); return; }
-          var svName = String(editExerciseDraft.name || "").trim().slice(0, 64);
+          var svName = truncateCueCardTitle(editExerciseDraft.name || "");
           if (!svName) {
             triggerHaptic("warning");
             showToast("Enter an exercise name", false);
@@ -16048,7 +16084,7 @@
             return;
           }
 
-          var chCleanName = trimmedCandName.slice(0, 64);
+          var chCleanName = truncateCueCardTitle(trimmedCandName);
           if (!chCleanName) {
             triggerHaptic("warning");
             showToast("Enter an exercise name", false);
@@ -18798,27 +18834,30 @@
 
         var hasMovementWord = qNormArr.some(function (t) { return !!FREE_TEXT_MOVEMENT_TOKENS[t]; });
         if (hasMovementWord && qNormArr.length >= 2) {
-          return { exerciseId: "", exerciseName: qRaw.slice(0, 140) };
+          return { exerciseId: "", exerciseName: qRaw.slice(0, 240) };
         }
         var isExplicitFormAsk = /^(?:how\s+do\s+i\s+(?:do|perform|set\s+up|execute)|show\s+me\s+(?:how\s+to\s+do\s+)|form\s+(?:for|on)|cues?\s+(?:for|on)|technique\s+(?:for|on)|what\s+is\s+the\s+form\s+for)\s+(.+)$/i.exec(qRaw);
         if (isExplicitFormAsk && qNormArr.length >= 2 && !/\b(?:main\s+lift|this\s+lift|this\s+workout|today'?s\s+workout|today'?s\s+session)\b/i.test(isExplicitFormAsk[1])) {
-          return { exerciseId: "", exerciseName: qRaw.slice(0, 140) };
+          return { exerciseId: "", exerciseName: qRaw.slice(0, 240) };
         }
         return null;
       }
 
-      // --- Layer 2 Visual Instruction Card Engine (14 Movement Patterns, Offline-Ready Inline SVG) ---
+      // --- Layer 2 Visual Instruction Card Engine (17 Movement Patterns, Offline-Ready Inline SVG) ---
       var MOVEMENT_PATTERNS = [
         "Horizontal press",
         "Vertical press",
         "Horizontal pull",
         "Vertical pull",
         "Squat",
+        "Leg press",
+        "Knee extension",
         "Hinge",
         "Lunge",
         "Knee flexion",
         "Calf raise",
         "Shoulder raise",
+        "Shrug",
         "Elbow flexion",
         "Elbow extension",
         "Trunk and carry",
@@ -18826,28 +18865,24 @@
       ];
 
       // Explicit overrides settling every multi-pattern compound movement without relying on rule row order.
-      var MOVEMENT_OVERRIDES_BY_ID = {
-        brs_2_a1: { pattern: "Vertical press", muscleIdx: 2 }
-      };
-
       var MOVEMENT_OVERRIDES = [
         { id: "copenhagen", pattern: "Hip adduction and abduction", muscleIdx: 4, rx: /\bcopenhagen\b/ },
-        { id: "calf_compound", pattern: "Calf raise", muscleIdx: 7, rx: /\b(?:leg press|hack squat|smith)\b.*\b(?:calf|toe press)\b|\bcalf press\b|\btoe press\b/ },
-        { id: "reverse_nordic", pattern: "Squat", muscleIdx: 3, rx: /\breverse nordic\b/ },
+        { id: "calf_compound", pattern: "Calf raise", muscleIdx: 7, rx: /\b(?:leg press|sled press|hack squat|smith)\b.*\b(?:calf|toe press)\b|\bcalf press\b|\btoe press\b/ },
+        { id: "reverse_nordic", pattern: "", muscleIdx: 3, rx: /\breverse nordic\b/ },
         { id: "glute_ham_extension", pattern: "Hinge", muscleIdx: 4, rx: /\bglute ham extension\b/ },
         { id: "glute_ham_raise", pattern: "Knee flexion", muscleIdx: 4, rx: /\bglute ham raise\b/ },
-        { id: "lunge_compound", pattern: "Lunge", muscleIdx: 3, rx: /\b(?:split squat|bulgarian|pistol squat)\b|\bsingle leg (?:45 )?(?:leg )?press\b/ },
+        { id: "lunge_compound", pattern: "Lunge", muscleIdx: 3, rx: /\b(?:split squat|bulgarian|pistol squat)\b/ },
         { id: "leg_curl", pattern: "Knee flexion", muscleIdx: 4, rx: /\b(?:leg|hamstring|nordic|sliding|ball|single leg machine|single leg) (?:hamstring )?curl\b|\bnordic hamstring\b/ },
         { id: "jefferson_curl", pattern: "Hinge", muscleIdx: 4, rx: /\bjefferson curl\b/ },
         { id: "rack_pull", pattern: "Hinge", muscleIdx: 4, rx: /\brack pull\b(?!\s+up\b)/ },
         { id: "pallof_press", pattern: "Trunk and carry", muscleIdx: 6, rx: /\bpallof press\b/ },
         { id: "trunk_raise", pattern: "Trunk and carry", muscleIdx: 6, rx: /\b(?:leg|knee|hip|oblique|hanging|captain chair) (?:oblique |knee |leg )*raise\b/ },
         { id: "close_grip_triceps_press", pattern: "Elbow extension", muscleIdx: 5, rx: /\b(?:close grip (?:smith |barbell |dumbbell |machine |bench )+press|close grip bench|jm press|french press|tate press)\b/ },
-        { id: "triceps_dip", pattern: "Elbow extension", muscleIdx: 5, rx: /\b(?:triceps dip|seated triceps dip|bench dip|upright dip|upright bench dip)\b/ },
+        { id: "triceps_dip", pattern: "Elbow extension", muscleIdx: 5, rx: /\b(?:triceps dip|bench dip|upright dip|upright bench dip)\b/ },
         { id: "upright_row", pattern: "Shoulder raise", muscleIdx: 2, rx: /\bupright row\b/ },
         { id: "face_pull_rear_row", pattern: "Horizontal pull", muscleIdx: 2, rx: /\b(?:face pull|rear deltoid row)\b/ },
         { id: "rear_delt_fly", pattern: "Shoulder raise", muscleIdx: 2, rx: /\breverse pec deck\b|\breverse fly\b|\brear\b.*\bfly\b/ },
-        { id: "shrug_scapular", pattern: "Shoulder raise", muscleIdx: 1, rx: /\b(?:shrug|kelso)\b/ },
+        { id: "shrug_scapular", pattern: "Shrug", muscleIdx: 1, rx: /\b(?:shrug|kelso)\b/ },
         { id: "straight_arm_pull", pattern: "Vertical pull", muscleIdx: 1, rx: /\bstraight arm (?:[a-z0-9]+ ){0,2}(?:pull|pulldown)\b/ }
       ];
 
@@ -18858,15 +18893,18 @@
         { pattern: "Lunge", rx: /\b(?:lunge|step up)\b/ },
         { pattern: "Trunk and carry", rx: /\b(?:crunch|ab wheel|ab strap|rollout|plank|pallof|anti rotation|woodchop|oblique|torso rotation|russian twist|windshield|captain chair|suitcase|farmer|carry|waiter walk|side bend|side bench|stir pot|stir the pot|body saw|fallout|sit up|v up|dead bug|bird dog|hollow hold|dragon flag|l sit|hanging tuck|knee tuck|ab tuck|loaded march)\b/ },
         { pattern: "Knee flexion", rx: /\b(?:nordic)\b/ },
+        { pattern: "Knee extension", rx: /\b(?:leg (?:machine )?extension|knee (?:machine )?extension|quad (?:machine )?extension)\b/ },
+        { pattern: "Leg press", rx: /\b(?:leg press|sled press)\b/ },
         { pattern: "Hinge", rx: /\b(?:deadlift|stiff leg|hip thrust|glute bridge|glute drive|pull through|good morning|hyperextension|back extension|hip extension|power clean|hang clean|clean pull|kettlebell swing)\b/ },
-        { pattern: "Squat", rx: /\b(?:squat|leg press|hack press|pendulum|leg extension|single leg machine extension|single leg extension|quad extension|sissy)\b/ },
-        { pattern: "Elbow extension", rx: /\b(?:triceps|pushdown|skullcrusher|kickback)\b|\b(?:overhead|single arm overhead) (?:(?!leg\b|quad\b|back\b|hip\b)[a-z0-9]+ ){0,4}extension\b/ },
+        { pattern: "Squat", rx: /\b(?:squat|hack press|pendulum|sissy)\b/ },
+        { pattern: "Shrug", rx: /\b(?:shrug|kelso)\b/ },
+        { pattern: "Elbow extension", rx: /\b(?:triceps|pushdown|skullcrusher|kickback)\b|\b(?:overhead|single arm overhead) (?:(?!leg\b|knee\b|quad\b|back\b|hip\b)[a-z0-9]+ ){0,4}extension\b/ },
         { pattern: "Elbow flexion", rx: /\b(?:biceps|curl|preacher|hammer curl|brachialis|brachioradialis|bayesian|pinwheel|zottman|concentration)\b/ },
         { pattern: "Shoulder raise", rx: /\b(?:lateral raise|side raise|front raise|y raise|lu raise|rear deltoid|(?:cable|dumbbell|machine|lean away|behind back|chest supported|bench braced|side lying|incline|seated|cuff|dual)(?:\s+(?!calf\b|tibialis\b|donkey\b|leg\b|knee\b|hip\b|oblique\b|glute\b|raise\b)[a-z0-9]+){0,3}\s+raise)\b/ },
         { pattern: "Vertical press", rx: /\b(?:overhead press|shoulder press|military press|arnold (?:dumbbell )?press|seated arnold dumbbell press|push press|landmine (?:shoulder )?press|viking press|z press|seated smith press|standing barbell press|standing dumbbell press|(?:seated|standing|machine|smith|dumbbell|barbell|cable|iso lateral) (?:[a-z0-9]+ ){0,2}(?:shoulder|overhead) press)\b/ },
         { pattern: "Vertical pull", rx: /\b(?:pull up|pulldown|lat pull|pullover)\b/ },
         { pattern: "Horizontal pull", rx: /\b(?:row|t bar|rhomboid|scapular|pendlay)\b/ },
-        { pattern: "Horizontal press", rx: /\b(?:bench press|chest press|floor press|(?:incline|decline|flat|lowtohigh|hightolow|converging|pin loaded|cable|dip) (?:(?!shoulder\b|overhead\b|military\b|arnold\b|pallof\b|calf\b|toe\b|leg\b)[a-z0-9]+ ){0,3}press|pec deck|fly|crossover|push up|dip|svend)\b/ }
+        { pattern: "Horizontal press", rx: /\b(?:bench press|chest press|floor press|(?:incline|decline|flat|lowtohigh|hightolow|converging|pin loaded|cable|dip) (?:(?!shoulder\b|overhead\b|military\b|arnold\b|pallof\b|calf\b|toe\b|leg\b|sled\b)[a-z0-9]+ ){0,3}press|pec deck|fly|crossover|push up|dip|svend)\b/ }
       ];
 
       function cleanAuditMuscleName(muscleIdx) {
@@ -18989,42 +19027,119 @@
             return c1.toUpperCase() + rest;
           });
         }
-        return s.length > 68 ? s.slice(0, 68).trim() : s;
+        return truncateCueCardTitle(s);
       }
 
-      function inferEquipmentFromText(nameStr, explicitEquip) {
-        if (explicitEquip && String(explicitEquip).trim()) return String(explicitEquip).trim();
+      function inferExplicitEquipmentFromText(nameStr, explicitEquip) {
+        var cleanExplicit = String(explicitEquip || "").trim();
+        if (cleanExplicit && cleanExplicit !== "Gym") return cleanExplicit;
         var canon = canonicalizeMovementText(nameStr || "");
         if (/\b(?:cable|rope|pulley|crossover|pulldown|pushdown|woodchop|pallof|face pull|pull through|bayesian)\b/.test(canon)) return "Cable";
         if (/\b(?:smith)\b/.test(canon)) return "Smith";
         if (/\b(?:dumbbell|arnold|zottman|pinwheel|tate)\b/.test(canon)) return "Dumbbells";
         if (/\b(?:kettlebell)\b/.test(canon)) return "Kettlebell";
         if (/\b(?:ez bar)\b/.test(canon)) return "Barbell";
-        if (/\b(?:machine|pec deck|leg press|hack squat|pendulum|leg extension|leg curl|iso lateral|hammer strength|converging|pin loaded|assisted|glute drive)\b/.test(canon)) return "Machine";
+        if (/\b(?:machine|pec deck|leg press|sled press|hack squat|pendulum|leg extension|knee extension|quad extension|leg curl|iso lateral|hammer strength|converging|pin loaded|assisted|glute drive)\b/.test(canon)) return "Machine";
         if (/\b(?:push up|pull up|plank|copenhagen|nordic|bird dog|dead bug|hollow|hanging|captain chair|ab wheel|dip|pistol|sissy|clamshell|glute ham)\b/.test(canon)) return "Bodyweight";
-        if (/\b(?:barbell|deadlift|romanian deadlift|bench press|overhead press|military press|back squat|front squat|zercher|good morning|power clean|hang clean|pendlay|t bar|trap bar|landmine)\b/.test(canon)) return "Barbell";
-        return "Gym";
+        if (/\b(?:barbell|deadlift|romanian deadlift|bench press|overhead press|military press|back squat|front squat|zercher|good morning|power clean|hang clean|clean pull|pendlay|t bar|trap bar|landmine)\b/.test(canon)) return "Barbell";
+        return "";
+      }
+
+      function inferEquipmentFromText(nameStr, explicitEquip) {
+        if (explicitEquip && String(explicitEquip).trim()) return String(explicitEquip).trim();
+        return inferExplicitEquipmentFromText(nameStr, "") || "Gym";
+      }
+
+      function classifyCardMuscleInfo(exName, variantId, equipment, fallbackTheme, slotTarget) {
+        var bMeta = variantId ? (BUILTIN_VARIANT_META[variantId] || findAddedExerciseMetaById(variantId)) : null;
+        var resolvedName = String(exName || (bMeta && bMeta.name) || "").trim();
+        var canon = canonicalizeMovementText(resolvedName);
+        var t = String(slotTarget || (bMeta && bMeta.target) || "").toLowerCase();
+        var th = fallbackTheme || (bMeta && bMeta.theme) || "push";
+        var fallbackIdx = DAY_THEMES[th] ? DAY_THEMES[th].fallbackMuscle : 0;
+
+        if (canon) {
+          if (/\bdip (?:press )?machine\b/.test(canon)) {
+            if (/(?:tricep|skullcrusher|arm)/.test(t)) return { muscleIdx: 5, fromRule: true };
+            if (/(?:chest|pec)/.test(t)) return { muscleIdx: 0, fromRule: true };
+            if (/\btriceps\b/.test(canon)) return { muscleIdx: 5, fromRule: true };
+          }
+          if (/\bneutral (?:grip )?dumbbell press\b/.test(canon)) {
+            if (/(?:deltoid|shoulder|overhead)/.test(t)) return { muscleIdx: 2, fromRule: true };
+            if (/(?:chest|pec)/.test(t)) return { muscleIdx: 0, fromRule: true };
+            return { muscleIdx: fallbackIdx, fromRule: false };
+          }
+          if (/\b(?:power clean|hang clean|clean pull)\b/.test(canon)) {
+            return { muscleIdx: 4, fromRule: true };
+          }
+          if (/\bneutral dumbbell floor press\b/.test(canon) && /(?:tricep|skullcrusher)/.test(t)) {
+            return { muscleIdx: 5, fromRule: true };
+          }
+          if (/\b(?:calf|gastroc|soleus|tibialis|donkey raise|toe press)\b/.test(canon)) {
+            return { muscleIdx: 7, fromRule: true };
+          }
+          if (/\bcopenhagen\b/.test(canon)) {
+            return { muscleIdx: 4, fromRule: true };
+          }
+          if (/\b(?:crunch|ab wheel|ab strap|rollout|plank|pallof|anti rotation|woodchop|oblique|torso rotation|russian twist|windshield|leg raise|knee raise|hip raise|captain chair|suitcase|carry|farmer|waiter walk|side bend|side bench|stir pot|stir the pot|body saw|fallout|sit up|v up|dead bug|bird dog|hollow hold|dragon flag|l sit|hanging tuck|abdomin\w*|core)\b/.test(canon)) {
+            return { muscleIdx: 6, fromRule: true };
+          }
+          if (/\breverse nordic\b/.test(canon)) {
+            return { muscleIdx: 3, fromRule: true };
+          }
+          if (/\b(?:romanian deadlift|stiff leg|hip thrust|glute|hyperextension|back extension|hip extension|pull through|leg curl|single leg machine curl|hamstring|nordic|jefferson curl|adduct\w*|inner thigh|abduct\w*|outer thigh|clamshell|good morning|deadlift)\b|\brack pull\b(?!\s+up\b)/.test(canon)) {
+            return { muscleIdx: 4, fromRule: true };
+          }
+          if (/\b(?:squat|leg press|sled press|hack press|pendulum|lunge|leg extension|knee extension|single leg machine extension|single leg extension|quad extension|sissy|step up)\b/.test(canon)) {
+            return { muscleIdx: 3, fromRule: true };
+          }
+          if (/\b(?:triceps|pushdown|skullcrusher|jm press|close grip (?:smith |barbell |dumbbell |machine |bench )+press|close grip bench|bench dip|upright dip|upright bench dip|overhead (?:(?!leg\b|knee\b|quad\b|back\b|hip\b)[a-z0-9]+ ){0,4}extension|single arm overhead extension|french press|tate press|kickback|biceps|curl|preacher|hammer curl|brachialis|brachioradialis|bayesian|pinwheel|zottman|forearm)\b/.test(canon)) {
+            return { muscleIdx: 5, fromRule: true };
+          }
+          if (/\b(?:shoulder press|overhead press|military press|seated smith press|standing (?:barbell |dumbbell |kettlebell )?press|arnold|lateral raise|side raise|front raise|y raise|lu raise|(?:bench braced|chest supported|lean away|behind back|side lying|incline) (?:(?!calf\b|tibialis\b|donkey\b|leg\b|knee\b|hip\b|oblique\b)[a-z0-9]+ ){0,3}raise|face pull|rear deltoid|rear fly|rear cable fly|reverse pec deck|reverse fly|upright row|deltoid)\b/.test(canon)) {
+            return { muscleIdx: 2, fromRule: true };
+          }
+          if (/\b(?:pull up|pulldown|straight arm (?:[a-z0-9]+ ){0,2}pull|row|pullover|shrug|kelso|lat|latissimus|t bar|rhomboid|scapular|trap|trapezius|pendlay)\b/.test(canon)) {
+            return { muscleIdx: 1, fromRule: true };
+          }
+          if (/\b(?:chest|bench press|floor press|(?:incline|decline|flat|lowtohigh|hightolow|converging|pin loaded|cable) (?:(?!shoulder\b|overhead\b|military\b|arnold\b|pallof\b|calf\b|toe\b|leg\b|sled\b)[a-z0-9]+ ){0,3}press|pec deck|pec|pectoralis|fly|dip|crossover|push up|svend)\b/.test(canon)) {
+            return { muscleIdx: 0, fromRule: true };
+          }
+        }
+        return { muscleIdx: fallbackIdx, fromRule: false };
       }
 
       function classifyMovementPattern(displayName, variantId, equipment, fallbackTheme, slotTarget) {
         var canon = canonicalizeMovementText(displayName || "");
         var t = String(slotTarget || "").toLowerCase();
         var cleanId = baseAddedVariantId(variantId || "");
-        var mIdx = classifyExerciseMuscleIndex(displayName, cleanId, equipment, fallbackTheme, slotTarget);
-        if (!canon) return { pattern: "", muscleIdx: mIdx };
+        var mInfo = classifyCardMuscleInfo(displayName, cleanId, equipment, fallbackTheme, slotTarget);
+        var mIdx = mInfo.muscleIdx;
+        var mFromRule = mInfo.fromRule;
+        if (!canon) return { pattern: "", muscleIdx: mIdx, muscleFromRule: false };
 
-        if (/\bseated dip machine\b/.test(canon) && /(?:tricep|skullcrusher|arm)/.test(t)) {
-          return { pattern: "Elbow extension", muscleIdx: 5 };
+        // Unified dip-machine family rule: slot target disambiguates triceps extension vs chest press across all dip press machines.
+        if (/\bdip (?:press )?machine\b/.test(canon)) {
+          if (/(?:tricep|skullcrusher|arm)/.test(t)) {
+            return { pattern: "Elbow extension", muscleIdx: 5, muscleFromRule: true };
+          }
+          if (/(?:chest|pec)/.test(t)) {
+            return { pattern: "Horizontal press", muscleIdx: 0, muscleFromRule: true };
+          }
+          if (/\btriceps\b/.test(canon)) {
+            return { pattern: "Elbow extension", muscleIdx: 5, muscleFromRule: true };
+          }
         }
-        if (cleanId && Object.prototype.hasOwnProperty.call(MOVEMENT_OVERRIDES_BY_ID, cleanId)) {
-          var byIdOv = MOVEMENT_OVERRIDES_BY_ID[cleanId];
-          return {
-            pattern: byIdOv.pattern,
-            muscleIdx: byIdOv.muscleIdx !== undefined ? byIdOv.muscleIdx : mIdx
-          };
-        }
-        if (/\bneutral grip dumbbell press\b/.test(canon) && /(?:deltoid|shoulder|overhead)/.test(t)) {
-          return { pattern: "Vertical press", muscleIdx: 2 };
+
+        // Stated neutral-grip dumbbell press rule: shoulder/deltoid/overhead -> Vertical press; chest/pec -> Horizontal press; neither -> partial card.
+        if (/\bneutral (?:grip )?dumbbell press\b/.test(canon)) {
+          if (/(?:deltoid|shoulder|overhead)/.test(t)) {
+            return { pattern: "Vertical press", muscleIdx: 2, muscleFromRule: true };
+          }
+          if (/(?:chest|pec)/.test(t)) {
+            return { pattern: "Horizontal press", muscleIdx: 0, muscleFromRule: true };
+          }
+          return { pattern: "", muscleIdx: mIdx, muscleFromRule: false };
         }
 
         var matchedOverrides = [];
@@ -19035,13 +19150,14 @@
           }
         }
         if (matchedOverrides.length > 1) {
-          return { pattern: "", muscleIdx: mIdx };
+          return { pattern: "", muscleIdx: mIdx, muscleFromRule: mFromRule };
         }
         if (matchedOverrides.length === 1) {
           var winOv = matchedOverrides[0];
           return {
             pattern: winOv.pattern,
-            muscleIdx: winOv.muscleIdx !== undefined ? winOv.muscleIdx : mIdx
+            muscleIdx: winOv.muscleIdx !== undefined ? winOv.muscleIdx : mIdx,
+            muscleFromRule: winOv.muscleIdx !== undefined ? true : mFromRule
           };
         }
 
@@ -19055,9 +19171,9 @@
           }
         }
         if (matchedPatterns.length === 1) {
-          return { pattern: matchedPatterns[0], muscleIdx: mIdx };
+          return { pattern: matchedPatterns[0], muscleIdx: mIdx, muscleFromRule: mFromRule };
         }
-        return { pattern: "", muscleIdx: mIdx };
+        return { pattern: "", muscleIdx: mIdx, muscleFromRule: mFromRule };
       }
 
       function renderMovementPatternSVG(patternName) {
@@ -19212,6 +19328,41 @@
               '<rect x="129" y="70" width="11" height="11" rx="2.5" stroke="var(--accent-hex)" stroke-width="2.2"/>' +
               '<line x1="150" y1="58" x2="178" y2="58" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
             break;
+          case "Knee extension":
+            body =
+              '<path d="M74 32V68H126M82 68V98M116 68V98" stroke="var(--inst-equip)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<circle cx="132" cy="64" r="15" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="86" cy="28" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M84 36V64H130" stroke="var(--inst-figure)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="130" y1="64" x2="132" y2="94" stroke="rgba(var(--accent-rgb),0.38)" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round"/>' +
+              '<line x1="130" y1="64" x2="174" y2="62" stroke="var(--accent-hex)" stroke-width="3.1" stroke-linecap="round"/>' +
+              '<circle cx="130" cy="64" r="3.4" fill="var(--accent-hex)"/>' +
+              '<circle cx="168" cy="58" r="3" fill="var(--inst-equip)"/>' +
+              '<path d="M144 92C158 88 168 78 172 67" stroke="var(--accent-hex)" stroke-width="2.1" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Leg press":
+            body =
+              '<path d="M58 52L76 84H106M116 86L184 44" stroke="var(--inst-equip)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="152" y1="30" x2="168" y2="58" stroke="var(--inst-equip)" stroke-width="3.4" stroke-linecap="round"/>' +
+              '<circle cx="122" cy="58" r="15" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="64" cy="42" r="6.6" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M68 50L82 78L114 54L156 44" stroke="var(--inst-figure)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<circle cx="82" cy="78" r="3.2" fill="var(--accent-hex)"/>' +
+              '<circle cx="114" cy="54" r="3.2" fill="var(--accent-hex)"/>' +
+              '<line x1="126" y1="34" x2="166" y2="18" stroke="var(--accent-hex)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
+          case "Shrug":
+            body =
+              '<circle cx="120" cy="44" r="16" fill="rgba(var(--accent-rgb),0.14)"/>' +
+              '<circle cx="120" cy="26" r="6.8" stroke="var(--inst-figure)" stroke-width="2.4"/>' +
+              '<path d="M120 35V74M120 74L108 97M120 74L132 97" stroke="var(--inst-figure)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<path d="M104 42L120 39L136 42" stroke="var(--accent-hex)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<line x1="104" y1="42" x2="100" y2="70" stroke="var(--inst-figure)" stroke-width="2.6" stroke-linecap="round"/>' +
+              '<line x1="136" y1="42" x2="140" y2="70" stroke="var(--inst-figure)" stroke-width="2.6" stroke-linecap="round"/>' +
+              '<line x1="90" y1="70" x2="150" y2="70" stroke="var(--accent-hex)" stroke-width="3" stroke-linecap="round"/>' +
+              '<line x1="88" y1="52" x2="88" y2="30" stroke="var(--accent-hex)" stroke-width="2.1" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>' +
+              '<line x1="152" y1="52" x2="152" y2="30" stroke="var(--accent-hex)" stroke-width="2.1" stroke-linecap="round" marker-end="url(#atlas-vec-head)"/>';
+            break;
           case "Hip adduction and abduction":
             body =
               '<circle cx="120" cy="56" r="15" fill="rgba(var(--accent-rgb),0.14)"/>' +
@@ -19290,6 +19441,21 @@
         if (isUnilateral && !/free hand|unilateral|working side/i.test(setupSentence)) {
           setupSentence = setupSentence.replace(/\.$/, "") + "; brace your non-working side to prevent torso twist.";
         }
+        if (pattern === "Knee extension") {
+          setupSentence = /\bcable\b/.test(canon)
+            ? "Sit with your back and hips against the pad and the ankle cuff just above the ankle, knees at about 90 degrees."
+            : (isUnilateral
+              ? "Sit with your back and hips against the pad and the shin pad just above your working ankle, knees at about 90 degrees."
+              : "Sit with your back and hips against the pad and the shin pad just above the ankle, knees at about 90 degrees.");
+        } else if (pattern === "Leg press") {
+          setupSentence = isUnilateral
+            ? "Sit with your back and hips flat against the pad and your working foot centred on the sled, bracing your free leg clear."
+            : "Sit with your back and hips flat against the pad and both feet centred on the sled at shoulder width.";
+        } else if (pattern === "Shrug") {
+          setupSentence = /\b(?:chest supported|bench braced|incline)\b/.test(canon)
+            ? "Brace your chest flat against the angled pad with the load at arm's length and elbows straight."
+            : ("Stand tall with the load at arm's length" + (gripNote ? " " + gripNote : "") + ", arms straight and shoulders directly over your hips.");
+        }
 
         var cleanedSeed = stripSelfReferenceFromCue(seedCue, displayName);
         if (!pattern) {
@@ -19317,31 +19483,31 @@
                 "Control the upward return into a full overhead lat stretch while keeping shoulders packed."
               ]);
 
-        var shoulderRaiseCues = /\b(?:shrug|kelso)\b/.test(canon)
+        var shoulderRaiseCues = /\bupright row\b/.test(canon)
           ? [
-              "Keep your arms long and elbows quiet so movement comes strictly from scapular elevation.",
-              /\bkelso\b/.test(canon)
-                ? "Drive your shoulder blades up and back against the pad and hold a 1–2 second upper-mid trap squeeze."
-                : "Elevate your shoulders straight up and slightly back toward your ears and hold a 1–2 second peak squeeze.",
-              "Lower smoothly into a full controlled scapular stretch without rolling your shoulders."
+              "Lead with your elbows outward and upward along your torso, keeping wrists below elbow height.",
+              "Stop around chest-to-clavicle height so side delts and upper traps stay loaded without shoulder pinch.",
+              "Lower on a controlled 2-second count while keeping the bar or rope close to your body."
             ]
-          : (/\bupright row\b/.test(canon)
+          : (/\b(?:rear|reverse pec deck|reverse fly)\b/.test(canon)
             ? [
-                "Lead with your elbows outward and upward along your torso, keeping wrists below elbow height.",
-                "Stop around chest-to-clavicle height so side delts and upper traps stay loaded without shoulder pinch.",
-                "Lower on a controlled 2-second count while keeping the bar or rope close to your body."
+                "Keep a soft fixed elbow bend and protract slightly so rear delts—not mid-back—lead the sweep.",
+                "Sweep your arms wide out to torso line without pinching shoulder blades hard together early.",
+                "Return slowly over 2–3 seconds and stop before tension drops off the posterior deltoids."
               ]
-            : (/\b(?:rear|reverse pec deck|reverse fly)\b/.test(canon)
-              ? [
-                  "Keep a soft fixed elbow bend and protract slightly so rear delts—not mid-back—lead the sweep.",
-                  "Sweep your arms wide out to torso line without pinching shoulder blades hard together early.",
-                  "Return slowly over 2–3 seconds and stop before tension drops off the posterior deltoids."
-                ]
-              : [
-                  "Sweep your arms outward in the scapular plane, leading with elbows rather than wrists.",
-                  "Keep upper traps relaxed so deltoids carry tension cleanly up to shoulder height.",
-                  "Lower smoothly and stop just shy of resting against your sides to keep constant tension."
-                ]));
+            : [
+                "Sweep your arms outward in the scapular plane, leading with elbows rather than wrists.",
+                "Keep upper traps relaxed so deltoids carry tension cleanly up to shoulder height.",
+                "Lower smoothly and stop just shy of resting against your sides to keep constant tension."
+              ]);
+
+        var shrugCues = [
+          /\bkelso\b/.test(canon)
+            ? "Shrug your shoulder blades up and back against the pad and hold the top for a second without rolling the shoulders."
+            : "Shrug straight up toward your ears and hold the top for a second without rolling the shoulders.",
+          "Keep the elbows straight and let the traps lift the load, not the arms.",
+          "Lower slowly to a full stretch at the bottom before the next rep."
+        ];
 
         var patternDefaults = {
           "Horizontal press": [
@@ -19360,17 +19526,21 @@
             "Let the weight protract your shoulder blades smoothly on the return without losing chest posture."
           ],
           "Vertical pull": verticalPullCues,
-          "Squat": (/\b(?:leg extension|single leg machine extension|single leg extension|quad extension|reverse nordic|sissy)\b/.test(canon))
-            ? [
-                "Keep hips anchored firmly so movement happens cleanly through knee extension.",
-                "Extend smoothly to a controlled 1-second quad squeeze at the top of the arc.",
-                "Lower on a 2–3 second count into full knee bend without bouncing off the stack."
-              ]
-            : [
-                "Take a 360° breath into your belt line and unlock hips and knees together.",
-                "Track knees directly over mid-foot down to full comfortable depth without heel lift.",
-                "Drive evenly through the whole foot, keeping chest and hips rising at the same rate."
-              ],
+          "Squat": [
+            "Take a 360° breath into your belt line and unlock hips and knees together.",
+            "Track knees directly over mid-foot down to full comfortable depth without heel lift.",
+            "Drive evenly through the whole foot, keeping chest and hips rising at the same rate."
+          ],
+          "Knee extension": [
+            "Keep your hips pinned to the seat so the knee does the work and the hip never helps.",
+            "Extend smoothly to a straight knee and hold the quad squeeze for a second without snapping into lockout.",
+            "Lower under control until the knees are back near 90 degrees, keeping the pad in contact with the shin."
+          ],
+          "Leg press": [
+            "Keep your hips and lower back on the pad through the whole rep so the pelvis never tucks under.",
+            "Press the sled away until the knees are nearly straight without locking them hard.",
+            "Lower under control until the knees reach about 90 degrees, then press again without bouncing out of the bottom."
+          ],
           "Hinge": [
             "Push your hips straight back with a neutral spine while keeping the load or pad close.",
             "Load tension into hamstrings and glutes without rounding your lumbar spine at the bottom.",
@@ -19392,6 +19562,7 @@
             "Pause 1 second at full ankle plantarflexion without knee bounce."
           ],
           "Shoulder raise": shoulderRaiseCues,
+          "Shrug": shrugCues,
           "Elbow flexion": [
             "Pin your upper arms quiet so the elbow acts as a fixed hinge with zero body swing.",
             "Curl smoothly to a full squeeze without letting elbows drift forward under the load.",
@@ -19424,8 +19595,13 @@
         var finalCues = [];
         if (cleanedSeed) {
           finalCues.push(cleanedSeed);
-          finalCues.push(pCues[1]);
-          finalCues.push(pCues[2]);
+          if (pattern === "Knee extension" || pattern === "Leg press" || pattern === "Shrug") {
+            finalCues.push(pCues[0]);
+            finalCues.push(pCues[1]);
+          } else {
+            finalCues.push(pCues[1]);
+            finalCues.push(pCues[2]);
+          }
         } else {
           finalCues.push(pCues[0]);
           finalCues.push(pCues[1]);
@@ -19449,34 +19625,45 @@
         var metaOrigName = meta && meta.name ? String(meta.name).trim() : "";
         var sameAsMeta = !providedName || !metaOrigName || (canonicalizeMovementText(providedName) === canonicalizeMovementText(metaOrigName));
         var rawTitle = sameAsMeta ? (metaOrigName || providedName) : providedName;
-        var displayName = (meta && sameAsMeta) ? String(rawTitle).trim() : cleanCustomExerciseDisplayTitle(rawTitle);
+        var displayName = (meta && sameAsMeta) ? truncateCueCardTitle(rawTitle) : cleanCustomExerciseDisplayTitle(rawTitle);
         if (!displayName) displayName = "Exercise Form Cue";
         var matchesBuiltinSeed = !builtinSeed || (canonicalizeMovementText(displayName) === canonicalizeMovementText(builtinSeed.name));
-        var equip = (sameAsMeta && matchesBuiltinSeed)
-          ? inferEquipmentFromText(displayName, meta && meta.equipment ? meta.equipment : "")
-          : inferEquipmentFromText(displayName, "");
-        if (equip === "Gym" && sameAsMeta && matchesBuiltinSeed && meta && meta.equipment) equip = meta.equipment;
+        var chosenEquip = String(exCtx.equipment || "").trim();
+        if (!chosenEquip && sameAsMeta && meta && meta.equipment) {
+          if (matchesBuiltinSeed || !builtinSeed || meta.equipment !== builtinSeed.equipment) {
+            chosenEquip = String(meta.equipment).trim();
+          }
+        }
+        if (chosenEquip === "Gym") chosenEquip = "";
+        var explicitEquip = inferExplicitEquipmentFromText(displayName, chosenEquip);
+        var equipForCopy = explicitEquip || "Gym";
         var activeWk = getActiveWorkout();
         var fallbackTheme = (meta && sameAsMeta && matchesBuiltinSeed && meta.theme)
           ? meta.theme
           : (activeWk && activeWk.theme ? activeWk.theme : "push");
-        var slotTarget = (meta && sameAsMeta && matchesBuiltinSeed && meta.target) ? meta.target : "";
+        var slotTarget = exCtx.slotTarget
+          ? String(exCtx.slotTarget)
+          : ((meta && sameAsMeta && meta.target) ? String(meta.target) : "");
         var effectiveVarId = (sameAsMeta && matchesBuiltinSeed) ? (exCtx.exerciseId || (meta && meta.id) || "") : "";
-        var cls = classifyMovementPattern(displayName, effectiveVarId, equip, fallbackTheme, slotTarget);
-        var muscleLabel = cleanAuditMuscleName(cls.muscleIdx);
+        var cls = classifyMovementPattern(displayName, effectiveVarId, equipForCopy, fallbackTheme, slotTarget);
+        var hasPattern = !!(cls.pattern && String(cls.pattern).trim());
+        var muscleLabel = hasPattern
+          ? cleanAuditMuscleName(cls.muscleIdx)
+          : (cls.muscleFromRule ? cleanAuditMuscleName(cls.muscleIdx) : "");
+        var cardEquip = hasPattern ? equipForCopy : explicitEquip;
         var seedCue = "";
         if (meta && sameAsMeta && meta.cue) {
           if (matchesBuiltinSeed || !builtinSeed || meta.cue !== builtinSeed.cue) {
             seedCue = meta.cue;
           }
         }
-        var copy = buildInstructionCopyForMovement(displayName, equip, cls.pattern, seedCue);
+        var copy = buildInstructionCopyForMovement(displayName, equipForCopy, cls.pattern, seedCue);
         return {
           type: "instruction",
           exerciseId: String(exCtx.exerciseId || (meta && meta.id) || ""),
           title: displayName,
           muscle: muscleLabel,
-          equipment: equip,
+          equipment: cardEquip,
           pattern: cls.pattern,
           setup: copy.setup,
           cues: copy.cues
@@ -19624,10 +19811,12 @@
                 : '<div class="coach-inst-no-pattern">No pattern guide for this movement</div>') +
               '<div class="coach-inst-body">' +
                 '<div class="coach-inst-title">' + esc(media.title) + '</div>' +
-                '<div class="coach-inst-pills">' +
-                  (media.muscle ? ('<span class="coach-inst-pill is-muscle">' + esc(media.muscle) + '</span>') : '') +
-                  (media.equipment ? ('<span class="coach-inst-pill">' + esc(media.equipment) + '</span>') : '') +
-                '</div>' +
+                ((media.muscle || media.equipment)
+                  ? ('<div class="coach-inst-pills">' +
+                      (media.muscle ? ('<span class="coach-inst-pill is-muscle">' + esc(media.muscle) + '</span>') : '') +
+                      (media.equipment ? ('<span class="coach-inst-pill">' + esc(media.equipment) + '</span>') : '') +
+                    '</div>')
+                  : '') +
                 (media.setup ? ('<div class="coach-inst-sec"><span class="coach-inst-lbl">Setup:</span>' + esc(media.setup) + '</div>') : '') +
                 (cueItems ? ('<ul class="coach-inst-cues">' + cueItems + '</ul>') : '') +
               '</div>' +
