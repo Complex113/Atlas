@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.7" />
+  <meta id="meta-app-version" name="app-version" content="1.7.1" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -261,8 +261,13 @@
       color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
       transition: background-color 0.45s ease;
+    }
+    html {
+      overflow-x: hidden;
+    }
+    body {
+      overflow-x: clip;
     }
 
     html.is-overlay-locked {
@@ -1306,6 +1311,85 @@
       font-size: 15px;
       font-weight: 800;
       background: rgba(255, 255, 255, 0.10);
+    }
+    .cardio-search-clear-inline::before {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      border-radius: 999px;
+    }
+    #cardio-start-card.cardio-primary-start-card {
+      border-radius: 26px;
+      padding: 12px;
+    }
+    .cardio-primary-start-btn {
+      width: 100%;
+      min-height: 58px;
+      padding: 10px 15px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      text-align: left;
+    }
+    .cardio-primary-start-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
+    }
+    .cardio-row-play-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 100%),
+        radial-gradient(130% 145% at 50% -10%, rgba(var(--accent-rgb), 0.44) 0%, rgba(var(--accent-rgb), 0.16) 80%);
+      border: 1px solid rgba(var(--accent-rgb), 0.58);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        0 4px 12px -4px rgba(0, 0, 0, 0.52);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+    .modal-body.has-pinned-footer {
+      padding-bottom: 0;
+    }
+    #modal-portal.is-centered .modal-body.has-pinned-footer {
+      padding-bottom: 0;
+    }
+    .cardio-modal-footer {
+      position: sticky;
+      bottom: 0;
+      z-index: 12;
+      margin: 4px -16px 0;
+      padding: 10px 16px calc(max(var(--safe-bottom), 16px) + 12px);
+      background: linear-gradient(180deg, rgba(6, 11, 22, 0.86) 0%, rgba(6, 11, 22, 0.98) 28%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      backdrop-filter: blur(18px) saturate(150%);
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #modal-portal.is-centered .cardio-modal-footer {
+      padding-bottom: 14px;
+    }
+    .cardio-finish-btn[disabled] {
+      opacity: 0.46;
+      cursor: not-allowed;
     }
     .cardio-family-group {
       display: flex;
@@ -3766,6 +3850,15 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.7.1", date: "December 23, 2026", fixes: [
+          "Start cardio now sits at the top of the Cardio tab as a full-width primary button showing your last cardio exercise (or Pick a machine and go on a fresh log) and opens a running session on the first tap.",
+          "Every row in the Cardio catalogue now acts as a one-tap start control with a trailing play button and Start accessible label instead of a drill-down chevron.",
+          "Once you have logged at least one session, a Most recent row directly under Start cardio repeats your last exercise and effort tier in one tap.",
+          "Opening a cardio session now starts a live count-up clock immediately with Pause and Resume, a tappable header to change exercise or effort tier in place, live minute-by-minute MET calorie updates, and a pinned Finish & save bar instead of a pre-filled 20-minute form.",
+          "Today's Cardio empty card now points straight to Start cardio when nothing is logged yet today.",
+          "The Cardio search bar now sticks cleanly beneath the top safe area as you scroll the catalogue.",
+          "The Cardio search field now shows only one clear button at a time—removing the duplicate browser search-cancel glyph and hiding the inline × whenever the empty-results Clear search button is on screen."
+        ] },
         { version: "1.7", date: "December 23, 2026", features: [
           "Cardio now has its own tab with 22 exercises grounded in the 2011 Compendium of Physical Activities, instant word-start search, your custom machines, a live session timer, heart-rate ceiling percentage, and calorie arithmetic labelled clearly as estimated, measured, or manual.",
           "Tools is now a clean menu like Settings—housing Statistics (with a weekly cardio summary and a unified Lift and Cardio timeline), Plate Calculator, 1RM & Rep-Max Matrix, Weight & Waist Check-In, and Body & profile.",
@@ -4803,6 +4896,18 @@
           }
           if (window.AtlasAndroid && typeof window.AtlasAndroid.getAppVersion === "function") {
             var av = String(window.AtlasAndroid.getAppVersion() || "").trim();
+            var mEl0 = document.getElementById("meta-app-version");
+            var mVer0 = mEl0 && mEl0.getAttribute ? String(mEl0.getAttribute("content") || "").trim() : "";
+            if (av && mVer0) {
+              var ap = av.split(".").map(function (n) { return parseInt(n, 10) || 0; });
+              var mp = mVer0.split(".").map(function (n) { return parseInt(n, 10) || 0; });
+              for (var vi = 0; vi < Math.max(ap.length, mp.length); vi++) {
+                var aNum = ap[vi] || 0;
+                var mNum = mp[vi] || 0;
+                if (mNum > aNum) return mVer0;
+                if (aNum > mNum) return av;
+              }
+            }
             if (av) return av;
           }
           var ua = (window.navigator && window.navigator.userAgent) ? String(window.navigator.userAgent) : "";
@@ -10105,6 +10210,7 @@
             closeModal();
             focusOnboardingHeading();
           }
+          else if (activeModal === "cardio-log") tryCancelCardioLogModal();
           else if (activeModal) closeModal();
           if (openMenu) closeAllPopovers();
         }
@@ -12506,8 +12612,30 @@
 
 
       // =====================================================================
-      // 5B-CARDIO. CARDIO TAB, SEARCH, LOG SHEET & HISTORY
+      // 5B-CARDIO. CARDIO TAB, SEARCH, LIVE SESSION SHEET & HISTORY (1.7.1)
       // =====================================================================
+      function renderCardioPlayCircleHTML() {
+        return (
+          '<span class="cardio-row-play-circle" aria-hidden="true">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>' +
+          '</span>'
+        );
+      }
+
+      function formatCardioLiveClock(totalSec) {
+        var sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+        var hrs = Math.floor(sec / 3600);
+        var mins = Math.floor((sec % 3600) / 60);
+        var rem = sec % 60;
+        var mm = (mins < 10 ? "0" : "") + mins;
+        var ss = (rem < 10 ? "0" : "") + rem;
+        if (hrs > 0) {
+          var hh = (hrs < 10 ? "0" : "") + hrs;
+          return hh + ":" + mm + ":" + ss;
+        }
+        return mm + ":" + ss;
+      }
+
       function buildCardioCatalogueInnerHTML() {
         var matched = filterCardioCatalogue(cardioSearchQuery, state);
         if (!matched.length) {
@@ -12536,14 +12664,14 @@
             var selTier = entry.tiers[selIdx] || entry.tiers[0];
             var tierLabels = entry.tiers.map(function (t) { return t.label; }).join(" · ");
             return (
-              '<button type="button" data-action="open-cardio-log" data-cardio-id="' + esc(entry.id) + '" class="cardio-cat-row vibrancy-tile" aria-label="Log ' + esc(entry.name) + '">' +
+              '<button type="button" data-action="open-cardio-log" data-cardio-id="' + esc(entry.id) + '" class="cardio-cat-row vibrancy-tile" aria-label="Start ' + esc(entry.name) + '">' +
                 '<div style="min-width:0;flex:1;">' +
                   '<div style="font-size:13.5px;font-weight:800;color:#ffffff;" class="truncate">' + esc(entry.name) + '</div>' +
                   '<div style="font-size:11px;color:#94a3b8;margin-top:2px;" class="truncate">' + esc(entry.family) + ' • ' + esc(tierLabels) + '</div>' +
                 '</div>' +
-                '<div class="tabular" style="display:flex;align-items:center;gap:7px;flex-shrink:0;">' +
+                '<div class="tabular" style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
                   '<span class="mini-tag" style="color:var(--accent-hex);">MET ' + selTier.met.toFixed(1) + '</span>' +
-                  '<svg class="settings-menu-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
+                  renderCardioPlayCircleHTML() +
                 '</div>' +
               '</button>'
             );
@@ -12593,19 +12721,61 @@
         var host = document.getElementById("view-cardio");
         if (!host) return;
         var allCardio = Array.isArray(state.cardio) ? state.cardio : [];
+        var lastSess = allCardio.length > 0 ? allCardio[0] : null;
         var todayKey = getTodayDateKey();
         var todaySessions = allCardio.filter(function (c) { return c && c.dateKey === todayKey; });
         var histSub = allCardio.length === 0
           ? "No cardio yet"
           : (allCardio.length === 1 ? "1 session logged" : (allCardio.length + " sessions logged"));
 
+        var startSubLine = (lastSess && lastSess.name)
+          ? (lastSess.name + ", your last cardio")
+          : "Pick a machine and go";
+
+        var matchedNow = filterCardioCatalogue(cardioSearchQuery, state);
+        var showInlineClear = Boolean(cardioSearchQuery) && matchedNow.length > 0;
+
+        var repeatCardHTML = "";
+        if (lastSess && lastSess.name) {
+          var repMet = Number(lastSess.met) > 0 ? Number(lastSess.met) : 5.0;
+          var repSub = (lastSess.tier || "Moderate") + " • " + formatCardioMinutesLabel(lastSess.minutes) + " last time • " + formatShortDate(lastSess.timestamp);
+          repeatCardHTML =
+            '<div class="studio-card glass-panel" id="cardio-repeat-section" style="padding:12px 14px;gap:8px;">' +
+              '<div class="cardio-family-hdr">Most recent</div>' +
+              '<button type="button" id="cardio-repeat-btn" data-action="repeat-recent-cardio" class="cardio-cat-row vibrancy-tile" aria-label="Start ' + esc(lastSess.name) + '">' +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div style="font-size:13.5px;font-weight:800;color:#ffffff;" class="truncate">' + esc(lastSess.name) + '</div>' +
+                  '<div style="font-size:11px;color:#94a3b8;margin-top:2px;" class="truncate tabular">' + esc(repSub) + '</div>' +
+                '</div>' +
+                '<div class="tabular" style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+                  '<span class="mini-tag" style="color:var(--accent-hex);">MET ' + repMet.toFixed(1) + '</span>' +
+                  renderCardioPlayCircleHTML() +
+                '</div>' +
+              '</button>' +
+            '</div>';
+        }
+
         host.innerHTML =
           '<div class="studio-stack">' +
+            '<div class="studio-card glass-panel cardio-primary-start-card" id="cardio-start-card">' +
+              '<button type="button" id="cardio-start-btn" data-action="start-primary-cardio" class="cardio-primary-start-btn glass-btn-accent">' +
+                '<span class="cardio-primary-start-icon" aria-hidden="true">' +
+                  '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>' +
+                '</span>' +
+                '<span style="display:flex;flex-direction:column;min-width:0;flex:1;gap:2px;">' +
+                  '<span id="cardio-start-main-lbl" style="font-size:15px;font-weight:800;line-height:1.2;color:#ffffff;">Start cardio</span>' +
+                  '<span id="cardio-start-sub-lbl" class="truncate" style="font-size:11.5px;font-weight:600;line-height:1.3;color:rgba(226,232,240,0.80);">' + esc(startSubLine) + '</span>' +
+                '</span>' +
+              '</button>' +
+            '</div>' +
+
+            repeatCardHTML +
+
             '<div class="cardio-sticky-search glass-panel">' +
               '<div class="cardio-search-wrap">' +
                 '<svg class="cardio-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.3" y2="16.3"/></svg>' +
-                '<input id="cardio-search-input" type="search" value="' + esc(cardioSearchQuery) + '" placeholder="Search cardio" autocomplete="off" autocapitalize="none" spellcheck="false" class="glass-input cardio-search-field" aria-label="Search cardio" />' +
-                (cardioSearchQuery
+                '<input id="cardio-search-input" type="text" inputmode="search" enterkeyhint="search" value="' + esc(cardioSearchQuery) + '" placeholder="Search cardio" autocomplete="off" autocapitalize="none" spellcheck="false" class="glass-input cardio-search-field" aria-label="Search cardio" />' +
+                (showInlineClear
                   ? '<button type="button" id="cardio-search-inline-clear" data-action="clear-cardio-search" class="cardio-search-clear-inline" aria-label="Clear search">×</button>'
                   : '') +
               '</div>' +
@@ -12623,13 +12793,6 @@
               '</div>' +
             '</div>' +
 
-            '<div class="studio-card glass-panel" style="padding:12px;">' +
-              '<button type="button" id="cardio-start-btn" data-action="open-cardio-log" data-cardio-id="" class="glass-btn-accent" style="width:100%;min-height:44px;height:44px;padding:0 18px;border-radius:999px;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;">' +
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>' +
-                '<span>Start cardio</span>' +
-              '</button>' +
-            '</div>' +
-
             '<div class="studio-card glass-panel" id="cardio-today-card">' +
               '<div class="studio-hdr">' +
                 '<div>' +
@@ -12643,8 +12806,8 @@
                     todaySessions.map(function (c) { return renderCardioSessionRowHTML(c, false); }).join("") +
                   '</div>'
                 : '<div class="glass-well" id="cardio-today-empty" style="padding:16px 14px;border-radius:16px;display:flex;flex-direction:column;gap:4px;">' +
-                    '<div style="font-size:13px;font-weight:800;color:#e2e8f0;">No cardio yet today</div>' +
-                    '<div style="font-size:11.5px;color:#94a3b8;line-height:1.42;">Pick a machine above, or start a session and choose as you go</div>' +
+                    '<div style="font-size:13px;font-weight:800;color:#e2e8f0;">Nothing logged today</div>' +
+                    '<div style="font-size:11.5px;color:#94a3b8;line-height:1.42;">Tap Start cardio to begin.</div>' +
                   '</div>') +
             '</div>' +
 
@@ -12674,10 +12837,12 @@
         }
         var searchWrap = document.querySelector("#view-cardio .cardio-search-wrap");
         if (searchWrap) {
+          var matchedNow = filterCardioCatalogue(cardioSearchQuery, state);
+          var showInlineClear = Boolean(cardioSearchQuery) && matchedNow.length > 0;
           var existingClear = document.getElementById("cardio-search-inline-clear");
-          if (cardioSearchQuery && !existingClear) {
+          if (showInlineClear && !existingClear) {
             searchWrap.insertAdjacentHTML("beforeend", '<button type="button" id="cardio-search-inline-clear" data-action="clear-cardio-search" class="cardio-search-clear-inline" aria-label="Clear search">×</button>');
-          } else if (!cardioSearchQuery && existingClear) {
+          } else if (!showInlineClear && existingClear) {
             existingClear.remove();
           }
         }
@@ -12711,12 +12876,20 @@
         return m * 60 + Math.min(59, s);
       }
 
-      function getCardioDraftMinutes(draft) {
+      function getCardioDraftEffectiveMinutes(draft) {
+        if (!draft) return 0;
         var totalSec = getCardioDraftElapsedSec(draft);
+        if (!draft.isEdit && !draft.durationEditedManually) {
+          return Math.floor(totalSec / 60);
+        }
         return Math.round((totalSec / 60) * 100) / 100;
       }
 
-      function buildCardioDraftFromEntry(entryId, existingSession) {
+      function getCardioDraftMinutes(draft) {
+        return getCardioDraftEffectiveMinutes(draft);
+      }
+
+      function buildCardioDraftFromEntry(entryId, existingSession, presetRecentSession) {
         var latestW = getLatestLoggedBodyweightKg(state);
         if (existingSession) {
           var matchEx = findCardioCatalogueEntry(existingSession.exerciseId, existingSession.name, state);
@@ -12729,6 +12902,7 @@
           var totSec = Math.round((Number(existingSession.minutes) || 0) * 60);
           return {
             id: existingSession.id,
+            isEdit: true,
             timestamp: existingSession.timestamp,
             dateKey: existingSession.dateKey,
             exerciseId: matchEx ? matchEx.id : existingSession.exerciseId,
@@ -12743,6 +12917,8 @@
             timerRunning: false,
             timerStartedAtMs: 0,
             timerBaseSec: totSec,
+            durationEditedManually: true,
+            pickerOpen: false,
             distanceStr: existingSession.distanceKm !== null ? String(existingSession.distanceKm) : "",
             avgHrStr: existingSession.avgHr !== null ? String(existingSession.avgHr) : "",
             maxHr: existingSession.maxHr,
@@ -12759,41 +12935,72 @@
             openedAtMs: new Date(existingSession.timestamp).getTime() || Date.now()
           };
         }
-        var catEntry = entryId ? findCardioCatalogueEntry(entryId, "", state) : null;
-        var defTierIdx = catEntry ? getDefaultTierIndexForCardioEntry(catEntry, state) : 0;
-        var defMin = 20;
-        var defTier = catEntry ? (catEntry.tiers[defTierIdx] || catEntry.tiers[0]) : null;
-        var initEst = (defTier && latestW !== null) ? computeMetCalories(defTier.met, latestW, defMin) : null;
+
+        var nowMs = Date.now();
+        var catEntry = null;
+        var defTierIdx = 0;
+        var fbName = "";
+        var fbFam = "";
+        var fbTier = "Moderate";
+        var fbMet = 5.0;
+        var fbCode = "";
+
+        if (presetRecentSession) {
+          catEntry = findCardioCatalogueEntry(presetRecentSession.exerciseId, presetRecentSession.name, state);
+          if (catEntry) {
+            defTierIdx = getDefaultTierIndexForCardioEntry(catEntry, state);
+            for (var rti = 0; rti < catEntry.tiers.length; rti++) {
+              if (catEntry.tiers[rti].label === presetRecentSession.tier) {
+                defTierIdx = rti;
+                break;
+              }
+            }
+          } else if (presetRecentSession.name) {
+            fbName = presetRecentSession.name;
+            fbFam = presetRecentSession.family || "Your machines";
+            fbTier = presetRecentSession.tier || "Moderate";
+            fbMet = Number(presetRecentSession.met) || 5.0;
+            fbCode = presetRecentSession.metCode || "";
+          }
+        } else if (entryId) {
+          catEntry = findCardioCatalogueEntry(entryId, "", state);
+          defTierIdx = catEntry ? getDefaultTierIndexForCardioEntry(catEntry, state) : 0;
+        }
+
+        var hasPicked = Boolean(catEntry || fbName);
         return {
           id: "",
+          isEdit: false,
           timestamp: "",
           dateKey: "",
-          exerciseId: catEntry ? catEntry.id : "",
-          customFallbackName: "",
-          customFallbackFamily: "",
-          customFallbackTier: "Moderate",
-          customFallbackMet: 5.0,
-          customFallbackCode: "",
+          exerciseId: catEntry ? catEntry.id : (presetRecentSession && fbName ? (presetRecentSession.exerciseId || "") : ""),
+          customFallbackName: fbName,
+          customFallbackFamily: fbFam,
+          customFallbackTier: fbTier,
+          customFallbackMet: fbMet,
+          customFallbackCode: fbCode,
           tierIndex: defTierIdx,
-          minStr: entryId ? String(defMin) : "0",
+          minStr: "0",
           secStr: "0",
-          timerRunning: false,
-          timerStartedAtMs: 0,
-          timerBaseSec: entryId ? defMin * 60 : 0,
+          timerRunning: true,
+          timerStartedAtMs: nowMs,
+          timerBaseSec: 0,
+          durationEditedManually: false,
+          pickerOpen: !hasPicked,
           distanceStr: "",
           avgHrStr: "",
           maxHr: null,
           hrSource: null,
           weightKg: latestW,
-          kcalStr: (entryId && initEst !== null) ? String(initEst) : "",
+          kcalStr: "",
           kcalSource: "met",
-          kcalEstimate: entryId ? initEst : null,
+          kcalEstimate: (hasPicked && latestW !== null) ? 0 : null,
           notes: "",
           source: "manual",
           externalId: null,
           errorMsg: "",
           confirmDiscardRunning: false,
-          openedAtMs: Date.now()
+          openedAtMs: nowMs
         };
       }
 
@@ -12827,28 +13034,53 @@
         if (!draft) return;
         var entry = resolveDraftCatalogueEntry(draft);
         var tier = entry && entry.tiers ? (entry.tiers[draft.tierIndex] || entry.tiers[0]) : null;
-        var mins = getCardioDraftMinutes(draft);
+        var mins = getCardioDraftEffectiveMinutes(draft);
         var wKg = draft.weightKg !== null ? draft.weightKg : getLatestLoggedBodyweightKg(state);
         draft.weightKg = wKg;
-        var est = (tier && wKg !== null && mins > 0) ? computeMetCalories(tier.met, wKg, mins) : null;
+        var est = null;
+        if (tier && wKg !== null) {
+          est = mins > 0 ? computeMetCalories(tier.met, wKg, mins) : 0;
+        }
         draft.kcalEstimate = est;
         if (draft.kcalSource === "met") {
-          draft.kcalStr = est !== null ? String(est) : "";
+          draft.kcalStr = (est !== null && mins > 0) ? String(est) : (est === 0 && !draft.isEdit ? "0" : "");
         }
+      }
+
+      function resolveCardioDraftActiveKcal(draft, entry) {
+        if (!draft || !entry) return null;
+        if (draft.kcalSource === "measured" || draft.kcalSource === "manual") {
+          if (draft.kcalStr === "") return null;
+          var parsed = parseInt(draft.kcalStr, 10);
+          return (!isNaN(parsed) && parsed >= 0) ? parsed : null;
+        }
+        if (draft.weightKg === null) return null;
+        return draft.kcalEstimate !== null ? draft.kcalEstimate : 0;
+      }
+
+      function buildCardioFinishButtonLabel(draft, entry) {
+        if (!draft) return "Finish & save";
+        if (draft.isEdit) return "Save changes";
+        var clockStr = formatCardioLiveClock(getCardioDraftElapsedSec(draft));
+        var activeKcal = resolveCardioDraftActiveKcal(draft, entry);
+        if (activeKcal !== null) {
+          return "Finish & save • " + clockStr + " • " + activeKcal + " kcal";
+        }
+        return "Finish & save • " + clockStr;
       }
 
       function buildCardioCalorieCaptionHTML(draft, entry, tier) {
         if (!draft) return "";
-        var mins = getCardioDraftMinutes(draft);
+        var mins = getCardioDraftEffectiveMinutes(draft);
         var minDisp = Math.round(mins * 10) / 10;
         var wKg = draft.weightKg;
         if (!entry || !tier) {
-          return '<div id="cardio-kcal-caption" style="font-size:11px;color:#94a3b8;">Choose an exercise above to calculate calories.</div>';
+          return '<div id="cardio-kcal-caption" style="font-size:11.5px;color:#94a3b8;text-align:center;">Choose an exercise above to estimate calories</div>';
         }
         if (draft.kcalSource === "measured") {
           var measVal = parseInt(draft.kcalStr, 10) || 0;
           return (
-            '<div id="cardio-kcal-caption" class="tabular" style="display:flex;flex-direction:column;gap:3px;font-size:11px;">' +
+            '<div id="cardio-kcal-caption" class="tabular" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;text-align:center;">' +
               '<div style="color:#6ee7b7;font-weight:800;">' + measVal + ' kcal measured ' + renderCardioSourceBadgeHTML("measured") + '</div>' +
               (draft.kcalEstimate !== null
                 ? '<div style="color:#94a3b8;">' + draft.kcalEstimate + ' kcal estimated (MET ' + tier.met.toFixed(1) + ' × 3.5 × ' + wKg + ' kg ÷ 200 × ' + minDisp + ' min)</div>'
@@ -12858,27 +13090,29 @@
         }
         if (wKg === null) {
           return (
-            '<div id="cardio-kcal-caption" style="font-size:11px;color:#fcd34d;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+            '<div id="cardio-kcal-caption" style="font-size:11.5px;color:#fcd34d;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;text-align:center;">' +
               '<span>Add your weight in Tools to estimate calories</span>' +
               (draft.kcalSource === "manual" && draft.kcalStr ? renderCardioSourceBadgeHTML("manual") : '') +
             '</div>'
           );
         }
-        var estVal = draft.kcalEstimate !== null ? draft.kcalEstimate : computeMetCalories(tier.met, wKg, mins);
-        var mathLine = "MET " + tier.met + " × 3.5 × " + wKg + " kg ÷ 200 × " + minDisp + " min = " + (estVal !== null ? estVal : 0) + " kcal";
+        var estVal = draft.kcalEstimate !== null ? draft.kcalEstimate : (minDisp > 0 ? computeMetCalories(tier.met, wKg, minDisp) : 0);
+        var mathLine = "MET " + tier.met.toFixed(1) + " × 3.5 × " + wKg + " kg ÷ 200 × " + minDisp + " min = " + (estVal !== null ? estVal : 0) + " kcal";
         if (draft.kcalSource === "manual") {
+          var manualVal = parseInt(draft.kcalStr, 10);
+          var manualTxt = (!isNaN(manualVal) && manualVal >= 0) ? (manualVal + " kcal ") : "";
           return (
-            '<div id="cardio-kcal-caption" class="tabular" style="display:flex;flex-direction:column;gap:4px;font-size:11px;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                '<span>' + renderCardioSourceBadgeHTML("manual") + '</span>' +
+            '<div id="cardio-kcal-caption" class="tabular" style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;text-align:center;">' +
+              '<div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">' +
+                '<span style="font-weight:700;color:#fde68a;">' + esc(manualTxt) + renderCardioSourceBadgeHTML("manual") + '</span>' +
                 (estVal !== null ? '<button type="button" data-action="cardio-reset-kcal-est" class="glass-pill" style="height:24px;padding:0 9px;border-radius:999px;font-size:10.5px;font-weight:700;color:var(--accent-hex);">Use ' + estVal + ' kcal estimate</button>' : '') +
               '</div>' +
-              '<div style="color:#94a3b8;">Formula reference: ' + esc(mathLine) + '</div>' +
+              '<div style="color:#94a3b8;">' + esc(mathLine) + '</div>' +
             '</div>'
           );
         }
         return (
-          '<div id="cardio-kcal-caption" class="tabular" style="font-size:11px;color:#cbd5e1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<div id="cardio-kcal-caption" class="tabular" style="font-size:11.5px;color:#cbd5e1;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;text-align:center;">' +
             '<span>' + esc(mathLine) + '</span>' +
             renderCardioSourceBadgeHTML("met") +
           '</div>'
@@ -12898,6 +13132,11 @@
       function syncCardioDraftLiveFieldsInPlace() {
         if (activeModal !== "cardio-log" || !cardioDraft) return;
         var totalSec = getCardioDraftElapsedSec(cardioDraft);
+        var clockEl = document.getElementById("cardio-live-clock");
+        var nextClock = formatCardioLiveClock(totalSec);
+        if (clockEl && clockEl.textContent !== nextClock) {
+          clockEl.textContent = nextClock;
+        }
         var minInp = document.getElementById("cardio-min-input");
         var secInp = document.getElementById("cardio-sec-input");
         if (cardioDraft.timerRunning) {
@@ -12905,32 +13144,44 @@
           var sStr = String(totalSec % 60);
           cardioDraft.minStr = mStr;
           cardioDraft.secStr = sStr;
-          if (minInp && document.activeElement !== minInp) minInp.value = mStr;
-          if (secInp && document.activeElement !== secInp) secInp.value = sStr;
+          if (minInp && document.activeElement !== minInp && minInp.value !== mStr) minInp.value = mStr;
+          if (secInp && document.activeElement !== secInp && secInp.value !== sStr) secInp.value = sStr;
         }
         recomputeCardioDraftCalories(cardioDraft);
         var kcalInp = document.getElementById("cardio-kcal-input");
         if (kcalInp && cardioDraft.kcalSource === "met" && document.activeElement !== kcalInp) {
-          kcalInp.value = cardioDraft.kcalStr;
+          var dispKcalInp = (cardioDraft.kcalStr && cardioDraft.kcalStr !== "0") ? cardioDraft.kcalStr : "";
+          if (kcalInp.value !== dispKcalInp) kcalInp.value = dispKcalInp;
         }
         var entry = resolveDraftCatalogueEntry(cardioDraft);
         var tier = entry && entry.tiers ? (entry.tiers[cardioDraft.tierIndex] || entry.tiers[0]) : null;
         var capWrap = document.getElementById("cardio-kcal-caption-wrap");
         if (capWrap) {
-          capWrap.innerHTML = buildCardioCalorieCaptionHTML(cardioDraft, entry, tier);
+          var nextCapHTML = buildCardioCalorieCaptionHTML(cardioDraft, entry, tier);
+          if (capWrap.innerHTML !== nextCapHTML) capWrap.innerHTML = nextCapHTML;
+        }
+        var saveBtn = document.getElementById("cardio-save-btn");
+        if (saveBtn) {
+          var nextBtnLbl = buildCardioFinishButtonLabel(cardioDraft, entry);
+          if (saveBtn.textContent !== nextBtnLbl) saveBtn.textContent = nextBtnLbl;
         }
         var hrWrap = document.getElementById("cardio-hr-ceiling-wrap");
         if (hrWrap) {
-          hrWrap.innerHTML = buildCardioHrCeilingHTML(cardioDraft);
+          var nextHrHTML = buildCardioHrCeilingHTML(cardioDraft);
+          if (hrWrap.innerHTML !== nextHrHTML) hrWrap.innerHTML = nextHrHTML;
         }
       }
 
-      function openCardioLogModal(entryId, existingSession, fromHistory) {
+      function openCardioLogModal(entryId, existingSession, fromHistory, presetRecentSession) {
         stopCardioDraftTimer();
         cardioReturnToHistory = !!fromHistory;
-        cardioDraft = buildCardioDraftFromEntry(entryId, existingSession || null);
+        cardioDraft = buildCardioDraftFromEntry(entryId, existingSession || null, presetRecentSession || null);
         recomputeCardioDraftCalories(cardioDraft);
         openModal("cardio-log");
+        if (cardioDraft && cardioDraft.timerRunning) {
+          if (cardioTimerInterval) clearInterval(cardioTimerInterval);
+          cardioTimerInterval = setInterval(syncCardioDraftLiveFieldsInPlace, 250);
+        }
       }
 
       function tryCancelCardioLogModal() {
@@ -12940,7 +13191,7 @@
         }
         if (cardioDraft && cardioDraft.timerRunning && !cardioDraft.confirmDiscardRunning) {
           cardioDraft.confirmDiscardRunning = true;
-          cardioDraft.errorMsg = "Timer is running — tap Cancel again to discard this session.";
+          cardioDraft.errorMsg = "Timer is running, tap Cancel again to discard this session.";
           renderModal();
           triggerHaptic("warning");
           return false;
@@ -12960,7 +13211,8 @@
         if (!cardioDraft) return false;
         var entry = resolveDraftCatalogueEntry(cardioDraft);
         if (!entry) {
-          cardioDraft.errorMsg = "Pick a cardio exercise before saving.";
+          cardioDraft.errorMsg = "Choose an exercise to finish";
+          cardioDraft.pickerOpen = true;
           renderModal();
           triggerHaptic("warning");
           return false;
@@ -12972,13 +13224,24 @@
           triggerHaptic("warning");
           return false;
         }
+        var mins = (!cardioDraft.isEdit && !cardioDraft.durationEditedManually)
+          ? Math.floor(elapsedSec / 60)
+          : (Math.round((elapsedSec / 60) * 100) / 100);
         stopCardioDraftTimer();
-        recomputeCardioDraftCalories(cardioDraft);
+        cardioDraft.minStr = String(Math.floor(elapsedSec / 60));
+        cardioDraft.secStr = String(elapsedSec % 60);
         var tier = entry.tiers[cardioDraft.tierIndex] || entry.tiers[0];
-        var mins = Math.round((elapsedSec / 60) * 100) / 100;
+        var wKg = cardioDraft.weightKg !== null ? cardioDraft.weightKg : getLatestLoggedBodyweightKg(state);
+        cardioDraft.weightKg = wKg;
+        var estForSave = (tier && wKg !== null && mins > 0) ? computeMetCalories(tier.met, wKg, mins) : null;
+        cardioDraft.kcalEstimate = estForSave;
+        if (cardioDraft.kcalSource === "met") {
+          cardioDraft.kcalStr = estForSave !== null ? String(estForSave) : "";
+        }
+
         var nowObj = cardioDraft.timestamp ? new Date(cardioDraft.timestamp) : new Date();
         if (isNaN(nowObj.getTime())) nowObj = new Date();
-        var rawKcal = cardioDraft.kcalStr !== "" ? Number(cardioDraft.kcalStr) : null;
+        var rawKcal = (cardioDraft.kcalStr !== "" && cardioDraft.kcalStr !== null) ? Number(cardioDraft.kcalStr) : null;
         var rawDist = CARDIO_DISTANCE_FAMILIES[entry.family] && cardioDraft.distanceStr !== "" ? Number(cardioDraft.distanceStr) : null;
         var rawHr = cardioDraft.avgHrStr !== "" ? parseInt(cardioDraft.avgHrStr, 10) : null;
 
@@ -13042,10 +13305,10 @@
         }
         renderAll();
         triggerHaptic("success");
-        var kcalToast = cleanRecord.kcal !== null
+        var kcalToastClause = cleanRecord.kcal !== null
           ? (" • " + cleanRecord.kcal + " kcal " + displayKcalSourceWord(cleanRecord.kcalSource))
           : "";
-        showToast(cleanRecord.name + " logged (" + formatCardioMinutesLabel(cleanRecord.minutes) + kcalToast + ")", false);
+        showToast(cleanRecord.name + " • " + formatCardioMinutesLabel(cleanRecord.minutes) + kcalToastClause + ", saved to cardio history", false);
         return true;
       }
 
@@ -13106,14 +13369,27 @@
         var tier = entry && entry.tiers ? (entry.tiers[d.tierIndex] || entry.tiers[0]) : null;
         var showDist = !!(entry && CARDIO_DISTANCE_FAMILIES[entry.family]);
         var hasHealthBridge = detectHealthTransport() !== "none";
+        var showPicker = Boolean(d.pickerOpen || !entry);
+        var totalSecNow = getCardioDraftElapsedSec(d);
+
+        if (body && body.classList) {
+          body.classList.add("has-pinned-footer");
+        }
 
         hdr.innerHTML =
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-            '<div style="min-width:0;">' +
-              '<h2 style="font-size:15px;font-weight:800;color:#ffffff;margin:0;" class="truncate">' + esc(entry ? entry.name : "Start cardio") + '</h2>' +
-              '<div style="font-size:11px;color:#94a3b8;margin-top:1px;">' + esc(entry ? entry.family : "Choose an activity anytime before saving") + '</div>' +
-            '</div>' +
-            closeBtnHTML("modal", "Close Cardio Log") +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+            '<button type="button" id="cardio-header-picker-btn" data-action="cardio-toggle-picker" aria-expanded="' + (showPicker ? "true" : "false") + '" style="min-width:0;flex:1;text-align:left;display:flex;flex-direction:column;gap:2px;padding:1px 0;">' +
+              (d.isEdit ? '<span class="mini-tag is-shift" style="align-self:flex-start;margin-bottom:3px;">Edit session</span>' : '') +
+              '<span style="display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap;width:100%;">' +
+                '<span id="cardio-modal-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:0;" class="truncate">' + esc(entry ? entry.name : "Choose an exercise") + '</span>' +
+                (entry && tier ? '<span id="cardio-header-tier-pill" class="mini-tag" style="color:var(--accent-hex);border-color:rgba(var(--accent-rgb),0.40);">' + esc(tier.label) + '</span>' : '') +
+                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;transform:rotate(' + (showPicker ? "180deg" : "0deg") + ');transition:transform 0.18s ease;"><path d="M6 9l6 6 6-6"/></svg>' +
+              '</span>' +
+              '<span id="cardio-modal-sub" style="font-size:11px;color:#94a3b8;" class="truncate">' +
+                esc(entry ? (d.isEdit && d.timestamp ? (entry.family + " • " + formatShortDate(d.timestamp)) : entry.family) : "Tap to choose a machine or activity") +
+              '</span>' +
+            '</button>' +
+            closeBtnHTML("modal", d.isEdit ? "Close Edit Session" : "Close Cardio Session") +
           '</div>';
 
         var selectGroups = [];
@@ -13130,50 +13406,42 @@
           );
         }
 
-        var pickerHTML =
-          '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:8px;">' +
-            '<label for="cardio-log-exercise-select" class="section-cap" style="margin:0;">Exercise</label>' +
-            '<select id="cardio-log-exercise-select" class="glass-input" style="height:38px;padding:0 10px;text-align:left;font-size:13.5px;background:rgba(15,23,42,0.78);">' +
-              (!entry ? '<option value="" selected>— Pick a cardio machine or activity —</option>' : '') +
-              selectGroups.join("") +
-            '</select>' +
-            (entry && entry.tiers.length > 1
-              ? '<div>' +
-                  '<span class="section-cap">Effort Tier</span>' +
-                  '<div class="seg-track" data-cols="' + entry.tiers.length + '">' +
-                    '<div class="seg-thumb" style="--idx:' + Math.min(d.tierIndex, entry.tiers.length - 1) + ';"></div>' +
-                    entry.tiers.map(function (t, idx) {
-                      return '<button type="button" data-action="cardio-pick-tier" data-tier-idx="' + idx + '" class="seg-btn ' + (idx === d.tierIndex ? "is-active" : "") + '">' + esc(t.label) + ' (' + t.met.toFixed(1) + ')</button>';
-                    }).join("") +
-                  '</div>' +
-                '</div>'
-              : '') +
-            (entry
-              ? '<div style="font-size:11.5px;color:#e2e8f0;line-height:1.42;">' + esc(entry.setup) + '</div>' +
-                '<div class="tabular" style="font-size:10.5px;color:#94a3b8;">' +
-                  (tier && tier.code
-                    ? ('Compendium ' + esc(tier.code) + ' • MET ' + tier.met.toFixed(1) + ' (' + esc(tier.wording) + ')')
-                    : ('MET ' + (tier ? tier.met.toFixed(1) : "5.0") + ' • estimate, no published row')) +
-                '</div>'
-              : '') +
-          '</div>';
+        var pickerHTML = showPicker
+          ? '<div id="cardio-inline-picker" class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:8px;">' +
+              '<label for="cardio-log-exercise-select" class="section-cap" style="margin:0;">Exercise</label>' +
+              '<select id="cardio-log-exercise-select" class="glass-input" style="height:38px;padding:0 10px;text-align:left;font-size:13.5px;background:rgba(15,23,42,0.78);">' +
+                (!entry ? '<option value="" selected>— Choose an exercise —</option>' : '') +
+                selectGroups.join("") +
+              '</select>' +
+              (entry && entry.tiers.length > 1
+                ? '<div>' +
+                    '<span class="section-cap">Effort Tier</span>' +
+                    '<div class="seg-track" data-cols="' + entry.tiers.length + '">' +
+                      '<div class="seg-thumb" style="--idx:' + Math.min(d.tierIndex, entry.tiers.length - 1) + ';"></div>' +
+                      entry.tiers.map(function (t, idx) {
+                        return '<button type="button" data-action="cardio-pick-tier" data-tier-idx="' + idx + '" class="seg-btn ' + (idx === d.tierIndex ? "is-active" : "") + '">' + esc(t.label) + ' (' + t.met.toFixed(1) + ')</button>';
+                      }).join("") +
+                    '</div>' +
+                  '</div>'
+                : '') +
+              (entry
+                ? '<div style="font-size:11.5px;color:#e2e8f0;line-height:1.42;">' + esc(entry.setup) + '</div>' +
+                  '<div class="tabular" style="font-size:10.5px;color:#94a3b8;">' +
+                    (tier && tier.code
+                      ? ('Compendium ' + esc(tier.code) + ' • MET ' + tier.met.toFixed(1) + ' (' + esc(tier.wording) + ')')
+                      : ('MET ' + (tier ? tier.met.toFixed(1) : "5.0") + ' • estimate, no published row')) +
+                  '</div>'
+                : '') +
+            '</div>'
+          : '';
 
-        var durationHTML =
-          '<div class="glass-well tabular" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:8px;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-              '<span class="section-cap" style="margin:0;">Duration</span>' +
-              '<button type="button" id="cardio-timer-btn" data-action="cardio-timer-toggle" class="' + (d.timerRunning ? "glass-btn-neutral" : "glass-btn-accent") + '" style="height:32px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:800;">' + (d.timerRunning ? "Stop" : "Start") + '</button>' +
-            '</div>' +
-            '<div class="grid-2">' +
-              '<div>' +
-                '<label for="cardio-min-input" style="font-size:10.5px;color:#94a3b8;font-weight:700;">Minutes</label>' +
-                '<input id="cardio-min-input" type="text" inputmode="numeric" value="' + esc(d.minStr) + '" class="glass-input" aria-label="Duration minutes" />' +
-              '</div>' +
-              '<div>' +
-                '<label for="cardio-sec-input" style="font-size:10.5px;color:#94a3b8;font-weight:700;">Seconds</label>' +
-                '<input id="cardio-sec-input" type="text" inputmode="numeric" value="' + esc(d.secStr) + '" class="glass-input" aria-label="Duration seconds" />' +
-              '</div>' +
-            '</div>' +
+        var clockHTML =
+          '<div id="cardio-clock-card" class="glass-well tabular" style="padding:14px 12px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:9px;">' +
+            '<div id="cardio-live-clock" class="tabular" style="font-size:34px;font-weight:800;line-height:1.08;letter-spacing:-0.02em;color:#ffffff;text-align:center;">' + esc(formatCardioLiveClock(totalSecNow)) + '</div>' +
+            (!d.isEdit
+              ? '<button type="button" id="cardio-timer-btn" data-action="cardio-timer-toggle" class="' + (d.timerRunning ? "glass-btn-neutral" : "glass-btn-accent") + '" style="height:34px;min-width:96px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:800;">' + (d.timerRunning ? "Pause" : "Resume") + '</button>'
+              : '<div style="font-size:11px;font-weight:700;color:#94a3b8;">Logged duration</div>') +
+            '<div id="cardio-kcal-caption-wrap" style="width:100%;">' + buildCardioCalorieCaptionHTML(d, entry, tier) + '</div>' +
           '</div>';
 
         var distHTML = showDist
@@ -13184,49 +13452,71 @@
           : '';
 
         var hrHTML =
-          '<div class="glass-well tabular" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
+          '<div class="glass-well tabular" id="cardio-hr-block" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
               '<label for="cardio-hr-input" class="section-cap" style="margin:0;">Average heart rate (bpm)</label>' +
               (hasHealthBridge
                 ? '<button type="button" data-action="cardio-read-health" class="glass-pill" style="height:26px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:var(--accent-hex);">Read from Health Connect</button>'
                 : '') +
             '</div>' +
-            '<input id="cardio-hr-input" type="text" inputmode="numeric" placeholder="Add heart rate" value="' + esc(d.avgHrStr) + '" class="glass-input" style="text-align:left;padding:0 12px;" />' +
+            '<input id="cardio-hr-input" type="text" inputmode="numeric" placeholder="Optional bpm" value="' + esc(d.avgHrStr) + '" class="glass-input" style="text-align:left;padding:0 12px;" />' +
             '<div id="cardio-hr-ceiling-wrap">' + buildCardioHrCeilingHTML(d) + '</div>' +
           '</div>';
 
-        var kcalHTML =
-          '<div class="glass-well tabular" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
-            '<label for="cardio-kcal-input" class="section-cap" style="margin:0;">Calories (kcal)</label>' +
-            '<input id="cardio-kcal-input" type="text" inputmode="numeric" placeholder="' + (d.weightKg !== null ? "Estimated kcal" : "Optional manual kcal") + '" value="' + esc(d.kcalStr) + '" class="glass-input" style="text-align:left;padding:0 12px;" />' +
-            '<div id="cardio-kcal-caption-wrap">' + buildCardioCalorieCaptionHTML(d, entry, tier) + '</div>' +
-          '</div>';
-
         var notesHTML =
-          '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
+          '<div class="glass-well" id="cardio-notes-block" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
             '<label for="cardio-notes-input" class="section-cap" style="margin:0;">Notes (optional, 180 chars)</label>' +
             '<textarea id="cardio-notes-input" maxlength="180" rows="2" placeholder="Optional pace, incline, damper or feel" class="glass-input" style="height:auto;min-height:54px;padding:8px 11px;text-align:left;font-size:13.5px;font-weight:600;resize:none;">' + esc(d.notes) + '</textarea>' +
+          '</div>';
+
+        var dispManualKcal = (d.kcalSource === "met" && d.kcalStr === "0") ? "" : d.kcalStr;
+        var manualOverridesHTML =
+          '<div class="glass-well tabular" id="cardio-manual-duration-block" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:8px;">' +
+            '<span class="section-cap" style="margin:0;">' + (d.isEdit ? "Duration &amp; Calories" : "Manual duration or calories (optional)") + '</span>' +
+            '<div class="grid-2">' +
+              '<div>' +
+                '<label for="cardio-min-input" style="font-size:10.5px;color:#94a3b8;font-weight:700;">Minutes</label>' +
+                '<input id="cardio-min-input" type="text" inputmode="numeric" value="' + esc(d.minStr) + '" class="glass-input" aria-label="Duration minutes" />' +
+              '</div>' +
+              '<div>' +
+                '<label for="cardio-sec-input" style="font-size:10.5px;color:#94a3b8;font-weight:700;">Seconds</label>' +
+                '<input id="cardio-sec-input" type="text" inputmode="numeric" value="' + esc(d.secStr) + '" class="glass-input" aria-label="Duration seconds" />' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<label for="cardio-kcal-input" style="font-size:10.5px;color:#94a3b8;font-weight:700;">Calories (kcal)</label>' +
+              '<input id="cardio-kcal-input" type="text" inputmode="numeric" placeholder="' + (d.weightKg !== null ? "Estimated automatically" : "Optional manual kcal") + '" value="' + esc(dispManualKcal) + '" class="glass-input" style="text-align:left;padding:0 12px;" />' +
+            '</div>' +
           '</div>';
 
         var errBanner = d.errorMsg
           ? '<div id="cardio-log-error" class="glass-well" style="padding:10px 12px;border-radius:13px;font-size:12px;font-weight:700;color:#fda4af;border:1px solid rgba(251,113,133,0.35);">' + esc(d.errorMsg) + '</div>'
           : '';
 
+        var finishBtnLabel = buildCardioFinishButtonLabel(d, entry);
+        var footerHTML =
+          '<div class="cardio-modal-footer" id="cardio-modal-footer">' +
+            '<button type="button" id="cardio-save-btn" data-action="save-cardio-session" class="glass-btn-accent cardio-finish-btn" style="width:100%;min-height:52px;height:52px;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;"' + (!entry ? ' disabled aria-disabled="true"' : '') + '>' + esc(finishBtnLabel) + '</button>' +
+            (!entry
+              ? '<div id="cardio-finish-disabled-hint" style="font-size:11.5px;font-weight:600;color:#94a3b8;text-align:center;">Choose an exercise to finish</div>'
+              : '') +
+            '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<button type="button" id="cardio-cancel-btn" data-action="cancel-cardio-session" class="glass-btn-neutral" style="flex:1;height:38px;border-radius:999px;font-size:12px;font-weight:700;">' + (d.confirmDiscardRunning ? "Cancel &amp; discard" : "Cancel") + '</button>' +
+              (d.id
+                ? '<button type="button" data-action="delete-cardio-session" data-id="' + esc(d.id) + '" class="glass-btn-neutral" style="flex:1;height:38px;border-radius:999px;font-size:12px;font-weight:700;color:#fda4af;">Delete session</button>'
+                : '') +
+            '</div>' +
+          '</div>';
+
         body.innerHTML =
           errBanner +
           pickerHTML +
-          durationHTML +
+          clockHTML +
           distHTML +
           hrHTML +
-          kcalHTML +
           notesHTML +
-          '<div class="grid-2">' +
-            '<button type="button" id="cardio-save-btn" data-action="save-cardio-session" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Save</button>' +
-            '<button type="button" id="cardio-cancel-btn" data-action="cancel-cardio-session" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">' + (d.confirmDiscardRunning ? "Discard" : "Cancel") + '</button>' +
-          '</div>' +
-          (d.id
-            ? '<button type="button" data-action="delete-cardio-session" data-id="' + esc(d.id) + '" class="glass-btn-neutral" style="width:100%;height:40px;border-radius:999px;font-size:12px;font-weight:700;color:#fda4af;">Delete session</button>'
-            : '');
+          manualOverridesHTML +
+          footerHTML;
 
         bindCloseButtonsIn(hdr);
       }
@@ -15575,6 +15865,12 @@
         if (mp && document.activeElement && mp.contains && mp.contains(document.activeElement) && document.activeElement.blur) {
           document.activeElement.blur();
         }
+        if (cardioTimerInterval) {
+          clearInterval(cardioTimerInterval);
+          cardioTimerInterval = null;
+        }
+        var mBodyClean = document.getElementById("modal-body");
+        if (mBodyClean && mBodyClean.classList) mBodyClean.classList.remove("has-pinned-footer");
         var wasVisiblyOpen = !!(mp && mp.classList.contains("is-open"));
         activeModal = null;
         swapSlot = null;
@@ -15610,6 +15906,9 @@
         var hdr = document.getElementById("modal-header");
         var body = document.getElementById("modal-body");
         if (!hdr || !body || !activeModal) return;
+        if (activeModal !== "cardio-log" && body.classList) {
+          body.classList.remove("has-pinned-footer");
+        }
         var wk = getActiveWorkout();
 
         if (activeModal === "liss-equip") {
@@ -17948,6 +18247,7 @@
             closeModal();
             focusOnboardingHeading();
           }
+          else if (activeModal === "cardio-log") tryCancelCardioLogModal();
           else closeModal();
           return;
         }
@@ -18041,10 +18341,36 @@
           triggerHaptic("light");
           return;
         }
+        if (act === "start-primary-cardio") {
+          var recentList0 = Array.isArray(state.cardio) ? state.cardio : [];
+          var lastCardio0 = recentList0.length > 0 ? recentList0[0] : null;
+          triggerHaptic("light");
+          openCardioLogModal("", null, false, lastCardio0);
+          return;
+        }
+        if (act === "repeat-recent-cardio") {
+          var recentList1 = Array.isArray(state.cardio) ? state.cardio : [];
+          var lastCardio1 = recentList1.length > 0 ? recentList1[0] : null;
+          triggerHaptic("light");
+          openCardioLogModal("", null, false, lastCardio1);
+          return;
+        }
+        if (act === "cardio-toggle-picker") {
+          if (!cardioDraft) return;
+          triggerHaptic("selection");
+          var curEntry = resolveDraftCatalogueEntry(cardioDraft);
+          if (!curEntry) {
+            cardioDraft.pickerOpen = true;
+          } else {
+            cardioDraft.pickerOpen = !cardioDraft.pickerOpen;
+          }
+          renderModal();
+          return;
+        }
         if (act === "open-cardio-log") {
           var cidAttr = btn.getAttribute("data-cardio-id") || "";
           triggerHaptic("light");
-          openCardioLogModal(cidAttr, null, false);
+          openCardioLogModal(cidAttr, null, false, null);
           return;
         }
         if (act === "edit-cardio-session") {
@@ -20036,7 +20362,7 @@
           return;
         }
         if (act === "open-modal") { openModal(btn.getAttribute("data-modal")); return; }
-        if (act === "close-modal") { closeModal(); return; }
+        if (act === "close-modal") { if (activeModal === "cardio-log") tryCancelCardioLogModal(); else closeModal(); return; }
         if (act === "toggle-warmup") {
           var wKey = btn.getAttribute("data-key");
           state.warmupChecks[wKey] = !state.warmupChecks[wKey];
@@ -20292,14 +20618,16 @@
               stopCardioDraftTimer();
               var tBtn = document.getElementById("cardio-timer-btn");
               if (tBtn) {
-                tBtn.textContent = "Start";
+                tBtn.textContent = "Resume";
                 tBtn.className = "glass-btn-accent";
               }
             }
+            cardioDraft.durationEditedManually = true;
             var cleanDigits = String(inp.value || "").replace(/[^0-9]/g, "").slice(0, 4);
             if (inp.value !== cleanDigits) inp.value = cleanDigits;
             if (inp.id === "cardio-min-input") cardioDraft.minStr = cleanDigits;
             else cardioDraft.secStr = cleanDigits;
+            cardioDraft.timerBaseSec = getCardioDraftElapsedSec(cardioDraft);
             cardioDraft.errorMsg = "";
             cardioDraft.confirmDiscardRunning = false;
             syncCardioDraftLiveFieldsInPlace();
@@ -20329,6 +20657,8 @@
             var cTier = cEntry && cEntry.tiers ? (cEntry.tiers[cardioDraft.tierIndex] || cEntry.tiers[0]) : null;
             var kWrap = document.getElementById("cardio-kcal-caption-wrap");
             if (kWrap) kWrap.innerHTML = buildCardioCalorieCaptionHTML(cardioDraft, cEntry, cTier);
+            var sBtnK = document.getElementById("cardio-save-btn");
+            if (sBtnK) sBtnK.textContent = buildCardioFinishButtonLabel(cardioDraft, cEntry);
             return;
           }
           if (inp.id === "cardio-notes-input") {
@@ -20455,12 +20785,10 @@
           var pickedId = String(inp.value || "");
           var pickedEntry = findCardioCatalogueEntry(pickedId, "", state);
           cardioDraft.exerciseId = pickedEntry ? pickedEntry.id : "";
+          cardioDraft.customFallbackName = "";
+          cardioDraft.customFallbackFamily = "";
           cardioDraft.tierIndex = pickedEntry ? getDefaultTierIndexForCardioEntry(pickedEntry, state) : 0;
-          if (!cardioDraft.timerRunning && getCardioDraftElapsedSec(cardioDraft) === 0 && pickedEntry) {
-            cardioDraft.minStr = "20";
-            cardioDraft.secStr = "0";
-            cardioDraft.timerBaseSec = 1200;
-          }
+          cardioDraft.pickerOpen = true;
           cardioDraft.errorMsg = "";
           recomputeCardioDraftCalories(cardioDraft);
           renderModal();
