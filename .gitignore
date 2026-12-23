@@ -1,0 +1,10 @@
+# Signing material never goes in the repo.
+# The keystore lives in the KEYSTORE_BASE64 Actions secret and is decoded at build time only.
+*.jks
+*.keystore
+*.p12
+*.pfx
+key.properties
+keystore.properties
+*.keystore.b64
+atlas-release.jks

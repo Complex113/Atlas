@@ -36,8 +36,10 @@ cd build/dex && zip -q ../app-unsigned.apk classes.dex && cd "$HERE"
 
 "$BT/zipalign" -f 4 build/app-unsigned.apk build/out/app-aligned.apk
 
-"$BT/apksigner" sign --ks atlas-release.jks \
-  --ks-pass pass:REDACTED --key-pass pass:REDACTED \
+: "${ATLAS_KEYSTORE_PASSWORD:?set ATLAS_KEYSTORE_PASSWORD}"
+: "${ATLAS_KEY_PASSWORD:?set ATLAS_KEY_PASSWORD}"
+"$BT/apksigner" sign --ks "${ATLAS_KEYSTORE:-atlas-release.jks}" \
+  --ks-pass env:ATLAS_KEYSTORE_PASSWORD --key-pass env:ATLAS_KEY_PASSWORD \
   --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true \
   --out build/out/Atlas.apk build/out/app-aligned.apk
 

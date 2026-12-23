@@ -42,17 +42,19 @@ Both routes sign with `atlas-release.jks`, so either build installs over the oth
 
 ## Signing
 
-`atlas-release.jks` is committed on purpose: a stable key is what lets a new build install over the old one
-instead of forcing an uninstall and losing the training log. Alias `atlas`, RSA 2048, valid 30 years,
-certificate SHA-256 `c9128dd6861813958cfd624b6c9bd8bb3b466bd2230d425ab0a36b374be4f819`.
+A stable key is what lets a new build install over the old one instead of forcing an uninstall and losing the
+training log. The keystore is not in this repository: it lives in the repository secret `KEYSTORE_BASE64`
+(base64 of `atlas-release.jks`), which `android.yml` decodes to a temporary file for the build only and which
+never lands in the tree. The key itself is unchanged: alias `atlas`, RSA 2048, valid 30 years, certificate
+SHA-256 `c9128dd6861813958cfd624b6c9bd8bb3b466bd2230d425ab0a36b374be4f819`.
 
-The keystore passwords are not in this repo. They live in two repository secrets, `ATLAS_KEYSTORE_PASSWORD`
-and `ATLAS_KEY_PASSWORD`, which `android.yml` passes to Gradle as `ATLAS_KEYSTORE_PASSWORD` and
-`ATLAS_KEY_PASSWORD`; `app/build.gradle` reads only those variables and has no fallback. A local build
-therefore needs both exported in the environment:
+The passwords and the alias live in the repository secrets `KEYSTORE_PASSWORD`, `KEY_PASSWORD` and
+`KEY_ALIAS`; `android.yml` passes them to Gradle as `ATLAS_KEYSTORE_PASSWORD`, `ATLAS_KEY_PASSWORD` and
+`ATLAS_KEY_ALIAS`, and `app/build.gradle` reads only those variables with no fallback. A local build needs the
+same three exported plus a local copy of the keystore outside the repo:
 
 ```
-export ATLAS_KEYSTORE_PASSWORD=... ATLAS_KEY_PASSWORD=...
+export ATLAS_KEYSTORE=/path/to/atlas-release.jks ATLAS_KEYSTORE_PASSWORD=... ATLAS_KEY_PASSWORD=...
 ```
 
 Replacing the key later changes the app's identity and every user has to uninstall first.
