@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.8.2" />
+  <meta id="meta-app-version" name="app-version" content="1.8.3" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4043,6 +4043,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.8.3", date: "December 24, 2026", fixes: [
+          "Closing a cardio session screen now keeps your session running in the background while the Session in progress card ticks live every second; only Discard removes a draft.",
+          "Numeric inputs across Train, Cardio, and Tools refuse minus signs and invalid characters visibly, cap body weight at 400 kg and waist at 300 cm, and refuse out-of-range exercise fields instead of clamping on save.",
+          "Interval & EMOM Timer now displays the plan's true total duration even when a multi-round block exceeds 24 hours."
+        ] },
         { version: "1.8.2", date: "December 24, 2026", fixes: [
           "Live validation across Edit Exercise, Add Extra Exercise, and Cardio Equipment now updates cleanly on every keystroke without throwing console errors.",
           "Cardio distance now accepts decimal entries such as 5.5 km cleanly while typing and enforces a dedicated 500 km ceiling.",
@@ -8253,14 +8258,19 @@
 
       var MAX_CARDIO_DISTANCE_KM = 500;
       var MAX_CARDIO_KCAL = 20000;
+      var MAX_BODY_WEIGHT_KG = 400;
+      var MAX_BODY_WAIST_CM = 300;
+      var MIN_PROFILE_HEIGHT_CM = 80;
+      var MAX_PROFILE_HEIGHT_CM = 260;
 
       function filterDecimalInputProgress(raw, maxDecimals) {
         var str = String(raw === null || raw === undefined ? "" : raw);
-        var hadMinus = /-/.test(str);
+        var hadMinus = /[-\u2212\u2013\u2014]/.test(str);
         var norm = str.replace(/,/g, ".");
         var out = "";
         var seenDot = false;
         var decCount = 0;
+        var hadInvalidChar = false;
         var maxDec = typeof maxDecimals === "number" ? maxDecimals : 2;
         for (var i = 0; i < norm.length; i++) {
           var ch = norm.charAt(i);
@@ -8274,22 +8284,30 @@
               out += ch;
             }
           } else if (ch === "." && maxDec > 0) {
-            if (seenDot) break;
+            if (seenDot) {
+              hadInvalidChar = true;
+              continue;
+            }
             seenDot = true;
             out += ".";
+          } else if (ch === "-" || ch === "\u2212" || ch === "\u2013" || ch === "\u2014") {
+            // Tracked via hadMinus
+          } else {
+            hadInvalidChar = true;
           }
         }
-        return { text: out, hadMinus: hadMinus };
+        return { text: out, hadMinus: hadMinus, hadInvalidChar: hadInvalidChar };
       }
 
       function filterIntegerInputProgress(raw, maxDigits) {
         var str = String(raw === null || raw === undefined ? "" : raw);
-        var hadMinus = /-/.test(str);
+        var hadMinus = /[-\u2212\u2013\u2014]/.test(str);
+        var hadInvalidChar = /[^0-9\-\u2212\u2013\u2014]/.test(str);
         var digits = str.replace(/[^0-9]/g, "");
         if (typeof maxDigits === "number" && maxDigits > 0) {
           digits = digits.slice(0, maxDigits);
         }
-        return { text: digits, hadMinus: hadMinus };
+        return { text: digits, hadMinus: hadMinus, hadInvalidChar: hadInvalidChar };
       }
 
       function finalizeDecimalString(str, maxDecimals) {
@@ -8327,16 +8345,16 @@
       function deriveAddExerciseValidation(draft) {
         if (!draft) return "";
         var nm = String(draft.name || "").trim();
+        if (draft.attemptedSubmit && !nm) {
+          return "Enter an exercise name above to add it.";
+        }
         var setsRaw = String(draft.sets === undefined ? "3" : draft.sets).trim();
-        if (setsRaw !== "" && (!/^\d+$/.test(setsRaw) || parseInt(setsRaw, 10) < 1 || parseInt(setsRaw, 10) > 12)) {
+        if ((setsRaw !== "" || draft.attemptedSubmit) && (!/^\d+$/.test(setsRaw) || parseInt(setsRaw, 10) < 1 || parseInt(setsRaw, 10) > 12)) {
           return "Sets must be a whole number between 1 and 12.";
         }
         var repStr = String(draft.repRange === undefined ? "" : draft.repRange).trim();
-        if (repStr !== "" && tryParseRepRangeMax(repStr) === null) {
+        if ((repStr !== "" || draft.attemptedSubmit) && tryParseRepRangeMax(repStr) === null) {
           return "Enter a valid rep count or range (e.g. 8–10).";
-        }
-        if (draft.attemptedSubmit && !nm) {
-          return "Enter an exercise name above to add it.";
         }
         return "";
       }
@@ -8663,7 +8681,25 @@
         if (bm && typeof bm === "object") base.benchmarks = bm;
         if (p.exerciseNotes && typeof p.exerciseNotes === "object") base.exerciseNotes = p.exerciseNotes;
         if (p.setTags && typeof p.setTags === "object") base.setTags = p.setTags;
-        if (Array.isArray(p.bodyLog)) base.bodyLog = p.bodyLog.slice(0, 120);
+        if (Array.isArray(p.bodyLog)) {
+          var cleanBodyLog = [];
+          for (var bli0 = 0; bli0 < p.bodyLog.length && cleanBodyLog.length < 120; bli0++) {
+            var rawB = p.bodyLog[bli0];
+            if (!rawB || typeof rawB !== "object" || Array.isArray(rawB)) continue;
+            var rawBwN = (rawB.weightKg !== null && rawB.weightKg !== undefined && rawB.weightKg !== "") ? Number(rawB.weightKg) : NaN;
+            var rawWstN = (rawB.waistCm !== null && rawB.waistCm !== undefined && rawB.waistCm !== "") ? Number(rawB.waistCm) : NaN;
+            var clBw = (!isNaN(rawBwN) && isFinite(rawBwN) && rawBwN >= 1) ? Math.min(MAX_BODY_WEIGHT_KG, Math.round(rawBwN * 100) / 100) : null;
+            var clWst = (!isNaN(rawWstN) && isFinite(rawWstN) && rawWstN >= 1) ? Math.min(MAX_BODY_WAIST_CM, Math.round(rawWstN * 100) / 100) : null;
+            if (clBw === null && clWst === null) continue;
+            cleanBodyLog.push({
+              id: rawB.id || (Date.now() + bli0),
+              date: typeof rawB.date === "string" && rawB.date ? rawB.date : new Date().toISOString(),
+              weightKg: clBw,
+              waistCm: clWst
+            });
+          }
+          base.bodyLog = cleanBodyLog;
+        }
         base.sessionStartedAt = typeof p.sessionStartedAt === "number" ? p.sessionStartedAt : null;
         base.lastAppearanceFocus = p.lastAppearanceFocus === "icon" ? "icon" : "theme";
         base.lastBackupAt = p.lastBackupAt || null;
@@ -10348,14 +10384,24 @@
         var wk = getActiveWorkout();
         if (!wk) return;
         var wkId = wk.id;
-        var exName = String(addExerciseDraft.name || "").trim();
-        if (!exName) {
+        addExerciseDraft.attemptedSubmit = true;
+        var addValErr = deriveAddExerciseValidation(addExerciseDraft);
+        if (addValErr) {
           triggerHaptic("warning");
-          showToast("Enter an exercise name", false);
-          var nInp = document.getElementById("add-ex-name");
-          if (nInp) nInp.focus();
+          var addValDom = document.getElementById("add-ex-val-msg");
+          if (addValDom) {
+            addValDom.innerHTML = '<div class="derived-inline-msg" role="status">' + esc(addValErr) + '</div>';
+          } else {
+            renderModal();
+          }
+          var exNameCheck = String(addExerciseDraft.name || "").trim();
+          var addFocusTarget = !exNameCheck
+            ? document.getElementById("add-ex-name")
+            : (addValErr.indexOf("Sets") === 0 ? document.getElementById("add-ex-sets") : document.getElementById("add-ex-reps"));
+          if (addFocusTarget) addFocusTarget.focus();
           return;
         }
+        var exName = String(addExerciseDraft.name || "").trim();
         var curDupKey = normalizeDuplicateExerciseKey(exName, false);
         var dupHit = findDuplicateExerciseInWorkout(wkId, exName);
         if (dupHit && addExerciseDupConfirmedKey !== curDupKey) {
@@ -10363,7 +10409,6 @@
           addExerciseDupMatch = dupHit;
           triggerHaptic("warning");
           renderModal();
-          showToast('"' + dupHit.name + '" is already in ' + wk.title, false);
           return;
         }
         if (wk.exercises.length >= 30) {
@@ -10372,7 +10417,11 @@
         }
         var cleanItem = sanitizeAddedExerciseEntry(addExerciseDraft, wkId, wk.exercises.length);
         if (!cleanItem) {
-          showToast("Check exercise fields and try again", false);
+          var addFallbackDom = document.getElementById("add-ex-val-msg");
+          if (addFallbackDom) {
+            addFallbackDom.innerHTML = '<div class="derived-inline-msg" role="status">Check exercise fields above and try again.</div>';
+          }
+          triggerHaptic("warning");
           return;
         }
         var newSlot = buildProgramSlotFromAddedItem(cleanItem, wk);
@@ -10741,7 +10790,7 @@
             closeModal();
             focusOnboardingHeading();
           }
-          else if (activeModal === "cardio-log") tryCancelCardioLogModal();
+          else if (activeModal === "cardio-log") closeCardioLogModalKeepSession();
           else if (activeModal) closeModal();
         } else if (kind === "rest") {
           stopRestAndClear();
@@ -10762,7 +10811,7 @@
             closeModal();
             focusOnboardingHeading();
           }
-          else if (activeModal === "cardio-log") tryCancelCardioLogModal();
+          else if (activeModal === "cardio-log") closeCardioLogModalKeepSession();
           else if (activeModal) closeModal();
           if (openMenu) closeAllPopovers();
         }
@@ -13292,6 +13341,20 @@
         return mm + ":" + ss;
       }
 
+      function formatIntervalPlanClock(totalSec) {
+        var sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+        var hrs = Math.floor(sec / 3600);
+        var mins = Math.floor((sec % 3600) / 60);
+        var rem = sec % 60;
+        var mm = (mins < 10 ? "0" : "") + mins;
+        var ss = (rem < 10 ? "0" : "") + rem;
+        if (hrs > 0) {
+          var hh = (hrs < 10 ? "0" : "") + hrs;
+          return hh + ":" + mm + ":" + ss;
+        }
+        return mm + ":" + ss;
+      }
+
       function buildCardioCatalogueInnerHTML() {
         var matched = filterCardioCatalogue(cardioSearchQuery, state);
         if (!matched.length) {
@@ -13652,9 +13715,16 @@
         };
       }
 
+      function getLiveSavedCardioDraftSnapshot() {
+        if (activeModal === "cardio-log" && cardioDraft && !cardioDraft.isEdit) {
+          return serializeActiveCardioDraft(cardioDraft) || pendingSavedCardioDraft;
+        }
+        return pendingSavedCardioDraft;
+      }
+
       function renderSavedCardioDraftBannerHTML() {
-        if (!pendingSavedCardioDraft || activeModal === "cardio-log") return "";
-        var s = pendingSavedCardioDraft;
+        var s = getLiveSavedCardioDraftSnapshot();
+        if (!s) return "";
         var entry = findCardioCatalogueEntry(s.exerciseId, s.name, state);
         var dispName = entry ? entry.name : (s.name || "Cardio session");
         var elapsedSec = getSavedCardioDraftElapsedSec(s);
@@ -13675,9 +13745,9 @@
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
               '<div style="min-width:0;flex:1;">' +
                 '<span class="studio-kicker" style="color:var(--accent-hex);">Session in progress</span>' +
-                '<div style="font-size:15px;font-weight:800;color:#ffffff;margin-top:2px;" class="truncate">' + esc(dispName) + '</div>' +
+                '<div id="cardio-resume-live-title" style="font-size:15px;font-weight:800;color:#ffffff;margin-top:2px;" class="truncate">' + esc(dispName) + '</div>' +
                 '<div class="tabular" style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">' +
-                  '<strong id="cardio-resume-live-clock" style="color:#ffffff;">' + esc(clockTxt) + '</strong> • ' + esc(statusWord) +
+                  '<strong id="cardio-resume-live-clock" style="color:#ffffff;">' + esc(clockTxt) + '</strong> • <span id="cardio-resume-live-status">' + esc(statusWord) + '</span>' +
                   (startedEarlierDay && startedLabel ? (' • Started ' + esc(startedLabel)) : '') +
                 '</div>' +
               '</div>' +
@@ -13698,23 +13768,41 @@
         );
       }
 
+      function paintCardioResumeBannerNow() {
+        var snap = getLiveSavedCardioDraftSnapshot();
+        if (!snap) return false;
+        var clk = document.getElementById("cardio-resume-live-clock");
+        if (!clk) return false;
+        var nextTxt = formatCardioLiveClock(getSavedCardioDraftElapsedSec(snap));
+        if (clk.textContent !== nextTxt) clk.textContent = nextTxt;
+        var stEl = document.getElementById("cardio-resume-live-status");
+        var nextSt = snap.running ? "Running" : "Paused";
+        if (stEl && stEl.textContent !== nextSt) stEl.textContent = nextSt;
+        var ttlEl = document.getElementById("cardio-resume-live-title");
+        if (ttlEl) {
+          var ent = findCardioCatalogueEntry(snap.exerciseId, snap.name, state);
+          var nextTitle = ent ? ent.name : (snap.name || "Cardio session");
+          if (ttlEl.textContent !== nextTitle) ttlEl.textContent = nextTitle;
+        }
+        return true;
+      }
+
       function syncCardioResumeBannerClock() {
         if (cardioResumeBannerTick) {
           clearInterval(cardioResumeBannerTick);
           cardioResumeBannerTick = null;
         }
-        if (activeTab === "cardio" && pendingSavedCardioDraft && pendingSavedCardioDraft.running && activeModal !== "cardio-log") {
+        var snapNow = getLiveSavedCardioDraftSnapshot();
+        if (activeTab === "cardio" && snapNow) {
+          paintCardioResumeBannerNow();
           cardioResumeBannerTick = setInterval(function () {
-            if (activeTab !== "cardio" || !pendingSavedCardioDraft || !pendingSavedCardioDraft.running || activeModal === "cardio-log") {
+            var curSnap = getLiveSavedCardioDraftSnapshot();
+            if (activeTab !== "cardio" || !curSnap) {
               clearInterval(cardioResumeBannerTick);
               cardioResumeBannerTick = null;
               return;
             }
-            var clk = document.getElementById("cardio-resume-live-clock");
-            if (clk) {
-              var nextTxt = formatCardioLiveClock(getSavedCardioDraftElapsedSec(pendingSavedCardioDraft));
-              if (clk.textContent !== nextTxt) clk.textContent = nextTxt;
-            }
+            paintCardioResumeBannerNow();
           }, 1000);
         }
       }
@@ -14113,8 +14201,10 @@
 
       function deriveCardioDraftBanner(draft, entry) {
         if (!draft) return "";
-        if (draft.discardArmed && draft.timerRunning) {
-          return "Timer is running — tap Cancel again to discard, or Pause first.";
+        if (draft.discardArmed && !draft.isEdit) {
+          return draft.timerRunning
+            ? "Timer is running — tap Discard session again to discard, or Pause first."
+            : "Tap Discard session again to discard this session.";
         }
         if (draft.attemptedFinish && !entry) {
           return "Choose an exercise above to finish and save.";
@@ -14250,8 +14340,9 @@
         }
         var cancelBtn = document.getElementById("cardio-cancel-btn");
         if (cancelBtn) {
-          var nextCancelLbl = (cardioDraft.discardArmed && cardioDraft.timerRunning) ? "Discard session" : "Cancel";
+          var nextCancelLbl = cardioDraft.isEdit ? "Cancel" : (cardioDraft.discardArmed ? "Discard session" : "Discard");
           if (cancelBtn.textContent !== nextCancelLbl) cancelBtn.textContent = nextCancelLbl;
+          cancelBtn.style.color = (!cardioDraft.isEdit && cardioDraft.discardArmed) ? "#fda4af" : "#cbd5e1";
         }
         var hrWrap = document.getElementById("cardio-hr-ceiling-wrap");
         if (hrWrap) {
@@ -14268,10 +14359,16 @@
         if (!cardioDraft.isEdit && cardioDraft.timerRunning && (Date.now() - lastCardioDraftSaveMs >= 5000)) {
           persistActiveCardioDraft();
         }
+        if (activeTab === "cardio" && !cardioDraft.isEdit) {
+          paintCardioResumeBannerNow();
+        }
       }
 
       function openCardioLogModal(entryId, existingSession, fromHistory, presetRecentSession, restoredDraftObj) {
-        stopCardioDraftTimer();
+        if (cardioTimerInterval) {
+          clearInterval(cardioTimerInterval);
+          cardioTimerInterval = null;
+        }
         cardioReturnToHistory = !!fromHistory;
         if (restoredDraftObj) {
           cardioDraft = hydrateCardioDraftFromSaved(restoredDraftObj);
@@ -14281,12 +14378,46 @@
         recomputeCardioDraftCalories(cardioDraft);
         if (cardioDraft && !cardioDraft.isEdit) {
           persistActiveCardioDraft();
+          if (activeTab === "cardio") {
+            renderCardioView();
+          }
         }
         openModal("cardio-log");
         if (cardioDraft && cardioDraft.timerRunning) {
           if (cardioTimerInterval) clearInterval(cardioTimerInterval);
           cardioTimerInterval = setInterval(syncCardioDraftLiveFieldsInPlace, 250);
         }
+        syncCardioResumeBannerClock();
+      }
+
+      function closeCardioLogModalKeepSession() {
+        if (activeModal !== "cardio-log") {
+          closeModal();
+          return true;
+        }
+        if (cardioDraft && !cardioDraft.isEdit) {
+          cardioDraft.discardArmed = false;
+          persistActiveCardioDraft();
+        }
+        if (cardioTimerInterval) {
+          clearInterval(cardioTimerInterval);
+          cardioTimerInterval = null;
+        }
+        cardioDraft = null;
+        if (cardioReturnToHistory) {
+          cardioReturnToHistory = false;
+          openModal("cardio-history");
+        } else {
+          closeModal();
+        }
+        if (activeTab === "cardio") {
+          if (!document.getElementById("cardio-resume-draft-card") && pendingSavedCardioDraft) {
+            renderCardioView();
+          } else {
+            syncCardioResumeBannerClock();
+          }
+        }
+        return true;
       }
 
       function tryCancelCardioLogModal() {
@@ -14294,7 +14425,7 @@
           closeModal();
           return true;
         }
-        if (cardioDraft && cardioDraft.timerRunning && !cardioDraft.discardArmed) {
+        if (cardioDraft && !cardioDraft.isEdit && !cardioDraft.discardArmed) {
           cardioDraft.discardArmed = true;
           renderModal();
           triggerHaptic("warning");
@@ -14669,7 +14800,7 @@
             '</div>')
           : '';
 
-        var cancelLbl = (d.discardArmed && d.timerRunning) ? "Discard session" : "Cancel";
+        var cancelLbl = d.isEdit ? "Cancel" : (d.discardArmed ? "Discard session" : "Discard");
         body.innerHTML =
           '<div style="display:flex;flex-direction:column;gap:8px;">' +
             pickerHTML +
@@ -14687,7 +14818,7 @@
           '<div class="cardio-log-pinned-actions" style="display:flex;flex-direction:column;gap:7px;padding-top:10px;margin-top:4px;border-top:1px solid rgba(255,255,255,0.10);">' +
             '<div id="cardio-derived-banner-wrap">' + renderCardioDerivedBannerHTML(d, entry) + '</div>' +
             '<button type="button" id="cardio-save-btn" data-action="save-cardio-session" class="glass-btn-accent tabular" style="width:100%;min-height:52px;height:52px;border-radius:999px;font-size:13.5px;font-weight:800;">' + esc(buildCardioFinishButtonLabel(d, entry)) + '</button>' +
-            '<button type="button" id="cardio-cancel-btn" data-action="cancel-cardio-session" class="glass-btn-neutral" style="width:100%;min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;color:' + ((d.discardArmed && d.timerRunning) ? "#fda4af" : "#cbd5e1") + ';">' + esc(cancelLbl) + '</button>' +
+            '<button type="button" id="cardio-cancel-btn" data-action="cancel-cardio-session" class="glass-btn-neutral" style="width:100%;min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;color:' + ((!d.isEdit && d.discardArmed) ? "#fda4af" : "#cbd5e1") + ';">' + esc(cancelLbl) + '</button>' +
           '</div>';
 
         bindCloseButtonsIn(hdr);
@@ -15317,7 +15448,7 @@
         var tpI = ensureToolPrefs().intervals;
         var totalPlanSec = tpI.workSec * tpI.rounds + (tpI.restSec * Math.max(0, tpI.rounds - 1));
         var totEl = document.getElementById("interval-total-pill");
-        if (totEl) totEl.textContent = "Total " + formatCardioLiveClock(totalPlanSec);
+        if (totEl) totEl.textContent = "Total " + formatIntervalPlanClock(totalPlanSec);
         var rndEl = document.getElementById("interval-round-label");
         if (rndEl) rndEl.textContent = "Round " + intervalsTimerState.round + " of " + tpI.rounds;
         var msgEl = document.getElementById("interval-derived-msg");
@@ -15746,7 +15877,7 @@
                     '<span class="studio-kicker">Offline Conditioning Clock</span>' +
                     '<h2 class="studio-title">Interval &amp; EMOM Timer</h2>' +
                   '</div>' +
-                  '<span id="interval-total-pill" class="mini-tag tabular">Total ' + esc(formatCardioLiveClock(totalPlanSec)) + '</span>' +
+                  '<span id="interval-total-pill" class="mini-tag tabular">Total ' + esc(formatIntervalPlanClock(totalPlanSec)) + '</span>' +
                 '</div>' +
                 '<div class="grid-2">' +
                   presets.map(function (pr) {
@@ -19947,7 +20078,7 @@
               closeModal();
               focusOnboardingHeading();
             }
-            else if (activeModal === "cardio-log") tryCancelCardioLogModal();
+            else if (activeModal === "cardio-log") closeCardioLogModalKeepSession();
             else closeModal();
           }
         });
@@ -20044,7 +20175,7 @@
             closeModal();
             focusOnboardingHeading();
           }
-          else if (activeModal === "cardio-log") tryCancelCardioLogModal();
+          else if (activeModal === "cardio-log") closeCardioLogModalKeepSession();
           else closeModal();
           return;
         }
@@ -20300,6 +20431,7 @@
           cardioDraft.pickerOpen = false;
           recomputeCardioDraftCalories(cardioDraft);
           persistActiveCardioDraft();
+          paintCardioResumeBannerNow();
           renderModal();
           return;
         }
@@ -20376,6 +20508,8 @@
             cardioTimerInterval = setInterval(syncCardioDraftLiveFieldsInPlace, 250);
           }
           persistActiveCardioDraft();
+          paintCardioResumeBannerNow();
+          syncCardioResumeBannerClock();
           renderModal();
           return;
         }
@@ -20583,30 +20717,23 @@
           var svWk = getWorkoutById(editExerciseDraft.workoutId) || getActiveWorkout();
           var svEx = svWk && svWk.exercises.find(function (x) { return x.slotId === editExerciseDraft.slotId; });
           if (!svEx) { closeModal(); return; }
+          var edValidationErr = deriveEditExerciseValidation(editExerciseDraft);
+          if (edValidationErr) {
+            triggerHaptic("warning");
+            var edValMsgDom = document.getElementById("edit-ex-val-msg");
+            if (edValMsgDom) {
+              edValMsgDom.innerHTML = '<div class="derived-inline-msg" role="status">' + esc(edValidationErr) + '</div>';
+            }
+            var edFocusInp = !String(editExerciseDraft.name || "").trim()
+              ? document.getElementById("edit-ex-name")
+              : (edValidationErr.indexOf("Sets") === 0 ? document.getElementById("edit-ex-sets") : document.getElementById("edit-ex-reps"));
+            if (edFocusInp) edFocusInp.focus();
+            return;
+          }
           var svName = truncateCueCardTitle(editExerciseDraft.name || "");
-          if (!svName) {
-            triggerHaptic("warning");
-            showToast("Enter an exercise name", false);
-            var svNameInp = document.getElementById("edit-ex-name");
-            if (svNameInp) svNameInp.focus();
-            return;
-          }
           var svMaxReps = tryParseRepRangeMax(editExerciseDraft.repsText);
-          if (svMaxReps === null) {
-            triggerHaptic("warning");
-            showToast("Enter a valid rep range (e.g. 6–8)", false);
-            var svRepsInp = document.getElementById("edit-ex-reps");
-            if (svRepsInp) svRepsInp.focus();
-            return;
-          }
-          var svSetsRaw = String(editExerciseDraft.sets || "").trim();
-          var svSetsParsed = parseInt(svSetsRaw, 10);
-          if (!/^-?\d+$/.test(svSetsRaw) || isNaN(svSetsParsed)) {
-            triggerHaptic("warning");
-            showToast("Enter sets between 1 and 12", false);
-            return;
-          }
-          var svSets = Math.min(12, Math.max(1, svSetsParsed));
+          var svSetsRaw = String(editExerciseDraft.sets === undefined ? "" : editExerciseDraft.sets).trim();
+          var svSets = parseInt(svSetsRaw, 10);
           var svRestRaw = String(editExerciseDraft.restSec === undefined ? "" : editExerciseDraft.restSec).trim();
           var svRestParsed = svRestRaw === "" ? svEx.restSec : parseInt(svRestRaw, 10);
           if (isNaN(svRestParsed)) svRestParsed = svEx.restSec;
@@ -20768,7 +20895,8 @@
           var chCleanName = truncateCueCardTitle(trimmedCandName);
           if (!chCleanName) {
             triggerHaptic("warning");
-            showToast("Enter an exercise name", false);
+            var chValDom1 = document.getElementById("edit-ex-val-msg");
+            if (chValDom1) chValDom1.innerHTML = '<div class="derived-inline-msg" role="status">Exercise name cannot be empty.</div>';
             var chInp2 = document.getElementById("edit-ex-name");
             if (chInp2) chInp2.focus();
             return;
@@ -20776,7 +20904,8 @@
           var chParsedMax = tryParseRepRangeMax(editExerciseDraft.repsText);
           if (chParsedMax === null) {
             triggerHaptic("warning");
-            showToast("Enter a valid rep range (e.g. 6–8)", false);
+            var chValDom2 = document.getElementById("edit-ex-val-msg");
+            if (chValDom2) chValDom2.innerHTML = '<div class="derived-inline-msg" role="status">Enter a valid rep count or range (e.g. 6–8).</div>';
             var chRepInp = document.getElementById("edit-ex-reps");
             if (chRepInp) chRepInp.focus();
             return;
@@ -21649,6 +21778,14 @@
           var wstFin = finalizeDecimalString(rawWstStr, 2);
           var bwVal = bwFin !== "" ? parseFloat(bwFin) : NaN;
           var wstVal = wstFin !== "" ? parseFloat(wstFin) : NaN;
+          if (!isNaN(bwVal) && bwVal > MAX_BODY_WEIGHT_KG) {
+            bwVal = MAX_BODY_WEIGHT_KG;
+            if (wInp) wInp.value = String(MAX_BODY_WEIGHT_KG);
+          }
+          if (!isNaN(wstVal) && wstVal > MAX_BODY_WAIST_CM) {
+            wstVal = MAX_BODY_WAIST_CM;
+            if (wstInp) wstInp.value = String(MAX_BODY_WAIST_CM);
+          }
           if (rawBwStr !== "" && (isNaN(bwVal) || bwVal < 1)) {
             bodyCheckinNotice = "Min 1 kg";
             var bwWrap1 = document.getElementById("body-checkin-limit-wrap");
@@ -21664,18 +21801,18 @@
             return;
           }
           if (isNaN(bwVal) && isNaN(wstVal)) {
-            bodyCheckinNotice = "Enter weight (min 1 kg) or waist (min 1 cm)";
+            bodyCheckinNotice = "Enter weight (1–400 kg) or waist (1–300 cm)";
             var bwWrap2 = document.getElementById("body-checkin-limit-wrap");
             if (bwWrap2) bwWrap2.innerHTML = '<div id="body-checkin-limit-msg" class="derived-inline-msg" role="status">' + esc(bodyCheckinNotice) + '</div>';
-            showToast("Enter weight (kg) or waist (cm)", false);
+            triggerHaptic("warning");
             return;
           }
           bodyCheckinNotice = "";
           state.bodyLog.unshift({
             id: Date.now(),
             date: new Date().toISOString(),
-            weightKg: !isNaN(bwVal) && bwVal >= 1 ? (Math.round(bwVal * 100) / 100) : null,
-            waistCm: !isNaN(wstVal) && wstVal >= 1 ? (Math.round(wstVal * 100) / 100) : null
+            weightKg: !isNaN(bwVal) && bwVal >= 1 ? Math.min(MAX_BODY_WEIGHT_KG, Math.round(bwVal * 100) / 100) : null,
+            waistCm: !isNaN(wstVal) && wstVal >= 1 ? Math.min(MAX_BODY_WAIST_CM, Math.round(wstVal * 100) / 100) : null
           });
           state.bodyLog = state.bodyLog.slice(0, 120);
           if (!saveState()) return;
@@ -22493,7 +22630,7 @@
           return;
         }
         if (act === "open-modal") { openModal(btn.getAttribute("data-modal")); return; }
-        if (act === "close-modal") { if (activeModal === "cardio-log") tryCancelCardioLogModal(); else closeModal(); return; }
+        if (act === "close-modal") { if (activeModal === "cardio-log") closeCardioLogModalKeepSession(); else closeModal(); return; }
         if (act === "toggle-warmup") {
           var wKey = btn.getAttribute("data-key");
           state.warmupChecks[wKey] = !state.warmupChecks[wKey];
@@ -22694,7 +22831,7 @@
         var digits = filt.text;
         if (cInp && !finalize && cInp.value !== digits) cInp.value = digits;
         if (!digits) {
-          lissCustomNotice = "";
+          lissCustomNotice = filt.hadInvalidChar ? "Min 1 min" : "";
           syncLissCustomNoticeInPlace();
           if (finalize) {
             state.liss.preset = "custom";
@@ -22743,7 +22880,16 @@
         var f = el.getAttribute("data-edit-ex-field");
         if (!f) return false;
         var extraNumMsg = "";
-        if (f === "progLoad" || f === "progTm") {
+        if (f === "sets") {
+          var sf = filterIntegerInputProgress(el.value, 3);
+          if (sf.hadMinus) {
+            el.value = "";
+            extraNumMsg = "Sets must be a whole number between 1 and 12.";
+          } else {
+            if (el.value !== sf.text) el.value = sf.text;
+            if (sf.hadInvalidChar) extraNumMsg = "Sets must be a whole number between 1 and 12.";
+          }
+        } else if (f === "progLoad" || f === "progTm") {
           var pf = filterDecimalInputProgress(el.value, 2);
           if (pf.hadMinus) {
             el.value = "";
@@ -22753,8 +22899,9 @@
             if (!isNaN(pNum) && pNum > MAX_LOAD_KG) {
               el.value = String(MAX_LOAD_KG);
               extraNumMsg = "Max " + MAX_LOAD_KG + " kg";
-            } else if (el.value !== pf.text) {
-              el.value = pf.text;
+            } else {
+              if (el.value !== pf.text) el.value = pf.text;
+              if (pf.hadInvalidChar) extraNumMsg = "Min 0 kg";
             }
           }
         } else if (f === "restSec") {
@@ -22767,8 +22914,9 @@
             if (!isNaN(rNum) && rNum > 600) {
               el.value = "600";
               extraNumMsg = "Max 600 s";
-            } else if (el.value !== rf.text) {
-              el.value = rf.text;
+            } else {
+              if (el.value !== rf.text) el.value = rf.text;
+              if (rf.hadInvalidChar) extraNumMsg = "Min 0 s";
             }
           }
         }
@@ -22785,6 +22933,32 @@
         if (!addExerciseDraft || activeModal !== "add-exercise" || !el || !el.getAttribute) return false;
         var f = el.getAttribute("data-add-ex-field");
         if (!f) return false;
+        var extraAddMsg = "";
+        if (f === "sets") {
+          var asf = filterIntegerInputProgress(el.value, 3);
+          if (asf.hadMinus) {
+            el.value = "";
+            extraAddMsg = "Sets must be a whole number between 1 and 12.";
+          } else {
+            if (el.value !== asf.text) el.value = asf.text;
+            if (asf.hadInvalidChar || asf.text === "") extraAddMsg = "Sets must be a whole number between 1 and 12.";
+          }
+        } else if (f === "restSec") {
+          var arf = filterIntegerInputProgress(el.value, 3);
+          if (arf.hadMinus) {
+            el.value = "";
+            extraAddMsg = "Min 0 s";
+          } else {
+            var arNum = parseInt(arf.text, 10);
+            if (!isNaN(arNum) && arNum > 600) {
+              el.value = "600";
+              extraAddMsg = "Max 600 s";
+            } else {
+              if (el.value !== arf.text) el.value = arf.text;
+              if (arf.hadInvalidChar) extraAddMsg = "Min 0 s";
+            }
+          }
+        }
         addExerciseDraft[f] = el.value;
         if (String(addExerciseDraft.name || "").trim()) {
           addExerciseDraft.attemptedSubmit = false;
@@ -22804,25 +22978,6 @@
         }
         var cBtn = document.getElementById("confirm-add-exercise-btn");
         if (cBtn) cBtn.textContent = liveDup ? "Add Anyway" : "Add Exercise";
-        var extraAddMsg = "";
-        if (f === "restSec") {
-          var arf = filterIntegerInputProgress(el.value, 3);
-          if (arf.hadMinus) {
-            el.value = "";
-            addExerciseDraft.restSec = "";
-            extraAddMsg = "Min 0 s";
-          } else {
-            var arNum = parseInt(arf.text, 10);
-            if (!isNaN(arNum) && arNum > 600) {
-              el.value = "600";
-              addExerciseDraft.restSec = "600";
-              extraAddMsg = "Max 600 s";
-            } else if (el.value !== arf.text) {
-              el.value = arf.text;
-              addExerciseDraft.restSec = arf.text;
-            }
-          }
-        }
         var addValEl = document.getElementById("add-ex-val-msg");
         if (addValEl) {
           var addMsg = deriveAddExerciseValidation(addExerciseDraft) || extraAddMsg;
@@ -22859,7 +23014,7 @@
           if (cleanInt === "") {
             intervalInputNotice = inp.id === "interval-work-inp"
               ? "Min 5 s"
-              : (inp.id === "interval-rounds-inp" ? "Min 1 round" : "");
+              : (inp.id === "interval-rounds-inp" ? "Min 1 round" : (filtI.hadInvalidChar ? "Min 0 s" : ""));
             if (inp.id === "interval-rest-inp") {
               tpI.restSec = 0;
               saveState();
@@ -22868,7 +23023,9 @@
             return;
           }
           var parsedInt = parseInt(cleanInt, 10);
-          intervalInputNotice = "";
+          intervalInputNotice = filtI.hadInvalidChar
+            ? (inp.id === "interval-work-inp" ? "Min 5 s" : (inp.id === "interval-rest-inp" ? "Min 0 s" : "Min 1 round"))
+            : "";
           if (inp.id === "interval-work-inp") {
             if (parsedInt > 3600) {
               tpI.workSec = 3600;
@@ -23049,7 +23206,7 @@
           if (rhrClean === "") {
             hzPrefs.restingHr = null;
             hzPrefs.mode = "pctMax";
-            hrzRhrNotice = "";
+            hrzRhrNotice = rhrFilt.hadInvalidChar ? "Resting heart rate must be between 30 and 120 bpm" : "";
             saveState();
             syncHrZonesOutputsInPlace();
             return;
@@ -23108,7 +23265,7 @@
               return;
             }
             var cleanDigits = durFilt.text;
-            var durationNotice = "";
+            var durationNotice = durFilt.hadInvalidChar ? (inp.id === "cardio-min-input" ? "Min 0 min" : "Min 0 sec") : "";
             if (inp.id === "cardio-min-input") {
               if (cleanDigits === "") {
                 cardioDraft.minStr = "";
@@ -23182,7 +23339,7 @@
               return;
             }
             var nextDistTxt = distFilt.text;
-            cardioDraft.distanceLimitMsg = "";
+            cardioDraft.distanceLimitMsg = distFilt.hadInvalidChar ? "Min 0 km" : "";
             if (nextDistTxt !== "" && nextDistTxt !== ".") {
               var distNum = parseFloat(nextDistTxt);
               if (!isNaN(distNum) && distNum > MAX_CARDIO_DISTANCE_KM) {
@@ -23214,7 +23371,7 @@
               if (cleanHr === "") {
                 cardioDraft.avgHrStr = "";
                 cardioDraft.hrSource = null;
-                cardioDraft.hrLimitMsg = "";
+                cardioDraft.hrLimitMsg = hrFilt.hadInvalidChar ? "Heart rate must be between 30 and 240 bpm" : "";
               } else {
                 var hrParsed = parseInt(cleanHr, 10);
                 if (hrParsed > 240) {
@@ -23253,7 +23410,7 @@
               cardioDraft.kcalLimitMsg = "Min 0 kcal";
             } else {
               var cleanKc = kcFilt.text;
-              cardioDraft.kcalLimitMsg = "";
+              cardioDraft.kcalLimitMsg = kcFilt.hadInvalidChar ? "Min 0 kcal" : "";
               if (cleanKc !== "") {
                 var kcNum = parseInt(cleanKc, 10);
                 if (!isNaN(kcNum) && kcNum > MAX_CARDIO_KCAL) {
@@ -23287,22 +23444,31 @@
         }
         if (inp && (inp.id === "body-weight-inp" || inp.id === "body-waist-inp")) {
           var isBwField = inp.id === "body-weight-inp";
-          var bFilt = filterDecimalInputProgress(inp.value, 1);
+          var bMax = isBwField ? MAX_BODY_WEIGHT_KG : MAX_BODY_WAIST_CM;
+          var bFilt = filterDecimalInputProgress(inp.value, 2);
           var bUnit = isBwField ? "kg" : "cm";
           var bWrap = document.getElementById("body-checkin-limit-wrap");
           if (bFilt.hadMinus) {
             inp.value = "";
             bodyCheckinNotice = "Min 1 " + bUnit;
           } else {
-            if (inp.value !== bFilt.text) inp.value = bFilt.text;
-            if (bFilt.text === "") {
-              bodyCheckinNotice = "";
-            } else if (bFilt.text === ".") {
+            var bTxt = bFilt.text;
+            if (bTxt === "") {
+              bodyCheckinNotice = bFilt.hadInvalidChar ? ("Min 1 " + bUnit) : "";
+            } else if (bTxt === ".") {
               bodyCheckinNotice = "Min 1 " + bUnit;
             } else {
-              var bNum = parseFloat(bFilt.text);
-              bodyCheckinNotice = (!isNaN(bNum) && bNum < 1) ? ("Min 1 " + bUnit) : "";
+              var bNum = parseFloat(bTxt);
+              if (!isNaN(bNum) && bNum > bMax) {
+                bTxt = String(bMax);
+                bodyCheckinNotice = "Max " + bMax + " " + bUnit + " — set to " + bMax + " " + bUnit;
+              } else if (!isNaN(bNum) && bNum < 1) {
+                bodyCheckinNotice = "Min 1 " + bUnit;
+              } else {
+                bodyCheckinNotice = bFilt.hadInvalidChar ? ("Min 1 " + bUnit) : "";
+              }
             }
+            if (inp.value !== bTxt) inp.value = bTxt;
           }
           if (bWrap) {
             bWrap.innerHTML = bodyCheckinNotice
@@ -23321,27 +23487,27 @@
             if (hFilt.hadMinus) {
               inp.value = "";
               state.profile.heightCm = null;
-              profileHeightNotice = "Height must be between 80 and 260 cm";
+              profileHeightNotice = "Min 80 cm (range 80–260 cm)";
             } else {
               var hTxt = hFilt.text;
               if (hTxt === "") {
                 state.profile.heightCm = null;
-                profileHeightNotice = "";
+                profileHeightNotice = hFilt.hadInvalidChar ? "Min 80 cm (range 80–260 cm)" : "";
               } else if (hTxt === ".") {
                 state.profile.heightCm = null;
-                profileHeightNotice = "Height must be between 80 and 260 cm";
+                profileHeightNotice = "Min 80 cm (range 80–260 cm)";
               } else {
                 var hVal = parseFloat(hTxt);
-                if (hVal > 260) {
-                  hTxt = "260";
-                  state.profile.heightCm = 260;
+                if (hVal > MAX_PROFILE_HEIGHT_CM) {
+                  hTxt = String(MAX_PROFILE_HEIGHT_CM);
+                  state.profile.heightCm = MAX_PROFILE_HEIGHT_CM;
                   profileHeightNotice = "Max 260 cm — set to 260 cm";
-                } else if (hVal < 80) {
+                } else if (hVal < MIN_PROFILE_HEIGHT_CM) {
                   state.profile.heightCm = null;
-                  profileHeightNotice = "Height must be between 80 and 260 cm";
+                  profileHeightNotice = "Min 80 cm (range 80–260 cm)";
                 } else {
                   state.profile.heightCm = Math.round(hVal * 10) / 10;
-                  profileHeightNotice = "";
+                  profileHeightNotice = hFilt.hadInvalidChar ? "Min 80 cm (range 80–260 cm)" : "";
                 }
               }
               if (inp.value !== hTxt) inp.value = hTxt;
@@ -23378,7 +23544,7 @@
               if (inp.value !== yClean) inp.value = yClean;
               if (yClean === "") {
                 state.profile.birthYear = null;
-                profileBirthYearNotice = "";
+                profileBirthYearNotice = yFilt.hadInvalidChar ? ("Birth year must be between 1920 and " + maxBirthYr) : "";
               } else {
                 var yVal = parseInt(yClean, 10);
                 if (!isNaN(yVal) && yVal >= 1920 && yVal <= maxBirthYr) {
@@ -23423,7 +23589,7 @@
           if (pTxt === "" || pTxt === ".") {
             if (inp.value !== pTxt) inp.value = pTxt;
             plateTargetKg = 0;
-            plateInputNotice = pTxt === "." ? "Min 1 kg" : "";
+            plateInputNotice = (pTxt === "." || pFilt.hadInvalidChar) ? "Min 1 kg" : "";
             syncToolsPlateOutputsInPlace();
             return;
           }
@@ -23455,7 +23621,7 @@
           if (okTxt === "" || okTxt === ".") {
             if (inp.value !== okTxt) inp.value = okTxt;
             ormWeightKg = 0;
-            ormInputNotice = okTxt === "." ? "Min 1 kg" : "";
+            ormInputNotice = (okTxt === "." || okFilt.hadInvalidChar) ? "Min 1 kg" : "";
             syncToolsOrmOutputsInPlace();
             return;
           }
@@ -23491,7 +23657,7 @@
           if (orTxt === "") {
             if (inp.value !== "") inp.value = "";
             ormReps = 0;
-            ormInputNotice = "";
+            ormInputNotice = orFilt.hadInvalidChar ? "Min 1 rep" : "";
             syncToolsOrmOutputsInPlace();
             return;
           }
@@ -23562,6 +23728,7 @@
               hitFieldLimit = "Max " + MAX_LOAD_KG + " kg";
             } else {
               cleanVal = (kgProg === "" || kgProg === ".") ? "" : String(Math.round(rawKgNum * 100) / 100);
+              if (kgFilt.hadInvalidChar) hitFieldLimit = "Min 0 kg";
             }
             if (inp.value !== kgProg) inp.value = kgProg;
           }
@@ -23580,6 +23747,7 @@
               hitFieldLimit = "Max " + MAX_REPS + " reps";
             } else {
               cleanVal = isNaN(rawRepsNum) ? "" : String(rawRepsNum);
+              if (rpFilt.hadInvalidChar) hitFieldLimit = "Min 0 reps";
             }
             if (inp.value !== rpProg) inp.value = rpProg;
           }
@@ -23648,6 +23816,7 @@
           cardioDraft.pickerOpen = !pickedEntry;
           recomputeCardioDraftCalories(cardioDraft);
           persistActiveCardioDraft();
+          paintCardioResumeBannerNow();
           renderModal();
           return;
         }
@@ -23797,20 +23966,74 @@
           return;
         }
         if (inp && (inp.id === "body-weight-inp" || inp.id === "body-waist-inp")) {
-          var bfChg = filterDecimalInputProgress(inp.value, 1);
-          if (!bfChg.hadMinus && bfChg.text !== "") {
-            var settledBody = finalizeDecimalString(bfChg.text, 1);
+          var isBwChg = inp.id === "body-weight-inp";
+          var bMaxChg = isBwChg ? MAX_BODY_WEIGHT_KG : MAX_BODY_WAIST_CM;
+          var bUnitChg = isBwChg ? "kg" : "cm";
+          var bfChg = filterDecimalInputProgress(inp.value, 2);
+          if (bfChg.hadMinus) {
+            inp.value = "";
+            bodyCheckinNotice = "Min 1 " + bUnitChg;
+          } else if (bfChg.text !== "") {
+            var settledBody = finalizeDecimalString(bfChg.text, 2);
+            var sbNum = parseFloat(settledBody);
+            if (!isNaN(sbNum) && sbNum > bMaxChg) {
+              settledBody = String(bMaxChg);
+              bodyCheckinNotice = "Max " + bMaxChg + " " + bUnitChg + " — set to " + bMaxChg + " " + bUnitChg;
+            }
             if (inp.value !== settledBody) inp.value = settledBody;
+          }
+          var bWrapChg = document.getElementById("body-checkin-limit-wrap");
+          if (bWrapChg) {
+            bWrapChg.innerHTML = bodyCheckinNotice
+              ? ('<div id="body-checkin-limit-msg" class="derived-inline-msg" role="status">' + esc(bodyCheckinNotice) + '</div>')
+              : "";
           }
           return;
         }
         if (inp && inp.id === "profile-height-inp") {
+          if (!state.profile || typeof state.profile !== "object") {
+            state.profile = { heightCm: null, birthYear: null, sex: null };
+          }
           var hfChg = filterDecimalInputProgress(inp.value, 1);
-          if (!hfChg.hadMinus && hfChg.text !== "") {
+          var hWrapChg = document.getElementById("profile-height-limit-wrap");
+          if (hfChg.hadMinus) {
+            inp.value = "";
+            state.profile.heightCm = null;
+            profileHeightNotice = "Min 80 cm (range 80–260 cm)";
+          } else if (hfChg.text !== "") {
             var settledH = finalizeDecimalString(hfChg.text, 1);
             var shNum = parseFloat(settledH);
-            if (!isNaN(shNum) && shNum > 260) settledH = "260";
+            if (!isNaN(shNum) && shNum > MAX_PROFILE_HEIGHT_CM) {
+              settledH = String(MAX_PROFILE_HEIGHT_CM);
+              state.profile.heightCm = MAX_PROFILE_HEIGHT_CM;
+              profileHeightNotice = "Max 260 cm — set to 260 cm";
+            } else if (!isNaN(shNum) && shNum < MIN_PROFILE_HEIGHT_CM) {
+              settledH = String(MIN_PROFILE_HEIGHT_CM);
+              state.profile.heightCm = MIN_PROFILE_HEIGHT_CM;
+              profileHeightNotice = "Min 80 cm — set to 80 cm";
+            } else if (!isNaN(shNum)) {
+              state.profile.heightCm = Math.round(shNum * 10) / 10;
+              settledH = String(state.profile.heightCm);
+            }
             if (inp.value !== settledH) inp.value = settledH;
+          }
+          if (hWrapChg) {
+            hWrapChg.innerHTML = profileHeightNotice
+              ? ('<div id="profile-height-limit-msg" class="derived-inline-msg" role="status">' + esc(profileHeightNotice) + '</div>')
+              : "";
+          }
+          saveState();
+          var bmiElChg = document.getElementById("profile-bmi-pill");
+          var latestWChg = getLatestLoggedBodyweightKg(state);
+          if (bmiElChg) {
+            if (latestWChg !== null && state.profile.heightCm !== null) {
+              var bmiChg = Math.round((latestWChg / Math.pow(state.profile.heightCm / 100, 2)) * 10) / 10;
+              bmiElChg.textContent = "BMI " + bmiChg;
+              bmiElChg.style.display = "";
+              bmiElChg.style.color = "var(--accent-hex)";
+            } else {
+              bmiElChg.style.display = "none";
+            }
           }
           return;
         }
@@ -24093,7 +24316,199 @@
         }
       }, { passive: false });
 
+      function isMinusRestrictedNumericInput(el) {
+        if (!el || !el.tagName || String(el.tagName).toUpperCase() !== "INPUT") return false;
+        if (el.readOnly || el.disabled) return false;
+        if (el.getAttribute && el.getAttribute("data-input-field")) return true;
+        var ef = el.getAttribute ? (el.getAttribute("data-edit-ex-field") || "") : "";
+        if (ef === "sets" || ef === "restSec" || ef === "progLoad" || ef === "progTm") return true;
+        var af = el.getAttribute ? (el.getAttribute("data-add-ex-field") || "") : "";
+        if (af === "sets" || af === "restSec") return true;
+        var id = el.id || "";
+        return (
+          id === "body-weight-inp" ||
+          id === "body-waist-inp" ||
+          id === "profile-height-inp" ||
+          id === "profile-birthyear-inp" ||
+          id === "tool-plate-input" ||
+          id === "tool-orm-kg" ||
+          id === "tool-orm-reps" ||
+          id === "interval-work-inp" ||
+          id === "interval-rest-inp" ||
+          id === "interval-rounds-inp" ||
+          id === "pace-speed-inp" ||
+          id === "pace-min-inp" ||
+          id === "pace-sec-inp" ||
+          id === "pace-split-min-inp" ||
+          id === "pace-split-sec-inp" ||
+          id === "hrz-rhr-inp" ||
+          id === "cardio-min-input" ||
+          id === "cardio-sec-input" ||
+          id === "cardio-kcal-input" ||
+          id === "cardio-dist-input" ||
+          id === "cardio-hr-input" ||
+          id === "liss-custom-input"
+        );
+      }
+
+      function showKeydownMinusRefusalInPlace(el) {
+        if (!el) return;
+        var df = el.getAttribute ? (el.getAttribute("data-input-field") || "") : "";
+        if (df === "kg" || df === "reps") {
+          var vId = el.getAttribute("data-var-id") || "";
+          var sIdx = el.getAttribute("data-idx") || "0";
+          var rKey = vId + "_" + sIdx;
+          var msg = df === "kg" ? "Min 0 kg" : "Min 0 reps";
+          setLimitNotices[rKey] = msg;
+          var rowElem = el.closest ? el.closest(".set-row") : null;
+          if (rowElem && rowElem.parentNode) {
+            var existingEl = rowElem.parentNode.querySelector('[data-set-limit-for="' + rKey + '"]');
+            if (existingEl) {
+              existingEl.textContent = msg;
+            } else {
+              var newDiv = document.createElement("div");
+              newDiv.className = "set-limit-msg";
+              newDiv.setAttribute("data-set-limit-for", rKey);
+              newDiv.setAttribute("role", "status");
+              newDiv.textContent = msg;
+              if (rowElem.nextSibling) rowElem.parentNode.insertBefore(newDiv, rowElem.nextSibling);
+              else rowElem.parentNode.appendChild(newDiv);
+            }
+          }
+          return;
+        }
+        var ef = el.getAttribute ? (el.getAttribute("data-edit-ex-field") || "") : "";
+        if (ef) {
+          var edMsg = ef === "sets"
+            ? "Sets must be a whole number between 1 and 12."
+            : (ef === "restSec" ? "Min 0 s" : "Min 0 kg");
+          var edValEl = document.getElementById("edit-ex-val-msg");
+          if (edValEl) edValEl.innerHTML = '<div class="derived-inline-msg" role="status">' + esc(edMsg) + '</div>';
+          return;
+        }
+        var af = el.getAttribute ? (el.getAttribute("data-add-ex-field") || "") : "";
+        if (af) {
+          var adMsg = af === "sets" ? "Sets must be a whole number between 1 and 12." : "Min 0 s";
+          var adValEl = document.getElementById("add-ex-val-msg");
+          if (adValEl) adValEl.innerHTML = '<div class="derived-inline-msg" role="status">' + esc(adMsg) + '</div>';
+          return;
+        }
+        var id = el.id || "";
+        if (id === "body-weight-inp" || id === "body-waist-inp") {
+          bodyCheckinNotice = id === "body-weight-inp" ? "Min 1 kg" : "Min 1 cm";
+          var bwWrap = document.getElementById("body-checkin-limit-wrap");
+          if (bwWrap) bwWrap.innerHTML = '<div id="body-checkin-limit-msg" class="derived-inline-msg" role="status">' + esc(bodyCheckinNotice) + '</div>';
+          return;
+        }
+        if (id === "profile-height-inp") {
+          profileHeightNotice = "Min 80 cm (range 80–260 cm)";
+          var phWrap = document.getElementById("profile-height-limit-wrap");
+          if (phWrap) phWrap.innerHTML = '<div id="profile-height-limit-msg" class="derived-inline-msg" role="status">' + esc(profileHeightNotice) + '</div>';
+          return;
+        }
+        if (id === "profile-birthyear-inp") {
+          var maxBY = new Date().getFullYear() - 10;
+          profileBirthYearNotice = "Birth year must be between 1920 and " + maxBY;
+          var pyWrap = document.getElementById("profile-birthyear-limit-wrap");
+          if (pyWrap) pyWrap.innerHTML = '<div id="profile-birthyear-limit-msg" class="derived-inline-msg" role="status">' + esc(profileBirthYearNotice) + '</div>';
+          return;
+        }
+        if (id === "tool-plate-input") {
+          plateInputNotice = "Min 1 kg";
+          syncToolsPlateOutputsInPlace();
+          return;
+        }
+        if (id === "tool-orm-kg" || id === "tool-orm-reps") {
+          ormInputNotice = id === "tool-orm-kg" ? "Min 1 kg" : "Min 1 rep";
+          syncToolsOrmOutputsInPlace();
+          return;
+        }
+        if (id === "interval-work-inp" || id === "interval-rest-inp" || id === "interval-rounds-inp") {
+          intervalInputNotice = id === "interval-work-inp" ? "Min 5 s" : (id === "interval-rest-inp" ? "Min 0 s" : "Min 1 round");
+          syncIntervalsOutputsInPlace();
+          return;
+        }
+        if (id === "pace-speed-inp") {
+          paceSpeedNotice = "Min 1 km/h";
+          var psW = document.getElementById("pace-speed-limit-wrap");
+          if (psW) psW.innerHTML = '<div id="pace-speed-limit-msg" class="derived-inline-msg" role="status">' + esc(paceSpeedNotice) + '</div>';
+          return;
+        }
+        if (id === "pace-min-inp" || id === "pace-sec-inp") {
+          paceRunNotice = id === "pace-min-inp" ? "Min 0 min" : "Min 0 sec";
+          var prW = document.getElementById("pace-run-limit-wrap");
+          if (prW) prW.innerHTML = '<div id="pace-run-limit-msg" class="derived-inline-msg" role="status">' + esc(paceRunNotice) + '</div>';
+          return;
+        }
+        if (id === "pace-split-min-inp" || id === "pace-split-sec-inp") {
+          paceSplitNotice = id === "pace-split-min-inp" ? "Min 0 min" : "Min 0 sec";
+          var pspW = document.getElementById("pace-split-limit-wrap");
+          if (pspW) pspW.innerHTML = '<div id="pace-split-limit-msg" class="derived-inline-msg" role="status">' + esc(paceSplitNotice) + '</div>';
+          return;
+        }
+        if (id === "hrz-rhr-inp") {
+          hrzRhrNotice = "Resting heart rate must be between 30 and 120 bpm";
+          syncHrZonesOutputsInPlace();
+          return;
+        }
+        if (id === "liss-custom-input") {
+          lissCustomNotice = "Min 1 min";
+          syncLissCustomNoticeInPlace();
+          return;
+        }
+        if (cardioDraft && activeModal === "cardio-log") {
+          if (id === "cardio-min-input" || id === "cardio-sec-input") {
+            cardioDraft.durationLimitMsg = id === "cardio-min-input" ? "Min 0 min" : "Min 0 sec";
+            syncCardioDraftLiveFieldsInPlace();
+            return;
+          }
+          if (id === "cardio-kcal-input") {
+            cardioDraft.kcalLimitMsg = "Min 0 kcal";
+            var kcW = document.getElementById("cardio-kcal-limit-wrap");
+            if (kcW) kcW.innerHTML = '<div id="cardio-kcal-limit-msg" class="derived-inline-msg" role="status">' + esc(cardioDraft.kcalLimitMsg) + '</div>';
+            return;
+          }
+          if (id === "cardio-dist-input") {
+            cardioDraft.distanceLimitMsg = "Min 0 km";
+            var cdW = document.getElementById("cardio-dist-limit-wrap");
+            if (cdW) cdW.innerHTML = '<div id="cardio-dist-limit-msg" class="derived-inline-msg" role="status">' + esc(cardioDraft.distanceLimitMsg) + '</div>';
+            return;
+          }
+          if (id === "cardio-hr-input") {
+            cardioDraft.hrLimitMsg = "Heart rate must be between 30 and 240 bpm";
+            var chW = document.getElementById("cardio-hr-limit-wrap");
+            if (chW) chW.innerHTML = '<div id="cardio-hr-limit-msg" class="derived-inline-msg" role="status">' + esc(cardioDraft.hrLimitMsg) + '</div>';
+            return;
+          }
+        }
+      }
+
       document.addEventListener("keydown", function (e) {
+        if (
+          !e.ctrlKey && !e.metaKey && !e.altKey &&
+          (e.key === "-" || e.key === "\u2212" || e.key === "Subtract") &&
+          isMinusRestrictedNumericInput(e.target)
+        ) {
+          e.preventDefault();
+          var mInp = e.target;
+          var prevVal = String(mInp.value || "");
+          var selAll = false;
+          try {
+            selAll = (typeof mInp.selectionStart === "number" && typeof mInp.selectionEnd === "number" && mInp.selectionStart === 0 && mInp.selectionEnd === prevVal.length && prevVal.length > 0);
+          } catch (sErr) {}
+          if (prevVal === "" || selAll) {
+            mInp.value = "-";
+            if (typeof Event === "function") {
+              mInp.dispatchEvent(new Event("input", { bubbles: true }));
+            } else {
+              showKeydownMinusRefusalInPlace(mInp);
+              mInp.value = "";
+            }
+          } else {
+            showKeydownMinusRefusalInPlace(mInp);
+          }
+          return;
+        }
         if ((e.key === "Enter" || e.keyCode === 13) && activeModal === "add-exercise" && e.target && e.target.getAttribute && e.target.getAttribute("data-add-ex-field") && e.target.tagName !== "SELECT") {
           e.preventDefault();
           syncAddExerciseFieldElement(e.target);
@@ -24135,7 +24550,7 @@
             closeModal();
             focusOnboardingHeading();
           }
-          else if (activeModal === "cardio-log") tryCancelCardioLogModal();
+          else if (activeModal === "cardio-log") closeCardioLogModalKeepSession();
           else if (activeModal) closeModal();
           else if (onboardingOpen) {
             // Intentional no-op: Escape never dismisses the guided onboarding screen
@@ -24228,6 +24643,10 @@
           syncLissClock();
           if (activeModal === "cardio-log" && cardioDraft) {
             syncCardioDraftLiveFieldsInPlace();
+            if (activeTab === "cardio") {
+              paintCardioResumeBannerNow();
+              syncCardioResumeBannerClock();
+            }
           } else if (activeTab === "cardio" && pendingSavedCardioDraft) {
             renderCardioView();
           }
@@ -24247,6 +24666,16 @@
       window.addEventListener("pageshow", function () {
         syncRestClock();
         syncLissClock();
+        if (activeModal === "cardio-log" && cardioDraft) {
+          syncCardioDraftLiveFieldsInPlace();
+        }
+        if (activeTab === "cardio" && getLiveSavedCardioDraftSnapshot()) {
+          if (!paintCardioResumeBannerNow()) {
+            renderCardioView();
+          } else {
+            syncCardioResumeBannerClock();
+          }
+        }
         pushWidgetSnapshot();
       });
 
