@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.8" />
+  <meta id="meta-app-version" name="app-version" content="1.8.1" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -1429,11 +1429,50 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-    .feat-block-reason {
+    .feat-state-note {
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+    .set-limit-msg {
+      padding: 4px 10px;
+      border-radius: 10px;
       font-size: 11px;
       font-weight: 700;
-      line-height: 1.4;
-      color: #fcd34d;
+      line-height: 1.35;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+    }
+    .storage-full-banner {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background:
+        linear-gradient(180deg, rgba(244, 63, 94, 0.18) 0%, rgba(15, 23, 42, 0.88) 100%);
+      border: 1px solid rgba(251, 113, 133, 0.44);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 10px 24px -10px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #ffe4e6;
+    }
+    .cardio-draft-warn {
+      padding: 7px 10px;
+      border-radius: 11px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      text-align: center;
     }
     .derived-inline-msg {
       padding: 9px 11px;
@@ -1614,6 +1653,14 @@
       color: #ffffff;
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .cardio-search-wrap .cardio-search-field,
+    .glass-input.cardio-search-field,
+    .glass-input.is-left,
+    .note-editor .glass-input,
+    select.glass-input,
+    .glass-input.add-ex-input:not(.is-center) {
+      text-align: left;
     }
     .glass-input::placeholder { color: rgba(148, 163, 184, 0.48); font-weight: 600; font-size: 13px; }
     .glass-input:focus {
@@ -3637,6 +3684,7 @@
         <div id="train-quick-strip" class="quick-strip"></div>
       </div>
 
+      <div id="storage-full-slot"></div>
       <div id="deload-session-slot"></div>
       <div id="data-safety-slot"></div>
 
@@ -3983,6 +4031,14 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.8.1", date: "December 23, 2026", fixes: [
+          "If device storage is full, Atlas now prunes the oldest local snapshot and retries once, or fails loudly with Try again and Free space actions instead of advancing a session in memory alone.",
+          "Live cardio sessions in progress now persist across reloads and backgrounding, surfacing a Session in progress card at the top of Cardio with Resume and Discard.",
+          "Typed cardio duration now validates immediately at 24 hours (carrying seconds over 59 into minutes), and set inputs clamp visibly at Max 9999 kg and Max 999 reps with exact screen-to-storage parity.",
+          "Active rest timers and Live Activities now clear automatically when a session finishes, clears, restores, or switches workout or programme.",
+          "Missing cardio calorie figures now read No calorie figure consistently across Cardio, Statistics, CSV preview, and Coach snapshots, and singular counts read 1 set, 1 session, 1 lift, 1 round, and 1 lap.",
+          "Cardio search and text inputs align left cleanly via CSS specificity, and locked Visible Features switches display a calm disabled state with a tap-only note."
+        ] },
         { version: "1.8", date: "December 23, 2026", features: [
           "Cardio is rebuilt around a calm, zero-scroll start screen: tap Start cardio or a quick-start machine to run immediately, or open Browse all 22 activities and Progress & history as dedicated views while the top header tracks your 7-day cardio sessions and minutes.",
           "The live cardio session screen now fits cleanly on one screen with an inline effort-tier switch, a large 38px count-up clock, honest MET calorie arithmetic (or a one-tap Body & profile prompt when weight is unset), and an optional details drawer for distance, heart rate, manual overrides, and notes.",
@@ -4174,7 +4230,16 @@
       ];
 
       var STORAGE_KEY = "ppl_ab_recomp_state_v8";
+      var CARDIO_DRAFT_STORAGE_KEY = "ppl_ab_recomp_cardio_draft_v1";
       var LEGACY_KEYS = ["ppl_ab_recomp_state_v7", "ppl_ab_recomp_state_v6", "ppl_ab_recomp_state_v5", "ppl_ab_recomp_state_v4", "ppl_ab_recomp_state_v3"];
+      var MAX_CARDIO_MINUTES = 1440;
+      var MAX_LOAD_KG = 9999;
+      var MAX_REPS = 999;
+
+      function plural(n, singular, pluralWord) {
+        var count = Number(n);
+        return count + " " + (count === 1 ? singular : (pluralWord || (singular + "s")));
+      }
 
       // =====================================================================
       // 1.7 CARDIO CATALOGUE (2011 Compendium of Physical Activities) & HEALTH BRIDGE
@@ -4594,7 +4659,7 @@
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
         var mins = Number(raw.minutes);
         if (isNaN(mins) || !isFinite(mins) || mins < 1) return null;
-        mins = Math.min(1440, Math.round(mins * 100) / 100);
+        mins = Math.min(MAX_CARDIO_MINUTES, Math.round(mins * 100) / 100);
         var nm = String(raw.name || "").trim().slice(0, 64);
         var exId = String(raw.exerciseId || "").trim().slice(0, 64);
         var matchedCat = findCardioCatalogueEntry(exId, nm, null);
@@ -4710,6 +4775,15 @@
         if (kcalSource === "measured") return "measured";
         if (kcalSource === "manual") return "manual";
         return "estimated";
+      }
+
+      function formatKcalText(kcal, source) {
+        if (kcal === null || kcal === undefined || kcal === "") return "No calorie figure";
+        var num = Number(kcal);
+        if (isNaN(num) || !isFinite(num) || num < 0) return "No calorie figure";
+        if (num === 0 && source !== "measured") return "No calorie figure";
+        var rounded = Math.round(num);
+        return rounded + " kcal" + (source ? (" " + displayKcalSourceWord(source)) : "");
       }
 
       function renderCardioSourceBadgeHTML(kcalSource) {
@@ -5097,12 +5171,70 @@
         } catch (e) {}
         return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null;
       }
-      function safeStorageSet(k, v) {
-        memoryStore[k] = v;
+      function pruneOldestSnapshotForSpace(ls) {
+        if (!ls) return false;
         try {
-          var ls = window["local" + "Storage"];
-          if (ls) ls.setItem(k, v);
+          var idxKey = typeof SNAP_INDEX_KEY === "string" ? SNAP_INDEX_KEY : "atlas_snap_index";
+          var slotPrefix = typeof SNAP_SLOT_PREFIX === "string" ? SNAP_SLOT_PREFIX : "atlas_snap_";
+          var ringMax = typeof SNAP_RING_SIZE === "number" ? SNAP_RING_SIZE : 5;
+          if (typeof readSnapIndex === "function") {
+            var idx = readSnapIndex();
+            if (idx && Array.isArray(idx.slots) && idx.slots.length > 0) {
+              var oldest = idx.slots.pop();
+              if (oldest && oldest.slot) {
+                ls.removeItem(slotPrefix + oldest.slot);
+                delete memoryStore[slotPrefix + oldest.slot];
+              }
+              if (idx.slots.length === 0) {
+                ls.removeItem(idxKey);
+                delete memoryStore[idxKey];
+              } else {
+                try {
+                  ls.setItem(idxKey, JSON.stringify(idx));
+                } catch (idxErr) {}
+              }
+              return true;
+            }
+          }
+          for (var s = 1; s <= ringMax; s++) {
+            var sk = slotPrefix + s;
+            if (ls.getItem(sk) !== null) {
+              ls.removeItem(sk);
+              delete memoryStore[sk];
+              return true;
+            }
+          }
+          if (ls.getItem(idxKey) !== null) {
+            ls.removeItem(idxKey);
+            delete memoryStore[idxKey];
+            return true;
+          }
         } catch (e) {}
+        return false;
+      }
+      function safeStorageSet(k, v) {
+        var ls = null;
+        try {
+          ls = window["local" + "Storage"];
+        } catch (e) {
+          ls = null;
+        }
+        if (!ls) return false;
+        var strVal = String(v);
+        try {
+          ls.setItem(k, strVal);
+          memoryStore[k] = strVal;
+          return true;
+        } catch (err1) {
+          if ((k === STORAGE_KEY || k === CARDIO_DRAFT_STORAGE_KEY) && pruneOldestSnapshotForSpace(ls)) {
+            try {
+              ls.setItem(k, strVal);
+              memoryStore[k] = strVal;
+              return true;
+            } catch (err2) {}
+          }
+          return false;
+        }
       }
       function safeStorageRemove(k) {
         delete memoryStore[k];
@@ -5121,7 +5253,7 @@
           }
           for (var j = 0; j < ls.length; j++) {
             var key = ls.key(j);
-            if (key && key.indexOf("ppl_") === 0 && key !== STORAGE_KEY) {
+            if (key && key.indexOf("ppl_") === 0 && key !== STORAGE_KEY && key !== CARDIO_DRAFT_STORAGE_KEY) {
               var val = ls.getItem(key);
               if (val) return val;
             }
@@ -7929,17 +8061,17 @@
         var cardioCount = Array.isArray(ref.cardio) ? ref.cardio.length : 0;
         if (key === "toolStats") {
           if (histCount > 0) {
-            return "Cannot hide Statistics while " + histCount + (histCount === 1 ? " lifting session is" : " lifting sessions are") + " saved in your logbook.";
+            return "Statistics stays available while your logbook has sessions.";
           }
           if (cardioCount > 0 && vf.cardioTab === false && vf.cardioInStats !== false) {
-            return "Cardio tab is hidden — keep Statistics visible or turn Cardio Tab back on so your " + cardioCount + (cardioCount === 1 ? " cardio session stays" : " cardio sessions stay") + " reachable.";
+            return "Statistics stays available while the Cardio Tab is hidden and cardio sessions are logged.";
           }
         }
         if (key === "cardioTab" && cardioCount > 0 && !(vf.cardioInStats !== false && vf.toolStats !== false)) {
-          return "Turn on Cardio in Statistics (and Statistics) before hiding Cardio Tab so your " + cardioCount + (cardioCount === 1 ? " cardio session stays" : " cardio sessions stay") + " reachable.";
+          return "Cardio Tab stays available while Cardio in Statistics is hidden and cardio sessions are logged.";
         }
         if (key === "cardioInStats" && cardioCount > 0 && vf.cardioTab === false) {
-          return "Cardio Tab is hidden — turn Cardio Tab back on before hiding Cardio in Statistics so your " + cardioCount + (cardioCount === 1 ? " cardio session stays" : " cardio sessions stay") + " reachable.";
+          return "Cardio in Statistics stays available while the Cardio Tab is hidden and cardio sessions are logged.";
         }
         return "";
       }
@@ -8063,22 +8195,34 @@
         };
       }
 
-      function sanitizeKg(v) {
-        if (v === null || v === undefined) return "";
+      function parseRawNonNegativeFloat(v) {
+        if (v === null || v === undefined) return NaN;
         var s = String(v).replace(/,/g, ".").trim();
-        if (!s) return "";
+        if (!s) return NaN;
         var n = parseFloat(s);
-        if (isNaN(n) || !isFinite(n) || n < 0) return "";
-        return String(Math.round(Math.min(9999, n) * 100) / 100);
+        if (isNaN(n) || !isFinite(n) || n < 0) return NaN;
+        return n;
+      }
+
+      function parseRawNonNegativeInt(v) {
+        if (v === null || v === undefined) return NaN;
+        var s = String(v).replace(/,/g, ".").trim();
+        if (!s) return NaN;
+        var n = parseInt(s, 10);
+        if (isNaN(n) || !isFinite(n) || n < 0) return NaN;
+        return n;
+      }
+
+      function sanitizeKg(v) {
+        var n = parseRawNonNegativeFloat(v);
+        if (isNaN(n)) return "";
+        return String(Math.round(Math.min(MAX_LOAD_KG, n) * 100) / 100);
       }
 
       function sanitizeReps(v) {
-        if (v === null || v === undefined) return "";
-        var s = String(v).replace(/,/g, ".").trim();
-        if (!s) return "";
-        var n = parseInt(s, 10);
-        if (isNaN(n) || !isFinite(n) || n < 0) return "";
-        return String(Math.min(999, n));
+        var n = parseRawNonNegativeInt(v);
+        if (isNaN(n)) return "";
+        return String(Math.min(MAX_REPS, n));
       }
 
       var BUILTIN_LISS_MODES = [
@@ -9167,12 +9311,44 @@
         } catch (e) {}
       }
 
+      var storageFullSessionBanner = false;
+      var storageFullGlobalBanner = false;
+      var lastCommittedStateJson = "";
+      var setLimitNotices = {};
+      var tappedLockedFeatureKey = "";
+      var pendingSavedCardioDraft = null;
+      var cardioResumeDiscardArmed = false;
+      var cardioResumeBannerTick = null;
+      var lastCardioDraftSaveMs = 0;
+
       function saveState() {
-        safeStorageSet(STORAGE_KEY, JSON.stringify(state));
-        pushWidgetSnapshot();
+        var candidateJson = JSON.stringify(state);
+        if (safeStorageSet(STORAGE_KEY, candidateJson)) {
+          lastCommittedStateJson = candidateJson;
+          if (storageFullGlobalBanner || storageFullSessionBanner) {
+            storageFullGlobalBanner = false;
+            storageFullSessionBanner = false;
+            if (typeof renderStorageFullBanner === "function") renderStorageFullBanner();
+          }
+          pushWidgetSnapshot();
+          return true;
+        }
+        if (lastCommittedStateJson) {
+          try {
+            state = hydrateState(JSON.parse(lastCommittedStateJson));
+            refreshProgramOrder(getProgram(state));
+            rebuildVariantMeta(state);
+          } catch (rbErr) {}
+        }
+        storageFullGlobalBanner = true;
+        if (typeof triggerHaptic === "function") triggerHaptic("warning");
+        if (typeof renderAll === "function") renderAll();
+        if (activeModal && typeof renderModal === "function") renderModal();
+        return false;
       }
 
       var state = loadState();
+      lastCommittedStateJson = safeStorageGet(STORAGE_KEY) || JSON.stringify(state);
       var bootHadStoredLogKeys = !!(state && state.logs && typeof state.logs === "object" && Object.keys(state.logs).length > 0);
       var activeTab = "train";
       var settingsPage = "menu"; // menu | appearance | training | feedback | features | vault | whatsnew
@@ -9837,35 +10013,22 @@
         closeOnboardingScreen();
         if (activeModal) closeModal();
         rebuildVariantMeta();
-        saveState();
+        if (!saveState()) return;
+        stopRestAndClear();
         renderAll();
       }
 
       function applyCommittedOnboardingPayload(payload, clearOpenLogs) {
         var targetCycle = normalizeCycleId(payload.targetCycle);
-        var prevCycle = normalizeCycleId(state.activeCycle);
-        var prevMeta = getCycleMeta(prevCycle);
         syncCurrentCyclePosition();
         if (clearOpenLogs) {
           var curWk = getActiveWorkout();
           if (curWk) resetWorkoutAllVariantChecks(curWk.id);
           state.sessionStartedAt = null;
           state.setTags = {};
-          clearInterval(restTick);
-          restTick = null;
-          restActive = false;
-          restPaused = false;
-          state.timerCollapsed = false;
-          notifyNativeRestEnd();
-        } else if (restActive && prevCycle !== targetCycle) {
-          var rPrefix = prevMeta.short + " • ";
-          if (String(restLabel || "").indexOf(rPrefix) !== 0) {
-            restLabel = rPrefix + (restLabel || "Rest");
-          }
         }
-        if (payload.isReopen && state.programs && state.programs[targetCycle]) {
-          takeSnapshot(state, "before programme setup");
-        }
+        var shouldSnapBefore = !!(payload.isReopen && state.programs && state.programs[targetCycle]);
+        var preSetupStateClone = shouldSnapBefore ? JSON.parse(JSON.stringify(state)) : null;
         state.weeklyGoal = [2, 3, 4, 5, 6].indexOf(Number(payload.weeklyGoal)) >= 0 ? Number(payload.weeklyGoal) : 4;
         if (!state.programs || typeof state.programs !== "object") {
           state.programs = { ppl: buildDefaultProgram("ppl") };
@@ -9881,22 +10044,23 @@
           state.slotModes = {};
           state.onboardingSeen = true;
         }
-        pendingCycleSwitch = null;
-        closeOnboardingScreen();
-        if (activeModal) closeModal();
         refreshProgramOrder();
         var firstDay = WORKOUT_ORDER[0] || "pushA";
         state.activeWorkoutId = firstDay;
         state.nextWorkoutId = firstDay;
         syncCurrentCyclePosition();
-        cascadeCards = true;
         rebuildVariantMeta();
-        saveState();
+        if (!saveState()) return;
+        if (preSetupStateClone) {
+          takeSnapshot(preSetupStateClone, "before programme setup");
+        }
+        stopRestAndClear();
+        pendingCycleSwitch = null;
+        closeOnboardingScreen();
+        if (activeModal) closeModal();
+        cascadeCards = true;
         triggerHaptic("success");
         renderAll();
-        if (!clearOpenLogs && restActive && !restPaused && prevCycle !== targetCycle) {
-          notifyNativeRestStart();
-        }
         if (payload.isReopen) {
           var landedWk = getWorkoutById(state.activeWorkoutId);
           showToast("Set up " + targetMeta.name + " (" + (landedWk ? landedWk.title : firstDay) + ")", false);
@@ -9943,17 +10107,6 @@
           if (curWk) resetWorkoutAllVariantChecks(curWk.id);
           state.sessionStartedAt = null;
           state.setTags = {};
-          clearInterval(restTick);
-          restTick = null;
-          restActive = false;
-          restPaused = false;
-          state.timerCollapsed = false;
-          notifyNativeRestEnd();
-        } else if (restActive && prevCycle !== destCycle) {
-          var rPrefix = prevMeta.short + " • ";
-          if (String(restLabel || "").indexOf(rPrefix) !== 0) {
-            restLabel = rPrefix + (restLabel || "Rest");
-          }
         }
         if (!state.programs || typeof state.programs !== "object") {
           state.programs = { ppl: buildDefaultProgram("ppl") };
@@ -9982,16 +10135,14 @@
         state.activeWorkoutId = entryPos.activeWorkoutId;
         state.nextWorkoutId = entryPos.nextWorkoutId;
         syncCurrentCyclePosition(null, entryPos.pickedAt || 0);
+        rebuildVariantMeta();
+        if (!saveState()) return;
+        stopRestAndClear();
         pendingCycleSwitch = null;
         cascadeCards = true;
-        rebuildVariantMeta();
-        saveState();
         triggerHaptic("success");
         closeModal();
         renderAll();
-        if (!clearOpenLogs && restActive && !restPaused && prevCycle !== destCycle) {
-          notifyNativeRestStart();
-        }
         var landedWk = getWorkoutById(state.activeWorkoutId);
         var landedTitle = landedWk ? landedWk.title : state.activeWorkoutId;
         showToast("Switched to " + nextMeta.name + " (" + landedTitle + "). Your " + prevMeta.short + " edits are kept.", false);
@@ -10114,12 +10265,12 @@
         getLogsForVariant(cleanItem.id, cleanItem.sets);
         var labels = computeDayLabels(wk);
         var dispGroup = labels[labels.length - 1] || newSlot.slotId;
+        refreshProgramOrder();
+        rebuildVariantMeta();
+        if (!saveState()) return;
         addExerciseDraft = null;
         addExerciseDupConfirmedKey = "";
         addExerciseDupMatch = null;
-        refreshProgramOrder();
-        rebuildVariantMeta();
-        saveState();
         triggerHaptic("success");
         closeModal();
         sheenSlot = wkId + "_" + newSlot.slotId;
@@ -10462,14 +10613,8 @@
           else if (activeModal === "cardio-log") tryCancelCardioLogModal();
           else if (activeModal) closeModal();
         } else if (kind === "rest") {
-          clearInterval(restTick);
-          restTick = null;
-          restActive = false;
-          restPaused = false;
-          state.timerCollapsed = false;
-          notifyNativeRestEnd();
+          stopRestAndClear();
           saveState();
-          renderRestDock();
         } else if (kind === "toast") {
           dismissToast();
         } else {
@@ -11031,7 +11176,7 @@
       }
 
       function formatSetCountText(n) {
-        return n === 1 ? "1 set" : (n + " sets");
+        return plural(n, "set");
       }
 
       function getBenchmarkSummary(variantId) {
@@ -11062,8 +11207,7 @@
           var diffMs = Math.max(0, Date.now() - d.getTime());
           var days = Math.floor(diffMs / 86400000);
           if (days <= 0) return "today";
-          if (days === 1) return "1 day ago";
-          return days + " days ago";
+          return plural(days, "day") + " ago";
         } catch (e) {
           return null;
         }
@@ -11097,7 +11241,7 @@
 
       function buildExerciseHowToPrompt(ex, v) {
         return (
-          "How do I do " + v.name + " (doing " + ex.sets + " sets of " + v.repsText + " reps at " + ex.rir + " today)? " +
+          "How do I do " + v.name + " (doing " + plural(ex.sets, "set") + " of " + v.repsText + " reps at " + ex.rir + " today)? " +
           "Give me step-by-step instructions: setup, body position, the movement, tempo and breathing, and the mistake people usually make."
         );
       }
@@ -11652,11 +11796,11 @@
               : ("Stalled: " + topSt[0].shortName + " + " + topSt[1].shortName + ", two weeks");
             var stParts = topSt.map(function (sl) {
               var trkTag = sl.shiftMode ? "Shift" : "Fresh";
-              return sl.shortName + " (" + trkTag + "): " + sl.recentBest.toFixed(1) + " kg e1RM (" + sl.recentDate + ", " + sl.recentCount + " sessions in 14d) vs " + sl.prevBest.toFixed(1) + " kg (" + sl.prevDate + ", " + sl.prevCount + " sessions prior 14d).";
+              return sl.shortName + " (" + trkTag + "): " + sl.recentBest.toFixed(1) + " kg e1RM (" + sl.recentDate + ", " + plural(sl.recentCount, "session") + " in 14d) vs " + sl.prevBest.toFixed(1) + " kg (" + sl.prevDate + ", " + plural(sl.prevCount, "session") + " prior 14d).";
             });
             if (volumeSpikes.length > 0) {
               var v0 = volumeSpikes[0];
-              stParts.push(v0.muscleName + " volume: " + v0.curSets + " sets in 7d vs " + formatCleanNumber(v0.avgSets) + " avg (" + v0.activeWeeks + " active wks).");
+              stParts.push(v0.muscleName + " volume: " + plural(v0.curSets, "set") + " in 7d vs " + formatCleanNumber(v0.avgSets) + " avg (" + plural(v0.activeWeeks, "active wk", "active wks") + ").");
             }
             if (tonnageDrops.length >= 2) {
               stParts.push("Tonnage down on " + tonnageDrops.slice(0, 2).map(function (d) {
@@ -11669,21 +11813,21 @@
           } else if (volumeSpikes.length > 0) {
             var topVs = volumeSpikes.slice(0, 2);
             var vsHeadline = topVs.length === 1
-              ? ("Volume: " + topVs[0].muscleName + ", " + topVs[0].curSets + " sets vs " + formatCleanNumber(topVs[0].avgSets) + " avg")
+              ? ("Volume: " + topVs[0].muscleName + ", " + plural(topVs[0].curSets, "set") + " vs " + formatCleanNumber(topVs[0].avgSets) + " avg")
               : ("Volume: " + topVs[0].muscleName + " + " + topVs[1].muscleName + " above 4-week average");
             var vsParts = topVs.map(function (v) {
-              return v.muscleName + ": " + v.curSets + " sets in 7d vs " + formatCleanNumber(v.avgSets) + " set average across " + v.activeWeeks + " active weeks.";
+              return v.muscleName + ": " + plural(v.curSets, "set") + " in 7d vs " + formatCleanNumber(v.avgSets) + " set average across " + plural(v.activeWeeks, "active week") + ".";
             });
             if (tonnageDrops.length >= 2) {
               var tdList = tonnageDrops.slice(0, 2);
               vsParts.push("Tonnage down on " + tdList.map(function (d) {
                 return d.title + " (-" + d.dropPct + "%, " + d.prevTon + " kg on " + d.prevDate + " to " + d.curTon + " kg on " + d.curDate + ")";
               }).join(" and ") + ".");
-              vsParts.push("Hold " + topVs[0].muscleName + " at " + topVs[0].holdSets + " sets next week and run half the sets at 75% load on " + tdList.map(function (d) { return d.title; }).join(" and ") + ".");
+              vsParts.push("Hold " + topVs[0].muscleName + " at " + plural(topVs[0].holdSets, "set") + " next week and run half the sets at 75% load on " + tdList.map(function (d) { return d.title; }).join(" and ") + ".");
             } else if (topVs.length === 1) {
-              vsParts.push("Hold " + topVs[0].muscleName + " at " + topVs[0].holdSets + " sets next week.");
+              vsParts.push("Hold " + topVs[0].muscleName + " at " + plural(topVs[0].holdSets, "set") + " next week.");
             } else {
-              vsParts.push("Hold " + topVs[0].muscleName + " at " + topVs[0].holdSets + " sets and " + topVs[1].muscleName + " at " + topVs[1].holdSets + " sets next week.");
+              vsParts.push("Hold " + topVs[0].muscleName + " at " + plural(topVs[0].holdSets, "set") + " and " + topVs[1].muscleName + " at " + plural(topVs[1].holdSets, "set") + " next week.");
             }
             readiness = { status: vsHeadline, tone: "#fda4af", detail: vsParts.join(" ") };
           } else if (tonnageDrops.length >= 2) {
@@ -11933,7 +12077,7 @@
           if (barEl) barEl.style.transform = "scaleX(" + cardioPct + ")";
           if (subEl) subEl.textContent = "Cardio • 2011 Compendium";
         } else {
-          if (setsEl) setsEl.textContent = st.done + " / " + st.total + " Sets";
+          if (setsEl) setsEl.textContent = st.done + " / " + st.total + (st.total === 1 ? " Set" : " Sets");
           if (volEl) volEl.textContent = st.vol.toLocaleString() + " kg";
 
           var elapsedTxt = "";
@@ -12222,7 +12366,7 @@
         if (overload) {
           var bannerInner =
             '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' +
-            '<span><strong style="color:#ffffff;">OVERLOAD UNLOCKED (' + jumpStep + ' next time)</strong> — Top target reps hit across all ' + ex.sets + ' sets.</span>';
+            '<span><strong style="color:#ffffff;">OVERLOAD UNLOCKED (' + jumpStep + ' next time)</strong> — ' + (ex.sets === 1 ? 'Top target reps hit on 1 set.' : ('Top target reps hit across all ' + ex.sets + ' sets.')) + '</span>';
           if (existingBanner) {
             existingBanner.innerHTML = bannerInner;
           } else {
@@ -12269,7 +12413,7 @@
         if (editingNote) {
           wrapper.innerHTML =
             '<div class="note-editor">' +
-              '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input" style="text-align:left;padding:0 12px;height:38px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
+              '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left" style="padding:0 12px;height:38px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
               '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:38px;padding:0 13px;border-radius:12px;font-size:11.5px;font-weight:800;flex-shrink:0;">Save</button>' +
             '</div>';
         } else if (noteText) {
@@ -12298,6 +12442,8 @@
         var pct = Math.min(100, Math.round((st.done / Math.max(1, st.total)) * 100));
         var fSets = document.getElementById("footer-sets-count");
         if (fSets) fSets.textContent = st.done + " / " + st.total;
+        var fSetsWord = document.getElementById("footer-sets-word");
+        if (fSetsWord) fSetsWord.textContent = (st.total === 1 ? " set completed" : " sets completed");
         var fVol = document.getElementById("footer-vol-count");
         if (fVol) fVol.textContent = st.vol > 0 ? " • " + st.vol.toLocaleString() + " kg" : "";
         var fBtn = document.getElementById("finish-session-btn");
@@ -12420,8 +12566,14 @@
           if (!backupReminderShownThisLoad) {
             backupReminderShownThisLoad = true;
             try {
+              var prevShownIso = state.backupReminder.lastShownAt;
               state.backupReminder.lastShownAt = new Date().toISOString();
-              safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+              var nextShownJson = JSON.stringify(state);
+              if (safeStorageSet(STORAGE_KEY, nextShownJson)) {
+                lastCommittedStateJson = nextShownJson;
+              } else {
+                state.backupReminder.lastShownAt = prevShownIso;
+              }
             } catch (e) {}
           }
           return;
@@ -12429,7 +12581,36 @@
         slot.innerHTML = "";
       }
 
+      function renderStorageFullBanner() {
+        var slot = document.getElementById("storage-full-slot");
+        if (!slot) return;
+        if (storageFullSessionBanner) {
+          slot.innerHTML =
+            '<div id="storage-full-session-banner" class="storage-full-banner" role="alert">' +
+              '<div style="font-weight:800;color:#ffffff;">Could not save this session: your phone\'s storage is full. Your session is still here.</div>' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<button type="button" id="storage-retry-finish-btn" data-action="retry-finish-save" class="glass-btn-accent" style="min-height:40px;height:40px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:800;">Try again</button>' +
+                '<button type="button" id="storage-free-space-finish-btn" data-action="free-space-finish-save" class="glass-btn-neutral" style="min-height:40px;height:40px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;">Free space</button>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+        if (storageFullGlobalBanner) {
+          slot.innerHTML =
+            '<div id="storage-full-global-banner" class="storage-full-banner" role="alert">' +
+              '<div style="font-weight:800;color:#ffffff;">Could not save changes: your phone\'s storage is full. Nothing was changed.</div>' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<button type="button" id="storage-free-space-global-btn" data-action="free-space-global-save" class="glass-btn-accent" style="min-height:40px;height:40px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:800;">Free space</button>' +
+                '<button type="button" id="storage-dismiss-global-btn" data-action="dismiss-storage-full-banner" class="glass-btn-neutral" style="min-height:40px;height:40px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:700;">Dismiss</button>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+        slot.innerHTML = "";
+      }
+
       function renderDeck() {
+        renderStorageFullBanner();
         renderDeloadBanner();
         renderDataSafetySlot();
         var deck = document.getElementById("exercise-deck");
@@ -12586,9 +12767,10 @@
               var rpPh = rxSetReps || deloadRowRpPh || (p && p.reps ? p.reps : String(v.maxReps));
               var tagKey = v.id + "_" + i;
               var sTag = state.setTags[tagKey] || "";
+              var limNotice = setLimitNotices[tagKey] || "";
 
               rows +=
-                '<div class="set-row glass-well tabular ' + (s.done ? "is-done" : "") + '">' +
+                '<div class="set-row glass-well tabular ' + (s.done ? "is-done" : "") + '" data-set-row-key="' + esc(tagKey) + '">' +
                   (isFeatureVisible("setTags")
                     ? ('<button type="button" data-action="cycle-set-tag" data-var-id="' + v.id + '" data-idx="' + i + '" class="set-num-btn" title="Tap to tag set (Warm/Drop/Fail)">' +
                         '<span>S' + (i + 1) + '</span>' +
@@ -12601,7 +12783,8 @@
                   '<button type="button" data-action="toggle-set" data-slot="' + esc(ex.slotId) + '" data-idx="' + i + '" aria-label="Complete Set ' + (i + 1) + '" class="check-btn ' + (s.done ? "glass-btn-accent is-done" : "glass-pill") + '">' +
                     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
                   '</button>' +
-                '</div>';
+                '</div>' +
+                (limNotice ? '<div class="set-limit-msg" data-set-limit-for="' + esc(tagKey) + '" role="status">' + esc(limNotice) + '</div>' : '');
             }
             setsHTML =
               '<div class="set-table">' +
@@ -12625,7 +12808,7 @@
           var overloadHTML = overload
             ? '<div class="overload-banner">' +
                 '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' +
-                '<span><strong style="color:#ffffff;">OVERLOAD UNLOCKED (' + jumpStep + ' next time)</strong> — Top target reps hit across all ' + ex.sets + ' sets.</span>' +
+                '<span><strong style="color:#ffffff;">OVERLOAD UNLOCKED (' + jumpStep + ' next time)</strong> — ' + (ex.sets === 1 ? 'Top target reps hit on 1 set.' : ('Top target reps hit across all ' + ex.sets + ' sets.')) + '</span>' +
               '</div>'
             : "";
 
@@ -12634,7 +12817,7 @@
             if (editingNote) {
               noteHTML =
                 '<div class="note-editor">' +
-                  '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input" style="text-align:left;padding:0 12px;height:38px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
+                  '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left" style="padding:0 12px;height:38px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
                   '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:38px;padding:0 13px;border-radius:12px;font-size:11.5px;font-weight:800;flex-shrink:0;">Save</button>' +
                 '</div>';
             } else if (noteText) {
@@ -12798,7 +12981,7 @@
 
             '<div class="finish-footer"' + (!showLissBody ? ' style="border-top:0;padding-top:0;margin-top:0;"' : '') + '>' +
               '<div class="finish-meta tabular">' +
-                '<span><strong id="footer-sets-count" style="color:#ffffff;">' + st.done + ' / ' + st.total + '</strong> sets completed<span id="footer-vol-count">' + (st.vol > 0 ? ' • ' + st.vol.toLocaleString() + ' kg' : '') + '</span></span>' +
+                '<span><strong id="footer-sets-count" style="color:#ffffff;">' + st.done + ' / ' + st.total + '</strong><span id="footer-sets-word">' + (st.total === 1 ? ' set completed' : ' sets completed') + '</span><span id="footer-vol-count">' + (st.vol > 0 ? ' • ' + st.vol.toLocaleString() + ' kg' : '') + '</span></span>' +
                 '<span>Up Next: <strong style="color:#ffffff;">' + esc(nxtWk.shortTitle) + ' →</strong></span>' +
               '</div>' +
               '<button id="finish-session-btn" type="button" data-action="finish-session" class="' + (st.done === 0 ? "is-empty-disabled" : "") + '" aria-disabled="' + (st.done === 0 ? "true" : "false") + '">' +
@@ -12958,7 +13141,7 @@
       }
 
       function formatCardioLiveClock(totalSec) {
-        var sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+        var sec = Math.min(MAX_CARDIO_MINUTES * 60, Math.max(0, Math.floor(Number(totalSec) || 0)));
         var hrs = Math.floor(sec / 3600);
         var mins = Math.floor((sec % 3600) / 60);
         var rem = sec % 60;
@@ -13022,9 +13205,10 @@
       }
 
       function renderCardioSessionRowHTML(c, includeTimelineChip) {
-        var kcalPart = c.kcal !== null
-          ? ('<strong style="color:var(--accent-hex);">' + c.kcal + ' kcal</strong> ' + renderCardioSourceBadgeHTML(c.kcalSource))
-          : '<span style="color:#94a3b8;">No calorie figure</span>';
+        var hasValidKcal = formatKcalText(c.kcal, c.kcalSource) !== "No calorie figure";
+        var kcalPart = hasValidKcal
+          ? ('<strong style="color:var(--accent-hex);">' + Math.round(Number(c.kcal)) + ' kcal</strong> ' + renderCardioSourceBadgeHTML(c.kcalSource))
+          : '<span style="color:#94a3b8;">' + esc(formatKcalText(null)) + '</span>';
         var extras = [];
         if (c.distanceKm !== null) extras.push(c.distanceKm + " km");
         if (c.avgHr !== null) extras.push(c.avgHr + " bpm");
@@ -13063,12 +13247,12 @@
       }
 
       function buildCardioWeeklySourceBreakdownText(wkC) {
-        if (!wkC || wkC.kcalTotal <= 0) return "No calories recorded in the last 7 days";
+        if (!wkC || !wkC.hasAnyKcal) return formatKcalText(null);
         var parts = [];
-        if (wkC.kcalEstimated > 0) parts.push(wkC.kcalEstimated + " kcal estimated");
-        if (wkC.kcalMeasured > 0) parts.push(wkC.kcalMeasured + " kcal measured");
-        if (wkC.kcalManual > 0) parts.push(wkC.kcalManual + " kcal manual");
-        return parts.length ? parts.join(" • ") : (wkC.kcalTotal + " kcal total");
+        if (wkC.kcalEstimated > 0) parts.push(formatKcalText(wkC.kcalEstimated, "met"));
+        if (wkC.kcalMeasured > 0 || (wkC.hasMeasuredZero && wkC.kcalTotal === 0)) parts.push(formatKcalText(wkC.kcalMeasured, "measured"));
+        if (wkC.kcalManual > 0) parts.push(formatKcalText(wkC.kcalManual, "manual"));
+        return parts.length ? parts.join(" • ") : formatKcalText(wkC.kcalTotal);
       }
 
       function buildCardioHistoryPaneInnerHTML(includeBackBar) {
@@ -13123,7 +13307,7 @@
               '</div>' +
               '<div class="glass-well" style="padding:10px;border-radius:14px;">' +
                 '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Calories</div>' +
-                '<div style="font-size:16px;font-weight:800;color:#ffffff;margin-top:2px;">' + (wkC.kcalTotal > 0 ? (wkC.kcalTotal + ' kcal') : '—') + '</div>' +
+                '<div style="font-size:' + (wkC.hasAnyKcal ? '16px' : '12.5px') + ';font-weight:800;color:' + (wkC.hasAnyKcal ? '#ffffff' : '#94a3b8') + ';margin-top:2px;">' + (wkC.hasAnyKcal ? (wkC.kcalTotal + ' kcal') : esc(formatKcalText(null))) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="glass-well tabular" style="padding:9px 11px;border-radius:13px;font-size:11.5px;color:#cbd5e1;">' +
@@ -13161,6 +13345,239 @@
         bindCloseButtonsIn(hdr);
       }
 
+      function getSavedCardioDraftElapsedSec(saved) {
+        if (!saved || typeof saved !== "object") return 0;
+        var acc = Math.max(0, Math.floor(Number(saved.accumulatedSec) || 0));
+        if (saved.running) {
+          var stMs = Number(saved.startedAtMs) || Date.now();
+          var delta = Math.max(0, Math.floor((Date.now() - stMs) / 1000));
+          return Math.min(MAX_CARDIO_MINUTES * 60, acc + delta);
+        }
+        return Math.min(MAX_CARDIO_MINUTES * 60, acc);
+      }
+
+      function serializeActiveCardioDraft(draft) {
+        if (!draft || draft.isEdit) return null;
+        var entry = resolveDraftCatalogueEntry(draft);
+        var running = !!draft.timerRunning;
+        var accSec = running
+          ? Math.max(0, Math.floor(Number(draft.timerBaseSec) || 0))
+          : getCardioDraftElapsedSec(draft);
+        var stMs = running ? (Number(draft.timerStartedAtMs) || Date.now()) : (Number(draft.openedAtMs) || Date.now());
+        return {
+          id: draft.id || ("cd_draft_" + (Number(draft.openedAtMs) || Date.now()).toString(36)),
+          exerciseId: entry ? entry.id : (draft.exerciseId || ""),
+          name: entry ? entry.name : (draft.customFallbackName || ""),
+          family: entry ? entry.family : (draft.customFallbackFamily || ""),
+          tierIndex: typeof draft.tierIndex === "number" ? draft.tierIndex : 0,
+          startedAtMs: stMs,
+          openedAtMs: Number(draft.openedAtMs) || stMs,
+          accumulatedSec: Math.min(MAX_CARDIO_MINUTES * 60, accSec),
+          running: running,
+          paused: !running,
+          distanceStr: String(draft.distanceStr || ""),
+          avgHrStr: String(draft.avgHrStr || ""),
+          maxHr: typeof draft.maxHr === "number" ? draft.maxHr : null,
+          hrSource: draft.hrSource || null,
+          kcalStr: String(draft.kcalStr || ""),
+          kcalSource: draft.kcalSource || "met",
+          durationEditedManually: !!draft.durationEditedManually,
+          notes: String(draft.notes || "").slice(0, 180),
+          weightKg: typeof draft.weightKg === "number" ? draft.weightKg : getLatestLoggedBodyweightKg(state),
+          updatedAt: new Date().toISOString()
+        };
+      }
+
+      function persistActiveCardioDraft() {
+        if (!cardioDraft || cardioDraft.isEdit) return true;
+        var payload = serializeActiveCardioDraft(cardioDraft);
+        if (!payload) return true;
+        lastCardioDraftSaveMs = Date.now();
+        var ok = safeStorageSet(CARDIO_DRAFT_STORAGE_KEY, JSON.stringify(payload));
+        if (ok) {
+          pendingSavedCardioDraft = payload;
+          if (cardioDraft.draftSaveWarn) {
+            cardioDraft.draftSaveWarn = false;
+            var warnEl0 = document.getElementById("cardio-draft-save-warn");
+            if (warnEl0 && warnEl0.parentNode) warnEl0.parentNode.removeChild(warnEl0);
+          }
+          return true;
+        }
+        if (!cardioDraft.draftSaveWarn) {
+          cardioDraft.draftSaveWarn = true;
+          var warnSlot = document.getElementById("cardio-draft-warn-slot");
+          if (warnSlot) {
+            warnSlot.innerHTML = '<div id="cardio-draft-save-warn" class="cardio-draft-warn" role="status">Could not save this session as you go</div>';
+          }
+        }
+        return false;
+      }
+
+      function clearPersistedCardioDraft() {
+        safeStorageRemove(CARDIO_DRAFT_STORAGE_KEY);
+        pendingSavedCardioDraft = null;
+        cardioResumeDiscardArmed = false;
+        if (cardioResumeBannerTick) {
+          clearInterval(cardioResumeBannerTick);
+          cardioResumeBannerTick = null;
+        }
+      }
+
+      function loadSavedCardioDraftFromStorage() {
+        try {
+          var raw = safeStorageGet(CARDIO_DRAFT_STORAGE_KEY);
+          if (!raw) return null;
+          var p = JSON.parse(raw);
+          if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+          var running = Boolean(p.running);
+          var stMs = Number(p.startedAtMs);
+          if (isNaN(stMs) || !isFinite(stMs) || stMs <= 0) stMs = Date.now();
+          var opMs = Number(p.openedAtMs);
+          if (isNaN(opMs) || !isFinite(opMs) || opMs <= 0) opMs = stMs;
+          var acc = Math.min(MAX_CARDIO_MINUTES * 60, Math.max(0, Math.floor(Number(p.accumulatedSec) || 0)));
+          var tIdx = parseInt(p.tierIndex, 10);
+          if (isNaN(tIdx) || tIdx < 0) tIdx = 0;
+          var kSrc = (p.kcalSource === "measured" || p.kcalSource === "manual") ? p.kcalSource : "met";
+          return {
+            id: typeof p.id === "string" ? p.id.slice(0, 64) : "",
+            exerciseId: typeof p.exerciseId === "string" ? p.exerciseId.slice(0, 64) : "",
+            name: typeof p.name === "string" ? p.name.slice(0, 64) : "",
+            family: typeof p.family === "string" ? p.family.slice(0, 32) : "",
+            tierIndex: tIdx,
+            startedAtMs: stMs,
+            openedAtMs: opMs,
+            accumulatedSec: acc,
+            running: running,
+            paused: !running,
+            distanceStr: typeof p.distanceStr === "string" ? sanitizeKg(p.distanceStr) : "",
+            avgHrStr: typeof p.avgHrStr === "string" ? p.avgHrStr.replace(/[^0-9]/g, "").slice(0, 3) : "",
+            maxHr: (typeof p.maxHr === "number" && isFinite(p.maxHr)) ? Math.round(p.maxHr) : null,
+            hrSource: (p.hrSource === "measured" || p.hrSource === "manual") ? p.hrSource : null,
+            kcalStr: typeof p.kcalStr === "string" ? p.kcalStr.replace(/[^0-9]/g, "").slice(0, 5) : "",
+            kcalSource: kSrc,
+            durationEditedManually: Boolean(p.durationEditedManually),
+            notes: typeof p.notes === "string" ? p.notes.slice(0, 180) : "",
+            weightKg: (typeof p.weightKg === "number" && isFinite(p.weightKg) && p.weightKg > 0) ? p.weightKg : null,
+            updatedAt: typeof p.updatedAt === "string" ? p.updatedAt : ""
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function hydrateCardioDraftFromSaved(saved) {
+        var latestW = getLatestLoggedBodyweightKg(state);
+        var catEntry = findCardioCatalogueEntry(saved.exerciseId, saved.name, state);
+        var totalSec = getSavedCardioDraftElapsedSec(saved);
+        var hasPicked = Boolean(catEntry || saved.name);
+        var tIdx = saved.tierIndex || 0;
+        if (catEntry && tIdx >= catEntry.tiers.length) tIdx = 0;
+        return {
+          id: "",
+          isEdit: false,
+          timestamp: "",
+          dateKey: "",
+          exerciseId: catEntry ? catEntry.id : (saved.exerciseId || ""),
+          customFallbackName: (!catEntry && saved.name) ? saved.name : "",
+          customFallbackFamily: (!catEntry && saved.family) ? saved.family : "Your machines",
+          customFallbackTier: "Moderate",
+          customFallbackMet: 5.0,
+          customFallbackCode: "",
+          tierIndex: tIdx,
+          minStr: String(Math.floor(totalSec / 60)),
+          secStr: String(totalSec % 60),
+          timerRunning: Boolean(saved.running),
+          timerStartedAtMs: saved.running ? saved.startedAtMs : 0,
+          timerBaseSec: saved.running ? saved.accumulatedSec : totalSec,
+          durationEditedManually: Boolean(saved.durationEditedManually),
+          durationLimitMsg: "",
+          draftSaveWarn: false,
+          pickerOpen: !hasPicked,
+          detailsOpen: Boolean(saved.distanceStr || saved.avgHrStr || saved.notes || saved.durationEditedManually),
+          attemptedFinish: false,
+          discardArmed: false,
+          distanceStr: saved.distanceStr || "",
+          avgHrStr: saved.avgHrStr || "",
+          maxHr: saved.maxHr,
+          hrSource: saved.hrSource || null,
+          weightKg: latestW !== null ? latestW : saved.weightKg,
+          kcalStr: saved.kcalStr || "",
+          kcalSource: saved.kcalSource || "met",
+          kcalEstimate: null,
+          notes: saved.notes || "",
+          source: "manual",
+          externalId: null,
+          openedAtMs: saved.openedAtMs || saved.startedAtMs || Date.now()
+        };
+      }
+
+      function renderSavedCardioDraftBannerHTML() {
+        if (!pendingSavedCardioDraft || activeModal === "cardio-log") return "";
+        var s = pendingSavedCardioDraft;
+        var entry = findCardioCatalogueEntry(s.exerciseId, s.name, state);
+        var dispName = entry ? entry.name : (s.name || "Cardio session");
+        var elapsedSec = getSavedCardioDraftElapsedSec(s);
+        var clockTxt = formatCardioLiveClock(elapsedSec);
+        var statusWord = s.running ? "Running" : "Paused";
+        var startRefMs = Number(s.openedAtMs) || Number(s.startedAtMs) || 0;
+        var startedEarlierDay = false;
+        var startedLabel = "";
+        if (startRefMs > 0) {
+          var startDate = new Date(startRefMs);
+          if (!isNaN(startDate.getTime()) && getLocalDateKeyFromDate(startDate) !== getLocalDateKeyFromDate(new Date())) {
+            startedEarlierDay = true;
+            startedLabel = formatSnapshotRowTimestamp(startDate.toISOString());
+          }
+        }
+        return (
+          '<div id="cardio-resume-draft-card" class="studio-card glass-panel" style="border-color:rgba(var(--accent-rgb),0.48);">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;flex:1;">' +
+                '<span class="studio-kicker" style="color:var(--accent-hex);">Session in progress</span>' +
+                '<div style="font-size:15px;font-weight:800;color:#ffffff;margin-top:2px;" class="truncate">' + esc(dispName) + '</div>' +
+                '<div class="tabular" style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">' +
+                  '<strong id="cardio-resume-live-clock" style="color:#ffffff;">' + esc(clockTxt) + '</strong> • ' + esc(statusWord) +
+                  (startedEarlierDay && startedLabel ? (' • Started ' + esc(startedLabel)) : '') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            (cardioResumeDiscardArmed
+              ? ('<div style="display:flex;flex-direction:column;gap:7px;">' +
+                  '<div style="font-size:11.5px;font-weight:700;color:#fde68a;">Discard this in-progress cardio session?</div>' +
+                  '<div class="grid-2">' +
+                    '<button type="button" id="cardio-confirm-discard-saved-btn" data-action="discard-saved-cardio-draft" class="glass-btn-neutral" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fda4af;">Discard session</button>' +
+                    '<button type="button" id="cardio-cancel-discard-saved-btn" data-action="cancel-discard-saved-cardio-draft" class="glass-btn-neutral" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+                  '</div>' +
+                '</div>')
+              : ('<div class="grid-2">' +
+                  '<button type="button" id="cardio-resume-saved-btn" data-action="resume-saved-cardio-draft" class="glass-btn-accent" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Resume</button>' +
+                  '<button type="button" id="cardio-discard-saved-btn" data-action="discard-saved-cardio-draft" class="glass-btn-neutral" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Discard</button>' +
+                '</div>')) +
+          '</div>'
+        );
+      }
+
+      function syncCardioResumeBannerClock() {
+        if (cardioResumeBannerTick) {
+          clearInterval(cardioResumeBannerTick);
+          cardioResumeBannerTick = null;
+        }
+        if (activeTab === "cardio" && pendingSavedCardioDraft && pendingSavedCardioDraft.running && activeModal !== "cardio-log") {
+          cardioResumeBannerTick = setInterval(function () {
+            if (activeTab !== "cardio" || !pendingSavedCardioDraft || !pendingSavedCardioDraft.running || activeModal === "cardio-log") {
+              clearInterval(cardioResumeBannerTick);
+              cardioResumeBannerTick = null;
+              return;
+            }
+            var clk = document.getElementById("cardio-resume-live-clock");
+            if (clk) {
+              var nextTxt = formatCardioLiveClock(getSavedCardioDraftElapsedSec(pendingSavedCardioDraft));
+              if (clk.textContent !== nextTxt) clk.textContent = nextTxt;
+            }
+          }, 1000);
+        }
+      }
+
       function renderCardioView() {
         var host = document.getElementById("view-cardio");
         if (!host) return;
@@ -13168,12 +13585,14 @@
         var lastSess = allCardio.length > 0 ? allCardio[0] : null;
         var allEntries = getAllCardioCatalogueEntries(state);
         var wkC = computeWeeklyCardioSummary(state);
+        var resumeBannerHTML = renderSavedCardioDraftBannerHTML();
 
         if (cardioSubView === "catalogue") {
           var matchedNow = filterCardioCatalogue(cardioSearchQuery, state);
           var showInlineClear = Boolean(cardioSearchQuery) && matchedNow.length > 0;
           host.innerHTML =
             '<div class="studio-stack" data-cardio-subview="catalogue">' +
+              resumeBannerHTML +
               '<div class="cardio-sub-topbar">' +
                 '<button type="button" id="cardio-cat-back-btn" data-action="cardio-nav" data-sub="home" class="cardio-sub-back-btn glass-pill" aria-label="Back to Cardio">' +
                   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>' +
@@ -13202,14 +13621,17 @@
                 '</div>' +
               '</div>' +
             '</div>';
+          syncCardioResumeBannerClock();
           return;
         }
 
         if (cardioSubView === "history") {
           host.innerHTML =
             '<div class="studio-stack" data-cardio-subview="history">' +
+              resumeBannerHTML +
               buildCardioHistoryPaneInnerHTML(true) +
             '</div>';
+          syncCardioResumeBannerClock();
           return;
         }
 
@@ -13256,6 +13678,7 @@
 
         host.innerHTML =
           '<div class="cardio-home-stack" data-cardio-subview="home">' +
+            resumeBannerHTML +
             '<div class="studio-card glass-panel cardio-home-card" id="cardio-start-card">' +
               '<button type="button" id="cardio-start-btn" data-action="start-primary-cardio" class="cardio-primary-start-btn glass-btn-accent" style="min-height:56px;height:56px;">' +
                 '<span class="cardio-primary-start-icon" aria-hidden="true">' +
@@ -13286,6 +13709,7 @@
               '</button>' +
             '</div>' +
           '</div>';
+        syncCardioResumeBannerClock();
       }
 
       function syncCardioCatalogueInPlace() {
@@ -13313,7 +13737,7 @@
         }
         if (cardioDraft && cardioDraft.timerRunning) {
           var nowMs = Date.now();
-          var elapsed = Math.max(0, Math.floor((nowMs - (cardioDraft.timerStartedAtMs || nowMs)) / 1000)) + (cardioDraft.timerBaseSec || 0);
+          var elapsed = Math.min(MAX_CARDIO_MINUTES * 60, Math.max(0, Math.floor((nowMs - (cardioDraft.timerStartedAtMs || nowMs)) / 1000)) + (cardioDraft.timerBaseSec || 0));
           cardioDraft.timerRunning = false;
           cardioDraft.timerBaseSec = elapsed;
           cardioDraft.minStr = String(Math.floor(elapsed / 60));
@@ -13325,13 +13749,14 @@
         if (!draft) return 0;
         if (draft.timerRunning) {
           var nowMs = Date.now();
-          return Math.max(0, Math.floor((nowMs - (draft.timerStartedAtMs || nowMs)) / 1000)) + (draft.timerBaseSec || 0);
+          var rawElapsed = Math.max(0, Math.floor((nowMs - (draft.timerStartedAtMs || nowMs)) / 1000)) + (draft.timerBaseSec || 0);
+          return Math.min(MAX_CARDIO_MINUTES * 60, rawElapsed);
         }
         var m = parseInt(draft.minStr, 10);
         var s = parseInt(draft.secStr, 10);
         if (isNaN(m) || m < 0) m = 0;
         if (isNaN(s) || s < 0) s = 0;
-        return m * 60 + Math.min(59, s);
+        return Math.min(MAX_CARDIO_MINUTES * 60, m * 60 + Math.min(59, s));
       }
 
       function getCardioDraftEffectiveMinutes(draft) {
@@ -13672,13 +14097,30 @@
           var nextHrHTML = buildCardioHrCeilingHTML(cardioDraft);
           if (hrWrap.innerHTML !== nextHrHTML) hrWrap.innerHTML = nextHrHTML;
         }
+        var limEl = document.getElementById("cardio-duration-limit-wrap");
+        if (limEl) {
+          var nextLimHTML = cardioDraft.durationLimitMsg
+            ? ('<div id="cardio-duration-limit-msg" class="derived-inline-msg" role="status">' + esc(cardioDraft.durationLimitMsg) + '</div>')
+            : '';
+          if (limEl.innerHTML !== nextLimHTML) limEl.innerHTML = nextLimHTML;
+        }
+        if (!cardioDraft.isEdit && cardioDraft.timerRunning && (Date.now() - lastCardioDraftSaveMs >= 5000)) {
+          persistActiveCardioDraft();
+        }
       }
 
-      function openCardioLogModal(entryId, existingSession, fromHistory, presetRecentSession) {
+      function openCardioLogModal(entryId, existingSession, fromHistory, presetRecentSession, restoredDraftObj) {
         stopCardioDraftTimer();
         cardioReturnToHistory = !!fromHistory;
-        cardioDraft = buildCardioDraftFromEntry(entryId, existingSession || null, presetRecentSession || null);
+        if (restoredDraftObj) {
+          cardioDraft = hydrateCardioDraftFromSaved(restoredDraftObj);
+        } else {
+          cardioDraft = buildCardioDraftFromEntry(entryId, existingSession || null, presetRecentSession || null);
+        }
         recomputeCardioDraftCalories(cardioDraft);
+        if (cardioDraft && !cardioDraft.isEdit) {
+          persistActiveCardioDraft();
+        }
         openModal("cardio-log");
         if (cardioDraft && cardioDraft.timerRunning) {
           if (cardioTimerInterval) clearInterval(cardioTimerInterval);
@@ -13697,14 +14139,19 @@
           triggerHaptic("warning");
           return false;
         }
+        var wasLiveSession = !!(cardioDraft && !cardioDraft.isEdit);
         stopCardioDraftTimer();
         cardioDraft = null;
+        if (wasLiveSession) {
+          clearPersistedCardioDraft();
+        }
         if (cardioReturnToHistory) {
           cardioReturnToHistory = false;
           openModal("cardio-history");
         } else {
           closeModal();
         }
+        if (activeTab === "cardio") renderCardioView();
         return true;
       }
 
@@ -13805,8 +14252,14 @@
           return (new Date(b.timestamp).getTime() || 0) - (new Date(a.timestamp).getTime() || 0);
         });
 
+        var wasLiveSave = !cardioDraft.isEdit;
+        if (!saveState()) {
+          return false;
+        }
         cardioDraft = null;
-        saveState();
+        if (wasLiveSave) {
+          clearPersistedCardioDraft();
+        }
         var reopenHist = cardioReturnToHistory;
         cardioReturnToHistory = false;
         if (reopenHist) {
@@ -13838,7 +14291,7 @@
         state.cardio = state.cardio.slice();
         state.cardio.splice(origIdx, 1);
         state.visibleFeatures = enforceVisibleFeaturesDataSafety(state.visibleFeatures, state);
-        saveState();
+        if (!saveState()) return;
         renderAll();
         if (activeModal === "cardio-history" || activeModal === "cardio-log") {
           if (activeModal === "cardio-log") {
@@ -13862,7 +14315,7 @@
             if (!Array.isArray(state.cardio)) state.cardio = [];
             var insertAt = Math.min(origIdx, state.cardio.length);
             state.cardio.splice(insertAt, 0, removed);
-            saveState();
+            if (!saveState()) return;
             renderAll();
             if (activeModal === "cardio-history") renderModal();
             triggerHaptic("success");
@@ -13987,7 +14440,7 @@
               (showDist
                 ? '<div class="glass-well tabular" id="cardio-distance-block" style="padding:10px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                     '<label for="cardio-dist-input" class="section-cap" style="margin:0;">Distance (km, optional)</label>' +
-                    '<input id="cardio-dist-input" type="text" inputmode="decimal" placeholder="Optional km" value="' + esc(d.distanceStr) + '" class="glass-input" style="min-height:44px;height:44px;text-align:left;padding:0 12px;" />' +
+                    '<input id="cardio-dist-input" type="text" inputmode="decimal" placeholder="Optional km" value="' + esc(d.distanceStr) + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
                   '</div>'
                 : '') +
               '<div class="glass-well tabular" id="cardio-hr-block" style="padding:10px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
@@ -13997,7 +14450,7 @@
                     ? '<button type="button" data-action="cardio-read-health" class="glass-pill" style="min-height:44px;height:44px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:700;color:var(--accent-hex);">Read from Health Connect</button>'
                     : '') +
                 '</div>' +
-                '<input id="cardio-hr-input" type="text" inputmode="numeric" placeholder="Optional bpm" value="' + esc(d.avgHrStr) + '" class="glass-input" style="min-height:44px;height:44px;text-align:left;padding:0 12px;" />' +
+                '<input id="cardio-hr-input" type="text" inputmode="numeric" placeholder="Optional bpm" value="' + esc(d.avgHrStr) + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
                 '<div id="cardio-hr-ceiling-wrap">' + buildCardioHrCeilingHTML(d) + '</div>' +
               '</div>' +
               '<div class="glass-well tabular" id="cardio-manual-override-block" style="padding:10px 12px;border-radius:15px;display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;">' +
@@ -14014,9 +14467,12 @@
                   '<input id="cardio-kcal-input" type="text" inputmode="numeric" placeholder="' + (d.weightKg !== null ? "Auto MET" : "Manual") + '" value="' + esc(d.kcalSource === "met" ? ((d.kcalStr && d.kcalStr !== "0") ? d.kcalStr : "") : d.kcalStr) + '" class="glass-input" style="min-height:44px;height:44px;" />' +
                 '</div>' +
               '</div>' +
+              '<div id="cardio-duration-limit-wrap">' +
+                (d.durationLimitMsg ? '<div id="cardio-duration-limit-msg" class="derived-inline-msg" role="status">' + esc(d.durationLimitMsg) + '</div>' : '') +
+              '</div>' +
               '<div class="glass-well" id="cardio-notes-block" style="padding:10px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                 '<label for="cardio-notes-input" class="section-cap" style="margin:0;">Notes (optional, 180 chars)</label>' +
-                '<input id="cardio-notes-input" type="text" maxlength="180" placeholder="Incline, resistance, damper or feel" value="' + esc(d.notes) + '" class="glass-input" style="min-height:44px;height:44px;text-align:left;padding:0 12px;" />' +
+                '<input id="cardio-notes-input" type="text" maxlength="180" placeholder="Incline, resistance, damper or feel" value="' + esc(d.notes) + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
               '</div>' +
             '</div>')
           : '';
@@ -14027,7 +14483,9 @@
             pickerHTML +
             inlineTierHTML +
             clockHTML +
-            '<div id="cardio-derived-banner-wrap">' + renderCardioDerivedBannerHTML(d, entry) + '</div>' +
+            '<div id="cardio-draft-warn-slot">' +
+              (d.draftSaveWarn ? '<div id="cardio-draft-save-warn" class="cardio-draft-warn" role="status">Could not save this session as you go</div>' : '') +
+            '</div>' +
             '<button type="button" id="cardio-details-toggle-btn" data-action="cardio-toggle-details" aria-expanded="' + (d.detailsOpen ? "true" : "false") + '" class="glass-pill" style="width:100%;min-height:44px;height:44px;padding:0 14px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:#cbd5e1;">' +
               '<span class="truncate">' + esc(detailsBtnLabel) + '</span>' +
               '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;transform:rotate(' + (d.detailsOpen ? "180deg" : "0deg") + ');"><path d="M6 9l6 6 6-6"/></svg>' +
@@ -14035,6 +14493,7 @@
             optionalDetailsHTML +
           '</div>' +
           '<div class="cardio-log-pinned-actions" style="display:flex;flex-direction:column;gap:7px;padding-top:10px;margin-top:4px;border-top:1px solid rgba(255,255,255,0.10);">' +
+            '<div id="cardio-derived-banner-wrap">' + renderCardioDerivedBannerHTML(d, entry) + '</div>' +
             '<button type="button" id="cardio-save-btn" data-action="save-cardio-session" class="glass-btn-accent tabular" style="width:100%;min-height:52px;height:52px;border-radius:999px;font-size:13.5px;font-weight:800;">' + esc(buildCardioFinishButtonLabel(d, entry)) + '</button>' +
             '<button type="button" id="cardio-cancel-btn" data-action="cancel-cardio-session" class="glass-btn-neutral" style="width:100%;min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;color:' + ((d.discardArmed && d.timerRunning) ? "#fda4af" : "#cbd5e1") + ';">' + esc(cancelLbl) + '</button>' +
           '</div>';
@@ -14052,6 +14511,8 @@
         var kcalMet = 0;
         var kcalMeasured = 0;
         var kcalManual = 0;
+        var hasAnyKcal = false;
+        var hasMeasuredZero = false;
         for (var i = 0; i < list.length; i++) {
           var c = list[i];
           if (!c) continue;
@@ -14059,15 +14520,24 @@
           if (ts < weekCutoff || ts > nowMs + 86400000) continue;
           sessions++;
           totalMin += Number(c.minutes) || 0;
-          if (typeof c.kcal === "number" && isFinite(c.kcal) && c.kcal > 0) {
-            if (c.kcalSource === "measured") kcalMeasured += c.kcal;
-            else if (c.kcalSource === "manual") kcalManual += c.kcal;
-            else kcalMet += c.kcal;
+          if (formatKcalText(c.kcal, c.kcalSource) !== "No calorie figure") {
+            hasAnyKcal = true;
+            var kNum = Number(c.kcal) || 0;
+            if (c.kcalSource === "measured") {
+              kcalMeasured += kNum;
+              if (kNum === 0) hasMeasuredZero = true;
+            } else if (c.kcalSource === "manual") {
+              kcalManual += kNum;
+            } else {
+              kcalMet += kNum;
+            }
           }
         }
         return {
           sessions: sessions,
           minutes: Math.round(totalMin),
+          hasAnyKcal: hasAnyKcal,
+          hasMeasuredZero: hasMeasuredZero,
           kcalTotal: Math.round(kcalMet + kcalMeasured + kcalManual),
           kcalEstimated: Math.round(kcalMet),
           kcalMeasured: Math.round(kcalMeasured),
@@ -14085,6 +14555,7 @@
         var totalKcal = 0;
         var estKcal = 0;
         var measKcal = 0;
+        var hasAnyKcal = false;
         var freqMap = {};
         var topName = "none";
         var topCount = 0;
@@ -14095,10 +14566,12 @@
           if (ts < cutoff14 || ts > nowMs + 86400000) continue;
           sessions++;
           totalMin += Number(c.minutes) || 0;
-          if (typeof c.kcal === "number" && isFinite(c.kcal) && c.kcal > 0) {
-            totalKcal += c.kcal;
-            if (c.kcalSource === "measured") measKcal += c.kcal;
-            else if (c.kcalSource === "met") estKcal += c.kcal;
+          if (formatKcalText(c.kcal, c.kcalSource) !== "No calorie figure") {
+            hasAnyKcal = true;
+            var kVal = Number(c.kcal) || 0;
+            totalKcal += kVal;
+            if (c.kcalSource === "measured") measKcal += kVal;
+            else if (c.kcalSource === "met") estKcal += kVal;
           }
           var cleanNm = sanitizeSnapshotField(c.name || "Cardio", 40) || "Cardio";
           freqMap[cleanNm] = (freqMap[cleanNm] || 0) + 1;
@@ -14107,11 +14580,13 @@
             topName = cleanNm;
           }
         }
+        var kcalClause = hasAnyKcal
+          ? (Math.round(totalKcal) + " kcal (estimated " + Math.round(estKcal) + ", measured " + Math.round(measKcal) + ")")
+          : formatKcalText(null);
         return (
           "Cardio (last 14 days): sessions=" + sessions +
           ", minutes=" + Math.round(totalMin) +
-          ", kcal=" + Math.round(totalKcal) +
-          " (estimated " + Math.round(estKcal) + ", measured " + Math.round(measKcal) + ")" +
+          ", kcal=" + kcalClause +
           ", most frequent=" + topName + "."
         );
       }
@@ -14179,16 +14654,16 @@
         var auditRangeSub = "";
         if (hasCrossCycleAudit) {
           auditRangeSub = statsFilterDays === 7
-            ? ("Measured from " + actCycMetaStats.name + " sessions in the last 7 days (" + an.totalMuscleSets + " sets across " + auditSessCnt + " " + (auditSessCnt === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
+            ? ("Measured from " + actCycMetaStats.name + " sessions in the last 7 days (" + plural(an.totalMuscleSets, "set") + " across " + plural(auditSessCnt, "session") + ") against the " + bpNameDesc + ".")
             : (statsFilterDays === 30
-                ? ("Measured from " + actCycMetaStats.name + " sessions in the last 30 days (" + an.totalMuscleSets + " sets across " + auditSessCnt + " " + (auditSessCnt === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
-                : ("Measured from " + (auditSessCnt === 1 ? ("1 completed " + actCycMetaStats.name + " session") : (auditSessCnt + " completed " + actCycMetaStats.name + " sessions")) + " (" + an.totalMuscleSets + " sets) against the " + bpNameDesc + "."));
+                ? ("Measured from " + actCycMetaStats.name + " sessions in the last 30 days (" + plural(an.totalMuscleSets, "set") + " across " + plural(auditSessCnt, "session") + ") against the " + bpNameDesc + ".")
+                : ("Measured from " + (auditSessCnt === 1 ? ("1 completed " + actCycMetaStats.name + " session") : (auditSessCnt + " completed " + actCycMetaStats.name + " sessions")) + " (" + plural(an.totalMuscleSets, "set") + ") against the " + bpNameDesc + "."));
         } else {
           auditRangeSub = statsFilterDays === 7
-            ? ("Measured from the exact exercises logged in the last 7 days (" + an.totalMuscleSets + " sets across " + auditSessCnt + " " + (auditSessCnt === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
+            ? ("Measured from the exact exercises logged in the last 7 days (" + plural(an.totalMuscleSets, "set") + " across " + plural(auditSessCnt, "session") + ") against the " + bpNameDesc + ".")
             : (statsFilterDays === 30
-                ? ("Measured from the exact exercises logged in the last 30 days (" + an.totalMuscleSets + " sets across " + auditSessCnt + " " + (auditSessCnt === 1 ? "session" : "sessions") + ") against the " + bpNameDesc + ".")
-                : ("Measured from the exact exercises logged across " + (auditSessCnt === 1 ? "1 completed session" : (auditSessCnt + " completed sessions")) + " (" + an.totalMuscleSets + " sets) against the " + bpNameDesc + "."));
+                ? ("Measured from the exact exercises logged in the last 30 days (" + plural(an.totalMuscleSets, "set") + " across " + plural(auditSessCnt, "session") + ") against the " + bpNameDesc + ".")
+                : ("Measured from the exact exercises logged across " + plural(auditSessCnt, "completed session") + " (" + plural(an.totalMuscleSets, "set") + ") against the " + bpNameDesc + "."));
         }
         var activeRecoveryThemes = getActiveProgramDistinctThemes();
         var recGridStyle = activeRecoveryThemes.length === 2
@@ -14200,11 +14675,7 @@
                   : "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;"));
 
         var wkCardio = computeWeeklyCardioSummary(state);
-        var wkCardioSources = [];
-        if (wkCardio.kcalEstimated > 0) wkCardioSources.push(wkCardio.kcalEstimated + " kcal estimated");
-        if (wkCardio.kcalMeasured > 0) wkCardioSources.push(wkCardio.kcalMeasured + " kcal measured");
-        if (wkCardio.kcalManual > 0) wkCardioSources.push(wkCardio.kcalManual + " kcal manual");
-        var wkCardioKcalSplit = wkCardioSources.length ? wkCardioSources.join(" • ") : "0 kcal";
+        var wkCardioKcalSplit = buildCardioWeeklySourceBreakdownText(wkCardio);
 
         var statsCutoffMs = statsFilterDays > 0 ? (Date.now() - statsFilterDays * 86400000) : 0;
         var filteredCardioForTimeline = (logFilter === "all" && Array.isArray(state.cardio))
@@ -14259,11 +14730,11 @@
                 '<div class="kpi-tile vibrancy-tile">' +
                   '<span class="kpi-label">Overloads &amp; PRs</span>' +
                   '<span class="kpi-val">' + an.totalOverloads + '</span>' +
-                  '<span class="kpi-foot">' + Object.keys(state.benchmarks).length + ' lifts benchmarked</span>' +
+                  '<span class="kpi-foot">' + plural(Object.keys(state.benchmarks).length, "lift") + ' benchmarked</span>' +
                 '</div>' +
                 '<div class="kpi-tile vibrancy-tile">' +
                   '<span class="kpi-label">Shift &amp; Zone 2 Split</span>' +
-                  '<span class="kpi-val">' + an.sessions + ' <span style="font-size:12px;font-weight:700;color:#94a3b8;">logs</span></span>' +
+                  '<span class="kpi-val">' + an.sessions + ' <span style="font-size:12px;font-weight:700;color:#94a3b8;">' + (an.sessions === 1 ? 'log' : 'logs') + '</span></span>' +
                   '<span class="kpi-foot">' + an.freshCount + ' Fresh • ' + an.shiftCount + ' Shift • ' + an.lissPct + '% LISS</span>' +
                 '</div>' +
               '</div>' +
@@ -14294,7 +14765,7 @@
                   '<span class="studio-kicker">Tonnage Progression</span>' +
                   '<h3 class="studio-title" style="font-size:15px;">Last 10 Logged Sessions</h3>' +
                 '</div>' +
-                '<span class="mini-tag tabular">' + an.totalSets + ' sets</span>' +
+                '<span class="mini-tag tabular">' + plural(an.totalSets, "set") + '</span>' +
               '</div>' +
               renderVolumeChartSVG(an.filteredHistory) +
             '</div>' +
@@ -14338,7 +14809,7 @@
                   '<span class="studio-kicker">Anatomical Volume Audit</span>' +
                   '<h3 class="studio-title" style="font-size:15px;">' + esc(normalizeCycleId(state.activeCycle) === "ppl" ? "Logged Muscle Sets vs. A+B Blueprint" : ("Logged Muscle Sets vs. " + actCycMetaStats.short + " Blueprint")) + '</h3>' +
                 '</div>' +
-                '<span id="audit-total-sets-pill" class="mini-tag tabular">' + an.totalMuscleSets + ' sets</span>' +
+                '<span id="audit-total-sets-pill" class="mini-tag tabular">' + plural(an.totalMuscleSets, "set") + '</span>' +
               '</div>' +
               '<p class="studio-sub" style="margin-top:-4px;">' + esc(auditRangeSub) + '</p>' +
               AUDIT_ROWS.map(function (r, idx) {
@@ -14383,7 +14854,7 @@
                 '</div>' +
                 '<div class="glass-well" style="padding:10px;border-radius:14px;">' +
                   '<div style="font-size:10px;font-weight:700;color:#94a3b8;">Calories</div>' +
-                  '<div style="font-size:16px;font-weight:800;color:#ffffff;margin-top:2px;">' + wkCardio.kcalTotal + ' kcal</div>' +
+                  '<div style="font-size:' + (wkCardio.hasAnyKcal ? '16px' : '12.5px') + ';font-weight:800;color:' + (wkCardio.hasAnyKcal ? '#ffffff' : '#94a3b8') + ';margin-top:2px;">' + (wkCardio.hasAnyKcal ? (wkCardio.kcalTotal + ' kcal') : esc(formatKcalText(null))) + '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="glass-well tabular" style="padding:9px 11px;border-radius:13px;font-size:11.5px;color:#cbd5e1;">' +
@@ -14608,7 +15079,7 @@
             intervalsTimerState.remMs = 0;
             triggerHaptic("success");
             playChime("done");
-            showToast("Intervals complete • " + ip.rounds + " rounds finished", true);
+            showToast("Intervals complete • " + plural(ip.rounds, "round") + " finished", true);
             if (activeTab === "tools" && toolsPage === "intervals") renderToolsView();
             return;
           }
@@ -14764,11 +15235,11 @@
         if (toolsPage === "menu") {
           var an = computeAnalytics(0);
           var tonShort = an.totalTonnage >= 1000 ? (an.totalTonnage / 1000).toFixed(1) + "t" : an.totalTonnage + " kg";
-          var statsSub = an.sessions + " sessions • " + tonShort + " • " + an.thisWeekCount + "/" + state.weeklyGoal + " this week";
+          var statsSub = plural(an.sessions, "session") + " • " + tonShort + " • " + an.thisWeekCount + "/" + state.weeklyGoal + " this week";
           var plateSub = state.barWeightKg + " kg bar • target " + plateTargetKg + " kg";
           var ormSub = ormPieces.pillText;
           var ip = tPrefs.intervals;
-          var intSub = ip.workSec + "s work / " + ip.restSec + "s rest × " + ip.rounds + " rounds";
+          var intSub = ip.workSec + "s work / " + ip.restSec + "s rest × " + plural(ip.rounds, "round");
           var pp = tPrefs.pace;
           var paceSub = pp.speedKmh + " km/h • " + formatDurationSecondsPretty(pp.splitSec) + " /500m";
           var prof = sanitizeProfileObject(state.profile);
@@ -15119,7 +15590,7 @@
                       '</div>' +
                       '<div>' +
                         '<label for="hrz-rhr-inp" class="section-cap">Resting Heart Rate (bpm, optional for Karvonen)</label>' +
-                        '<input id="hrz-rhr-inp" type="text" inputmode="numeric" placeholder="e.g. 58" value="' + esc(hzCfg.restingHr !== null ? String(hzCfg.restingHr) : "") + '" class="glass-input" style="min-height:44px;height:44px;text-align:left;padding:0 12px;" />' +
+                        '<input id="hrz-rhr-inp" type="text" inputmode="numeric" placeholder="e.g. 58" value="' + esc(hzCfg.restingHr !== null ? String(hzCfg.restingHr) : "") + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
                       '</div>' +
                     '</div>' +
                     hrrDerivedNotice +
@@ -15207,13 +15678,13 @@
                     '<label for="profile-height-inp" class="section-cap" style="margin:0;">Height (cm)</label>' +
                     (bmiVal !== null ? '<span id="profile-bmi-pill" class="mini-tag" style="color:var(--accent-hex);">BMI ' + bmiVal + '</span>' : '<span id="profile-bmi-pill" class="mini-tag" style="display:none;"></span>') +
                   '</div>' +
-                  '<input id="profile-height-inp" type="text" inputmode="decimal" placeholder="e.g. 178" value="' + esc(profP.heightCm !== null ? String(profP.heightCm) : "") + '" class="glass-input" style="min-height:44px;height:44px;text-align:left;padding:0 12px;" />' +
+                  '<input id="profile-height-inp" type="text" inputmode="decimal" placeholder="e.g. 178" value="' + esc(profP.heightCm !== null ? String(profP.heightCm) : "") + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
                   '<div style="font-size:11px;color:#94a3b8;">shown as BMI, used in no estimate</div>' +
                 '</div>' +
 
                 '<div class="glass-well tabular" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                   '<label for="profile-birthyear-inp" class="section-cap" style="margin:0;">Birth year</label>' +
-                  '<input id="profile-birthyear-inp" type="text" inputmode="numeric" placeholder="e.g. 1998" value="' + esc(profP.birthYear !== null ? String(profP.birthYear) : "") + '" class="glass-input" style="min-height:44px;height:44px;text-align:left;padding:0 12px;" />' +
+                  '<input id="profile-birthyear-inp" type="text" inputmode="numeric" placeholder="e.g. 1998" value="' + esc(profP.birthYear !== null ? String(profP.birthYear) : "") + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
                   '<div style="font-size:11px;color:#94a3b8;">used for your heart-rate ceiling</div>' +
                 '</div>' +
 
@@ -15387,6 +15858,10 @@
               var isOn = isFeatureVisible(def.key);
               var blockReason = getFeatureToggleBlockReason(def.key, state);
               var isBlocked = Boolean(blockReason) && isOn;
+              if (!isBlocked && tappedLockedFeatureKey === def.key) {
+                tappedLockedFeatureKey = "";
+              }
+              var showTapNote = isBlocked && tappedLockedFeatureKey === def.key;
               return (
                 '<div class="feat-row-wrap vibrancy-tile" data-feature-row="' + esc(def.key) + '">' +
                   '<div class="feat-row-main">' +
@@ -15394,11 +15869,11 @@
                       '<div class="sheet-label">' + esc(def.title) + '</div>' +
                       '<div class="sheet-desc">' + esc(def.desc) + '</div>' +
                     '</div>' +
-                    '<button type="button" data-action="toggle-visible-feature" data-feat="' + esc(def.key) + '" role="switch" aria-checked="' + (isOn ? "true" : "false") + '" aria-disabled="' + (isBlocked ? "true" : "false") + '" aria-label="Toggle ' + esc(def.title) + '" class="feat-switch-hit" style="' + (isBlocked ? "opacity:0.52;" : "") + '">' +
+                    '<button type="button" data-action="toggle-visible-feature" data-feat="' + esc(def.key) + '" role="switch" aria-checked="' + (isOn ? "true" : "false") + '" aria-disabled="' + (isBlocked ? "true" : "false") + '" aria-label="Toggle ' + esc(def.title) + '" class="feat-switch-hit" style="' + (isBlocked ? "opacity:0.46;cursor:default;" : "") + '">' +
                       '<span class="ios-switch ' + (isOn ? "is-on" : "") + '"><span class="ios-knob"></span></span>' +
                     '</button>' +
                   '</div>' +
-                  (isBlocked ? '<div class="feat-block-reason" data-feat-block-reason="' + esc(def.key) + '">' + esc(blockReason) + '</div>' : '') +
+                  (showTapNote ? '<div class="feat-state-note" data-feat-state-note="' + esc(def.key) + '">' + esc(blockReason) + '</div>' : '') +
                 '</div>'
               );
             }).join("");
@@ -15890,6 +16365,7 @@
         confirmClearDay = false;
         confirmResetAll = false;
         confirmDeleteSnapshots = false;
+        tappedLockedFeatureKey = "";
 
         var lens = document.getElementById("bottom-bar-lens");
         if (lens && changed) {
@@ -16093,6 +16569,28 @@
       // =====================================================================
       // 7. WALL-CLOCK TIMERS (REST & ZONE 2 LISS)
       // =====================================================================
+      function stopRestAndClear() {
+        if (restTick) {
+          clearInterval(restTick);
+          restTick = null;
+        }
+        var wasActive = Boolean(restActive || restPaused || restRem > 0 || restLabel);
+        restActive = false;
+        restPaused = false;
+        restRem = 0;
+        restEndMs = 0;
+        restLabel = "";
+        if (state && typeof state === "object") {
+          state.timerCollapsed = false;
+        }
+        if (wasActive) {
+          notifyNativeRestEnd();
+        } else {
+          notifyNativeRestEnd();
+        }
+        renderRestDock();
+      }
+
       function startRest(seconds, label) {
         if (!isFeatureVisible("restCapsule")) return;
         clearInterval(restTick);
@@ -16934,7 +17432,7 @@ function deriveLissEquipValidation(rawName) {
                       '<button type="button" data-action="remove-liss-equip" data-id="' + esc(cm.id) + '" aria-label="Remove ' + esc(cm.name) + '" class="glass-pill" style="height:26px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;color:#fca5a5;border-color:rgba(248,113,113,0.34);">Remove</button>' +
                     '</div>' +
                     '<div style="display:flex;align-items:center;gap:7px;">' +
-                      '<input type="text" data-liss-rename-id="' + esc(cm.id) + '" maxlength="28" value="' + esc(cm.name) + '" class="glass-input" aria-label="Rename ' + esc(cm.name) + '" style="flex:1;min-width:0;height:38px;border-radius:12px;padding:0 11px;font-size:14px;font-weight:700;text-align:left;" />' +
+                      '<input type="text" data-liss-rename-id="' + esc(cm.id) + '" maxlength="28" value="' + esc(cm.name) + '" class="glass-input is-left" aria-label="Rename ' + esc(cm.name) + '" style="flex:1;min-width:0;height:38px;border-radius:12px;padding:0 11px;font-size:14px;font-weight:700;" />' +
                       '<button type="button" data-action="rename-liss-equip" data-id="' + esc(cm.id) + '" class="glass-btn-neutral" style="height:38px;padding:0 13px;border-radius:12px;font-size:12px;font-weight:700;flex-shrink:0;">Save</button>' +
                     '</div>' +
                   '</div>'
@@ -16946,7 +17444,7 @@ function deriveLissEquipValidation(rawName) {
             '<div class="glass-well" style="padding:12px;border-radius:16px;display:flex;flex-direction:column;gap:8px;">' +
               '<label for="liss-equip-new-input" style="font-size:11px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#cbd5e1;">Add Equipment</label>' +
               '<div style="display:flex;align-items:center;gap:8px;">' +
-                '<input id="liss-equip-new-input" type="text" maxlength="28" placeholder="e.g. Rower, StairMaster, SkiErg" class="glass-input" aria-label="New cardio equipment name" style="flex:1;min-width:0;height:44px;border-radius:12px;padding:0 12px;font-size:14px;font-weight:700;text-align:left;" />' +
+                '<input id="liss-equip-new-input" type="text" maxlength="28" placeholder="e.g. Rower, StairMaster, SkiErg" class="glass-input is-left" aria-label="New cardio equipment name" style="flex:1;min-width:0;height:44px;border-radius:12px;padding:0 12px;font-size:14px;font-weight:700;" />' +
                 '<button id="liss-equip-add-btn" type="button" data-action="add-liss-equip" class="glass-btn-accent" style="height:44px;padding:0 16px;border-radius:12px;font-size:12.5px;font-weight:800;flex-shrink:0;">Add</button>' +
               '</div>' +
               '<div id="liss-equip-derived-msg"></div>' +
@@ -17050,9 +17548,9 @@ function deriveLissEquipValidation(rawName) {
                 '</div>' +
                 '<div style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">' +
                   cardioImportList.slice(0, 8).map(function (ci) {
-                    return '<div>• <strong>' + esc(ci.name) + '</strong> · ' + esc(formatCardioMinutesLabel(ci.minutes)) + (ci.kcal !== null ? (' · ' + ci.kcal + ' kcal ' + displayKcalSourceWord(ci.kcalSource)) : '') + (ci.avgHr !== null ? (' · ' + ci.avgHr + ' bpm') : '') + '</div>';
+                    return '<div>• <strong>' + esc(ci.name) + '</strong> · ' + esc(formatCardioMinutesLabel(ci.minutes)) + ' · ' + esc(formatKcalText(ci.kcal, ci.kcalSource)) + (ci.avgHr !== null ? (' · ' + ci.avgHr + ' bpm') : '') + '</div>';
                   }).join("") +
-                  (cardioImportList.length > 8 ? '<div style="color:#94a3b8;">+' + (cardioImportList.length - 8) + ' more cardio sessions</div>' : '') +
+                  (cardioImportList.length > 8 ? '<div style="color:#94a3b8;">+' + plural(cardioImportList.length - 8, "more cardio session") + '</div>' : '') +
                 '</div>' +
                 (pci.skippedCardioRows > 0 ? '<div style="font-size:10.5px;color:#fcd34d;">Skipped ' + pci.skippedCardioRows + ' invalid cardio ' + (pci.skippedCardioRows === 1 ? 'row' : 'rows') + '.</div>' : '') +
               '</div>')
@@ -17092,7 +17590,7 @@ function deriveLissEquipValidation(rawName) {
 
           body.innerHTML =
             '<div id="csv-preview-summary" class="glass-well tabular" style="padding:11px 12px;border-radius:14px;font-size:11.5px;line-height:1.45;color:#e2e8f0;">' +
-              '<div><strong>' + pci.items.length + '</strong> exercises (' + pci.totalWorkingSets + ' sets) in <strong>' + esc(pci.fileName) + '</strong>: <span style="color:#6ee7b7;">' + confCount + ' confident</span> · <span style="color:#fcd34d;">' + unsureCount + ' to check</span> · <span style="color:#fda4af;">' + unmatchedCount + ' unmatched</span>.</div>' +
+              '<div><strong>' + pci.items.length + '</strong> ' + (pci.items.length === 1 ? 'exercise' : 'exercises') + ' (' + plural(pci.totalWorkingSets, "set") + ') in <strong>' + esc(pci.fileName) + '</strong>: <span style="color:#6ee7b7;">' + confCount + ' confident</span> · <span style="color:#fcd34d;">' + unsureCount + ' to check</span> · <span style="color:#fda4af;">' + unmatchedCount + ' unmatched</span>.</div>' +
               '<div style="margin-top:4px;color:#cbd5e1;">Writes <strong>PREV</strong> benchmarks only — programmes, workout positions, progression, logbook sessions, and settings are untouched.</div>' +
             '</div>' +
             '<div id="csv-conflict-rule-box" class="glass-well" style="padding:10px 12px;border-radius:14px;display:flex;flex-direction:column;gap:7px;">' +
@@ -17301,7 +17799,7 @@ function deriveLissEquipValidation(rawName) {
             return;
           }
           var capBadge = pData.plottableCount > 20
-            ? '<span class="mini-tag tabular">20 of ' + pData.totalSessions + ' sessions</span>'
+            ? '<span class="mini-tag tabular">20 of ' + plural(pData.totalSessions, "session") + '</span>'
             : '';
           hdr.innerHTML =
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
@@ -17364,7 +17862,7 @@ function deriveLissEquipValidation(rawName) {
                   var setStr = (s.bestKg > 0 ? (formatCleanNumber(s.bestKg) + " kg") : "BW") + " × " + s.bestReps;
                   var e1Str = s.e1rm > 0 ? (s.e1rm.toFixed(1) + " kg e1RM") : "Bodyweight";
                   var setsCountStr = s.setsDone < s.prescribedSets
-                    ? (s.setsDone + " of " + s.prescribedSets + " sets")
+                    ? (s.setsDone + " of " + plural(s.prescribedSets, "set"))
                     : formatSetCountText(s.setsDone);
                   return (
                     '<div class="glass-well lift-recent-row" style="padding:9px 11px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;">' +
@@ -17681,7 +18179,7 @@ function deriveLissEquipValidation(rawName) {
             var lArr = Array.isArray(state.logs[opt.id]) ? state.logs[opt.id] : [];
             var dnCnt = lArr.filter(function (r) { return r && r.done; }).length;
             var metaTxt = dnCnt > 0
-              ? '<span style="color:var(--accent-hex);font-weight:700;">' + dnCnt + "/" + ex.sets + " sets active</span>"
+              ? '<span style="color:var(--accent-hex);font-weight:700;">' + dnCnt + "/" + ex.sets + (ex.sets === 1 ? " set active" : " sets active") + "</span>"
               : (bmSum ? '<span class="tabular" style="color:#bae6fd;">Prev: ' + esc(bmSum) + "</span>" : '<span style="color:#94a3b8;">Ready</span>');
 
             return (
@@ -17748,14 +18246,14 @@ function deriveLissEquipValidation(rawName) {
           hdr.innerHTML =
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
               '<div style="min-width:0;">' +
-                '<span class="mini-tag ' + (uncheckedCnt > 0 ? "is-alt" : "is-shift") + '">' + (uncheckedCnt > 0 ? (fSt.done + " of " + fSt.total + " Sets Logged") : "All Working Sets Complete") + '</span>' +
+                '<span class="mini-tag ' + (uncheckedCnt > 0 ? "is-alt" : "is-shift") + '">' + (uncheckedCnt > 0 ? (fSt.done + " of " + fSt.total + (fSt.total === 1 ? " Set Logged" : " Sets Logged")) : "All Working Sets Complete") + '</span>' +
                 '<h2 style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Finish ' + esc(wk.title) + '?</h2>' +
               '</div>' +
               closeBtnHTML("modal", "Close Finish Confirmation") +
             '</div>';
           body.innerHTML =
             '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
-              '<div>Logging <strong style="color:#ffffff;">' + fSt.done + ' / ' + fSt.total + ' sets</strong>' + (fSt.vol > 0 ? ' (<strong style="color:var(--accent-hex);">' + fSt.vol.toLocaleString() + ' kg</strong> volume)' : '') + ' • ' + (lissDone ? "Zone 2 LISS ✓" : "No LISS marked") + '.</div>' +
+              '<div>Logging <strong style="color:#ffffff;">' + fSt.done + ' / ' + plural(fSt.total, "set") + '</strong>' + (fSt.vol > 0 ? ' (<strong style="color:var(--accent-hex);">' + fSt.vol.toLocaleString() + ' kg</strong> volume)' : '') + ' • ' + (lissDone ? "Zone 2 LISS ✓" : "No LISS marked") + '.</div>' +
               (perfLine ? '<div id="finish-confirm-exercises" style="font-size:11px;color:rgba(226,232,240,0.88);">' + esc(perfLine) + '</div>' : '') +
               (uncheckedCnt > 0
                 ? '<div style="color:#fde68a;font-size:11.5px;font-weight:700;">' + uncheckedCnt + ' ' + (uncheckedCnt === 1 ? "set is" : "sets are") + ' still unchecked on this workout.</div>'
@@ -17806,14 +18304,14 @@ function deriveLissEquipValidation(rawName) {
           '<div class="glass-well" style="padding:12px;border-radius:16px;font-size:11.5px;line-height:1.45;color:#e2e8f0;">' +
             (isPplDefaultBp
               ? '<strong style="color:var(--accent-hex);">130 Working Sets • 180 Joint-Matched Variants:</strong> Cycle A + Cycle B patches all 5 anatomical gaps within ~58 min lifting: <strong>Obliques/Anti-Rotation</strong>, <strong>Overhead Long-Head Triceps</strong>, <strong>Fixed-Hip Rectus Femoris</strong>, <strong>Brachialis Hammer/Reverse Curls</strong>, and <strong>Hip Adductors + Costal Pec + 8 Side-Delt Sets</strong>.'
-              : ('<strong style="color:var(--accent-hex);">' + modalBp.totalSets + ' Working Sets • ' + modalBp.dayCount + ' Workouts (' + esc(modalCycMeta.name) + '):</strong> Live set distribution calculated directly from your active stored programme (' + modalBp.totalVariants + ' total exercise options).')) +
+              : ('<strong style="color:var(--accent-hex);">' + plural(modalBp.totalSets, "Working Set") + ' • ' + plural(modalBp.dayCount, "Workout") + ' (' + esc(modalCycMeta.name) + '):</strong> Live set distribution calculated directly from your active stored programme (' + plural(modalBp.totalVariants, "total exercise option") + ').')) +
           '</div>' +
           AUDIT_ROWS.map(function (r, idx) {
             var rowSets = modalBp.setsByMuscle[idx] !== undefined ? modalBp.setsByMuscle[idx] : r.sets;
             var wPct = rowSets > 0 ? Math.min(100, Math.round((rowSets / modalMaxRow) * 100)) : 0;
             return '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;">' +
-                '<span style="color:#ffffff;">' + esc(r.name) + '</span><span class="tabular" style="color:var(--accent-hex);">' + rowSets + ' Sets</span>' +
+                '<span style="color:#ffffff;">' + esc(r.name) + '</span><span class="tabular" style="color:var(--accent-hex);">' + plural(rowSets, "Set") + '</span>' +
               '</div>' +
               '<div style="height:5px;border-radius:999px;background:rgba(0,0,0,0.45);overflow:hidden;"><div style="height:100%;width:100%;transform-origin:left center;transform:scaleX(' + (wPct / 100) + ');background:linear-gradient(90deg,rgba(var(--accent-rgb),0.85),rgba(255,255,255,0.65));border-radius:999px;"></div></div>' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:rgba(203,213,225,0.82);">' +
@@ -17846,110 +18344,157 @@ function deriveLissEquipValidation(rawName) {
         var fSt = getWorkoutSessionStats(fId);
         if (fSt.done === 0) {
           requestFinishSession();
-          return;
+          return false;
         }
 
-        advanceCycleProgressionOnCommit(state.activeCycle, fWk);
+        var cand = hydrateState(JSON.parse(JSON.stringify(state)));
+        var origState = state;
+        var committed = false;
+        var nxt = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(fId) + 1) % WORKOUT_ORDER.length];
+        var candJson = "";
+        var candWk = fWk;
 
-        var unlocked = [];
-        var setDetails = [];
-        fSt.performed.forEach(function (p) {
-          if (p.overload && unlocked.indexOf(p.name) < 0) {
-            unlocked.push(p.name);
-          }
-          setDetails.push({
-            variantId: p.variantId,
-            name: p.name,
-            equipment: p.equipment,
-            muscleIdx: classifyExerciseMuscleIndex(p.name, p.variantId, p.equipment, fWk.theme),
-            setsDone: p.setsDone,
-            tonnageKg: p.tonnageKg,
-            bestKg: p.bestKg,
-            bestReps: p.bestReps,
-            e1rm: p.e1rm
-          });
+        try {
+          state = cand;
+          refreshProgramOrder(getProgram(cand));
+          candWk = getWorkoutById(fId) || getActiveWorkout();
+          var candSt = getWorkoutSessionStats(fId);
 
-          var oldPrev = getBenchmarkRowsForVariant(p.variantId);
-          state.benchmarks[p.variantId] = p.logs.slice(0, p.setsPrescribed).map(function (s, i) {
-            return {
-              kg: s && s.done && s.kg !== "" ? sanitizeKg(s.kg) : (oldPrev[i] && oldPrev[i].kg ? oldPrev[i].kg : ""),
-              reps: s && s.done && s.reps !== "" ? sanitizeReps(s.reps) : (oldPrev[i] && oldPrev[i].reps ? oldPrev[i].reps : "")
-            };
-          });
-          var baseAddedId = baseAddedVariantId(p.variantId);
-          if (p.ex && isSingleVariantSlot(p.ex) && baseAddedId !== p.variantId) {
-            state.benchmarks[baseAddedId] = state.benchmarks[p.variantId].map(function (b) {
-              return { kg: b.kg || "", reps: b.reps || "" };
+          advanceCycleProgressionOnCommit(cand.activeCycle, candWk);
+
+          var unlocked = [];
+          var setDetails = [];
+          candSt.performed.forEach(function (p) {
+            if (p.overload && unlocked.indexOf(p.name) < 0) {
+              unlocked.push(p.name);
+            }
+            setDetails.push({
+              variantId: p.variantId,
+              name: p.name,
+              equipment: p.equipment,
+              muscleIdx: classifyExerciseMuscleIndex(p.name, p.variantId, p.equipment, candWk.theme),
+              setsDone: p.setsDone,
+              tonnageKg: p.tonnageKg,
+              bestKg: p.bestKg,
+              bestReps: p.bestReps,
+              e1rm: p.e1rm
             });
+
+            var oldPrev = getBenchmarkRowsForVariant(p.variantId);
+            cand.benchmarks[p.variantId] = p.logs.slice(0, p.setsPrescribed).map(function (s, i) {
+              return {
+                kg: s && s.done && s.kg !== "" ? sanitizeKg(s.kg) : (oldPrev[i] && oldPrev[i].kg ? oldPrev[i].kg : ""),
+                reps: s && s.done && s.reps !== "" ? sanitizeReps(s.reps) : (oldPrev[i] && oldPrev[i].reps ? oldPrev[i].reps : "")
+              };
+            });
+            var baseAddedId = baseAddedVariantId(p.variantId);
+            if (p.ex && isSingleVariantSlot(p.ex) && baseAddedId !== p.variantId) {
+              cand.benchmarks[baseAddedId] = cand.benchmarks[p.variantId].map(function (b) {
+                return { kg: b.kg || "", reps: b.reps || "" };
+              });
+            }
+          });
+
+          resetWorkoutAllVariantChecks(fId, true);
+
+          var durMin = null;
+          if (cand.sessionStartedAt) {
+            var elapsed = Math.round((Date.now() - cand.sessionStartedAt) / 60000);
+            if (elapsed >= 1 && elapsed <= 240) durMin = elapsed;
           }
-        });
 
-        resetWorkoutAllVariantChecks(fId, true);
+          var loggedShiftMode = (candSt.shiftDone > 0 && candSt.freshDone === 0)
+            ? true
+            : ((candSt.freshDone > 0 && candSt.shiftDone === 0) ? false : !!cand.shiftMode);
 
-        var durMin = null;
-        if (state.sessionStartedAt) {
-          var elapsed = Math.round((Date.now() - state.sessionStartedAt) / 60000);
-          if (elapsed >= 1 && elapsed <= 240) durMin = elapsed;
+          var lissWasDone = !!cand.liss.doneByDay[fId];
+          var committedLiss = resolveActiveLissMode(candWk, cand).mode;
+          var historyEntry = {
+            id: Date.now(),
+            timestamp: new Date().toISOString(),
+            cycleId: normalizeCycleId(cand.activeCycle),
+            workoutId: fId,
+            workoutName: candWk.title,
+            workoutTheme: candWk.theme,
+            shiftMode: loggedShiftMode,
+            completedSets: candSt.done,
+            totalSets: candSt.total,
+            tonnageKg: candSt.vol,
+            durationMin: durMin,
+            overloads: unlocked,
+            setDetails: setDetails,
+            lissCompleted: lissWasDone
+          };
+          if (lissWasDone && committedLiss) {
+            historyEntry.lissModeId = committedLiss.id;
+            historyEntry.lissModeName = committedLiss.name;
+          }
+          cand.history.unshift(historyEntry);
+
+          cand.sessionStartedAt = null;
+          cand.setTags = {};
+          cand.deloadPending = false;
+          cand.liss.doneByDay[fId] = false;
+          if (cand.liss.doneModeByDay && typeof cand.liss.doneModeByDay === "object") {
+            delete cand.liss.doneModeByDay[fId];
+          }
+          cand.liss.remSec = cand.liss.targetMin * 60;
+
+          nxt = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(fId) + 1) % WORKOUT_ORDER.length];
+          cand.nextWorkoutId = nxt;
+          cand.activeWorkoutId = nxt;
+          syncCurrentCyclePosition(cand, 0);
+
+          candJson = JSON.stringify(cand);
+          if (safeStorageSet(STORAGE_KEY, candJson)) {
+            committed = true;
+          }
+        } finally {
+          if (!committed) {
+            state = origState;
+            refreshProgramOrder(getProgram(state));
+            rebuildVariantMeta(state);
+          }
         }
 
-        var loggedShiftMode = (fSt.shiftDone > 0 && fSt.freshDone === 0)
-          ? true
-          : ((fSt.freshDone > 0 && fSt.shiftDone === 0) ? false : !!state.shiftMode);
-
-        var lissWasDone = !!state.liss.doneByDay[fId];
-        var committedLiss = resolveActiveLissMode(fWk, state).mode;
-        var historyEntry = {
-          id: Date.now(),
-          timestamp: new Date().toISOString(),
-          cycleId: normalizeCycleId(state.activeCycle),
-          workoutId: fId,
-          workoutName: fWk.title,
-          workoutTheme: fWk.theme,
-          shiftMode: loggedShiftMode,
-          completedSets: fSt.done,
-          totalSets: fSt.total,
-          tonnageKg: fSt.vol,
-          durationMin: durMin,
-          overloads: unlocked,
-          setDetails: setDetails,
-          lissCompleted: lissWasDone
-        };
-        if (lissWasDone && committedLiss) {
-          historyEntry.lissModeId = committedLiss.id;
-          historyEntry.lissModeName = committedLiss.name;
+        if (!committed) {
+          storageFullSessionBanner = true;
+          storageFullGlobalBanner = false;
+          if (activeModal === "finish-confirm") {
+            closeModal();
+          }
+          triggerHaptic("warning");
+          renderAll();
+          return false;
         }
-        state.history.unshift(historyEntry);
 
+        lastCommittedStateJson = candJson;
+        storageFullSessionBanner = false;
+        storageFullGlobalBanner = false;
         emptyFinishNudged = false;
-        state.sessionStartedAt = null;
-        state.setTags = {};
-        state.deloadPending = false;
-        state.liss.doneByDay[fId] = false;
-        if (state.liss.doneModeByDay && typeof state.liss.doneModeByDay === "object") { delete state.liss.doneModeByDay[fId]; }
-        if (state.liss.doneModeByDay) delete state.liss.doneModeByDay[fId];
+        setLimitNotices = {};
         clearInterval(lissTick);
         lissRunning = false;
-        state.liss.remSec = state.liss.targetMin * 60;
+        stopRestAndClear();
+        refreshProgramOrder(getProgram(state));
+        rebuildVariantMeta(state);
 
         triggerHaptic("success");
         playChime("celebration");
-        var nxt = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(fId) + 1) % WORKOUT_ORDER.length];
-        state.nextWorkoutId = nxt;
-        state.activeWorkoutId = nxt;
-        syncCurrentCyclePosition(null, 0);
         closeModal();
         cascadeCards = true;
         backupReminderDue = evaluateBackupReminderDue();
-        saveState();
+        pushWidgetSnapshot();
         takeSnapshot(state, "after a session");
         renderAll();
         var lastCycleDayId = WORKOUT_ORDER[WORKOUT_ORDER.length - 1];
         if (fId === lastCycleDayId) {
           openModal("cycle-complete");
         } else {
-          var nxtLoggedWk = getWorkoutById(nxt) || fWk;
-          showToast(fWk.shortTitle + " logged • Up Next: " + nxtLoggedWk.shortTitle, true);
+          var nxtLoggedWk = getWorkoutById(nxt) || candWk;
+          showToast(candWk.shortTitle + " logged • Up Next: " + nxtLoggedWk.shortTitle, true);
         }
+        return true;
       }
 
       function downloadBlob(content, filename, mime) {
@@ -18121,7 +18666,8 @@ function deriveLissEquipValidation(rawName) {
             ? Math.round(parsed.droppedSessions)
             : 0;
           if (dropped > 0) {
-            trimmedNotice = "This snapshot holds the newest " + formatCommaInt(sessionCount) + " of " + formatCommaInt(sessionCount + dropped) + " sessions.";
+            var totalSnapSess = sessionCount + dropped;
+            trimmedNotice = "This snapshot holds the newest " + formatCommaInt(sessionCount) + " of " + formatCommaInt(totalSnapSess) + (totalSnapSess === 1 ? " session." : " sessions.");
           }
         } else {
           summaryParts.push("Atlas backup");
@@ -18166,12 +18712,14 @@ function deriveLissEquipValidation(rawName) {
         state = hydrateState(rawToRestore);
         refreshProgramOrder(getProgram(state));
         rebuildVariantMeta(state);
+        if (!saveState()) return;
+        stopRestAndClear();
         clearAllS1AutoFillLinks();
         unsavedNoteDrafts = {};
+        setLimitNotices = {};
         confirmResetAll = false;
         confirmDeleteSnapshots = false;
         backupReminderDue = evaluateBackupReminderDue();
-        saveState();
         if (activeModal) closeModal();
         cascadeCards = true;
         renderAll();
@@ -18979,9 +19527,9 @@ function deriveLissEquipValidation(rawName) {
           showToast("No exercises or cardio sessions selected to write. Nothing was changed.", false);
           return;
         }
+        var preCsvStateSnap = JSON.parse(JSON.stringify(state));
         var preBenchmarksClone = JSON.parse(JSON.stringify(state.benchmarks || {}));
         var preCardioClone = JSON.parse(JSON.stringify(Array.isArray(state.cardio) ? state.cardio : []));
-        takeSnapshot(state, "before CSV import");
         plannedWrites.forEach(function (pw) {
           state.benchmarks[pw.variantId] = pw.sets;
         });
@@ -19004,19 +19552,20 @@ function deriveLissEquipValidation(rawName) {
             return (new Date(b.timestamp).getTime() || 0) - (new Date(a.timestamp).getTime() || 0);
           });
         }
+        if (!saveState()) return;
+        takeSnapshot(preCsvStateSnap, "before CSV import");
         lastCsvImportUndoBenchmarks = preBenchmarksClone;
         lastCsvImportUndoCardio = preCardioClone;
         pendingCsvImport = null;
-        saveState();
         closeModal();
         renderAll();
         triggerHaptic("success");
         var parts = [];
         if (plannedWrites.length) {
-          parts.push((plannedWrites.length === 1 ? "1 exercise" : (plannedWrites.length + " exercises")) + " into PREV");
+          parts.push(plural(plannedWrites.length, "exercise") + " into PREV");
         }
         if (addedCardioCount > 0) {
-          parts.push(addedCardioCount === 1 ? "1 cardio session" : (addedCardioCount + " cardio sessions"));
+          parts.push(plural(addedCardioCount, "cardio session"));
         }
         showToast("Imported " + (parts.join(" and ") || "CSV history"), true, {
           durationMs: 6000,
@@ -19028,9 +19577,9 @@ function deriveLissEquipValidation(rawName) {
             if (lastCsvImportUndoCardio) {
               state.cardio = JSON.parse(JSON.stringify(lastCsvImportUndoCardio));
             }
+            if (!saveState()) return;
             lastCsvImportUndoBenchmarks = null;
             lastCsvImportUndoCardio = null;
-            saveState();
             renderAll();
             triggerHaptic("success");
             showToast("CSV import undone", false);
@@ -19044,24 +19593,27 @@ function deriveLissEquipValidation(rawName) {
           return;
         }
         var target = pendingRestoreConfirm;
-        pendingRestoreConfirm = null;
-        var preRestoreSnap = takeSnapshot(state, "before a restore");
+        var preRestoreRawClone = JSON.parse(JSON.stringify(state));
         state = hydrateState(target.incoming);
         refreshProgramOrder(getProgram(state));
         rebuildVariantMeta(state);
         state.deloadPending = false;
+        if (!saveState()) return;
+        pendingRestoreConfirm = null;
+        var preRestoreSnap = takeSnapshot(preRestoreRawClone, "before a restore");
+        stopRestAndClear();
         clearAllS1AutoFillLinks();
         unsavedNoteDrafts = {};
+        setLimitNotices = {};
         confirmResetAll = false;
         confirmDeleteSnapshots = false;
         backupReminderDue = evaluateBackupReminderDue();
-        saveState();
         closeModal();
         cascadeCards = true;
         renderAll();
         triggerHaptic("success");
         playChime("celebration");
-        showToast("Backup restored (" + state.history.length + " sessions)", true, {
+        showToast("Backup restored (" + plural(state.history.length, "session") + ")", true, {
           durationMs: 5000,
           actionLabel: "Undo",
           onUndo: function () {
@@ -19291,11 +19843,63 @@ function deriveLissEquipValidation(rawName) {
 
         if (act === "switch-tab") { switchTab(btn.getAttribute("data-tab")); return; }
 
+        if (act === "retry-finish-save") {
+          commitSessionLog();
+          return;
+        }
+        if (act === "free-space-finish-save") {
+          deleteAllSnapshots();
+          commitSessionLog();
+          return;
+        }
+        if (act === "free-space-global-save") {
+          deleteAllSnapshots();
+          storageFullGlobalBanner = false;
+          storageFullSessionBanner = false;
+          triggerHaptic("light");
+          renderAll();
+          showToast("Snapshots cleared to free device storage", false);
+          return;
+        }
+        if (act === "dismiss-storage-full-banner") {
+          storageFullGlobalBanner = false;
+          renderStorageFullBanner();
+          return;
+        }
+        if (act === "resume-saved-cardio-draft") {
+          if (!pendingSavedCardioDraft) return;
+          cardioResumeDiscardArmed = false;
+          triggerHaptic("light");
+          openCardioLogModal("", null, false, null, pendingSavedCardioDraft);
+          return;
+        }
+        if (act === "discard-saved-cardio-draft") {
+          if (!pendingSavedCardioDraft) return;
+          if (!cardioResumeDiscardArmed) {
+            cardioResumeDiscardArmed = true;
+            triggerHaptic("selection");
+            renderCardioView();
+            return;
+          }
+          clearPersistedCardioDraft();
+          triggerHaptic("light");
+          renderCardioView();
+          showToast("In-progress cardio session discarded", false);
+          return;
+        }
+        if (act === "cancel-discard-saved-cardio-draft") {
+          cardioResumeDiscardArmed = false;
+          triggerHaptic("selection");
+          renderCardioView();
+          return;
+        }
+
         if (act === "open-settings-page") {
           var pg = btn.getAttribute("data-page") || "menu";
           if (["appearance", "training", "features", "feedback", "vault", "whatsnew"].indexOf(pg) < 0) return;
           triggerHaptic("light");
           settingsPage = pg;
+          tappedLockedFeatureKey = "";
           confirmClearDay = false;
           confirmRestoreDay = false;
           confirmRestoreProgram = false;
@@ -19312,6 +19916,7 @@ function deriveLissEquipValidation(rawName) {
         if (act === "settings-back") {
           triggerHaptic("light");
           settingsPage = "menu";
+          tappedLockedFeatureKey = "";
           confirmClearDay = false;
           confirmRestoreDay = false;
           confirmRestoreProgram = false;
@@ -19329,15 +19934,17 @@ function deriveLissEquipValidation(rawName) {
           if (curVal) {
             var blockWhy = getFeatureToggleBlockReason(fKey, state);
             if (blockWhy) {
-              triggerHaptic("warning");
+              tappedLockedFeatureKey = (tappedLockedFeatureKey === fKey) ? "" : fKey;
+              triggerHaptic("selection");
               renderSettingsView();
               return;
             }
           }
+          tappedLockedFeatureKey = "";
           state.visibleFeatures[fKey] = !curVal;
           state.visibleFeatures = enforceVisibleFeaturesDataSafety(state.visibleFeatures, state);
+          if (!saveState()) return;
           triggerHaptic("selection");
-          saveState();
           renderAll();
           return;
         }
@@ -19452,11 +20059,18 @@ function deriveLissEquipValidation(rawName) {
           cardioDraft.tierIndex = getDefaultTierIndexForCardioEntry(qpEntry, state);
           cardioDraft.pickerOpen = false;
           recomputeCardioDraftCalories(cardioDraft);
+          persistActiveCardioDraft();
           renderModal();
           return;
         }
         if (act === "cardio-jump-profile") {
-          stopCardioDraftTimer();
+          if (cardioDraft && !cardioDraft.isEdit) {
+            persistActiveCardioDraft();
+          }
+          if (cardioTimerInterval) {
+            clearInterval(cardioTimerInterval);
+            cardioTimerInterval = null;
+          }
           cardioDraft = null;
           cardioReturnToHistory = false;
           closeModal();
@@ -19501,6 +20115,7 @@ function deriveLissEquipValidation(rawName) {
             if (!cardioDraft) return;
             cardioDraft.tierIndex = nextTierIdx;
             recomputeCardioDraftCalories(cardioDraft);
+            persistActiveCardioDraft();
             renderModal();
           });
           return;
@@ -19520,6 +20135,7 @@ function deriveLissEquipValidation(rawName) {
             if (cardioTimerInterval) clearInterval(cardioTimerInterval);
             cardioTimerInterval = setInterval(syncCardioDraftLiveFieldsInPlace, 250);
           }
+          persistActiveCardioDraft();
           renderModal();
           return;
         }
@@ -19527,6 +20143,7 @@ function deriveLissEquipValidation(rawName) {
           if (!cardioDraft) return;
           cardioDraft.kcalSource = "met";
           recomputeCardioDraftCalories(cardioDraft);
+          persistActiveCardioDraft();
           renderModal();
           return;
         }
@@ -19563,6 +20180,7 @@ function deriveLissEquipValidation(rawName) {
               cardioDraft.distanceStr = String(Math.round(distRes.distanceKm * 100) / 100);
               updatedAny = true;
             }
+            if (updatedAny) persistActiveCardioDraft();
             if (activeModal === "cardio-log") renderModal();
             showToast(updatedAny ? "Health Connect data applied" : "No Health Connect records found for that window", false);
           }).catch(function (err) {
@@ -19644,7 +20262,7 @@ function deriveLissEquipValidation(rawName) {
               state.cardio.sort(function (a, b) {
                 return (new Date(b.timestamp).getTime() || 0) - (new Date(a.timestamp).getTime() || 0);
               });
-              saveState();
+              if (!saveState()) return;
               renderAll();
               showToast("Imported " + imported + " Health Connect " + (imported === 1 ? "session" : "sessions"), false);
             } else {
@@ -19815,12 +20433,12 @@ function deriveLissEquipValidation(rawName) {
           }
           getLogsForVariant(svCurV.id, svEx.sets);
           svWk.estMin = computeDayEstMin(svWk.exercises);
+          refreshProgramOrder();
+          rebuildVariantMeta();
+          if (!saveState()) return;
           editExerciseDraft = null;
           editModalMode = "edit";
           sheenSlot = svWk.id + "_" + svEx.slotId;
-          refreshProgramOrder();
-          rebuildVariantMeta();
-          saveState();
           triggerHaptic("success");
           closeModal();
           renderAll();
@@ -19846,10 +20464,10 @@ function deriveLissEquipValidation(rawName) {
           var mvCurV = getSlotVariant(mvWk.id, movedEx);
           var newLabels = computeDayLabels(mvWk);
           var newLbl = newLabels[destIdx] || movedEx.slotId;
+          rebuildVariantMeta();
+          if (!saveState()) return;
           sheenSlot = mvWk.id + "_" + movedEx.slotId;
           triggerHaptic("selection");
-          rebuildVariantMeta();
-          saveState();
           renderAll();
           if (activeModal === "edit-exercise") renderModal();
           showToast("Moved " + mvCurV.name + " to Slot " + newLbl, false, {
@@ -19857,9 +20475,9 @@ function deriveLissEquipValidation(rawName) {
             actionLabel: "Undo",
             onUndo: function () {
               mvWk.exercises = prevOrder;
-              sheenSlot = mvWk.id + "_" + movedEx.slotId;
               rebuildVariantMeta();
-              saveState();
+              if (!saveState()) return;
+              sheenSlot = mvWk.id + "_" + movedEx.slotId;
               renderAll();
               if (activeModal === "edit-exercise") renderModal();
               triggerHaptic("success");
@@ -19970,11 +20588,11 @@ function deriveLissEquipValidation(rawName) {
           } else {
             chEx.variants[chCurV.mode] = cloneProgramVariant(newVarObj);
           }
+          rebuildVariantMeta();
+          if (!saveState()) return;
           editExerciseDraft = null;
           editModalMode = "edit";
           sheenSlot = chWk.id + "_" + chEx.slotId;
-          rebuildVariantMeta();
-          saveState();
           triggerHaptic("success");
           closeModal();
           renderAll();
@@ -19983,9 +20601,9 @@ function deriveLissEquipValidation(rawName) {
             actionLabel: "Undo",
             onUndo: function () {
               chEx.variants = prevVariantsSnap;
-              sheenSlot = chWk.id + "_" + chEx.slotId;
               rebuildVariantMeta();
-              saveState();
+              if (!saveState()) return;
+              sheenSlot = chWk.id + "_" + chEx.slotId;
               renderAll();
               triggerHaptic("success");
             }
@@ -20037,11 +20655,11 @@ function deriveLissEquipValidation(rawName) {
           var removedPos = rmIdx;
           rmWk.exercises.splice(rmIdx, 1);
           rmWk.estMin = computeDayEstMin(rmWk.exercises);
+          rebuildVariantMeta();
+          if (!saveState()) return;
           if (openNoteVariantId === rmCurV.id) openNoteVariantId = null;
           editExerciseDraft = null;
           editModalMode = "edit";
-          rebuildVariantMeta();
-          saveState();
           triggerHaptic("medium");
           closeModal();
           renderAll();
@@ -20052,9 +20670,9 @@ function deriveLissEquipValidation(rawName) {
               var insAt = Math.min(Math.max(0, removedPos), rmWk.exercises.length);
               rmWk.exercises.splice(insAt, 0, removedClone);
               rmWk.estMin = computeDayEstMin(rmWk.exercises);
-              sheenSlot = rmWk.id + "_" + removedClone.slotId;
               rebuildVariantMeta();
-              saveState();
+              if (!saveState()) return;
+              sheenSlot = rmWk.id + "_" + removedClone.slotId;
               renderAll();
               triggerHaptic("success");
             }
@@ -20086,11 +20704,11 @@ function deriveLissEquipValidation(rawName) {
             var remPos2 = ecIdx;
             ecWk.exercises.splice(ecIdx, 1);
             ecWk.estMin = computeDayEstMin(ecWk.exercises);
+            rebuildVariantMeta();
+            if (!saveState()) return;
             if (openNoteVariantId === ecSnap.fromVariantId) openNoteVariantId = null;
             editExerciseDraft = null;
             editModalMode = "edit";
-            rebuildVariantMeta();
-            saveState();
             triggerHaptic("medium");
             closeModal();
             renderAll();
@@ -20101,9 +20719,9 @@ function deriveLissEquipValidation(rawName) {
                 var insAt2 = Math.min(Math.max(0, remPos2), ecWk.exercises.length);
                 ecWk.exercises.splice(insAt2, 0, remClone2);
                 ecWk.estMin = computeDayEstMin(ecWk.exercises);
-                sheenSlot = ecWk.id + "_" + remClone2.slotId;
                 rebuildVariantMeta();
-                saveState();
+                if (!saveState()) return;
+                sheenSlot = ecWk.id + "_" + remClone2.slotId;
                 renderAll();
                 triggerHaptic("success");
               }
@@ -20120,11 +20738,11 @@ function deriveLissEquipValidation(rawName) {
           } else {
             ecEx.variants[ecSnap.fromMode] = cloneProgramVariant(ecSnap.toVariantObj);
           }
+          rebuildVariantMeta();
+          if (!saveState()) return;
           editExerciseDraft = null;
           editModalMode = "edit";
           sheenSlot = ecWk.id + "_" + ecEx.slotId;
-          rebuildVariantMeta();
-          saveState();
           triggerHaptic("medium");
           closeModal();
           renderAll();
@@ -20133,9 +20751,9 @@ function deriveLissEquipValidation(rawName) {
             actionLabel: "Undo",
             onUndo: function () {
               ecEx.variants = prevVars2;
-              sheenSlot = ecWk.id + "_" + ecEx.slotId;
               rebuildVariantMeta();
-              saveState();
+              if (!saveState()) return;
+              sheenSlot = ecWk.id + "_" + ecEx.slotId;
               renderAll();
               triggerHaptic("success");
             }
@@ -20288,7 +20906,7 @@ function deriveLissEquipValidation(rawName) {
           confirmRestoreDay = false;
           refreshProgramOrder();
           rebuildVariantMeta();
-          saveState();
+          if (!saveState()) return;
           triggerHaptic("medium");
           renderAll();
           showToast(freshSeedDay.title + " restored to default", false, {
@@ -20304,7 +20922,7 @@ function deriveLissEquipValidation(rawName) {
               }
               refreshProgramOrder();
               rebuildVariantMeta();
-              saveState();
+              if (!saveState()) return;
               renderAll();
               triggerHaptic("success");
             }
@@ -20328,7 +20946,7 @@ function deriveLissEquipValidation(rawName) {
           confirmRestoreProgram = false;
           refreshProgramOrder();
           rebuildVariantMeta();
-          saveState();
+          if (!saveState()) return;
           triggerHaptic("medium");
           renderAll();
           showToast("Programme restored to default", false, {
@@ -20339,7 +20957,7 @@ function deriveLissEquipValidation(rawName) {
               if (state.programs.ppl) state["prog" + "ram"] = state.programs.ppl;
               refreshProgramOrder();
               rebuildVariantMeta();
-              saveState();
+              if (!saveState()) return;
               renderAll();
               triggerHaptic("success");
             }
@@ -20354,7 +20972,7 @@ function deriveLissEquipValidation(rawName) {
           var pickStamp = computeDeliberatePickStamp(state.activeCycle, state.history);
           if (pickId === state.activeWorkoutId) {
             syncCurrentCyclePosition(null, pickStamp);
-            saveState();
+            if (!saveState()) return;
             closeMenus();
             return;
           }
@@ -20371,7 +20989,12 @@ function deriveLissEquipValidation(rawName) {
             emptyFinishNudged = false;
             state.activeWorkoutId = pickId;
             syncCurrentCyclePosition(null, pickStamp);
-            saveState();
+            if (!saveState()) {
+              switchingWorkout = false;
+              return;
+            }
+            setLimitNotices = {};
+            stopRestAndClear();
             closeMenus();
             requestAnimationFrame(function () {
               cascadeCards = false;
@@ -20563,7 +21186,9 @@ function deriveLissEquipValidation(rawName) {
           resetWorkoutAllVariantChecks(wCur.id, false);
           state.sessionStartedAt = null;
           confirmClearDay = false;
-          saveState();
+          if (!saveState()) return;
+          setLimitNotices = {};
+          stopRestAndClear();
           renderAll();
           showToast(wCur.shortTitle + " checks cleared", false);
           return;
@@ -20634,10 +21259,10 @@ function deriveLissEquipValidation(rawName) {
             delete state.exerciseNotes[svId];
             if (baseSvId !== svId) delete state.exerciseNotes[baseSvId];
           }
+          if (!saveState()) return;
           triggerHaptic("light");
           openNoteVariantId = null;
           blurActiveTextInput();
-          saveState();
           if (!syncDeckCardNoteInPlace(svId)) {
             renderDeck();
           }
@@ -20763,7 +21388,7 @@ function deriveLissEquipValidation(rawName) {
             waistCm: wstVal > 0 ? wstVal : null
           });
           state.bodyLog = state.bodyLog.slice(0, 120);
-          saveState();
+          if (!saveState()) return;
           triggerHaptic("success");
           renderToolsView();
           showToast("Recomp check-in logged", false);
@@ -20782,7 +21407,7 @@ function deriveLissEquipValidation(rawName) {
           }
           if (bIdx < 0 || !bRem) return;
           state.bodyLog.splice(bIdx, 1);
-          saveState();
+          if (!saveState()) return;
           triggerHaptic("light");
           renderHeader();
           renderToolsView();
@@ -20792,7 +21417,7 @@ function deriveLissEquipValidation(rawName) {
             onUndo: function () {
               var ins = Math.min(bIdx, state.bodyLog.length);
               state.bodyLog.splice(ins, 0, bRem);
-              saveState();
+              if (!saveState()) return;
               renderHeader();
               if (activeTab === "tools") renderToolsView();
               triggerHaptic("success");
@@ -20968,8 +21593,8 @@ function deriveLissEquipValidation(rawName) {
           var removedIndex = delIdx;
           state.history.splice(delIdx, 1);
           state.visibleFeatures = enforceVisibleFeaturesDataSafety(state.visibleFeatures, state);
+          if (!saveState()) return;
           triggerHaptic("medium");
-          saveState();
           renderHeader();
           if (activeTab === "stats" || (activeTab === "tools" && toolsPage === "stats")) renderStatsView();
           if (activeTab === "settings") renderSettingsView();
@@ -20987,9 +21612,9 @@ function deriveLissEquipValidation(rawName) {
                 var insertPos = Math.min(Math.max(0, removedIndex), state.history.length);
                 state.history.splice(insertPos, 0, removedEntry);
               }
-              saveState();
+              if (!saveState()) return;
               renderHeader();
-              if (activeTab === "stats") renderStatsView();
+              if (activeTab === "stats" || (activeTab === "tools" && toolsPage === "stats")) renderStatsView();
               if (activeTab === "settings") renderSettingsView();
               triggerHaptic("success");
             }
@@ -21051,15 +21676,14 @@ function deriveLissEquipValidation(rawName) {
           var defMode = state.shiftMode ? "shift" : "standard";
           if (vk === defMode) delete state.slotModes[sKey];
           else state.slotModes[sKey] = vk;
+          if (!saveState()) return;
           sheenSlot = sheenKey;
           if (isCycleNext) {
             triggerHaptic("selection");
-            saveState();
             renderModal();
             renderAll();
           } else {
             triggerHaptic("medium");
-            saveState();
             closeModal();
             renderAll();
             showToast("Slot " + dispSlotLbl + " → " + exObj.variants[vk].name, false);
@@ -21075,15 +21699,15 @@ function deriveLissEquipValidation(rawName) {
         if (act === "confirm-swap-variant") {
           if (!pendingSwapConfirm) { closeModal(); return; }
           var scSnap = pendingSwapConfirm;
-          pendingSwapConfirm = null;
           if (!state.variantTracks || typeof state.variantTracks !== "object") state.variantTracks = {};
           state.variantTracks[scSnap.fromVariantId] = scSnap.isShift ? "shift" : "fresh";
           var defM2 = scSnap.isShift ? "shift" : "standard";
           if (scSnap.toMode === defM2) delete state.slotModes[scSnap.sKey];
           else state.slotModes[scSnap.sKey] = scSnap.toMode;
+          if (!saveState()) return;
+          pendingSwapConfirm = null;
           sheenSlot = scSnap.workoutId + "_" + scSnap.slot;
           triggerHaptic("medium");
-          saveState();
           closeModal();
           renderAll();
           showToast("Slot " + scSnap.slot + " → " + scSnap.toName, false, {
@@ -21095,8 +21719,8 @@ function deriveLissEquipValidation(rawName) {
               } else {
                 delete state.slotModes[scSnap.sKey];
               }
+              if (!saveState()) return;
               sheenSlot = scSnap.workoutId + "_" + scSnap.slot;
-              saveState();
               renderAll();
               triggerHaptic("success");
             }
@@ -21122,8 +21746,9 @@ function deriveLissEquipValidation(rawName) {
           }
           if (bmP.kg) lgP[cpIdx].kg = sanitizeKg(bmP.kg);
           if (bmP.reps) lgP[cpIdx].reps = sanitizeReps(bmP.reps);
+          if (!saveState()) { restorePreservedCellFocus(null); return; }
+          delete setLimitNotices[vrP.id + "_" + cpIdx];
           triggerHaptic("light");
-          saveState();
           var rowEl = btn.closest ? btn.closest(".set-row") : null;
           if (rowEl) {
             var kgInp = rowEl.querySelector('[data-input-field="kg"]');
@@ -21191,6 +21816,12 @@ function deriveLissEquipValidation(rawName) {
               if (row.kg === "" && pvT[tIdx] && pvT[tIdx].kg) row.kg = sanitizeKg(pvT[tIdx].kg);
             }
 
+          } else {
+            var anyStillDone = lgT.slice(0, exT.sets).some(function (r) { return r && r.done; });
+            if (!anyStillDone && state.variantTracks) delete state.variantTracks[vrT.id];
+          }
+          if (!saveState()) return;
+          if (row.done) {
             var nowOver = isOverloadUnlocked(exT, vrT, lgT);
             var incLabel = vrT.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
             if (!wasOver && nowOver) {
@@ -21213,11 +21844,8 @@ function deriveLissEquipValidation(rawName) {
               }
             }
           } else {
-            var anyStillDone = lgT.slice(0, exT.sets).some(function (r) { return r && r.done; });
-            if (!anyStillDone && state.variantTracks) delete state.variantTracks[vrT.id];
             triggerHaptic("light");
           }
-          saveState();
           if (state.density === "pro") {
             var tRowEl = btn.closest ? btn.closest(".set-row") : null;
             if (tRowEl) {
@@ -21339,7 +21967,7 @@ function deriveLissEquipValidation(rawName) {
           } while (usedIds[newEqId]);
           state.liss.customModes.push({ id: newEqId, name: cleanEqName });
           state.liss.modeByDay[state.activeWorkoutId] = newEqId;
-          saveState();
+          if (!saveState()) return;
           triggerHaptic("success");
           renderLiss();
           renderModal();
@@ -21376,7 +22004,7 @@ function deriveLissEquipValidation(rawName) {
           }
           if (!targetCustom) return;
           targetCustom.name = nextEqName;
-          saveState();
+          if (!saveState()) return;
           triggerHaptic("success");
           renderLiss();
           if (activeTab === "stats") renderStatsView();
@@ -21424,7 +22052,7 @@ function deriveLissEquipValidation(rawName) {
             }
           });
           state.liss.customModes = keptCustom;
-          saveState();
+          if (!saveState()) return;
           triggerHaptic("medium");
           renderLiss();
           renderModal();
@@ -21502,14 +22130,15 @@ function deriveLissEquipValidation(rawName) {
         if (act === "finish-session") { requestFinishSession(); return; }
         if (act === "confirm-finish-session") { commitSessionLog(); return; }
         if (act === "cycle-repeat-block") {
-          triggerHaptic("light");
           var repFirstId = WORKOUT_ORDER[0] || "pushA";
           var repFirstWk = getWorkoutById(repFirstId) || getActiveWorkout();
           state.activeWorkoutId = repFirstId;
           state.nextWorkoutId = repFirstId;
           state.deloadPending = false;
           syncCurrentCyclePosition(null, computeDeliberatePickStamp(state.activeCycle, state.history));
-          saveState();
+          if (!saveState()) return;
+          stopRestAndClear();
+          triggerHaptic("light");
           closeModal();
           renderAll();
           showToast("Block restarted · Day 1: " + repFirstWk.shortTitle, true);
@@ -21521,7 +22150,8 @@ function deriveLissEquipValidation(rawName) {
           if (state.activeWorkoutId !== rotNextId) {
             state.activeWorkoutId = rotNextId;
             syncCurrentCyclePosition();
-            saveState();
+            if (!saveState()) return;
+            stopRestAndClear();
             renderAll();
           }
           closeModal();
@@ -21529,7 +22159,6 @@ function deriveLissEquipValidation(rawName) {
           return;
         }
         if (act === "cycle-deload-next") {
-          triggerHaptic("medium");
           var dldNextId = WORKOUT_ORDER.indexOf(state.nextWorkoutId) >= 0 ? state.nextWorkoutId : (WORKOUT_ORDER[0] || "pushA");
           var dldNextWk = getWorkoutById(dldNextId) || getActiveWorkout();
           state.activeWorkoutId = dldNextId;
@@ -21537,26 +22166,29 @@ function deriveLissEquipValidation(rawName) {
           applyWorkoutDeloadPrefill(dldNextId);
           state.deloadPending = true;
           syncCurrentCyclePosition(null, computeDeliberatePickStamp(state.activeCycle, state.history));
-          saveState();
+          if (!saveState()) return;
+          stopRestAndClear();
+          triggerHaptic("medium");
           closeModal();
           renderAll();
           showToast("Deload set · Next up: " + dldNextWk.shortTitle + " at ~60%", true);
           return;
         }
         if (act === "toggle-session-deload" || act === "cancel-session-deload") {
-          triggerHaptic("medium");
           var curDeloadWk = getActiveWorkout();
           var turnOnDeload = act === "cancel-session-deload" ? false : !state.deloadPending;
           if (turnOnDeload) {
             applyWorkoutDeloadPrefill(curDeloadWk.id);
             state.deloadPending = true;
-            saveState();
+            if (!saveState()) return;
+            triggerHaptic("medium");
             renderAll();
             showToast("Deload armed · ~60% loads pre-filled", true);
           } else {
             state.deloadPending = false;
             clearUntouchedDeloadPrefill(curDeloadWk.id);
-            saveState();
+            if (!saveState()) return;
+            triggerHaptic("medium");
             renderAll();
             showToast("Deload cancelled · Normal loads restored", false);
           }
@@ -21609,9 +22241,9 @@ function deriveLissEquipValidation(rawName) {
             if (lastCsvImportUndoCardio) {
               state.cardio = JSON.parse(JSON.stringify(lastCsvImportUndoCardio));
             }
+            if (!saveState()) return;
             lastCsvImportUndoBenchmarks = null;
             lastCsvImportUndoCardio = null;
-            saveState();
             renderAll();
             triggerHaptic("success");
             showToast("CSV import undone", false);
@@ -21700,19 +22332,25 @@ function deriveLissEquipValidation(rawName) {
           var preResetSnap = takeSnapshot(state, "before a reset");
           safeStorageRemove(STORAGE_KEY);
           LEGACY_KEYS.forEach(safeStorageRemove);
+          clearPersistedCardioDraft();
+          stopCardioDraftTimer();
+          cardioDraft = null;
           state = createDefaultState();
           state.onboardingSeen = true;
           refreshProgramOrder(getProgram(state));
           rebuildVariantMeta(state);
           clearAllS1AutoFillLinks();
           unsavedNoteDrafts = {};
+          setLimitNotices = {};
+          tappedLockedFeatureKey = "";
           confirmResetAll = false;
           confirmRestoreDay = false;
           confirmRestoreProgram = false;
           confirmDeleteSnapshots = false;
           backupReminderDue = false;
           backupReminderShownThisLoad = false;
-          saveState();
+          if (!saveState()) return;
+          stopRestAndClear();
           closeModal();
           cascadeCards = true;
           renderAll();
@@ -21920,20 +22558,75 @@ function deriveLissEquipValidation(rawName) {
               }
             }
             cardioDraft.durationEditedManually = true;
-            var cleanDigits = String(inp.value || "").replace(/[^0-9]/g, "").slice(0, 4);
-            if (inp.value !== cleanDigits) inp.value = cleanDigits;
-            if (inp.id === "cardio-min-input") cardioDraft.minStr = cleanDigits;
-            else cardioDraft.secStr = cleanDigits;
+            var cleanDigits = String(inp.value || "").replace(/[^0-9]/g, "");
+            var minInpDom = document.getElementById("cardio-min-input");
+            var secInpDom = document.getElementById("cardio-sec-input");
+            var hitMaxCap = false;
+            if (inp.id === "cardio-min-input") {
+              if (cleanDigits === "") {
+                cardioDraft.minStr = "";
+              } else {
+                var parsedMin = parseInt(cleanDigits, 10);
+                var curSecVal = parseInt(cardioDraft.secStr, 10) || 0;
+                if (!isNaN(parsedMin) && (parsedMin > MAX_CARDIO_MINUTES || (parsedMin === MAX_CARDIO_MINUTES && curSecVal > 0))) {
+                  hitMaxCap = true;
+                  cleanDigits = String(MAX_CARDIO_MINUTES);
+                  cardioDraft.minStr = cleanDigits;
+                  cardioDraft.secStr = "0";
+                  if (secInpDom && secInpDom.value !== "0") secInpDom.value = "0";
+                } else {
+                  cleanDigits = String(isNaN(parsedMin) ? "" : parsedMin);
+                  cardioDraft.minStr = cleanDigits;
+                }
+              }
+              if (inp.value !== cleanDigits) inp.value = cleanDigits;
+            } else {
+              if (cleanDigits === "") {
+                cardioDraft.secStr = "";
+              } else {
+                var parsedSec = parseInt(cleanDigits, 10);
+                var curMinVal = parseInt(cardioDraft.minStr, 10) || 0;
+                if (!isNaN(parsedSec) && parsedSec > 59) {
+                  var carryMin = Math.floor(parsedSec / 60);
+                  var remSec = parsedSec % 60;
+                  var totalCandSec = (curMinVal + carryMin) * 60 + remSec;
+                  if (totalCandSec > MAX_CARDIO_MINUTES * 60) {
+                    hitMaxCap = true;
+                    cardioDraft.minStr = String(MAX_CARDIO_MINUTES);
+                    cardioDraft.secStr = "0";
+                    cleanDigits = "0";
+                  } else {
+                    cardioDraft.minStr = String(curMinVal + carryMin);
+                    cardioDraft.secStr = String(remSec);
+                    cleanDigits = String(remSec);
+                  }
+                  if (minInpDom && minInpDom.value !== cardioDraft.minStr) minInpDom.value = cardioDraft.minStr;
+                } else if (!isNaN(parsedSec) && (curMinVal * 60 + parsedSec > MAX_CARDIO_MINUTES * 60)) {
+                  hitMaxCap = true;
+                  cardioDraft.minStr = String(MAX_CARDIO_MINUTES);
+                  cardioDraft.secStr = "0";
+                  cleanDigits = "0";
+                  if (minInpDom && minInpDom.value !== cardioDraft.minStr) minInpDom.value = cardioDraft.minStr;
+                } else {
+                  cleanDigits = String(isNaN(parsedSec) ? "" : parsedSec);
+                  cardioDraft.secStr = cleanDigits;
+                }
+              }
+              if (inp.value !== cleanDigits) inp.value = cleanDigits;
+            }
+            cardioDraft.durationLimitMsg = hitMaxCap ? "Longest session is 24 hours" : "";
             cardioDraft.timerBaseSec = getCardioDraftElapsedSec(cardioDraft);
             cardioDraft.discardArmed = false;
             if (cardioDraft.timerBaseSec >= 60) cardioDraft.attemptedFinish = false;
             syncCardioDraftLiveFieldsInPlace();
+            persistActiveCardioDraft();
             return;
           }
           if (inp.id === "cardio-dist-input") {
             var cleanDist = sanitizeKg(inp.value);
             if (inp.value !== cleanDist) inp.value = cleanDist;
             cardioDraft.distanceStr = cleanDist;
+            persistActiveCardioDraft();
             return;
           }
           if (inp.id === "cardio-hr-input") {
@@ -21943,6 +22636,7 @@ function deriveLissEquipValidation(rawName) {
             cardioDraft.hrSource = cleanHr ? "manual" : null;
             var hrWrap = document.getElementById("cardio-hr-ceiling-wrap");
             if (hrWrap) hrWrap.innerHTML = buildCardioHrCeilingHTML(cardioDraft);
+            persistActiveCardioDraft();
             return;
           }
           if (inp.id === "cardio-kcal-input") {
@@ -21956,10 +22650,12 @@ function deriveLissEquipValidation(rawName) {
             if (kWrap) kWrap.innerHTML = buildCardioCalorieCaptionHTML(cardioDraft, cEntry, cTier);
             var sBtnK = document.getElementById("cardio-save-btn");
             if (sBtnK) sBtnK.textContent = buildCardioFinishButtonLabel(cardioDraft, cEntry);
+            persistActiveCardioDraft();
             return;
           }
           if (inp.id === "cardio-notes-input") {
             cardioDraft.notes = String(inp.value || "").slice(0, 180);
+            persistActiveCardioDraft();
             return;
           }
         }
@@ -22040,8 +22736,51 @@ function deriveLissEquipValidation(rawName) {
         var idx = parseInt(inp.getAttribute("data-idx"), 10) || 0;
         var logs = getLogsForVariant(vId, sets);
         if (!logs[idx]) return;
+        var rowLimitKey = vId + "_" + idx;
+        var hitFieldLimit = "";
+        if (field === "kg") {
+          var rawKgNum = parseRawNonNegativeFloat(inp.value);
+          if (!isNaN(rawKgNum) && rawKgNum > MAX_LOAD_KG) {
+            inp.value = String(MAX_LOAD_KG);
+            hitFieldLimit = "Max " + MAX_LOAD_KG + " kg";
+          }
+        } else {
+          var rawRepsNum = parseRawNonNegativeInt(inp.value);
+          if (!isNaN(rawRepsNum) && rawRepsNum > MAX_REPS) {
+            inp.value = String(MAX_REPS);
+            hitFieldLimit = "Max " + MAX_REPS + " reps";
+          }
+        }
         var cleanVal = field === "kg" ? sanitizeKg(inp.value) : sanitizeReps(inp.value);
         logs[idx][field] = cleanVal;
+        if (hitFieldLimit) {
+          setLimitNotices[rowLimitKey] = hitFieldLimit;
+        } else {
+          var curNotice = setLimitNotices[rowLimitKey] || "";
+          if ((field === "kg" && curNotice.indexOf("kg") >= 0) || (field === "reps" && curNotice.indexOf("reps") >= 0) || !cleanVal) {
+            delete setLimitNotices[rowLimitKey];
+          }
+        }
+        var rowHost = inp.closest ? inp.closest(".set-row") : null;
+        if (rowHost && rowHost.parentNode) {
+          var existingLimEl = rowHost.parentNode.querySelector('[data-set-limit-for="' + rowLimitKey + '"]');
+          var activeLimTxt = setLimitNotices[rowLimitKey] || "";
+          if (activeLimTxt) {
+            if (existingLimEl) {
+              if (existingLimEl.textContent !== activeLimTxt) existingLimEl.textContent = activeLimTxt;
+            } else {
+              var newLimDiv = document.createElement("div");
+              newLimDiv.className = "set-limit-msg";
+              newLimDiv.setAttribute("data-set-limit-for", rowLimitKey);
+              newLimDiv.setAttribute("role", "status");
+              newLimDiv.textContent = activeLimTxt;
+              if (rowHost.nextSibling) rowHost.parentNode.insertBefore(newLimDiv, rowHost.nextSibling);
+              else rowHost.parentNode.appendChild(newLimDiv);
+            }
+          } else if (existingLimEl && existingLimEl.parentNode) {
+            existingLimEl.parentNode.removeChild(existingLimEl);
+          }
+        }
 
         if (field === "kg" && state.density === "pro") {
           if (idx > 0) {
@@ -22049,7 +22788,7 @@ function deriveLissEquipValidation(rawName) {
             s1UserOwnedRows[ownKey] = true;
             delete s1FollowingRows[ownKey];
           } else if (!isWarmOrDropTag(state.setTags[vId + "_0"] || "")) {
-            var rawMirrorVal = String(inp.value === null || inp.value === undefined ? "" : inp.value);
+            var rawMirrorVal = hitFieldLimit ? cleanVal : String(inp.value === null || inp.value === undefined ? "" : inp.value);
             for (var mIdx = 1; mIdx < sets; mIdx++) {
               var mKey = vId + "_" + mIdx;
               if (s1UserOwnedRows[mKey]) continue;
@@ -22070,7 +22809,7 @@ function deriveLissEquipValidation(rawName) {
           if (!state.variantTracks || typeof state.variantTracks !== "object") state.variantTracks = {};
           state.variantTracks[vId] = state.shiftMode ? "shift" : "fresh";
         }
-        saveState();
+        if (!saveState()) return;
         renderHeader();
         syncLissFooterInPlace();
         syncDeckCardDependentsInPlace(vId);
@@ -22087,6 +22826,7 @@ function deriveLissEquipValidation(rawName) {
           cardioDraft.tierIndex = pickedEntry ? getDefaultTierIndexForCardioEntry(pickedEntry, state) : 0;
           cardioDraft.pickerOpen = !pickedEntry;
           recomputeCardioDraftCalories(cardioDraft);
+          persistActiveCardioDraft();
           renderModal();
           return;
         }
@@ -22485,13 +23225,28 @@ function deriveLissEquipValidation(rawName) {
       }, { passive: true });
 
       document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) {
+        if (document.hidden) {
+          if (cardioDraft && !cardioDraft.isEdit) {
+            persistActiveCardioDraft();
+          }
+        } else {
           syncRestClock();
           syncLissClock();
+          if (activeModal === "cardio-log" && cardioDraft) {
+            syncCardioDraftLiveFieldsInPlace();
+          } else if (activeTab === "cardio" && pendingSavedCardioDraft) {
+            renderCardioView();
+          }
           pushWidgetSnapshot();
           if (wakeWanted && !wakeSentinel && navigator.wakeLock && navigator.wakeLock.request) {
             navigator.wakeLock.request("screen").then(function (s) { wakeSentinel = s; }).catch(function () {});
           }
+        }
+      });
+
+      window.addEventListener("pagehide", function () {
+        if (cardioDraft && !cardioDraft.isEdit) {
+          persistActiveCardioDraft();
         }
       });
 
@@ -24284,9 +25039,9 @@ function deriveLissEquipValidation(rawName) {
           sanitizeSnapshotField(followingWk.title, 44) + " (Day " + ( WORKOUT_ORDER.indexOf(followingWk.id) + 1 ) + " of " + totalDays + "). Order: " + orderSummary + "."
         );
         lines.push(
-          "Lap: Lap " + lapInfo.currentLap + " in progress (" + lapInfo.completedLaps + " full " +
-          (lapInfo.completedLaps === 1 ? "lap" : "laps") + " completed; " + lapInfo.completedInCurrentLap + " of " +
-          totalDays + " sessions logged in current lap; " + lapInfo.totalSessions + " total sessions logged on " +
+          "Lap: Lap " + lapInfo.currentLap + " in progress (" + plural(lapInfo.completedLaps, "full lap") +
+          " completed; " + lapInfo.completedInCurrentLap + " of " +
+          plural(totalDays, "session") + " logged in current lap; " + plural(lapInfo.totalSessions, "total session") + " logged on " +
           sanitizeSnapshotField(cycMeta.name, 40) + ")."
         );
         var progLine = buildProgressionSnapshotLine(actCycId, cycMeta);
@@ -24320,7 +25075,7 @@ function deriveLissEquipValidation(rawName) {
           }
         }
         lines.push("Track: " + (state.shiftMode ? "post-12h shift (machine track)" : "fresh / off-day (standard track)"));
-        lines.push("Logged today: " + st.done + " of " + st.total + " sets, " + st.vol + " kg tonnage, about " + st.remMin + " min left.");
+        lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + st.vol + " kg tonnage, about " + st.remMin + " min left.");
         lines.push("");
 
         // Guarantee space for recent sessions footer so per-slot detail on extreme custom days never truncates header or recent trend
@@ -24332,8 +25087,8 @@ function deriveLissEquipValidation(rawName) {
             var hCycMeta = getCycleMeta(resolveHistoryCycleId(h));
             recentLines.push(
               "- " + formatShortDate(h.timestamp) + " [" + sanitizeSnapshotField(hCycMeta.shortName || hCycMeta.name, 22) + "]: " +
-              sanitizeSnapshotField(h.workoutName, 36) + ", " + h.completedSets + "/" + h.totalSets +
-              " sets, " + h.tonnageKg + " kg" +
+              sanitizeSnapshotField(h.workoutName, 36) + ", " + h.completedSets + "/" + plural(h.totalSets, "set") +
+              ", " + h.tonnageKg + " kg" +
               (h.overloads && h.overloads.length ? ", overload on " + sanitizeSnapshotField(h.overloads.join(", "), 70) : "")
             );
           });
@@ -24370,7 +25125,7 @@ function deriveLissEquipValidation(rawName) {
           entryLines.push(
             "SLOT " + sanitizeSnapshotField(dispLbl, 8) + " | " + sanitizeSnapshotField(v.name, 48) +
             " [" + sanitizeSnapshotField(v.equipment, 16) + "] | target: " + sanitizeSnapshotField(ex.target, 42) +
-            " | " + ex.sets + " sets x " + sanitizeSnapshotField(v.repsText, 14) + " reps | " +
+            " | " + plural(ex.sets, "set") + " x " + sanitizeSnapshotField(v.repsText, 14) + " reps | " +
             sanitizeSnapshotField(ex.rir, 14) + " | rest " + ex.restSec + "s" +
             (ex.superset ? " | superset " + sanitizeSnapshotField(ex.superset, 8) : "")
           );
@@ -24399,7 +25154,7 @@ function deriveLissEquipValidation(rawName) {
           entryLines.push("  last session: " + (prev.length ? prev.join(", ") : "no history yet"));
           var chunk = entryLines.join("\n");
           if (slotLines.join("\n").length + chunk.length + 2 > slotBudget) {
-            slotLines.push("  [+" + (wk.exercises.length - exIdx) + " additional edited slots omitted to fit snapshot budget]");
+            slotLines.push("  [+" + plural(wk.exercises.length - exIdx, "additional edited slot") + " omitted to fit snapshot budget]");
             break;
           }
           slotLines.push(chunk);
@@ -24418,7 +25173,7 @@ function deriveLissEquipValidation(rawName) {
           var wk = getActiveWorkout();
           html += '<div class="coach-empty">' +
             '<div class="coach-empty-title">Ask about today\'s session</div>' +
-            '<div class="coach-empty-sub">' + esc(wk.title) + ' • ' + st.done + ' of ' + st.total + ' sets logged</div>' +
+            '<div class="coach-empty-sub">' + esc(wk.title) + ' • ' + st.done + ' of ' + plural(st.total, "set") + ' logged</div>' +
             '</div>' +
             '<div class="coach-chips">' +
               '<button type="button" data-action="coach-chip" data-prompt="What should I push today?" class="coach-chip">What do I push today?</button>' +
@@ -24802,6 +25557,7 @@ function deriveLissEquipValidation(rawName) {
       }
 
       // Boot Atlas Dashboard
+      pendingSavedCardioDraft = loadSavedCardioDraftFromStorage();
       backupReminderDue = evaluateBackupReminderDue();
       renderAll();
       appBootComplete = true;
