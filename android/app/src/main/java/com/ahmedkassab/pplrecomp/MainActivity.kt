@@ -91,10 +91,10 @@ class MainActivity : AppCompatActivity() {
 
     inner class AtlasAndroidShellBridge {
         @JavascriptInterface
-        fun getAppVersion(): String = "1.8.2"
+        fun getAppVersion(): String = "1.8.3"
 
         @JavascriptInterface
-        fun getVersionCode(): Int = 34
+        fun getVersionCode(): Int = 35
     }
 
     companion object {
