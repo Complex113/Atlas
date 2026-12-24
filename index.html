@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.8.3" />
+  <meta id="meta-app-version" name="app-version" content="1.9.0" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -2031,6 +2031,66 @@
     .whats-new-group + .whats-new-group {
       margin-top: 6px;
     }
+    .whats-new-plain {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .whats-new-plain-line {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.48;
+      color: #e2e8f0;
+    }
+    .coach-feed-card {
+      margin-bottom: 11px;
+      padding: 11px 13px;
+      border-radius: 16px;
+      border: 1px solid rgba(var(--accent-rgb), 0.34);
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.14) 0%, rgba(15, 23, 42, 0.62) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: #e2e8f0;
+    }
+    .coach-feed-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .coach-feed-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-hex);
+    }
+    .coach-feed-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .coach-feed-body {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: #f1f5f9;
+      margin: 0;
+    }
+    .coach-feed-next {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.42;
+      color: #cbd5e1;
+      margin: 0;
+    }
+    .coach-feed-next strong {
+      color: var(--accent-hex);
+      font-weight: 800;
+    }
     .whats-new-group-label {
       font-size: 10.5px;
       font-weight: 800;
@@ -3698,6 +3758,8 @@
       <div id="storage-full-slot"></div>
       <div id="deload-session-slot"></div>
       <div id="data-safety-slot"></div>
+      <div id="coach-note-slot"></div>
+      <div id="coach-review-slot"></div>
 
       <section id="exercise-deck" aria-label="Workout Exercises">
         <article class="exercise-card glass-panel">
@@ -4043,6 +4105,10 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.9.0", date: "December 24, 2026", plainLines: [
+          "Atlas now tracks your lift trends and speaks up on its own.",
+          "Switch off any part of the coach in Settings."
+        ] },
         { version: "1.8.3", date: "December 24, 2026", fixes: [
           "Closing a cardio session screen now keeps your session running in the background while the Session in progress card ticks live every second; only Discard removes a draft.",
           "Numeric inputs across Train, Cardio, and Tools refuse minus signs and invalid characters visibly, cap body weight at 400 kg and waist at 300 cm, and refuse out-of-range exercise fields instead of clamping on save.",
@@ -4661,8 +4727,27 @@
         return getLocalDateKeyFromDate(new Date());
       }
 
+      function createDefaultHealthFlags() {
+        return { cholesterolHigh: null, vitaminDLow: null, medications: null };
+      }
+
+      function sanitizeHealthFlagsObject(rawFlags) {
+        var out = createDefaultHealthFlags();
+        if (!rawFlags || typeof rawFlags !== "object" || Array.isArray(rawFlags)) return out;
+        if (rawFlags.cholesterolHigh === true || rawFlags.cholesterolHigh === false) {
+          out.cholesterolHigh = rawFlags.cholesterolHigh;
+        }
+        if (rawFlags.vitaminDLow === true || rawFlags.vitaminDLow === false) {
+          out.vitaminDLow = rawFlags.vitaminDLow;
+        }
+        if (rawFlags.medications === "none" || rawFlags.medications === "prescribed") {
+          out.medications = rawFlags.medications;
+        }
+        return out;
+      }
+
       function sanitizeProfileObject(rawProf) {
-        var out = { heightCm: null, birthYear: null, sex: null };
+        var out = { heightCm: null, birthYear: null, sex: null, healthFlags: createDefaultHealthFlags() };
         if (!rawProf || typeof rawProf !== "object" || Array.isArray(rawProf)) return out;
         var hNum = Number(rawProf.heightCm);
         if (!isNaN(hNum) && isFinite(hNum) && hNum >= 80 && hNum <= 260) {
@@ -4676,6 +4761,7 @@
         if (rawProf.sex === "male" || rawProf.sex === "female") {
           out.sex = rawProf.sex;
         }
+        out.healthFlags = sanitizeHealthFlagsObject(rawProf.healthFlags);
         return out;
       }
 
@@ -8008,10 +8094,16 @@
         return outProg;
       }
 
+      var COACH_FEATURE_DEFS = [
+        { key: "atlasTab", group: "Atlas Coach", title: "Coach chat", desc: "What you ask and today's session summary go to Gemini through the Atlas Worker, one request per question." },
+        { key: "sessionReview", group: "Atlas Coach", title: "Session review", desc: "One request when you finish a session, about a paragraph out and two lines back." },
+        { key: "liveCoachNotes", group: "Atlas Coach", title: "Live coach notes", desc: "One short request when something worth saying happens, at most twice a session and eight times a week." },
+        { key: "shareDetails", group: "Atlas Coach", title: "Share my details", desc: "Your age, sex, height, weight and waist trend and the three health flags ride along with each question; off keeps them on the phone." }
+      ];
+
       var VISIBLE_FEATURE_DEFS = [
-        { key: "cardioTab", group: "Tabs & Coaching", title: "Cardio Tab", desc: "Dedicated Cardio tab in the bottom navigation bar" },
-        { key: "cardioInStats", group: "Tabs & Coaching", title: "Cardio in Statistics", desc: "Weekly cardio summary card and Cardio rows in Training Timeline" },
-        { key: "atlasTab", group: "Tabs & Coaching", title: "Atlas Coach", desc: "Atlas tab in the bottom bar and Ask Atlas buttons on exercise cards" },
+        { key: "cardioTab", group: "Tabs", title: "Cardio Tab", desc: "Dedicated Cardio tab in the bottom navigation bar" },
+        { key: "cardioInStats", group: "Tabs", title: "Cardio in Statistics", desc: "Weekly cardio summary card and Cardio rows in Training Timeline" },
         { key: "lissFinisher", group: "Train Screen", title: "Zone 2 LISS Finisher Card", desc: "Post-lift steady cardio machine picker and countdown above Finish" },
         { key: "warmupChecklist", group: "Train Screen", title: "Warm-Up Checklist Pill", desc: "Workout-specific joint prep checklist shortcut in the quick strip" },
         { key: "restCapsule", group: "Train Screen", title: "Floating Rest Timer & Quick-Rest", desc: "Auto-rest countdown dock, Live Activity bridge, and quick-rest pill" },
@@ -8025,11 +8117,16 @@
         { key: "toolHrZones", group: "Tools Menu", title: "Heart-Rate Zone Guide", desc: "Offline 5-zone aerobic table from Tanaka ceiling and optional resting HR" }
       ];
 
+      var ALL_FEATURE_SWITCH_DEFS = COACH_FEATURE_DEFS.concat(VISIBLE_FEATURE_DEFS);
+
       function createDefaultVisibleFeatures() {
         return {
           cardioTab: true,
           cardioInStats: true,
           atlasTab: true,
+          sessionReview: true,
+          liveCoachNotes: true,
+          shareDetails: true,
           lissFinisher: true,
           warmupChecklist: true,
           restCapsule: true,
@@ -8041,6 +8138,104 @@
           toolIntervals: true,
           toolPace: true,
           toolHrZones: true
+        };
+      }
+
+      var VALID_COACH_NOTE_TYPES = {
+        stall: 1,
+        loadjump: 1,
+        pr: 1,
+        missed: 1,
+        deloaddue: 1,
+        sessionmissed: 1,
+        liss: 1
+      };
+
+      function createDefaultCoachNotesState() {
+        return {
+          active: null,
+          fired: [],
+          suppressedByDate: {}
+        };
+      }
+
+      function sanitizeCoachNoteEntry(raw) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+        var t = typeof raw.type === "string" ? raw.type.trim() : "";
+        if (VALID_COACH_NOTE_TYPES[t] !== 1) return null;
+        var text = typeof raw.text === "string" ? raw.text.trim().slice(0, 240) : "";
+        var action = typeof raw.action === "string" ? raw.action.trim().slice(0, 180) : "";
+        var atNum = Number(raw.at);
+        if (!isFinite(atNum) || atNum <= 0) return null;
+        var dKey = typeof raw.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.dateKey)
+          ? raw.dateKey
+          : getLocalDateKeyFromDate(new Date(atNum));
+        return {
+          id: typeof raw.id === "string" && raw.id ? raw.id.slice(0, 64) : ("cn_" + Math.round(atNum)),
+          type: t,
+          variantId: typeof raw.variantId === "string" ? raw.variantId.slice(0, 80) : "",
+          sessionKey: typeof raw.sessionKey === "string" ? raw.sessionKey.slice(0, 80) : "",
+          at: Math.round(atNum),
+          dateKey: dKey,
+          text: text,
+          action: action,
+          source: raw.source === "worker" ? "worker" : "local",
+          dismissed: !!raw.dismissed
+        };
+      }
+
+      function sanitizeCoachNotesState(raw) {
+        var out = createDefaultCoachNotesState();
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+        if (raw.active) {
+          var cleanAct = sanitizeCoachNoteEntry(raw.active);
+          if (cleanAct && !cleanAct.dismissed && cleanAct.text && cleanAct.action) {
+            out.active = cleanAct;
+          }
+        }
+        if (Array.isArray(raw.fired)) {
+          for (var i = 0; i < raw.fired.length && out.fired.length < 60; i++) {
+            var item = sanitizeCoachNoteEntry(raw.fired[i]);
+            if (item) out.fired.push(item);
+          }
+        }
+        if (raw.suppressedByDate && typeof raw.suppressedByDate === "object" && !Array.isArray(raw.suppressedByDate)) {
+          var dKeys = Object.keys(raw.suppressedByDate).sort().slice(-14);
+          for (var di = 0; di < dKeys.length; di++) {
+            var dk = dKeys[di];
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) continue;
+            var bucket = raw.suppressedByDate[dk];
+            if (!bucket || typeof bucket !== "object" || Array.isArray(bucket)) continue;
+            var cleanBucket = {};
+            var hasAny = false;
+            Object.keys(bucket).forEach(function (tk) {
+              if (VALID_COACH_NOTE_TYPES[tk] === 1 && bucket[tk]) {
+                cleanBucket[tk] = true;
+                hasAny = true;
+              }
+            });
+            if (hasAny) out.suppressedByDate[dk] = cleanBucket;
+          }
+        }
+        return out;
+      }
+
+      function sanitizeCoachReviewState(raw) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+        var sid = raw.sessionId;
+        if ((typeof sid !== "number" || !isFinite(sid) || sid <= 0) && (typeof sid !== "string" || !sid.trim())) {
+          return null;
+        }
+        var rev = typeof raw.review === "string" ? raw.review.trim().slice(0, 400) : "";
+        var tgt = typeof raw.target === "string" ? raw.target.trim().slice(0, 220) : "";
+        if (!rev || !tgt) return null;
+        var atNum = Number(raw.at);
+        return {
+          sessionId: sid,
+          at: (isFinite(atNum) && atNum > 0) ? Math.round(atNum) : Date.now(),
+          workoutName: typeof raw.workoutName === "string" ? raw.workoutName.trim().slice(0, 80) : "",
+          review: rev,
+          target: tgt
         };
       }
 
@@ -8160,7 +8355,9 @@
           lastBackupAt: null,
           liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, customModes: [], modeByDay: {}, doneByDay: {}, doneModeByDay: {} },
           cardio: [],
-          profile: { heightCm: null, birthYear: null, sex: null },
+          profile: { heightCm: null, birthYear: null, sex: null, healthFlags: createDefaultHealthFlags() },
+          coachReview: null,
+          coachNotes: createDefaultCoachNotesState(),
           history: [],
           addedExercises: {},
           variantTracks: {},
@@ -8939,6 +9136,8 @@
         base.nextWorkoutId = activePosEntry.nextWorkoutId;
         cleanPositions[base.activeCycle] = activePosEntry;
         base.cyclePositions = cleanPositions;
+        base.coachReview = sanitizeCoachReviewState(p && p.coachReview);
+        base.coachNotes = sanitizeCoachNotesState(p && p.coachNotes);
         base.visibleFeatures = enforceVisibleFeaturesDataSafety(sanitizeVisibleFeatures(p && p.visibleFeatures), base);
         base.toolPrefs = sanitizeToolPrefs(p && p.toolPrefs);
         return base;
@@ -12799,6 +12998,8 @@
         renderStorageFullBanner();
         renderDeloadBanner();
         renderDataSafetySlot();
+        renderCoachNoteSlot();
+        renderCoachReviewSlot();
         var deck = document.getElementById("exercise-deck");
         if (!deck) return;
         var wk = getActiveWorkout();
@@ -16101,13 +16302,56 @@
                     '<button type="button" data-action="set-profile-sex" data-sex="male" class="seg-btn ' + (sexIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Male</button>' +
                     '<button type="button" data-action="set-profile-sex" data-sex="female" class="seg-btn ' + (sexIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Female</button>' +
                   '</div>' +
-                  '<div style="font-size:11px;color:#94a3b8;">stored on your profile; it changes no number in this release</div>' +
+                  '<div style="font-size:11px;color:#94a3b8;">stored on your profile; shared with Atlas only when Share my details is on</div>' +
                 '</div>' +
 
                 (isIosNoHealth
                   ? '<div id="ios-healthkit-limit-note" class="glass-well" style="padding:11px 12px;border-radius:15px;font-size:11.5px;color:#cbd5e1;line-height:1.45;">Real heart rate and calories need a build with the HealthKit entitlement. This build estimates them.</div>'
                   : '') +
               '</div>' +
+
+              (function () {
+                var hf = sanitizeHealthFlagsObject(profP.healthFlags);
+                var cholIdx = hf.cholesterolHigh === false ? 1 : (hf.cholesterolHigh === true ? 2 : 0);
+                var vitIdx = hf.vitaminDLow === false ? 1 : (hf.vitaminDLow === true ? 2 : 0);
+                var medIdx = hf.medications === "none" ? 1 : (hf.medications === "prescribed" ? 2 : 0);
+                return (
+                  '<div class="studio-card glass-panel" id="profile-health-flags-section">' +
+                    '<div>' +
+                      '<span class="studio-kicker">Coach Context</span>' +
+                      '<h3 class="studio-title" style="font-size:16px;">Health flags</h3>' +
+                      '<p class="studio-sub" style="margin-top:3px;">Sent to Atlas when Share my details is on, and never used to diagnose or give a dose.</p>' +
+                    '</div>' +
+                    '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
+                      '<span class="section-cap" style="margin:0;">Elevated cholesterol</span>' +
+                      '<div class="seg-track" data-cols="3" style="padding:3px;">' +
+                        '<div class="seg-thumb" style="--idx:' + cholIdx + ';"></div>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="" class="seg-btn ' + (cholIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="false" class="seg-btn ' + (cholIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">No</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="true" class="seg-btn ' + (cholIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Yes</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
+                      '<span class="section-cap" style="margin:0;">Low vitamin D</span>' +
+                      '<div class="seg-track" data-cols="3" style="padding:3px;">' +
+                        '<div class="seg-thumb" style="--idx:' + vitIdx + ';"></div>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="" class="seg-btn ' + (vitIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="false" class="seg-btn ' + (vitIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">No</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="true" class="seg-btn ' + (vitIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Yes</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
+                      '<span class="section-cap" style="margin:0;">Medications</span>' +
+                      '<div class="seg-track" data-cols="3" style="padding:3px;">' +
+                        '<div class="seg-thumb" style="--idx:' + medIdx + ';"></div>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="" class="seg-btn ' + (medIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="none" class="seg-btn ' + (medIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">None</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="prescribed" class="seg-btn ' + (medIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Prescribed</button>' +
+                      '</div>' +
+                    '</div>' +
+                  '</div>'
+                );
+              })() +
             '</div>';
           return;
         }
@@ -16183,7 +16427,25 @@
             : (enabledFeatCnt + " of " + VISIBLE_FEATURE_DEFS.length + " features shown");
           var vaultSub = "Last backup: " + formatShortDate(state.lastBackupAt) + " • v8 Storage";
 
-          var menuRows = [
+          var renderMenuRowBtn = function (r) {
+            return (
+              '<button type="button" data-action="open-settings-page" data-page="' + r.page + '" class="settings-menu-item vibrancy-tile">' +
+                '<div class="settings-menu-left">' +
+                  '<span class="settings-menu-icon" aria-hidden="true">' + r.icon + '</span>' +
+                  '<div style="min-width:0;">' +
+                    '<div class="settings-menu-title">' + esc(r.title) + '</div>' +
+                    '<div class="settings-menu-sub truncate tabular">' + esc(r.sub) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<span class="settings-menu-right">' +
+                  (r.unread ? '<span id="whats-new-unread-dot" class="whats-new-dot" aria-label="Unread updates"></span>' : '') +
+                  '<svg class="settings-menu-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
+                '</span>' +
+              '</button>'
+            );
+          };
+
+          var topMenuRows = [
             {
               page: "appearance",
               title: "Appearance & App Icon",
@@ -16195,7 +16457,10 @@
               title: "Training & Rest",
               sub: trainSub,
               icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>'
-            },
+            }
+          ];
+
+          var bottomMenuRows = [
             {
               page: "features",
               title: "Visible Features",
@@ -16223,6 +16488,23 @@
             }
           ];
 
+          var coachGroupRowsHTML = COACH_FEATURE_DEFS.map(function (def) {
+            var isOn = isFeatureVisible(def.key);
+            return (
+              '<div class="feat-row-wrap vibrancy-tile" data-feature-row="' + esc(def.key) + '">' +
+                '<div class="feat-row-main">' +
+                  '<div style="min-width:0;flex:1;">' +
+                    '<div class="sheet-label">' + esc(def.title) + '</div>' +
+                    '<div class="sheet-desc">' + esc(def.desc) + '</div>' +
+                  '</div>' +
+                  '<button type="button" data-action="toggle-visible-feature" data-feat="' + esc(def.key) + '" role="switch" aria-checked="' + (isOn ? "true" : "false") + '" aria-disabled="false" aria-label="Toggle ' + esc(def.title) + '" class="feat-switch-hit">' +
+                    '<span class="ios-switch ' + (isOn ? "is-on" : "") + '"><span class="ios-knob"></span></span>' +
+                  '</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
+
           host.innerHTML =
             '<div class="studio-stack">' +
               '<div class="studio-card glass-panel">' +
@@ -16231,23 +16513,14 @@
                   '<h2 class="studio-title">Settings</h2>' +
                 '</div>' +
                 '<div class="settings-menu-list">' +
-                  menuRows.map(function (r) {
-                    return (
-                      '<button type="button" data-action="open-settings-page" data-page="' + r.page + '" class="settings-menu-item vibrancy-tile">' +
-                        '<div class="settings-menu-left">' +
-                          '<span class="settings-menu-icon" aria-hidden="true">' + r.icon + '</span>' +
-                          '<div style="min-width:0;">' +
-                            '<div class="settings-menu-title">' + esc(r.title) + '</div>' +
-                            '<div class="settings-menu-sub truncate tabular">' + esc(r.sub) + '</div>' +
-                          '</div>' +
-                        '</div>' +
-                        '<span class="settings-menu-right">' +
-                          (r.unread ? '<span id="whats-new-unread-dot" class="whats-new-dot" aria-label="Unread updates"></span>' : '') +
-                          '<svg class="settings-menu-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
-                        '</span>' +
-                      '</button>'
-                    );
-                  }).join("") +
+                  topMenuRows.map(renderMenuRowBtn).join("") +
+                '</div>' +
+                '<div id="settings-atlas-coach-group" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">' +
+                  '<span class="section-cap" style="margin:2px 0 0;">Atlas Coach</span>' +
+                  coachGroupRowsHTML +
+                '</div>' +
+                '<div class="settings-menu-list" style="margin-top:4px;">' +
+                  bottomMenuRows.map(renderMenuRowBtn).join("") +
                 '</div>' +
               '</div>' +
               (appVer ? '<div class="settings-version-foot tabular">Atlas ' + esc(appVer) + '</div>' : '') +
@@ -16256,7 +16529,7 @@
         }
 
         if (settingsPage === "features") {
-          var groupsOrder = ["Tabs & Coaching", "Train Screen", "Tools Menu"];
+          var groupsOrder = ["Tabs", "Train Screen", "Tools Menu"];
           var sectionsHTML = groupsOrder.map(function (gName) {
             var items = VISIBLE_FEATURE_DEFS.filter(function (d) { return d.group === gName; });
             var rowsHTML = items.map(function (def) {
@@ -16493,6 +16766,11 @@
                           '</ul>' +
                         '</div>';
                     }
+                  } else if (Array.isArray(item.plainLines) && item.plainLines.length > 0) {
+                    bodyListsHTML =
+                      '<div class="whats-new-plain">' +
+                        item.plainLines.map(function (ln) { return '<p class="whats-new-plain-line">' + esc(ln) + '</p>'; }).join("") +
+                      '</div>';
                   } else if (Array.isArray(item.lines) && item.lines.length > 0) {
                     bodyListsHTML =
                       '<ul class="whats-new-list">' +
@@ -18713,6 +18991,8 @@
         var nxt = WORKOUT_ORDER[(WORKOUT_ORDER.indexOf(fId) + 1) % WORKOUT_ORDER.length];
         var candJson = "";
         var candWk = fWk;
+        var committedHistoryEntry = null;
+        var committedReviewLifts = [];
 
         try {
           state = cand;
@@ -18724,7 +19004,20 @@
 
           var unlocked = [];
           var setDetails = [];
+          var reviewLiftsSnapshot = [];
           candSt.performed.forEach(function (p) {
+            var doneStrings = (p.logs || []).slice(0, p.setsPrescribed).filter(function (s) { return s && s.done; }).map(function (s) {
+              var kTxt = (s.kg !== undefined && s.kg !== "") ? sanitizeKg(s.kg) : "BW";
+              var rTxt = (s.reps !== undefined && s.reps !== "") ? sanitizeReps(s.reps) : "?";
+              return kTxt + "x" + rTxt;
+            });
+            if (doneStrings.length) {
+              reviewLiftsSnapshot.push({
+                name: sanitizeSnapshotField(p.name, 42),
+                sets: doneStrings.slice(0, 8).join(", "),
+                e1rm: Number(p.e1rm) > 0 ? Math.round(Number(p.e1rm) * 10) / 10 : 0
+              });
+            }
             if (p.overload && unlocked.indexOf(p.name) < 0) {
               unlocked.push(p.name);
             }
@@ -18790,6 +19083,8 @@
             historyEntry.lissModeName = committedLiss.name;
           }
           cand.history.unshift(historyEntry);
+          committedHistoryEntry = historyEntry;
+          committedReviewLifts = reviewLiftsSnapshot;
 
           cand.sessionStartedAt = null;
           cand.setTags = {};
@@ -18847,6 +19142,10 @@
         pushWidgetSnapshot();
         takeSnapshot(state, "after a session");
         renderAll();
+        if (committedHistoryEntry) {
+          requestPostSessionCoachReview(committedHistoryEntry, committedReviewLifts, nxt);
+          evaluateCoachNotes({ triggerSource: "sessionCommit", committedEntry: committedHistoryEntry });
+        }
         var lastCycleDayId = WORKOUT_ORDER[WORKOUT_ORDER.length - 1];
         if (fId === lastCycleDayId) {
           openModal("cycle-complete");
@@ -20288,7 +20587,7 @@
         }
         if (act === "toggle-visible-feature") {
           var fKey = btn.getAttribute("data-feat") || "";
-          if (!fKey || !VISIBLE_FEATURE_DEFS.some(function (d) { return d.key === fKey; })) return;
+          if (!fKey || !ALL_FEATURE_SWITCH_DEFS.some(function (d) { return d.key === fKey; })) return;
           state.visibleFeatures = sanitizeVisibleFeatures(state.visibleFeatures);
           var curVal = state.visibleFeatures[fKey] !== false;
           if (curVal) {
@@ -20574,13 +20873,49 @@
           var sx = btn.getAttribute("data-sex") || "";
           var sIdx = sx === "male" ? 1 : (sx === "female" ? 2 : 0);
           animateSeg(btn, sIdx, function () {
-            if (!state.profile || typeof state.profile !== "object") {
-              state.profile = { heightCm: null, birthYear: null, sex: null };
-            }
+            state.profile = sanitizeProfileObject(state.profile);
             state.profile.sex = (sx === "male" || sx === "female") ? sx : null;
             saveState();
             renderToolsView();
           });
+          return;
+        }
+        if (act === "set-health-flag") {
+          var hfName = btn.getAttribute("data-flag") || "";
+          var hfVal = btn.getAttribute("data-val") || "";
+          if (["cholesterolHigh", "vitaminDLow", "medications"].indexOf(hfName) < 0) return;
+          var hfIdx = 0;
+          var parsedFlagVal = null;
+          if (hfName === "medications") {
+            if (hfVal === "none") { hfIdx = 1; parsedFlagVal = "none"; }
+            else if (hfVal === "prescribed") { hfIdx = 2; parsedFlagVal = "prescribed"; }
+          } else {
+            if (hfVal === "false") { hfIdx = 1; parsedFlagVal = false; }
+            else if (hfVal === "true") { hfIdx = 2; parsedFlagVal = true; }
+          }
+          animateSeg(btn, hfIdx, function () {
+            state.profile = sanitizeProfileObject(state.profile);
+            state.profile.healthFlags[hfName] = parsedFlagVal;
+            saveState();
+            renderToolsView();
+          });
+          return;
+        }
+        if (act === "dismiss-coach-review") {
+          triggerHaptic("light");
+          state.coachReview = null;
+          if (!saveState()) return;
+          renderCoachReviewSlot();
+          return;
+        }
+        if (act === "dismiss-coach-note") {
+          triggerHaptic("light");
+          dismissActiveCoachNote(false);
+          return;
+        }
+        if (act === "suppress-coach-note") {
+          triggerHaptic("light");
+          dismissActiveCoachNote(true);
           return;
         }
         if (act === "health-request-perms") {
@@ -21584,6 +21919,7 @@
 
         // Exercise Card Utilities: "How do I do this?", Notes, Set Tags, Jump to Plate Calculator, Manual Rest
         if (act === "ask-how-to") {
+          if (!isFeatureVisible("atlasTab")) return;
           var hSlot = btn.getAttribute("data-slot");
           var hWk = getActiveWorkout();
           var hEx = hWk.exercises.find(function (x) { return x.slotId === hSlot; });
@@ -22296,6 +22632,17 @@
           renderHeader();
           syncLissFooterInPlace();
           syncDeckCardDependentsInPlace(vrT.id);
+          if (row.done) {
+            evaluateCoachNotes({
+              triggerSource: "setSaved",
+              workout: wT,
+              ex: exT,
+              variant: vrT,
+              logs: lgT,
+              setIndex: tIdx,
+              row: row
+            });
+          }
           return;
         }
 
@@ -23802,6 +24149,47 @@
         renderHeader();
         syncLissFooterInPlace();
         syncDeckCardDependentsInPlace(vId);
+        if (logs[idx] && logs[idx].done) {
+          var matchForNote = resolveActiveDeckExerciseByVariant(vId);
+          if (matchForNote) {
+            evaluateCoachNotes({
+              triggerSource: "setSaved",
+              workout: matchForNote.wk,
+              ex: matchForNote.ex,
+              variant: matchForNote.v,
+              logs: logs,
+              setIndex: idx,
+              row: logs[idx]
+            });
+          }
+        }
+      });
+
+      document.addEventListener("focusout", function (e) {
+        var inp = e.target;
+        if (!inp || !inp.getAttribute) return;
+        var field = inp.getAttribute("data-input-field");
+        if (field !== "kg" && field !== "reps") return;
+        var vId = inp.getAttribute("data-variant");
+        var idx = parseInt(inp.getAttribute("data-set"), 10);
+        if (!vId || isNaN(idx)) return;
+        setTimeout(function () {
+          if (isAnyFormControlFocused()) return;
+          var matchForNote = resolveActiveDeckExerciseByVariant(vId);
+          if (!matchForNote) return;
+          var logs = getLogsForVariant(vId, matchForNote.ex.sets);
+          if (logs[idx] && logs[idx].done) {
+            evaluateCoachNotes({
+              triggerSource: "setSaved",
+              workout: matchForNote.wk,
+              ex: matchForNote.ex,
+              variant: matchForNote.v,
+              logs: logs,
+              setIndex: idx,
+              row: logs[idx]
+            });
+          }
+        }, 0);
       });
 
       document.addEventListener("change", function (e) {
@@ -26427,7 +26815,195 @@
         return items.join("; ");
       }
 
-      // Compact, factual picture of the session the coach reasons over (top-anchored so the 6,800-char slice never cuts programme/position/lap/progression).
+      function collectVariantHistoryEntries(variantId, maxCount) {
+        var out = [];
+        var lim = maxCount || 3;
+        var hist = Array.isArray(state && state.history) ? state.history : [];
+        var baseId = baseAddedVariantId(variantId);
+        for (var hi = 0; hi < hist.length && out.length < lim; hi++) {
+          var h = hist[hi];
+          if (!h || !Array.isArray(h.setDetails)) continue;
+          for (var di = 0; di < h.setDetails.length; di++) {
+            var d = h.setDetails[di];
+            if (!d || !d.variantId) continue;
+            if (d.variantId !== variantId && baseAddedVariantId(d.variantId) !== baseId) continue;
+            var sDone = parseInt(d.setsDone, 10) || 0;
+            if (sDone < 1) continue;
+            var bKg = Number(d.bestKg) || 0;
+            var bReps = parseInt(d.bestReps, 10) || 0;
+            var eVal = Number(d.e1rm) > 0 ? (Math.round(Number(d.e1rm) * 10) / 10) : calcE1RM(bKg, bReps);
+            out.push({
+              timestamp: h.timestamp,
+              shortDate: formatShortDate(h.timestamp),
+              setsDone: sDone,
+              bestKg: bKg,
+              bestReps: bReps,
+              e1rm: eVal
+            });
+            break;
+          }
+        }
+        return out;
+      }
+
+      function computeVariantTrendInfo(variantId) {
+        var entries = collectVariantHistoryEntries(variantId, 3);
+        if (!entries.length) {
+          return {
+            hasHistory: false,
+            entriesCount: 0,
+            currentE1rm: 0,
+            prevE1rm: 0,
+            stalled: false,
+            line: "  trend: no history yet"
+          };
+        }
+        var newest = entries[0];
+        var stalled = false;
+        var prevE1rm = 0;
+        if (entries.length >= 2) {
+          prevE1rm = entries[1].e1rm;
+          if (newest.setsDone >= 1 && entries[1].setsDone >= 1 && newest.e1rm <= prevE1rm + 0.1) {
+            stalled = true;
+          }
+        }
+        var parts = [];
+        parts.push("e1RM " + newest.e1rm.toFixed(1) + " kg");
+        for (var oi = 1; oi < entries.length && oi <= 2; oi++) {
+          var item = entries[oi];
+          var dLbl = (item.shortDate && item.shortDate !== "Never") ? item.shortDate : "prior";
+          var kLbl = item.bestKg > 0 ? formatCleanNumber(item.bestKg) : "BW";
+          parts.push(dLbl + " " + kLbl + "x" + item.bestReps + " (" + item.setsDone + ")");
+        }
+        parts.push("stalled: " + (stalled ? "yes" : "no"));
+        var fullLine = "  trend: " + parts.join(" | ");
+        if (fullLine.length > 150) {
+          fullLine = fullLine.slice(0, 150);
+        }
+        return {
+          hasHistory: true,
+          entriesCount: entries.length,
+          currentE1rm: newest.e1rm,
+          prevE1rm: prevE1rm,
+          stalled: stalled,
+          entries: entries,
+          line: fullLine
+        };
+      }
+
+      function formatSignedDeltaValue(deltaNum, unitStr) {
+        var rounded = Math.round(deltaNum * 10) / 10;
+        var sign = rounded > 0 ? "+" : "";
+        return sign + formatCleanNumber(rounded) + " " + unitStr;
+      }
+
+      function buildBodyweight28dSnapshotLine(stObj) {
+        var ref = stObj || state;
+        var bLog = ref && Array.isArray(ref.bodyLog) ? ref.bodyLog : [];
+        if (!bLog.length) return "";
+        var nowMs = Date.now();
+        var cutoff28 = nowMs - 28 * 86400000;
+        var inWindow = [];
+        for (var i = 0; i < bLog.length; i++) {
+          var b = bLog[i];
+          if (!b) continue;
+          var ts = b.date ? new Date(b.date).getTime() : 0;
+          if (!ts || isNaN(ts) || ts < cutoff28 || ts > nowMs + 86400000) continue;
+          var wNum = (b.weightKg !== null && b.weightKg !== undefined && b.weightKg !== "") ? Number(b.weightKg) : NaN;
+          var wstNum = (b.waistCm !== null && b.waistCm !== undefined && b.waistCm !== "") ? Number(b.waistCm) : NaN;
+          var hasW = !isNaN(wNum) && isFinite(wNum) && wNum > 0;
+          var hasWst = !isNaN(wstNum) && isFinite(wstNum) && wstNum > 0;
+          if (!hasW && !hasWst) continue;
+          inWindow.push({ ts: ts, idx: i, weightKg: hasW ? wNum : null, waistCm: hasWst ? wstNum : null });
+        }
+        if (!inWindow.length) return "";
+        inWindow.sort(function (a, b) {
+          if (a.ts !== b.ts) return a.ts - b.ts;
+          return b.idx - a.idx;
+        });
+        var wEntries = inWindow.filter(function (x) { return x.weightKg !== null; });
+        var wstEntries = inWindow.filter(function (x) { return x.waistCm !== null; });
+        var clauses = [];
+        if (wEntries.length >= 2) {
+          var wFirst = wEntries[0].weightKg;
+          var wLast = wEntries[wEntries.length - 1].weightKg;
+          clauses.push(formatCleanNumber(wFirst) + " kg to " + formatCleanNumber(wLast) + " kg, " + formatSignedDeltaValue(wLast - wFirst, "kg"));
+        } else if (wEntries.length === 1) {
+          clauses.push(formatCleanNumber(wEntries[0].weightKg) + " kg (1 reading)");
+        }
+        if (wstEntries.length >= 2) {
+          var wstFirst = wstEntries[0].waistCm;
+          var wstLast = wstEntries[wstEntries.length - 1].waistCm;
+          clauses.push("waist " + formatCleanNumber(wstFirst) + " cm to " + formatCleanNumber(wstLast) + " cm, " + formatSignedDeltaValue(wstLast - wstFirst, "cm"));
+        } else if (wstEntries.length === 1) {
+          clauses.push("waist " + formatCleanNumber(wstEntries[0].waistCm) + " cm (1 reading)");
+        }
+        if (!clauses.length) return "";
+        return "Bodyweight (28d): " + clauses.join("; ") + ".";
+      }
+
+      function buildProfileSnapshotLine(stObj) {
+        var ref = stObj || state;
+        var prof = sanitizeProfileObject(ref && ref.profile);
+        var parts = [];
+        if (prof.birthYear !== null) {
+          var curYear = new Date().getFullYear();
+          var age = curYear - prof.birthYear;
+          if (age >= 10 && age <= 110) parts.push("age " + age);
+        }
+        if (prof.sex === "male" || prof.sex === "female") {
+          parts.push(prof.sex);
+        }
+        if (prof.heightCm !== null) {
+          parts.push(formatCleanNumber(prof.heightCm) + " cm");
+        }
+        if (!parts.length) return "Profile: not set.";
+        return "Profile: " + parts.join(", ") + ".";
+      }
+
+      function buildHealthFlagsSnapshotLine(stObj) {
+        var ref = stObj || state;
+        var prof = sanitizeProfileObject(ref && ref.profile);
+        var hf = sanitizeHealthFlagsObject(prof.healthFlags);
+        var known = [];
+        if (hf.cholesterolHigh === true) known.push("elevated cholesterol");
+        else if (hf.cholesterolHigh === false) known.push("no elevated cholesterol");
+        if (hf.vitaminDLow === true) known.push("low vitamin D");
+        else if (hf.vitaminDLow === false) known.push("normal vitamin D");
+        if (hf.medications === "prescribed") known.push("prescribed medications");
+        else if (hf.medications === "none") known.push("no medications");
+        var body = known.length ? known.join(", ") : "not set";
+        return "Health flags: " + body + ". Never diagnose and never give a dose from these.";
+      }
+
+      function computePlannedWeeklyFrequency(cycMeta, totalDays, stObj) {
+        if (cycMeta && typeof cycMeta.daysPerWeek === "number" && cycMeta.daysPerWeek > 0) {
+          return cycMeta.daysPerWeek;
+        }
+        if (typeof totalDays === "number" && totalDays > 0) {
+          return totalDays;
+        }
+        var ref = stObj || state;
+        var wg = ref && Number(ref.weeklyGoal);
+        if (wg >= 1 && wg <= 7) return wg;
+        return 0;
+      }
+
+      function countSessionsLast28Days(stObj) {
+        var ref = stObj || state;
+        var hist = ref && Array.isArray(ref.history) ? ref.history : [];
+        var nowMs = Date.now();
+        var cutoff28 = nowMs - 28 * 86400000;
+        var cnt = 0;
+        for (var i = 0; i < hist.length; i++) {
+          var h = hist[i];
+          var ts = h && h.timestamp ? new Date(h.timestamp).getTime() : 0;
+          if (ts >= cutoff28 && ts <= nowMs + 86400000) cnt++;
+        }
+        return cnt;
+      }
+
+      // Compact, factual picture of the session the coach reasons over (top-anchored so the 8,800-char slice never cuts programme/position/lap/progression).
       function buildCoachSnapshot() {
         var actCycId = normalizeCycleId(state.activeCycle);
         var cycMeta = getCycleMeta(actCycId);
@@ -26443,6 +27019,11 @@
         var tomorrowIdx = Math.max(0, WORKOUT_ORDER.indexOf(tomorrowWk.id));
         var lapInfo = getCycleLapInfo(actCycId, state);
         var snapLabels = computeDayLabels(wk);
+        var sharePersonal = isFeatureVisible("shareDetails");
+        var plannedFreq = computePlannedWeeklyFrequency(cycMeta, totalDays, state);
+        var completed28d = countSessionsLast28Days(state);
+        var anSnap = computeAnalytics(0);
+        var wSets = Array.isArray(anSnap.weeklyMuscleSets) ? anSnap.weeklyMuscleSets : [0, 0, 0, 0, 0, 0, 0, 0];
 
         var lines = [];
         lines.push("Date: " + new Date().toDateString());
@@ -26467,6 +27048,10 @@
           plural(totalDays, "session") + " logged in current lap; " + plural(lapInfo.totalSessions, "total session") + " logged on " +
           sanitizeSnapshotField(cycMeta.name, 40) + ")."
         );
+        lines.push(
+          "Training frequency: " + (plannedFreq > 0 ? (plannedFreq + " planned " + (plannedFreq === 1 ? "session" : "sessions") + "/week") : "no plan set") +
+          ", " + completed28d + " logged in the last 4 weeks."
+        );
         var progLine = buildProgressionSnapshotLine(actCycId, cycMeta);
         if (progLine) {
           lines.push(progLine);
@@ -26485,28 +27070,39 @@
           ", target=" + (state.liss ? state.liss.targetMin : 15) + " min, today=" + (lissDoneToday ? "completed" : "not marked done") + "."
         );
         lines.push(computeCoachCardio14dSnapshotLine(state));
-        if (Array.isArray(state.bodyLog) && state.bodyLog.length > 0) {
-          var latestBw = state.bodyLog[0];
-          var bwVal = latestBw ? (latestBw.weightKg || latestBw.kg || latestBw.weight) : null;
-          var wstVal = latestBw ? (latestBw.waistCm || latestBw.waist) : null;
-          if (latestBw && (bwVal || wstVal)) {
-            var bwParts = [];
-            if (bwVal) bwParts.push(sanitizeSnapshotField(bwVal, 12) + " kg");
-            if (wstVal) bwParts.push("waist " + sanitizeSnapshotField(wstVal, 12) + " cm");
-            if (latestBw.date) bwParts.push("recorded " + sanitizeSnapshotField(formatShortDate(latestBw.date) !== "Never" ? formatShortDate(latestBw.date) : latestBw.date, 24));
-            if (bwParts.length) lines.push("Bodyweight log: " + bwParts.join(", ") + ".");
-          }
+        if (sharePersonal) {
+          lines.push(buildProfileSnapshotLine(state));
+          lines.push(buildHealthFlagsSnapshotLine(state));
         }
         lines.push("Track: " + (state.shiftMode ? "post-12h shift (machine track)" : "fresh / off-day (standard track)"));
         lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + st.vol + " kg tonnage, about " + st.remMin + " min left.");
+        lines.push(
+          "Weekly hard sets (7d): Chest " + (wSets[0] || 0) +
+          ", Back " + (wSets[1] || 0) +
+          ", Delts " + (wSets[2] || 0) +
+          ", Quads " + (wSets[3] || 0) +
+          ", Glutes/Hams " + (wSets[4] || 0) +
+          ", Arms " + (wSets[5] || 0) +
+          ", Core " + (wSets[6] || 0) +
+          ", Calves " + (wSets[7] || 0) +
+          ". Sane band 10 to 20 per muscle."
+        );
+        lines.push(
+          "Adherence (28d): " + (plannedFreq > 0 ? (completed28d + " of " + (plannedFreq * 4) + " planned sessions.") : (completed28d + " sessions logged (no plan set)."))
+        );
+        if (sharePersonal) {
+          var bw28Line = buildBodyweight28dSnapshotLine(state);
+          if (bw28Line) lines.push(bw28Line);
+        }
         lines.push("");
 
-        // Guarantee space for recent sessions footer so per-slot detail on extreme custom days never truncates header or recent trend
+        // Guarantee space for recent sessions footer so per-slot detail on 10-exercise days never truncates header or recent trend
+        var recentCap = wk.exercises.length >= 8 ? 5 : 6;
         var recentLines = [];
         if (state.history.length) {
           recentLines.push("");
           recentLines.push("Recent sessions (newest first):");
-          state.history.slice(0, 6).forEach(function (h) {
+          state.history.slice(0, recentCap).forEach(function (h) {
             var hCycMeta = getCycleMeta(resolveHistoryCycleId(h));
             recentLines.push(
               "- " + formatShortDate(h.timestamp) + " [" + sanitizeSnapshotField(hCycMeta.shortName || hCycMeta.name, 22) + "]: " +
@@ -26517,7 +27113,7 @@
           });
         }
         var footerStr = recentLines.join("\n");
-        var slotBudget = 6760 - lines.join("\n").length - footerStr.length;
+        var slotBudget = 8760 - lines.join("\n").length - footerStr.length;
 
         var slotLines = [];
         for (var exIdx = 0; exIdx < wk.exercises.length; exIdx++) {
@@ -26552,7 +27148,7 @@
             sanitizeSnapshotField(ex.rir, 14) + " | rest " + ex.restSec + "s" +
             (ex.superset ? " | superset " + sanitizeSnapshotField(ex.superset, 8) : "")
           );
-          entryLines.push("  cue: " + sanitizeSnapshotField(v.cue, 110));
+          entryLines.push("  cue: " + sanitizeSnapshotField(v.cue, 90));
           entryLines.push("  today: " + (anyToday ? today.join("; ") : "nothing logged yet"));
           if (!isSingleVariantSlot(ex)) {
             var priorSwaps = [];
@@ -26575,6 +27171,7 @@
             }
           }
           entryLines.push("  last session: " + (prev.length ? prev.join(", ") : "no history yet"));
+          entryLines.push(computeVariantTrendInfo(v.id).line);
           var chunk = entryLines.join("\n");
           if (slotLines.join("\n").length + chunk.length + 2 > slotBudget) {
             slotLines.push("  [+" + plural(wk.exercises.length - exIdx, "additional edited slot") + " omitted to fit snapshot budget]");
@@ -26584,7 +27181,633 @@
         }
 
         var out = lines.concat(slotLines).join("\n") + (footerStr ? "\n" + footerStr : "");
-        return out.length > 6800 ? out.slice(0, 6800) : out;
+        return out.length > 8800 ? out.slice(0, 8800) : out;
+      }
+
+      // =====================================================================
+      // 8B. POST-SESSION REVIEW CARD (#coach-review-slot) & PROACTIVE NOTES (#coach-note-slot)
+      // =====================================================================
+      var coachReviewInFlightId = null;
+      var coachNoteInFlight = false;
+
+      function renderCoachReviewSlot() {
+        var slot = document.getElementById("coach-review-slot");
+        if (!slot) return;
+        if (!isFeatureVisible("sessionReview") || onboardingOpen || onboardingFromSummary) {
+          slot.innerHTML = "";
+          return;
+        }
+        var rev = sanitizeCoachReviewState(state && state.coachReview);
+        var newestHist = (state && Array.isArray(state.history) && state.history.length > 0) ? state.history[0] : null;
+        if (!rev || !newestHist || String(rev.sessionId) !== String(newestHist.id)) {
+          slot.innerHTML = "";
+          return;
+        }
+        slot.innerHTML =
+          '<div id="coach-review-card" class="coach-feed-card glass-well" role="region" aria-label="Session review">' +
+            '<div class="coach-feed-head">' +
+              '<span class="coach-feed-kicker">Atlas review' + (rev.workoutName ? ' · ' + esc(rev.workoutName) : '') + '</span>' +
+              '<div class="coach-feed-actions">' +
+                '<button type="button" data-action="dismiss-coach-review" aria-label="Dismiss session review" class="glass-pill" style="width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#cbd5e1;">×</button>' +
+              '</div>' +
+            '</div>' +
+            '<p class="coach-feed-body">' + esc(rev.review) + '</p>' +
+            '<p class="coach-feed-next"><strong>Next time:</strong> ' + esc(rev.target) + '</p>' +
+          '</div>';
+      }
+
+      function buildPostSessionReviewPayload(historyEntry, liftsSnapshot, nextWorkoutId) {
+        var cycMeta = getCycleMeta(resolveHistoryCycleId(historyEntry));
+        var nextWk = (nextWorkoutId && getWorkoutById(nextWorkoutId)) || getActiveWorkout();
+        var nextLifts = [];
+        if (nextWk && Array.isArray(nextWk.exercises)) {
+          for (var i = 0; i < Math.min(6, nextWk.exercises.length); i++) {
+            var ex = nextWk.exercises[i];
+            var v = getSlotVariant(nextWk.id, ex);
+            var eff = resolveEffectiveLiftProgression(state.activeCycle, nextWk.id, ex, v);
+            var rxText = sanitizeSnapshotField(v.repsText, 12);
+            if (eff && eff.mode === "linear" && eff.load > 0) {
+              rxText = sanitizeSnapshotField(eff.targetReps + " @" + formatCleanNumber(eff.load) + "kg", 22);
+            } else if (eff && eff.mode === "wave" && eff.tm > 0 && eff.setsRx && eff.setsRx.length) {
+              var topSet = eff.setsRx[eff.setsRx.length - 1];
+              rxText = sanitizeSnapshotField("Wk" + eff.week + " " + formatCleanNumber(topSet.kg) + "kg x" + topSet.repsLabel, 24);
+            }
+            nextLifts.push({
+              name: sanitizeSnapshotField(v.name, 34),
+              sets: ex.sets,
+              repsText: rxText
+            });
+          }
+        }
+        var lifts = (Array.isArray(liftsSnapshot) ? liftsSnapshot : []).slice(0, 8).map(function (l) {
+          return {
+            name: sanitizeSnapshotField(l.name, 34),
+            sets: sanitizeSnapshotField(l.sets, 64),
+            e1rm: l.e1rm
+          };
+        });
+        var payloadObj = {
+          action: "review",
+          installId: getOrCreateInstallId(),
+          session: {
+            workoutName: sanitizeSnapshotField(historyEntry.workoutName, 40),
+            programme: sanitizeSnapshotField(cycMeta.name, 36),
+            completedSets: historyEntry.completedSets,
+            totalSets: historyEntry.totalSets,
+            tonnageKg: historyEntry.tonnageKg,
+            durationMin: historyEntry.durationMin,
+            overloads: Array.isArray(historyEntry.overloads) ? historyEntry.overloads.slice(0, 4).map(function (x) { return sanitizeSnapshotField(x, 32); }) : [],
+            lifts: lifts
+          },
+          next: {
+            workoutName: sanitizeSnapshotField(nextWk ? nextWk.title : "", 40),
+            lifts: nextLifts
+          }
+        };
+        var rawStr = JSON.stringify(payloadObj);
+        while (rawStr.length >= 1480 && payloadObj.session.lifts.length > 2) {
+          payloadObj.session.lifts.pop();
+          rawStr = JSON.stringify(payloadObj);
+        }
+        while (rawStr.length >= 1480 && payloadObj.next.lifts.length > 2) {
+          payloadObj.next.lifts.pop();
+          rawStr = JSON.stringify(payloadObj);
+        }
+        return payloadObj;
+      }
+
+      function requestPostSessionCoachReview(historyEntry, liftsSnapshot, nextWorkoutId) {
+        try {
+          if (!isFeatureVisible("sessionReview")) return;
+          if (!historyEntry || !historyEntry.id) return;
+          if (String(coachReviewInFlightId) === String(historyEntry.id)) return;
+          if (typeof window.fetch !== "function") return;
+          if (window.navigator && window.navigator.onLine === false) return;
+          var sessionId = historyEntry.id;
+          coachReviewInFlightId = sessionId;
+          var payload = buildPostSessionReviewPayload(historyEntry, liftsSnapshot, nextWorkoutId);
+          var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+          var timerId = setTimeout(function () {
+            if (ctrl) {
+              try { ctrl.abort(); } catch (e) {}
+            }
+          }, 12000);
+          var fetchOpts = {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          };
+          if (ctrl) fetchOpts.signal = ctrl.signal;
+          window.fetch(COACH_ENDPOINT, fetchOpts).then(function (res) {
+            clearTimeout(timerId);
+            if (!res || !res.ok) return null;
+            return res.json().catch(function () { return null; });
+          }).then(function (data) {
+            if (String(coachReviewInFlightId) === String(sessionId)) {
+              coachReviewInFlightId = null;
+            }
+            if (!data || !data.ok || typeof data.review !== "string" || typeof data.target !== "string") return;
+            if (!isFeatureVisible("sessionReview")) return;
+            var latest = (state && Array.isArray(state.history) && state.history.length > 0) ? state.history[0] : null;
+            if (!latest || String(latest.id) !== String(sessionId)) return;
+            var cleanRev = sanitizeCoachReviewState({
+              sessionId: sessionId,
+              at: Date.now(),
+              workoutName: historyEntry.workoutName || "",
+              review: data.review,
+              target: data.target
+            });
+            if (!cleanRev) return;
+            state.coachReview = cleanRev;
+            if (saveState()) {
+              renderCoachReviewSlot();
+            }
+          }).catch(function () {
+            clearTimeout(timerId);
+            if (String(coachReviewInFlightId) === String(sessionId)) {
+              coachReviewInFlightId = null;
+            }
+          });
+        } catch (e) {
+          coachReviewInFlightId = null;
+        }
+      }
+
+      function renderCoachNoteSlot() {
+        var slot = document.getElementById("coach-note-slot");
+        if (!slot) return;
+        if (!isFeatureVisible("liveCoachNotes") || onboardingOpen || onboardingFromSummary) {
+          slot.innerHTML = "";
+          return;
+        }
+        var cn = sanitizeCoachNotesState(state && state.coachNotes);
+        var active = cn.active;
+        if (!active || active.dismissed || !active.text || !active.action) {
+          slot.innerHTML = "";
+          return;
+        }
+        var todayKey = getTodayDateKey();
+        if (cn.suppressedByDate[todayKey] && cn.suppressedByDate[todayKey][active.type]) {
+          slot.innerHTML = "";
+          return;
+        }
+        slot.innerHTML =
+          '<div id="coach-note-card" class="coach-feed-card glass-well" data-note-type="' + esc(active.type) + '" role="region" aria-label="Atlas coach note">' +
+            '<div class="coach-feed-head">' +
+              '<span class="coach-feed-kicker">Atlas note</span>' +
+              '<div class="coach-feed-actions">' +
+                '<button type="button" data-action="suppress-coach-note" class="glass-pill" style="height:28px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;color:#cbd5e1;">Not now</button>' +
+                '<button type="button" data-action="dismiss-coach-note" aria-label="Dismiss coach note" class="glass-pill" style="width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#cbd5e1;">×</button>' +
+              '</div>' +
+            '</div>' +
+            '<p class="coach-feed-body">' + esc(active.text) + '</p>' +
+            '<p class="coach-feed-next">' + esc(active.action) + '</p>' +
+          '</div>';
+      }
+
+      function dismissActiveCoachNote(suppressTypeForToday) {
+        state.coachNotes = sanitizeCoachNotesState(state.coachNotes);
+        var active = state.coachNotes.active;
+        if (active) {
+          var t = active.type;
+          active.dismissed = true;
+          for (var i = 0; i < state.coachNotes.fired.length; i++) {
+            if (state.coachNotes.fired[i].id === active.id) {
+              state.coachNotes.fired[i].dismissed = true;
+            }
+          }
+          if (suppressTypeForToday && VALID_COACH_NOTE_TYPES[t] === 1) {
+            var todayKey = getTodayDateKey();
+            if (!state.coachNotes.suppressedByDate[todayKey]) {
+              state.coachNotes.suppressedByDate[todayKey] = {};
+            }
+            state.coachNotes.suppressedByDate[todayKey][t] = true;
+          }
+          state.coachNotes.active = null;
+        }
+        if (saveState()) {
+          renderCoachNoteSlot();
+        }
+      }
+
+      function isAnyFormControlFocused() {
+        try {
+          var el = document.activeElement;
+          if (!el || !el.tagName) return false;
+          var tag = String(el.tagName).toUpperCase();
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+          if (el.isContentEditable) return true;
+        } catch (e) {}
+        return false;
+      }
+
+      function isSafeCoachNoteDeliveryWindow(triggerSource) {
+        if (isAnyFormControlFocused()) return false;
+        if (triggerSource === "appOpen" || triggerSource === "sessionCommit") {
+          return true;
+        }
+        if (restActive && !restPaused) return true;
+        if (!restActive) return true;
+        return false;
+      }
+
+      function resolveCurrentCoachNoteSessionKey(ctx) {
+        if (ctx && ctx.committedEntry && ctx.committedEntry.id) {
+          return "hist_" + String(ctx.committedEntry.id);
+        }
+        if (state && state.sessionStartedAt) {
+          return "live_" + String(state.sessionStartedAt);
+        }
+        return "idle_" + getTodayDateKey() + "_" + String((state && state.activeWorkoutId) || "pushA");
+      }
+
+      function buildLocalCoachNoteFallback(cand) {
+        var s = cand.signal || {};
+        var t = cand.type;
+        if (t === "loadjump") {
+          return {
+            text: s.lift + " jumped to " + formatCleanNumber(s.kg) + " kg against your " + formatCleanNumber(s.prevBestKg) + " kg benchmark.",
+            action: "Confirm the load is intentional and keep 1 to 2 reps in reserve."
+          };
+        }
+        if (t === "pr") {
+          return {
+            text: s.lift + " reached a new estimated 1RM of " + Number(s.e1rm || 0).toFixed(1) + " kg today.",
+            action: "Keep the remaining sets clean at the same form standard."
+          };
+        }
+        if (t === "stall") {
+          return {
+            text: s.lift + " held at " + Number(s.e1rm || 0).toFixed(1) + " kg e1RM across your last two logged sessions.",
+            action: "Hold load steady and push one extra clean rep before adding weight."
+          };
+        }
+        if (t === "missed") {
+          if (s.mode === "linear" || s.mode === "wave") {
+            return {
+              text: s.lift + " sits at " + s.fails + " of " + s.failLimit + " consecutive misses.",
+              action: "Take full 3 minute rests before each working set today."
+            };
+          }
+          return {
+            text: s.lift + " fell short of the " + s.maxReps + "-rep ceiling in your last two sessions.",
+            action: "Keep the current weight and own the prescribed rep range first."
+          };
+        }
+        if (t === "deloaddue") {
+          if (s.mode === "wave") {
+            return {
+              text: s.lift + " is on Week 3, with your scheduled Week 4 deload coming up next.",
+              action: "Hit today's top set cleanly and let next week drop fatigue."
+            };
+          }
+          return {
+            text: s.lift + " is one miss away from a 10% working-load reset.",
+            action: "Prioritise full rest between sets or arm Deload if joints feel beat up."
+          };
+        }
+        if (t === "sessionmissed") {
+          return {
+            text: "You have logged " + s.loggedThisWeek + " of " + s.weeklyGoal + " planned sessions with " + plural(s.daysRemaining, "day") + " left this week.",
+            action: "Pick up the next queued workout without cramming missed volume into one day."
+          };
+        }
+        if (t === "liss") {
+          return {
+            text: "Today's " + s.targetMin + "-minute Zone 2 LISS on " + s.machine + " is still open.",
+            action: "Run an easy conversational block now or leave it cleanly for tomorrow."
+          };
+        }
+        return null;
+      }
+
+      function computeCalendarWeekWindow(nowDate) {
+        var d = (nowDate instanceof Date && !isNaN(nowDate.getTime())) ? nowDate : new Date();
+        var dayOfWeek = d.getDay(); // 0 = Sun, 1 = Mon ... 6 = Sat
+        var diffFromMon = (dayOfWeek + 6) % 7; // Mon=0 .. Sun=6
+        var monStart = new Date(d.getFullYear(), d.getMonth(), d.getDate() - diffFromMon, 0, 0, 0, 0);
+        var daysRemainingAfterToday = 6 - diffFromMon;
+        var startMs = monStart.getTime();
+        var endMs = d.getTime() + 60000;
+        var hist = Array.isArray(state && state.history) ? state.history : [];
+        var logged = 0;
+        for (var i = 0; i < hist.length; i++) {
+          var ts = hist[i] && hist[i].timestamp ? new Date(hist[i].timestamp).getTime() : 0;
+          if (ts >= startMs && ts <= endMs) logged++;
+        }
+        return {
+          loggedThisWeek: logged,
+          daysRemaining: daysRemainingAfterToday
+        };
+      }
+
+      function detectCandidateCoachNote(ctx) {
+        var src = (ctx && ctx.triggerSource) || "appOpen";
+        var wk = (ctx && ctx.workout) || getActiveWorkout();
+
+        if (src === "setSaved" && ctx && ctx.variant && ctx.ex) {
+          var v = ctx.variant;
+          var ex = ctx.ex;
+          var logs = ctx.logs || getLogsForVariant(v.id, ex.sets);
+          var row = ctx.row;
+          var rowKg = row ? (parseFloat(row.kg) || 0) : 0;
+          var prevRows = getBenchmarkRowsForVariant(v.id);
+          var bestBenchKg = 0;
+          for (var bi = 0; bi < prevRows.length; bi++) {
+            var bk = prevRows[bi] ? (parseFloat(prevRows[bi].kg) || 0) : 0;
+            if (bk > bestBenchKg) bestBenchKg = bk;
+          }
+          if (row && row.done && bestBenchKg > 0 && rowKg > bestBenchKg * 1.10) {
+            return {
+              type: "loadjump",
+              variantId: v.id,
+              signal: {
+                lift: sanitizeSnapshotField(v.name, 40),
+                kg: Math.round(rowKg * 10) / 10,
+                prevBestKg: Math.round(bestBenchKg * 10) / 10
+              }
+            };
+          }
+          if (hasLivePR(v.id, logs)) {
+            var curBest = getVariantBestE1RM((logs || []).filter(function (r) { return r && r.done; }));
+            return {
+              type: "pr",
+              variantId: v.id,
+              signal: {
+                lift: sanitizeSnapshotField(v.name, 40),
+                e1rm: curBest.e1rm,
+                kg: curBest.kg,
+                reps: curBest.reps
+              }
+            };
+          }
+          var trend = computeVariantTrendInfo(v.id);
+          if (trend.stalled) {
+            return {
+              type: "stall",
+              variantId: v.id,
+              signal: {
+                lift: sanitizeSnapshotField(v.name, 40),
+                e1rm: trend.currentE1rm,
+                prevE1rm: trend.prevE1rm
+              }
+            };
+          }
+          var effProg = resolveEffectiveLiftProgression(state.activeCycle, wk.id, ex, v);
+          if (effProg && (effProg.mode === "linear" || effProg.mode === "wave") && effProg.fails >= 2) {
+            return {
+              type: "missed",
+              variantId: v.id,
+              signal: {
+                lift: sanitizeSnapshotField(v.name, 40),
+                mode: effProg.mode,
+                fails: effProg.fails,
+                failLimit: effProg.failLimit
+              }
+            };
+          }
+          if (!effProg) {
+            var hist2 = collectVariantHistoryEntries(v.id, 2);
+            var topReps = parseInt(v.maxReps, 10) || 0;
+            if (hist2.length >= 2 && topReps > 0 && hist2[0].bestReps < topReps && hist2[1].bestReps < topReps) {
+              return {
+                type: "missed",
+                variantId: v.id,
+                signal: {
+                  lift: sanitizeSnapshotField(v.name, 40),
+                  mode: "double",
+                  maxReps: topReps,
+                  lastBestReps: hist2[0].bestReps
+                }
+              };
+            }
+          }
+          if (effProg && ((effProg.mode === "wave" && effProg.week === 3) || (effProg.mode === "linear" && effProg.fails === effProg.failLimit - 1))) {
+            return {
+              type: "deloaddue",
+              variantId: v.id,
+              signal: {
+                lift: sanitizeSnapshotField(v.name, 40),
+                mode: effProg.mode,
+                week: effProg.week || 0,
+                fails: effProg.fails || 0,
+                failLimit: effProg.failLimit || 3
+              }
+            };
+          }
+          return null;
+        }
+
+        if (src === "sessionCommit" && ctx && ctx.committedEntry) {
+          var ce = ctx.committedEntry;
+          var details = Array.isArray(ce.setDetails) ? ce.setDetails : [];
+          for (var di = 0; di < details.length; di++) {
+            var det = details[di];
+            if (!det || !det.variantId) continue;
+            var tr = computeVariantTrendInfo(det.variantId);
+            if (tr.stalled) {
+              return {
+                type: "stall",
+                variantId: det.variantId,
+                signal: {
+                  lift: sanitizeSnapshotField(det.name || det.variantId, 40),
+                  e1rm: tr.currentE1rm,
+                  prevE1rm: tr.prevE1rm
+                }
+              };
+            }
+          }
+        }
+
+        // Slow signals evaluated on appOpen (and fallback on sessionCommit): deloaddue, sessionmissed, liss
+        if (wk && Array.isArray(wk.exercises)) {
+          for (var ei = 0; ei < wk.exercises.length; ei++) {
+            var sEx = wk.exercises[ei];
+            var sVar = getSlotVariant(wk.id, sEx);
+            var sProg = resolveEffectiveLiftProgression(state.activeCycle, wk.id, sEx, sVar);
+            if (sProg && ((sProg.mode === "wave" && sProg.week === 3) || (sProg.mode === "linear" && sProg.fails === sProg.failLimit - 1))) {
+              return {
+                type: "deloaddue",
+                variantId: sVar.id,
+                signal: {
+                  lift: sanitizeSnapshotField(sVar.name, 40),
+                  mode: sProg.mode,
+                  week: sProg.week || 0,
+                  fails: sProg.fails || 0,
+                  failLimit: sProg.failLimit || 3
+                }
+              };
+            }
+          }
+        }
+
+        var goal = Number(state && state.weeklyGoal) || 4;
+        var wkWin = computeCalendarWeekWindow(new Date());
+        var owed = goal - wkWin.loggedThisWeek;
+        if (wkWin.loggedThisWeek >= 1 && owed > wkWin.daysRemaining) {
+          return {
+            type: "sessionmissed",
+            variantId: "",
+            signal: {
+              weeklyGoal: goal,
+              loggedThisWeek: wkWin.loggedThisWeek,
+              daysRemaining: wkWin.daysRemaining
+            }
+          };
+        }
+
+        var nowLocal = new Date();
+        var lissTarget = state && state.liss ? (Number(state.liss.targetMin) || 0) : 0;
+        var lissDone = !!(state && state.liss && state.liss.doneByDay && state.liss.doneByDay[state.activeWorkoutId]);
+        if (nowLocal.getHours() >= 20 && lissTarget > 0 && !lissDone) {
+          var lissMode = resolveActiveLissMode(wk, state).mode;
+          return {
+            type: "liss",
+            variantId: "",
+            signal: {
+              targetMin: lissTarget,
+              machine: sanitizeSnapshotField(lissMode ? lissMode.name : "Incline Walk", 32)
+            }
+          };
+        }
+
+        return null;
+      }
+
+      function commitDeliveredCoachNote(cand, textStr, actionStr, sourceKind, sessionKey, nowMs, todayKey) {
+        state.coachNotes = sanitizeCoachNotesState(state.coachNotes);
+        var noteObj = sanitizeCoachNoteEntry({
+          id: "cn_" + nowMs + "_" + cand.type,
+          type: cand.type,
+          variantId: cand.variantId || "",
+          sessionKey: sessionKey,
+          at: nowMs,
+          dateKey: todayKey,
+          text: textStr,
+          action: actionStr,
+          source: sourceKind,
+          dismissed: false
+        });
+        if (!noteObj) return null;
+        state.coachNotes.active = noteObj;
+        state.coachNotes.fired.unshift(noteObj);
+        if (state.coachNotes.fired.length > 60) {
+          state.coachNotes.fired = state.coachNotes.fired.slice(0, 60);
+        }
+        if (saveState()) {
+          renderCoachNoteSlot();
+        }
+        return noteObj;
+      }
+
+      function evaluateCoachNotes(context) {
+        if (!isFeatureVisible("liveCoachNotes")) return null;
+        if (!state || onboardingOpen || onboardingFromSummary) return null;
+        var ctx = context || { triggerSource: "appOpen" };
+        if (!isSafeCoachNoteDeliveryWindow(ctx.triggerSource)) return null;
+        if (coachNoteInFlight) return null;
+
+        state.coachNotes = sanitizeCoachNotesState(state.coachNotes);
+        var nowMs = Date.now();
+        var todayKey = getTodayDateKey();
+        var sessionKey = resolveCurrentCoachNoteSessionKey(ctx);
+        var fired = state.coachNotes.fired;
+
+        // Minimum 20 minutes between notes
+        for (var fi = 0; fi < fired.length; fi++) {
+          if (nowMs - fired[fi].at < 20 * 60 * 1000) {
+            return null;
+          }
+        }
+
+        // At most 2 notes per session
+        var sessionCount = 0;
+        for (var si = 0; si < fired.length; si++) {
+          if (fired[si].sessionKey && fired[si].sessionKey === sessionKey) {
+            sessionCount++;
+          }
+        }
+        if (sessionCount >= 2) return null;
+
+        // Weekly guardrail (at most 8 per 7 days, matching Settings copy)
+        var weekCount = 0;
+        for (var wi = 0; wi < fired.length; wi++) {
+          if (nowMs - fired[wi].at < 7 * 86400000) weekCount++;
+        }
+        if (weekCount >= 8) return null;
+
+        var cand = detectCandidateCoachNote(ctx);
+        if (!cand || VALID_COACH_NOTE_TYPES[cand.type] !== 1) return null;
+
+        // Respect Not now suppression for this trigger type today
+        if (state.coachNotes.suppressedByDate[todayKey] && state.coachNotes.suppressedByDate[todayKey][cand.type]) {
+          return null;
+        }
+
+        // At most 1 note per trigger type per day
+        for (var ti = 0; ti < fired.length; ti++) {
+          if (fired[ti].dateKey === todayKey && fired[ti].type === cand.type) {
+            return null;
+          }
+        }
+
+        var fallback = buildLocalCoachNoteFallback(cand);
+        if (!fallback) return null;
+
+        var isOffline = !!(window.navigator && window.navigator.onLine === false);
+        if (isOffline || typeof window.fetch !== "function") {
+          return commitDeliveredCoachNote(cand, fallback.text, fallback.action, "local", sessionKey, nowMs, todayKey);
+        }
+
+        var reqPayload = {
+          action: "note",
+          installId: getOrCreateInstallId(),
+          type: cand.type,
+          signal: cand.signal
+        };
+        var bodyStr = JSON.stringify(reqPayload);
+        if (bodyStr.length >= 1200) {
+          return commitDeliveredCoachNote(cand, fallback.text, fallback.action, "local", sessionKey, nowMs, todayKey);
+        }
+
+        coachNoteInFlight = true;
+        var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+        var timerId = setTimeout(function () {
+          if (ctrl) {
+            try { ctrl.abort(); } catch (e) {}
+          }
+        }, 8000);
+        var fetchOpts = {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: bodyStr
+        };
+        if (ctrl) fetchOpts.signal = ctrl.signal;
+
+        window.fetch(COACH_ENDPOINT, fetchOpts).then(function (res) {
+          clearTimeout(timerId);
+          if (!res || !res.ok) return null;
+          return res.json().catch(function () { return null; });
+        }).then(function (data) {
+          coachNoteInFlight = false;
+          if (!isFeatureVisible("liveCoachNotes")) return;
+          if (isAnyFormControlFocused()) return;
+          var deliverAt = Date.now();
+          var deliverDay = getTodayDateKey();
+          if (data && data.ok && typeof data.text === "string" && data.text.trim() && typeof data.action === "string" && data.action.trim()) {
+            commitDeliveredCoachNote(cand, data.text.trim(), data.action.trim(), "worker", sessionKey, deliverAt, deliverDay);
+          } else {
+            commitDeliveredCoachNote(cand, fallback.text, fallback.action, "local", sessionKey, deliverAt, deliverDay);
+          }
+        }).catch(function () {
+          clearTimeout(timerId);
+          coachNoteInFlight = false;
+          if (!isFeatureVisible("liveCoachNotes")) return;
+          if (isAnyFormControlFocused()) return;
+          commitDeliveredCoachNote(cand, fallback.text, fallback.action, "local", sessionKey, Date.now(), getTodayDateKey());
+        });
+
+        return true;
       }
 
       function renderCoachMessages() {
@@ -26748,6 +27971,7 @@
       }
 
       function askCoachWithPrompt(promptText, explicitExerciseCtx) {
+        if (!isFeatureVisible("atlasTab")) return;
         var msg = String(promptText === undefined || promptText === null ? "" : promptText).trim();
         if (!msg) return;
 
@@ -26773,6 +27997,7 @@
       }
 
       function coachSend(text, explicitExerciseCtx) {
+        if (!isFeatureVisible("atlasTab")) return;
         var msg = String(text === undefined || text === null ? "" : text).trim();
         if (!msg) return;
         if (coachBusy) {
@@ -26812,6 +28037,7 @@
           : Promise.resolve(null);
 
         var payload = {
+          installId: getOrCreateInstallId(),
           message: msg,
           snapshot: buildCoachSnapshot(),
           history: priorTurns
@@ -26935,6 +28161,7 @@
         bindSwipeDismiss(gripEl);
         bindSwipeDismiss(headEl);
         window.__atlasOpenWebCoach = function (autoPrompt) {
+          if (!isFeatureVisible("atlasTab")) return;
           var p = String(autoPrompt === undefined || autoPrompt === null ? "" : autoPrompt).trim();
           if (p) askCoachWithPrompt(p);
           else setCoachOpen(true);
@@ -26991,6 +28218,7 @@
       pushWidgetSnapshot();
       initCoach();
       hydrateOfflineMediaForStoredHistory();
+      evaluateCoachNotes({ triggerSource: "appOpen" });
     })();
   </script>
 </body>
