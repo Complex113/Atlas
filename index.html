@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.9.0" />
+  <meta id="meta-app-version" name="app-version" content="1.9.1" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -2030,18 +2030,6 @@
     }
     .whats-new-group + .whats-new-group {
       margin-top: 6px;
-    }
-    .whats-new-plain {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      margin-top: 2px;
-    }
-    .whats-new-plain-line {
-      margin: 0;
-      font-size: 12px;
-      line-height: 1.48;
-      color: #e2e8f0;
     }
     .coach-feed-card {
       margin-bottom: 11px;
@@ -4105,9 +4093,14 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
-        { version: "1.9.0", date: "December 24, 2026", plainLines: [
-          "Atlas now tracks your lift trends and speaks up on its own.",
-          "Switch off any part of the coach in Settings."
+        { version: "1.9.1", date: "December 24, 2026", fixes: [
+          "Atlas Coach speaks in a warmer, direct gym-floor voice.",
+          "Coach answers use kg, km and cm with thousands commas.",
+          "Decimal weights like 22.5 kg never split coach sentences."
+        ] },
+        { version: "1.9.0", date: "December 24, 2026", fixes: [
+          "Atlas tracks your lift trends and speaks up between sets.",
+          "Switch off any part of Atlas Coach inside Settings."
         ] },
         { version: "1.8.3", date: "December 24, 2026", fixes: [
           "Closing a cardio session screen now keeps your session running in the background while the Session in progress card ticks live every second; only Discard removes a draft.",
@@ -4189,132 +4182,132 @@
           "Visible top notifications no longer block taps on the set row or the scroll-to-top button underneath them.",
           "Removing a custom cardio machine now clears any Done state left on that machine while keeping your completed logbook entries intact."
         ] },
-        { version: "1.5.3", date: "December 22, 2026", lines: [
+        { version: "1.5.3", date: "December 22, 2026", fixes: [
           "Close buttons at the top of pop-ups, menus, and setup screens now work on the first tap without an invisible notification banner blocking them.",
           "Every button on iPhone and Android registers cleanly on the first tap, even when your thumb shifts slightly as you press.",
           "Opening the app or switching back to a programme automatically advances past a workout you already finished, while keeping any day you deliberately picked to repeat.",
           "You can now add, rename, and remove your own cardio machines on the Zone 2 LISS card alongside Incline Walk, Bike, and Elliptical."
         ] },
-        { version: "1.5.2", date: "December 21, 2026", lines: [
+        { version: "1.5.2", date: "December 21, 2026", fixes: [
           "5/3/1 holds your wave week when you miss a prescribed rep target or run a deload session, and drops the training max 10% back to Week 1 after three straight misses.",
           "The Muscle Volume Audit in Stats now counts only sessions from your active programme, so its set totals and percentages match the blueprint it compares against.",
           "Starting Strength and StrongLifts 5×5 count their two workouts cleanly (2 workouts · 3d/wk) and show an A/B rotation checkpoint instead of announcing the programme complete.",
           "Every pop-up, drawer, workout picker, and onboarding screen clears the Dynamic Island and home indicator in portrait and landscape, and a slight finger drift on a button tap still lands on the first try.",
           "Repeat the block resets you cleanly to Day 1 with clear button priority against Deload, and every workout-picker block header fits on one line with its duration estimate."
         ] },
-        { version: "1.5.1", date: "December 21, 2026", lines: [
+        { version: "1.5.1", date: "December 21, 2026", fixes: [
           "First-run setup is now a full-screen guide that recommends the right split for your training week, and you can run it again any time from the cycle picker.",
           "Seven more programmes are built in: Bro Split, Arnold Split, PHUL, PHAT, Starting Strength, StrongLifts 5×5, and 5/3/1, with automatic weight progression on Starting Strength, StrongLifts 5×5, and 5/3/1.",
           "The cycle bar shows the full programme name, every split has its own day colours and Stats filters, switching cycle remembers which workout you were on, CSV exports include a Cycle column, and the 1RM matrix stays accurate on higher-rep sets."
         ] },
-        { version: "1.5.0", date: "December 21, 2026", lines: [
+        { version: "1.5.0", date: "December 21, 2026", fixes: [
           "You can now choose between Push / Pull / Legs, Upper / Lower, and Full Body, and switch cycle from the top of the Train tab while keeping your edits on each.",
           "A new install asks three quick questions after the welcome screen to pick your cycle, set volume, and preferred equipment.",
           "Upper / Lower and Full Body each come with their own workouts, five-way exercise swaps, and four-step warm-ups."
         ] },
-        { version: "1.4.19", date: "December 21, 2026", lines: [
+        { version: "1.4.19", date: "December 21, 2026", fixes: [
           "Exercise names are shorter, so a name fits on two lines on a phone instead of three.",
           "The icons on a workout card have more room around them, so they are easier to hit.",
           "The setup note on a card uses a pencil instead of the word Edit."
         ] },
-        { version: "1.4.18", date: "December 21, 2026", lines: [
+        { version: "1.4.18", date: "December 21, 2026", fixes: [
           "The Swap and Edit buttons on a workout card are two icons now, so the exercise name has more room.",
           "The number of swaps available sits as a small badge on the swap icon.",
           "Every line on this page starts with a bullet, so each change reads as its own item."
         ] },
-        { version: "1.4.17", date: "December 21, 2026", lines: [
+        { version: "1.4.17", date: "December 21, 2026", fixes: [
           "You can now change the programme itself: rename an exercise, change its sets, reps or rest, move it up or down in the day, add one, or remove one.",
           "Your changes are saved with your training, so they come back in a backup and on a new phone.",
           "Settings has a What's New page at the bottom, which is this."
         ] },
-        { version: "1.4.16", date: "December 21, 2026", lines: [
+        { version: "1.4.16", date: "December 21, 2026", fixes: [
           "Every workout now has its own warm-up, written for what that day actually trains.",
           "The warm-up rows are plain sentences with a count or a time, so you can read them at a glance.",
           "The error-report paragraph is gone from the backup screen."
         ] },
-        { version: "1.4.15", date: "December 21, 2026", lines: [
+        { version: "1.4.15", date: "December 21, 2026", fixes: [
           "The app keeps five automatic backups of your training on the phone, so a bad edit or a wipe can be undone.",
           "Restoring a backup now checks the file and tells you what is in it before it replaces anything.",
           "A quiet reminder appears above the deck when it has been a long time since your last backup."
         ] },
-        { version: "1.4.14", date: "December 21, 2026", lines: [
+        { version: "1.4.14", date: "December 21, 2026", fixes: [
           "Menus now rise and settle into place instead of appearing, and close with their own motion.",
           "The keyboard no longer covers the buttons in a pop-up that has a text field.",
           "The coach introduces itself as Atlas."
         ] },
-        { version: "1.4.13", date: "December 21, 2026", lines: [
+        { version: "1.4.13", date: "December 21, 2026", fixes: [
           "A smoothness pass. Menus open without stutter and switching screens no longer redraws the whole app.",
           "The animation work moved onto the parts of the screen that can move without the phone working hard."
         ] },
-        { version: "1.4.12", date: "December 21, 2026", lines: [
+        { version: "1.4.12", date: "December 21, 2026", fixes: [
           "Finishing the sixth workout of a block now shows a card: the six sessions, the total weight moved, and the personal bests you hit.",
           "From there you choose to repeat the block or to deload.",
           "The home screen icons are now made from the app's own icon art, so the two match."
         ] },
-        { version: "1.4.11", date: "December 21, 2026", lines: [
+        { version: "1.4.11", date: "December 21, 2026", fixes: [
           "Tap any lift in Stats to see its load over time as a line, with your personal bests marked on it.",
           "The app now says plainly when a lift has stalled, or when you are adding volume faster than you can recover from.",
           "A home screen widget shows your next workout and the volume of your last session."
         ] },
-        { version: "1.4.10", date: "December 21, 2026", lines: [
+        { version: "1.4.10", date: "December 21, 2026", fixes: [
           "Moving between the weight and rep cells keeps the keyboard up, so it is one tap per cell instead of two."
         ] },
-        { version: "1.4.9", date: "December 21, 2026", lines: [
+        { version: "1.4.9", date: "December 21, 2026", fixes: [
           "The app no longer tells you the icon did not change when it did. Changing the icon now just happens.",
           "The screen behind an open sheet no longer scrolls while the sheet is up."
         ] },
-        { version: "1.4.8", date: "December 21, 2026", lines: [
+        { version: "1.4.8", date: "December 21, 2026", fixes: [
           "If you swap an exercise after logging sets on it, the session can still be finished, and those sets are saved under the exercise you actually did."
         ] },
-        { version: "1.4.7", date: "December 21, 2026", lines: [
+        { version: "1.4.7", date: "December 21, 2026", fixes: [
           "Swapping an exercise that has sets logged now asks first and tells you how many sets it will clear, with an undo.",
           "Flipping the shift toggle in the middle of a session no longer shows zero sets.",
           "Deleting a session from the logbook is one tap, with an undo."
         ] },
-        { version: "1.4.6", date: "December 21, 2026", lines: [
+        { version: "1.4.6", date: "December 21, 2026", fixes: [
           "The muscle audit now counts what you actually logged, including exercises you added or swapped.",
           "The app stops claiming the icon did not change when it did.",
           "Finish is guarded so an empty session cannot be saved by accident, and adding an exercise with a name already in the day warns you."
         ] },
-        { version: "1.4.5", date: "December 20, 2026", lines: [
+        { version: "1.4.5", date: "December 20, 2026", fixes: [
           "Exercise pictures now cover 119 of the 180 exercise options, and the rest say there is no picture instead of showing the wrong one."
         ] },
-        { version: "1.4.4", date: "December 20, 2026", lines: [
+        { version: "1.4.4", date: "December 20, 2026", fixes: [
           "Every exercise can show a picture of the movement, with where it came from and its licence.",
           "The NEXT badge on the workout picker is fixed.",
           "The app reports the icon your phone is actually using instead of assuming the change worked."
         ] },
-        { version: "1.4.3", date: "December 20, 2026", lines: [
+        { version: "1.4.3", date: "December 20, 2026", fixes: [
           "The extra picture on notifications is gone for good.",
           "The small icon on a notification now follows your theme."
         ] },
-        { version: "1.4.2", date: "December 20, 2026", lines: [
+        { version: "1.4.2", date: "December 20, 2026", fixes: [
           "The rest timer on the lock screen now takes the colours of your theme, with a mark for each one."
         ] },
-        { version: "1.4.1", date: "December 20, 2026", lines: [
+        { version: "1.4.1", date: "December 20, 2026", fixes: [
           "Coach and Tools moved to the bottom bar.",
           "Every exercise has an Ask Atlas button that asks the coach how to do that movement, step by step.",
           "A welcome screen animates the Atlas mark and \"Your smartest gym companion\" when the app opens.",
           "Settings became a menu with its own screen for each section, and the version shown is the one actually installed."
         ] },
-        { version: "1.4.0", date: "December 20, 2026", lines: [
+        { version: "1.4.0", date: "December 20, 2026", fixes: [
           "A full visual rebuild in Apple's Liquid Glass style: eight themes, four glass densities and a floating bottom bar.",
           "Stats became a studio with tonnage charts, estimated 1RM, and a weekly muscle volume audit.",
           "Tools gained a plate loader, a 1RM matrix, and a bodyweight and waist tracker."
         ] },
-        { version: "1.3.2", date: "December 20, 2026", lines: [
+        { version: "1.3.2", date: "December 20, 2026", fixes: [
           "The coach sheet now uses Apple's own sheet, so it slides and morphs the way the system does.",
           "The rest timer shows the Atlas mark in the Dynamic Island and on the lock screen."
         ] },
-        { version: "1.2.0", date: "December 20, 2026", lines: [
+        { version: "1.2.0", date: "December 20, 2026", fixes: [
           "The coach sheet inside the app is real Liquid Glass, not a drawing of it.",
           "The rest timer became a Live Activity on the lock screen and in the Dynamic Island."
         ] },
-        { version: "1.1.0", date: "December 20, 2026", lines: [
+        { version: "1.1.0", date: "December 20, 2026", fixes: [
           "The app is now called Atlas, with its own icon.",
           "The coach moved to a cheaper model so it can run on the free plan."
         ] },
-        { version: "1.0", date: "December 20, 2026", lines: [
+        { version: "1.0", date: "December 20, 2026", fixes: [
           "The first installable build: the whole training app, wrapped so it installs on the iPhone."
         ] }
       ];
@@ -8184,19 +8177,30 @@
         };
       }
 
-      function sanitizeCoachNotesState(raw) {
+      function isInvalidPreOnboardingCoachNote(note, hasCompletedSession) {
+        if (!note) return true;
+        var sk = typeof note.sessionKey === "string" ? note.sessionKey.trim() : "";
+        if (!sk) return true;
+        if (!hasCompletedSession && sk.indexOf("idle_") === 0) return true;
+        return false;
+      }
+
+      function sanitizeCoachNotesState(raw, hasCompletedSessionOpt) {
         var out = createDefaultCoachNotesState();
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+        var hasHist = typeof hasCompletedSessionOpt === "boolean"
+          ? hasCompletedSessionOpt
+          : Boolean(state && Array.isArray(state.history) && state.history.length > 0);
         if (raw.active) {
           var cleanAct = sanitizeCoachNoteEntry(raw.active);
-          if (cleanAct && !cleanAct.dismissed && cleanAct.text && cleanAct.action) {
+          if (cleanAct && !cleanAct.dismissed && cleanAct.text && cleanAct.action && !isInvalidPreOnboardingCoachNote(cleanAct, hasHist)) {
             out.active = cleanAct;
           }
         }
         if (Array.isArray(raw.fired)) {
           for (var i = 0; i < raw.fired.length && out.fired.length < 60; i++) {
             var item = sanitizeCoachNoteEntry(raw.fired[i]);
-            if (item) out.fired.push(item);
+            if (item && !isInvalidPreOnboardingCoachNote(item, hasHist)) out.fired.push(item);
           }
         }
         if (raw.suppressedByDate && typeof raw.suppressedByDate === "object" && !Array.isArray(raw.suppressedByDate)) {
@@ -8228,7 +8232,7 @@
         }
         var rev = typeof raw.review === "string" ? raw.review.trim().slice(0, 400) : "";
         var tgt = typeof raw.target === "string" ? raw.target.trim().slice(0, 220) : "";
-        if (!rev || !tgt) return null;
+        if (!rev) return null;
         var atNum = Number(raw.at);
         return {
           sessionId: sid,
@@ -9137,7 +9141,7 @@
         cleanPositions[base.activeCycle] = activePosEntry;
         base.cyclePositions = cleanPositions;
         base.coachReview = sanitizeCoachReviewState(p && p.coachReview);
-        base.coachNotes = sanitizeCoachNotesState(p && p.coachNotes);
+        base.coachNotes = sanitizeCoachNotesState(p && p.coachNotes, Array.isArray(base.history) && base.history.length > 0);
         base.visibleFeatures = enforceVisibleFeaturesDataSafety(sanitizeVisibleFeatures(p && p.visibleFeatures), base);
         base.toolPrefs = sanitizeToolPrefs(p && p.toolPrefs);
         return base;
@@ -9705,7 +9709,7 @@
       lastCommittedStateJson = safeStorageGet(STORAGE_KEY) || JSON.stringify(state);
       var bootHadStoredLogKeys = !!(state && state.logs && typeof state.logs === "object" && Object.keys(state.logs).length > 0);
       var activeTab = "train";
-      var settingsPage = "menu"; // menu | appearance | training | feedback | features | vault | whatsnew
+      var settingsPage = "menu"; // menu | appearance | training | coach | feedback | features | vault | whatsnew
       var toolsPage = "menu"; // menu | stats | plate | orm | intervals | pace | hrzones | profile | health
       var cardioSubView = "home"; // home | catalogue | history
       var keepCardioSubView = false;
@@ -10655,7 +10659,39 @@
       var ormWeightKg = 60;
       var ormReps = 8;
       var ormInputNotice = "";
-      var intervalInputNotice = "";
+      var intervalFieldInvalidNotices = { work: "", rest: "", rounds: "" };
+      var intervalInvalidOrder = [];
+      var intervalClampNotice = { field: "", msg: "" };
+      function setIntervalInvalidNotice(fieldKey, msg) {
+        if (!fieldKey) return;
+        intervalFieldInvalidNotices[fieldKey] = msg || "";
+        var idx = intervalInvalidOrder.indexOf(fieldKey);
+        if (idx >= 0) intervalInvalidOrder.splice(idx, 1);
+        if (msg) intervalInvalidOrder.push(fieldKey);
+      }
+      function setIntervalClampNotice(fieldKey, msg) {
+        intervalClampNotice.field = msg ? (fieldKey || "") : "";
+        intervalClampNotice.msg = msg || "";
+      }
+      function clearAllIntervalNotices() {
+        intervalFieldInvalidNotices.work = "";
+        intervalFieldInvalidNotices.rest = "";
+        intervalFieldInvalidNotices.rounds = "";
+        intervalInvalidOrder = [];
+        intervalClampNotice.field = "";
+        intervalClampNotice.msg = "";
+      }
+      function resolveActiveIntervalNotice() {
+        if (intervalClampNotice.msg) return intervalClampNotice.msg;
+        for (var i = intervalInvalidOrder.length - 1; i >= 0; i--) {
+          var fk = intervalInvalidOrder[i];
+          if (intervalFieldInvalidNotices[fk]) return intervalFieldInvalidNotices[fk];
+        }
+        return intervalFieldInvalidNotices.work || intervalFieldInvalidNotices.rest || intervalFieldInvalidNotices.rounds || "";
+      }
+      function intervalFieldKeyFromId(id) {
+        return id === "interval-work-inp" ? "work" : (id === "interval-rest-inp" ? "rest" : "rounds");
+      }
       var paceSpeedNotice = "";
       var paceRunNotice = "";
       var paceSplitNotice = "";
@@ -14413,6 +14449,9 @@
         if (draft.attemptedFinish && getCardioDraftElapsedSec(draft) < 60) {
           return "A cardio session needs at least a minute";
         }
+        if (draft.durationLimitMsg && !draft.detailsOpen) {
+          return draft.durationLimitMsg;
+        }
         return "";
       }
 
@@ -14648,12 +14687,53 @@
         return true;
       }
 
+      function getCardioDraftRawUnclampedSec(draft) {
+        if (!draft) return 0;
+        var minInpEl = (activeModal === "cardio-log") ? document.getElementById("cardio-min-input") : null;
+        var secInpEl = (activeModal === "cardio-log") ? document.getElementById("cardio-sec-input") : null;
+        if (minInpEl) draft.minStr = String(minInpEl.value || "").trim();
+        if (secInpEl) draft.secStr = String(secInpEl.value || "").trim();
+        if (draft.timerRunning && !minInpEl && !secInpEl) {
+          var nowMs0 = Date.now();
+          return Math.max(0, Math.floor((nowMs0 - (draft.timerStartedAtMs || nowMs0)) / 1000)) + (draft.timerBaseSec || 0);
+        }
+        if (draft.timerRunning) {
+          var nowMs1 = Date.now();
+          var liveRaw = Math.max(0, Math.floor((nowMs1 - (draft.timerStartedAtMs || nowMs1)) / 1000)) + (draft.timerBaseSec || 0);
+          var mLive = parseInt(draft.minStr, 10);
+          var sLive = parseInt(draft.secStr, 10);
+          var fieldRaw = ((isNaN(mLive) || mLive < 0) ? 0 : mLive) * 60 + ((isNaN(sLive) || sLive < 0) ? 0 : sLive);
+          return Math.max(liveRaw, fieldRaw);
+        }
+        var m0 = parseInt(draft.minStr, 10);
+        var s0 = parseInt(draft.secStr, 10);
+        if (isNaN(m0) || m0 < 0) m0 = 0;
+        if (isNaN(s0) || s0 < 0) s0 = 0;
+        return m0 * 60 + s0;
+      }
+
       function commitCardioDraftSave() {
         if (!cardioDraft) return false;
         var entry = resolveDraftCatalogueEntry(cardioDraft);
         if (!entry) {
           cardioDraft.attemptedFinish = true;
           cardioDraft.pickerOpen = true;
+          renderModal();
+          triggerHaptic("warning");
+          return false;
+        }
+        var maxCardioSec = MAX_CARDIO_MINUTES * 60;
+        var rawUnclampedSec = getCardioDraftRawUnclampedSec(cardioDraft);
+        if (rawUnclampedSec > maxCardioSec) {
+          stopCardioDraftTimer();
+          cardioDraft.durationEditedManually = true;
+          cardioDraft.detailsOpen = true;
+          cardioDraft.timerBaseSec = maxCardioSec;
+          cardioDraft.minStr = String(MAX_CARDIO_MINUTES);
+          cardioDraft.secStr = "0";
+          cardioDraft.durationLimitMsg = "Longest session is 24 hours";
+          recomputeCardioDraftCalories(cardioDraft);
+          persistActiveCardioDraft();
           renderModal();
           triggerHaptic("warning");
           return false;
@@ -15645,6 +15725,148 @@
         }
       }
 
+      function applyIntervalFieldSync(inp, isCommit) {
+        if (!inp) return;
+        var fk = intervalFieldKeyFromId(inp.id);
+        var maxDigI = fk === "rounds" ? 3 : 5;
+        var filtI = filterIntegerInputProgress(inp.value, maxDigI);
+        var tpI = ensureToolPrefs().intervals;
+        tpI.preset = "custom";
+        var syncStoppedClock = function () {
+          if (!intervalsTimerState.running) {
+            intervalsTimerState.phase = "work";
+            intervalsTimerState.round = 1;
+            intervalsTimerState.remMs = tpI.workSec * 1000;
+          }
+        };
+        if (filtI.hadMinus) {
+          if (fk === "work") {
+            tpI.workSec = 5;
+            inp.value = "5";
+            setIntervalInvalidNotice("work", "");
+            setIntervalClampNotice("work", "Min 5 s");
+          } else if (fk === "rest") {
+            tpI.restSec = 0;
+            inp.value = "0";
+            setIntervalInvalidNotice("rest", "");
+            setIntervalClampNotice("rest", "Min 0 s");
+          } else {
+            tpI.rounds = 1;
+            inp.value = "1";
+            setIntervalInvalidNotice("rounds", "");
+            setIntervalClampNotice("rounds", "Min 1 round");
+          }
+          syncStoppedClock();
+          saveState();
+          syncIntervalsOutputsInPlace();
+          return;
+        }
+        var cleanInt = filtI.text;
+        if (cleanInt === "") {
+          if (fk === "work") {
+            tpI.workSec = 5;
+            if (isCommit) {
+              inp.value = "5";
+              setIntervalInvalidNotice("work", "");
+              setIntervalClampNotice("work", "Min 5 s");
+            } else {
+              if (inp.value !== "") inp.value = "";
+              setIntervalClampNotice("", "");
+              setIntervalInvalidNotice("work", "Min 5 s");
+            }
+          } else if (fk === "rest") {
+            tpI.restSec = 0;
+            setIntervalInvalidNotice("rest", "");
+            if (isCommit) {
+              inp.value = "0";
+            } else {
+              if (inp.value !== "") inp.value = "";
+              if (filtI.hadInvalidChar) {
+                setIntervalClampNotice("rest", "Min 0 s");
+              } else {
+                setIntervalClampNotice("", "");
+              }
+            }
+          } else {
+            tpI.rounds = 1;
+            if (isCommit) {
+              inp.value = "1";
+              setIntervalInvalidNotice("rounds", "");
+              setIntervalClampNotice("rounds", "Min 1 round");
+            } else {
+              if (inp.value !== "") inp.value = "";
+              setIntervalClampNotice("", "");
+              setIntervalInvalidNotice("rounds", "Min 1 round");
+            }
+          }
+          syncStoppedClock();
+          saveState();
+          syncIntervalsOutputsInPlace();
+          return;
+        }
+        var parsedInt = parseInt(cleanInt, 10);
+        if (fk === "work") {
+          if (parsedInt > 3600) {
+            tpI.workSec = 3600;
+            inp.value = "3600";
+            setIntervalInvalidNotice("work", "");
+            setIntervalClampNotice("work", "Max 3600 s — set to 3600 s");
+          } else if (parsedInt === 0 || (isCommit && parsedInt < 5)) {
+            tpI.workSec = 5;
+            inp.value = "5";
+            setIntervalInvalidNotice("work", "");
+            setIntervalClampNotice("work", "Min 5 s");
+          } else if (parsedInt < 5) {
+            tpI.workSec = 5;
+            if (inp.value !== String(parsedInt)) inp.value = String(parsedInt);
+            setIntervalClampNotice("", "");
+            setIntervalInvalidNotice("work", "Min 5 s");
+          } else {
+            tpI.workSec = parsedInt;
+            if (inp.value !== String(parsedInt)) inp.value = String(parsedInt);
+            setIntervalInvalidNotice("work", "");
+            if (!isCommit) {
+              setIntervalClampNotice("work", filtI.hadInvalidChar ? "Min 5 s" : "");
+            }
+          }
+        } else if (fk === "rest") {
+          setIntervalInvalidNotice("rest", "");
+          if (parsedInt > 1800) {
+            tpI.restSec = 1800;
+            inp.value = "1800";
+            setIntervalClampNotice("rest", "Max 1800 s — set to 1800 s");
+          } else {
+            tpI.restSec = parsedInt;
+            if (inp.value !== String(parsedInt)) inp.value = String(parsedInt);
+            if (!isCommit) {
+              setIntervalClampNotice("rest", filtI.hadInvalidChar ? "Min 0 s" : "");
+            }
+          }
+        } else {
+          if (parsedInt > 99) {
+            tpI.rounds = 99;
+            inp.value = "99";
+            setIntervalInvalidNotice("rounds", "");
+            setIntervalClampNotice("rounds", "Max 99 rounds — set to 99");
+          } else if (parsedInt < 1) {
+            tpI.rounds = 1;
+            inp.value = "1";
+            setIntervalInvalidNotice("rounds", "");
+            setIntervalClampNotice("rounds", "Min 1 round");
+          } else {
+            tpI.rounds = parsedInt;
+            if (inp.value !== String(parsedInt)) inp.value = String(parsedInt);
+            setIntervalInvalidNotice("rounds", "");
+            if (!isCommit) {
+              setIntervalClampNotice("rounds", filtI.hadInvalidChar ? "Min 1 round" : "");
+            }
+          }
+        }
+        syncStoppedClock();
+        saveState();
+        syncIntervalsOutputsInPlace();
+      }
+
       function syncIntervalsOutputsInPlace() {
         var tpI = ensureToolPrefs().intervals;
         var totalPlanSec = tpI.workSec * tpI.rounds + (tpI.restSec * Math.max(0, tpI.rounds - 1));
@@ -15652,10 +15874,11 @@
         if (totEl) totEl.textContent = "Total " + formatIntervalPlanClock(totalPlanSec);
         var rndEl = document.getElementById("interval-round-label");
         if (rndEl) rndEl.textContent = "Round " + intervalsTimerState.round + " of " + tpI.rounds;
+        var activeIntNotice = resolveActiveIntervalNotice();
         var msgEl = document.getElementById("interval-derived-msg");
         if (msgEl) {
-          msgEl.innerHTML = intervalInputNotice
-            ? ('<div id="interval-limit-msg" class="derived-inline-msg" role="status">' + esc(intervalInputNotice) + '</div>')
+          msgEl.innerHTML = activeIntNotice
+            ? ('<div id="interval-limit-msg" class="derived-inline-msg" role="status">' + esc(activeIntNotice) + '</div>')
             : '';
         }
         var presetBtns = document.querySelectorAll('#view-tools [data-action="interval-preset"]');
@@ -16100,7 +16323,7 @@
                     '<input id="interval-rounds-inp" type="text" inputmode="numeric" value="' + esc(String(intCfg.rounds)) + '" class="glass-input" style="min-height:44px;height:44px;" />' +
                   '</div>' +
                 '</div>' +
-                '<div id="interval-derived-msg">' + (intervalInputNotice ? '<div id="interval-limit-msg" class="derived-inline-msg" role="status">' + esc(intervalInputNotice) + '</div>' : '') + '</div>' +
+                '<div id="interval-derived-msg">' + (resolveActiveIntervalNotice() ? '<div id="interval-limit-msg" class="derived-inline-msg" role="status">' + esc(resolveActiveIntervalNotice()) + '</div>' : '') + '</div>' +
                 '<div class="glass-well tabular" style="padding:16px 14px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">' +
                   '<div style="display:flex;align-items:center;gap:8px;">' +
                     '<span class="mini-tag" style="color:' + phaseColor + ';border-color:rgba(255,255,255,0.22);">' + phaseLbl + '</span>' +
@@ -16421,6 +16644,10 @@
           if (state.strobe) activeFb.push("Strobe");
           if (state.chime) activeFb.push("Chime");
           var fbSub = activeFb.length ? activeFb.join(" • ") : "All feedback muted";
+          var enabledCoachCnt = COACH_FEATURE_DEFS.filter(function (d) { return isFeatureVisible(d.key); }).length;
+          var coachSub = enabledCoachCnt === COACH_FEATURE_DEFS.length
+            ? ("All " + COACH_FEATURE_DEFS.length + " coach features on")
+            : (enabledCoachCnt + " of " + COACH_FEATURE_DEFS.length + " coach features on");
           var enabledFeatCnt = VISIBLE_FEATURE_DEFS.filter(function (d) { return isFeatureVisible(d.key); }).length;
           var featSub = enabledFeatCnt === VISIBLE_FEATURE_DEFS.length
             ? ("All " + VISIBLE_FEATURE_DEFS.length + " features shown")
@@ -16445,7 +16672,7 @@
             );
           };
 
-          var topMenuRows = [
+          var menuRows = [
             {
               page: "appearance",
               title: "Appearance & App Icon",
@@ -16457,10 +16684,13 @@
               title: "Training & Rest",
               sub: trainSub,
               icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>'
-            }
-          ];
-
-          var bottomMenuRows = [
+            },
+            {
+              page: "coach",
+              title: "Atlas Coach",
+              sub: coachSub,
+              icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>'
+            },
             {
               page: "features",
               title: "Visible Features",
@@ -16488,7 +16718,24 @@
             }
           ];
 
-          var coachGroupRowsHTML = COACH_FEATURE_DEFS.map(function (def) {
+          host.innerHTML =
+            '<div class="studio-stack">' +
+              '<div class="studio-card glass-panel">' +
+                '<div>' +
+                  '<span class="studio-kicker">Configuration</span>' +
+                  '<h2 class="studio-title">Settings</h2>' +
+                '</div>' +
+                '<div class="settings-menu-list">' +
+                  menuRows.map(renderMenuRowBtn).join("") +
+                '</div>' +
+              '</div>' +
+              (appVer ? '<div class="settings-version-foot tabular">Atlas ' + esc(appVer) + '</div>' : '') +
+            '</div>';
+          return;
+        }
+
+        if (settingsPage === "coach") {
+          var coachRowsHTML = COACH_FEATURE_DEFS.map(function (def) {
             var isOn = isFeatureVisible(def.key);
             return (
               '<div class="feat-row-wrap vibrancy-tile" data-feature-row="' + esc(def.key) + '">' +
@@ -16507,23 +16754,17 @@
 
           host.innerHTML =
             '<div class="studio-stack">' +
+              renderSettingsBackBar("Atlas Coach") +
               '<div class="studio-card glass-panel">' +
                 '<div>' +
-                  '<span class="studio-kicker">Configuration</span>' +
-                  '<h2 class="studio-title">Settings</h2>' +
+                  '<span class="studio-kicker">Coaching &amp; Privacy</span>' +
+                  '<h2 class="studio-title">Atlas Coach</h2>' +
+                  '<p class="studio-sub" style="margin-top:3px;">Choose which parts of Atlas Coach run and what personal context leaves your phone.</p>' +
                 '</div>' +
-                '<div class="settings-menu-list">' +
-                  topMenuRows.map(renderMenuRowBtn).join("") +
-                '</div>' +
-                '<div id="settings-atlas-coach-group" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">' +
-                  '<span class="section-cap" style="margin:2px 0 0;">Atlas Coach</span>' +
-                  coachGroupRowsHTML +
-                '</div>' +
-                '<div class="settings-menu-list" style="margin-top:4px;">' +
-                  bottomMenuRows.map(renderMenuRowBtn).join("") +
+                '<div id="settings-atlas-coach-group" style="display:flex;flex-direction:column;gap:8px;">' +
+                  coachRowsHTML +
                 '</div>' +
               '</div>' +
-              (appVer ? '<div class="settings-version-foot tabular">Atlas ' + esc(appVer) + '</div>' : '') +
             '</div>';
           return;
         }
@@ -16766,16 +17007,6 @@
                           '</ul>' +
                         '</div>';
                     }
-                  } else if (Array.isArray(item.plainLines) && item.plainLines.length > 0) {
-                    bodyListsHTML =
-                      '<div class="whats-new-plain">' +
-                        item.plainLines.map(function (ln) { return '<p class="whats-new-plain-line">' + esc(ln) + '</p>'; }).join("") +
-                      '</div>';
-                  } else if (Array.isArray(item.lines) && item.lines.length > 0) {
-                    bodyListsHTML =
-                      '<ul class="whats-new-list">' +
-                        item.lines.map(function (ln) { return '<li>' + esc(ln) + '</li>'; }).join("") +
-                      '</ul>';
                   }
                   return (
                     '<div class="glass-well whats-new-entry" data-version="' + esc(item.version) + '" style="padding:12px 13px;border-radius:16px;display:flex;flex-direction:column;gap:6px;">' +
@@ -20555,7 +20786,7 @@
 
         if (act === "open-settings-page") {
           var pg = btn.getAttribute("data-page") || "menu";
-          if (["appearance", "training", "features", "feedback", "vault", "whatsnew"].indexOf(pg) < 0) return;
+          if (["appearance", "training", "coach", "features", "feedback", "vault", "whatsnew"].indexOf(pg) < 0) return;
           triggerHaptic("light");
           settingsPage = pg;
           tappedLockedFeatureKey = "";
@@ -20615,7 +20846,7 @@
           triggerHaptic("light");
           plateInputNotice = "";
           ormInputNotice = "";
-          intervalInputNotice = "";
+          clearAllIntervalNotices();
           paceSpeedNotice = "";
           paceRunNotice = "";
           paceSplitNotice = "";
@@ -22195,7 +22426,7 @@
           else if (pKey === "emom") { tpInt.preset = "emom"; tpInt.workSec = 60; tpInt.restSec = 0; tpInt.rounds = 10; }
           else if (pKey === "norwegian") { tpInt.preset = "norwegian"; tpInt.workSec = 240; tpInt.restSec = 180; tpInt.rounds = 4; }
           else if (pKey === "3030") { tpInt.preset = "3030"; tpInt.workSec = 30; tpInt.restSec = 30; tpInt.rounds = 10; }
-          intervalInputNotice = "";
+          clearAllIntervalNotices();
           resetIntervalsTimerToPrefs();
           saveState();
           triggerHaptic("selection");
@@ -23344,71 +23575,7 @@
           return;
         }
         if (inp && (inp.id === "interval-work-inp" || inp.id === "interval-rest-inp" || inp.id === "interval-rounds-inp")) {
-          var maxDigI = inp.id === "interval-rounds-inp" ? 3 : 5;
-          var filtI = filterIntegerInputProgress(inp.value, maxDigI);
-          var tpI = ensureToolPrefs().intervals;
-          tpI.preset = "custom";
-          if (filtI.hadMinus) {
-            inp.value = "";
-            intervalInputNotice = inp.id === "interval-work-inp"
-              ? "Min 5 s"
-              : (inp.id === "interval-rest-inp" ? "Min 0 s" : "Min 1 round");
-            syncIntervalsOutputsInPlace();
-            return;
-          }
-          var cleanInt = filtI.text;
-          if (inp.value !== cleanInt) inp.value = cleanInt;
-          if (cleanInt === "") {
-            intervalInputNotice = inp.id === "interval-work-inp"
-              ? "Min 5 s"
-              : (inp.id === "interval-rounds-inp" ? "Min 1 round" : (filtI.hadInvalidChar ? "Min 0 s" : ""));
-            if (inp.id === "interval-rest-inp") {
-              tpI.restSec = 0;
-              saveState();
-            }
-            syncIntervalsOutputsInPlace();
-            return;
-          }
-          var parsedInt = parseInt(cleanInt, 10);
-          intervalInputNotice = filtI.hadInvalidChar
-            ? (inp.id === "interval-work-inp" ? "Min 5 s" : (inp.id === "interval-rest-inp" ? "Min 0 s" : "Min 1 round"))
-            : "";
-          if (inp.id === "interval-work-inp") {
-            if (parsedInt > 3600) {
-              tpI.workSec = 3600;
-              inp.value = "3600";
-              intervalInputNotice = "Max 3600 s — set to 3600 s";
-            } else if (parsedInt < 5) {
-              intervalInputNotice = "Min 5 s";
-            } else {
-              tpI.workSec = parsedInt;
-            }
-          } else if (inp.id === "interval-rest-inp") {
-            if (parsedInt > 1800) {
-              tpI.restSec = 1800;
-              inp.value = "1800";
-              intervalInputNotice = "Max 1800 s — set to 1800 s";
-            } else {
-              tpI.restSec = parsedInt;
-            }
-          } else if (inp.id === "interval-rounds-inp") {
-            if (parsedInt > 99) {
-              tpI.rounds = 99;
-              inp.value = "99";
-              intervalInputNotice = "Max 99 rounds — set to 99";
-            } else if (parsedInt < 1) {
-              intervalInputNotice = "Min 1 round";
-            } else {
-              tpI.rounds = parsedInt;
-            }
-          }
-          if (!intervalsTimerState.running) {
-            intervalsTimerState.phase = "work";
-            intervalsTimerState.round = 1;
-            intervalsTimerState.remMs = tpI.workSec * 1000;
-          }
-          saveState();
-          syncIntervalsOutputsInPlace();
+          applyIntervalFieldSync(inp, false);
           return;
         }
         if (inp && (inp.id === "pace-speed-inp" || inp.id === "pace-min-inp" || inp.id === "pace-sec-inp" || inp.id === "pace-split-min-inp" || inp.id === "pace-split-sec-inp")) {
@@ -24167,6 +24334,10 @@
 
       document.addEventListener("focusout", function (e) {
         var inp = e.target;
+        if (inp && (inp.id === "interval-work-inp" || inp.id === "interval-rest-inp" || inp.id === "interval-rounds-inp")) {
+          applyIntervalFieldSync(inp, true);
+          return;
+        }
         if (!inp || !inp.getAttribute) return;
         var field = inp.getAttribute("data-input-field");
         if (field !== "kg" && field !== "reps") return;
@@ -24310,47 +24481,7 @@
           return;
         }
         if (inp && (inp.id === "interval-work-inp" || inp.id === "interval-rest-inp" || inp.id === "interval-rounds-inp")) {
-          var tpIChg = ensureToolPrefs().intervals;
-          if (inp.id === "interval-work-inp") {
-            var wParsed = parseInt(inp.value, 10);
-            if (isNaN(wParsed) || wParsed < 5) {
-              tpIChg.workSec = 5;
-              inp.value = "5";
-              intervalInputNotice = "Min 5 s — set to 5 s";
-            } else if (wParsed > 3600) {
-              tpIChg.workSec = 3600;
-              inp.value = "3600";
-              intervalInputNotice = "Max 3600 s — set to 3600 s";
-            }
-          } else if (inp.id === "interval-rest-inp") {
-            var rParsed = parseInt(inp.value, 10);
-            if (isNaN(rParsed) || rParsed < 0) {
-              tpIChg.restSec = 0;
-              inp.value = "0";
-            } else if (rParsed > 1800) {
-              tpIChg.restSec = 1800;
-              inp.value = "1800";
-              intervalInputNotice = "Max 1800 s — set to 1800 s";
-            }
-          } else if (inp.id === "interval-rounds-inp") {
-            var rnParsed = parseInt(inp.value, 10);
-            if (isNaN(rnParsed) || rnParsed < 1) {
-              tpIChg.rounds = 1;
-              inp.value = "1";
-              intervalInputNotice = "Min 1 round — set to 1";
-            } else if (rnParsed > 99) {
-              tpIChg.rounds = 99;
-              inp.value = "99";
-              intervalInputNotice = "Max 99 rounds — set to 99";
-            }
-          }
-          if (!intervalsTimerState.running) {
-            intervalsTimerState.phase = "work";
-            intervalsTimerState.round = 1;
-            intervalsTimerState.remMs = tpIChg.workSec * 1000;
-          }
-          saveState();
-          syncIntervalsOutputsInPlace();
+          applyIntervalFieldSync(inp, true);
           return;
         }
         if (inp && (inp.id === "body-weight-inp" || inp.id === "body-waist-inp")) {
@@ -24812,7 +24943,8 @@
           return;
         }
         if (id === "interval-work-inp" || id === "interval-rest-inp" || id === "interval-rounds-inp") {
-          intervalInputNotice = id === "interval-work-inp" ? "Min 5 s" : (id === "interval-rest-inp" ? "Min 0 s" : "Min 1 round");
+          var fkMinus = intervalFieldKeyFromId(id);
+          setIntervalClampNotice(fkMinus, fkMinus === "work" ? "Min 5 s" : (fkMinus === "rest" ? "Min 0 s" : "Min 1 round"));
           syncIntervalsOutputsInPlace();
           return;
         }
@@ -27011,13 +27143,16 @@
         var st = getWorkoutStats(wk.id);
         var totalDays = Math.max(1, WORKOUT_ORDER.length);
         var openIdx = Math.max(0, WORKOUT_ORDER.indexOf(wk.id));
-        var followingId = WORKOUT_ORDER[(openIdx + 1) % totalDays] || wk.id;
+        var followingIdx = totalDays > 1 ? ((openIdx + 1) % totalDays) : 0;
+        var followingId = WORKOUT_ORDER[followingIdx] || wk.id;
         var followingWk = getWorkoutById(followingId) || wk;
-        var queuedWk = getWorkoutById(state.nextWorkoutId) || wk;
-        var queuedIdx = Math.max(0, WORKOUT_ORDER.indexOf(queuedWk.id));
-        var tomorrowWk = (queuedWk.id !== wk.id) ? queuedWk : followingWk;
-        var tomorrowIdx = Math.max(0, WORKOUT_ORDER.indexOf(tomorrowWk.id));
+        var rawNextIdx = WORKOUT_ORDER.indexOf(state.nextWorkoutId);
+        var queuedIdx = (rawNextIdx >= 0 && WORKOUT_ORDER[rawNextIdx] !== wk.id) ? rawNextIdx : followingIdx;
+        var queuedWk = getWorkoutById(WORKOUT_ORDER[queuedIdx]) || followingWk;
+        var tomorrowWk = queuedWk;
+        var tomorrowIdx = queuedIdx;
         var lapInfo = getCycleLapInfo(actCycId, state);
+        var opensNextLap = totalDays > 1 && openIdx === (totalDays - 1) && queuedIdx === 0;
         var snapLabels = computeDayLabels(wk);
         var sharePersonal = isFeatureVisible("shareDetails");
         var plannedFreq = computePlannedWeeklyFrequency(cycMeta, totalDays, state);
@@ -27036,11 +27171,14 @@
           var d = getWorkoutById(id);
           return "Day " + (idx + 1) + " " + sanitizeSnapshotField(d ? d.title : id, 34);
         }).join(" -> ");
+        var queuedDayNote = "Day " + (queuedIdx + 1) + " of " + totalDays + (opensNextLap ? (", opens Lap " + (lapInfo.currentLap + 1)) : "");
+        var followingClause = (queuedWk.id !== followingWk.id)
+          ? (". Following workout after today: " + sanitizeSnapshotField(followingWk.title, 44) + " (Day " + (followingIdx + 1) + " of " + totalDays + ")")
+          : "";
         lines.push(
           "Position: Day " + (openIdx + 1) + " of " + totalDays + " open: " + sanitizeSnapshotField(wk.title, 44) +
           " (group " + sanitizeSnapshotField(wk.cycle, 12) + "). Queued next: " + sanitizeSnapshotField(queuedWk.title, 44) +
-          " (Day " + (queuedIdx + 1) + " of " + totalDays + "). Following workout after today: " +
-          sanitizeSnapshotField(followingWk.title, 44) + " (Day " + ( WORKOUT_ORDER.indexOf(followingWk.id) + 1 ) + " of " + totalDays + "). Order: " + orderSummary + "."
+          " (" + queuedDayNote + ")" + followingClause + ". Order: " + orderSummary + "."
         );
         lines.push(
           "Lap: Lap " + lapInfo.currentLap + " in progress (" + plural(lapInfo.completedLaps, "full lap") +
@@ -27075,7 +27213,7 @@
           lines.push(buildHealthFlagsSnapshotLine(state));
         }
         lines.push("Track: " + (state.shiftMode ? "post-12h shift (machine track)" : "fresh / off-day (standard track)"));
-        lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + st.vol + " kg tonnage, about " + st.remMin + " min left.");
+        lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + (Number(st.vol) || 0).toLocaleString("en-US") + " kg tonnage, about " + st.remMin + " min left.");
         lines.push(
           "Weekly hard sets (7d): Chest " + (wSets[0] || 0) +
           ", Back " + (wSets[1] || 0) +
@@ -27107,7 +27245,7 @@
             recentLines.push(
               "- " + formatShortDate(h.timestamp) + " [" + sanitizeSnapshotField(hCycMeta.shortName || hCycMeta.name, 22) + "]: " +
               sanitizeSnapshotField(h.workoutName, 36) + ", " + h.completedSets + "/" + plural(h.totalSets, "set") +
-              ", " + h.tonnageKg + " kg" +
+              ", " + (Number(h.tonnageKg) || 0).toLocaleString("en-US") + " kg" +
               (h.overloads && h.overloads.length ? ", overload on " + sanitizeSnapshotField(h.overloads.join(", "), 70) : "")
             );
           });
@@ -27212,7 +27350,7 @@
               '</div>' +
             '</div>' +
             '<p class="coach-feed-body">' + esc(rev.review) + '</p>' +
-            '<p class="coach-feed-next"><strong>Next time:</strong> ' + esc(rev.target) + '</p>' +
+            (rev.target ? ('<p class="coach-feed-next"><strong>Next time:</strong> ' + esc(rev.target) + '</p>') : '') +
           '</div>';
       }
 
@@ -27306,7 +27444,7 @@
             if (String(coachReviewInFlightId) === String(sessionId)) {
               coachReviewInFlightId = null;
             }
-            if (!data || !data.ok || typeof data.review !== "string" || typeof data.target !== "string") return;
+            if (!data || !data.ok || typeof data.review !== "string" || (data.target !== undefined && typeof data.target !== "string")) return;
             if (!isFeatureVisible("sessionReview")) return;
             var latest = (state && Array.isArray(state.history) && state.history.length > 0) ? state.history[0] : null;
             if (!latest || String(latest.id) !== String(sessionId)) return;
@@ -27333,14 +27471,24 @@
         }
       }
 
+      function isCoachNoteAppReady() {
+        if (!state) return false;
+        if (state.onboardingSeen !== true) return false;
+        if (onboardingOpen) return false;
+        if (onboardingFromSummary) return false;
+        if (!appBootComplete) return false;
+        if (!Array.isArray(state.history) || state.history.length === 0) return false;
+        return true;
+      }
+
       function renderCoachNoteSlot() {
         var slot = document.getElementById("coach-note-slot");
         if (!slot) return;
-        if (!isFeatureVisible("liveCoachNotes") || onboardingOpen || onboardingFromSummary) {
+        if (!isFeatureVisible("liveCoachNotes") || !isCoachNoteAppReady()) {
           slot.innerHTML = "";
           return;
         }
-        var cn = sanitizeCoachNotesState(state && state.coachNotes);
+        var cn = sanitizeCoachNotesState(state && state.coachNotes, true);
         var active = cn.active;
         if (!active || active.dismissed || !active.text || !active.action) {
           slot.innerHTML = "";
@@ -27702,8 +27850,17 @@
 
       function evaluateCoachNotes(context) {
         if (!isFeatureVisible("liveCoachNotes")) return null;
-        if (!state || onboardingOpen || onboardingFromSummary) return null;
+        if (!state) return null;
         var ctx = context || { triggerSource: "appOpen" };
+        if (ctx.triggerSource === "appOpen") {
+          if (state.onboardingSeen !== true) return null;
+          if (onboardingOpen) return null;
+          if (onboardingFromSummary) return null;
+          if (!appBootComplete) return null;
+          if (!Array.isArray(state.history) || state.history.length === 0) return null;
+        } else if (state.onboardingSeen !== true || onboardingOpen || onboardingFromSummary || !appBootComplete) {
+          return null;
+        }
         if (!isSafeCoachNoteDeliveryWindow(ctx.triggerSource)) return null;
         if (coachNoteInFlight) return null;
 
@@ -28218,7 +28375,9 @@
       pushWidgetSnapshot();
       initCoach();
       hydrateOfflineMediaForStoredHistory();
-      evaluateCoachNotes({ triggerSource: "appOpen" });
+      if (state && state.onboardingSeen === true && !onboardingOpen && !onboardingFromSummary && appBootComplete && Array.isArray(state.history) && state.history.length > 0) {
+        evaluateCoachNotes({ triggerSource: "appOpen" });
+      }
     })();
   </script>
 </body>
