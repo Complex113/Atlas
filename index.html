@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.9.3" />
+  <meta id="meta-app-version" name="app-version" content="1.9.4" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4093,6 +4093,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.9.4", date: "December 25, 2026", fixes: [
+          "A point is refused, and the digit behind it.",
+          "One sentence per field, about the field now.",
+          "Set-row messages read across the row."
+        ] },
         { version: "1.9.3", date: "December 25, 2026", fixes: [
           "Every number field says what it will not take.",
           "A dot or a minus is refused, and it says why.",
@@ -9782,9 +9787,12 @@
       }
       function renderEditExerciseNotices() {
         var el = document.getElementById("edit-ex-val-msg");
-        if (!el) return;
-        var msg = editExerciseValidationMessage();
-        el.innerHTML = msg ? ('<div class="derived-inline-msg" role="status">' + esc(msg) + '</div>') : "";
+        if (el) {
+          var msg = editExerciseValidationMessage();
+          el.innerHTML = msg ? ('<div class="derived-inline-msg" role="status">' + esc(msg) + '</div>') : "";
+        }
+        // the numeric-field sentences are part of the sheet's render, not a patch on top of it
+        if (window.__numSync) window.__numSync();
       }
       var editModalMode = "edit";
       var pendingEditConfirm = null;
@@ -17294,6 +17302,7 @@
         renderLiss();
         if (activeTab === "cardio") renderCardioView();
         if (activeTab === "tools") renderToolsView();
+        if (window.__numSync) window.__numSync();
         if (activeTab === "settings") renderSettingsView();
         syncCardioResumeBannerClock();
         renderRestDock();
@@ -28499,186 +28508,149 @@
   </script>
 <script>(function () {
   "use strict";
-  // One policy table for every numeric field. kind: "int" | "dec" | "range".
-  // floor/ceiling are the values the field accepts; unit is used in the message.
   var KG_MAX = 9999;
   var TABLE = {
-    "kg": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg", required: false },
-    "reps": { kind: "int", floor: 0, ceiling: 999, unit: "", required: false },
+    "kg": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
+    "reps": { kind: "int", floor: 0, ceiling: 999, unit: "" },
     "edit-ex-sets": { kind: "int", floor: 1, ceiling: 12, unit: "", required: true },
-    "edit-ex-reps": { kind: "range", required: true },
+    "edit-ex-reps": { kind: "range", required: true, repMax: 99 },
+    "edit-ex-rir": { kind: "range", repMax: 10, unit: " RIR" },
     "edit-ex-rest": { kind: "int", floor: 0, ceiling: 600, unit: " s", required: true },
-    "edit-ex-prog-load": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg", required: false },
-    "edit-ex-prog-tm": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg", required: false },
+    "edit-ex-prog-load": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
+    "edit-ex-prog-tm": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
     "add-ex-sets": { kind: "int", floor: 1, ceiling: 12, unit: "", required: true },
-    "add-ex-reps": { kind: "range", required: true },
+    "add-ex-reps": { kind: "range", required: true, repMax: 99 },
+    "add-ex-rir": { kind: "range", repMax: 10, unit: " RIR" },
     "add-ex-rest": { kind: "int", floor: 0, ceiling: 600, unit: " s", required: true },
-    "cardio-min-input": { kind: "int", floor: 0, ceiling: 1440, unit: " min", required: false },
-    "cardio-sec-input": { kind: "int", floor: 0, ceiling: 59, unit: " s", required: false, maxLen: 2 },
-    "cardio-kcal-input": { kind: "int", floor: 0, ceiling: 20000, unit: " kcal", required: false },
-    "cardio-dist-input": { kind: "dec", floor: 0, ceiling: 500, unit: " km", required: false },
-    "cardio-hr-input": { kind: "int", floor: 30, ceiling: 240, unit: " bpm", required: false },
+    "cardio-min-input": { kind: "int", floor: 0, ceiling: 1440, unit: " min" },
+    "cardio-sec-input": { kind: "int", floor: 0, ceiling: 59, unit: " s", maxLen: 2 },
+    "cardio-kcal-input": { kind: "int", floor: 0, ceiling: 20000, unit: " kcal" },
+    "cardio-dist-input": { kind: "dec", floor: 0, ceiling: 500, unit: " km" },
+    "cardio-hr-input": { kind: "int", floor: 30, ceiling: 240, unit: " bpm" },
     "liss-custom-input": { kind: "int", floor: 1, ceiling: 99, unit: " min", required: true, maxLen: 2 },
-    "tool-plate-input": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg", required: false },
-    "tool-orm-kg": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg", required: false },
+    "tool-plate-input": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
+    "tool-orm-kg": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
     "tool-orm-reps": { kind: "int", floor: 1, ceiling: 36, unit: " reps", required: true },
     "pace-speed-inp": { kind: "dec", floor: 1, ceiling: 40, unit: " km/h", required: true },
-    "pace-min-inp": { kind: "int", floor: 0, ceiling: 60, unit: " min", required: false },
-    "pace-sec-inp": { kind: "int", floor: 0, ceiling: 59, unit: " s", required: false, maxLen: 2 },
-    "pace-split-min-inp": { kind: "int", floor: 0, ceiling: 10, unit: " min", required: false },
-    "pace-split-sec-inp": { kind: "int", floor: 0, ceiling: 59, unit: " s", required: false, maxLen: 2 },
-    "hrz-rhr-inp": { kind: "int", floor: 30, ceiling: 120, unit: " bpm", required: false },
+    "pace-min-inp": { kind: "int", floor: 0, ceiling: 60, unit: " min" },
+    "pace-sec-inp": { kind: "int", floor: 0, ceiling: 59, unit: " s", maxLen: 2 },
+    "pace-split-min-inp": { kind: "int", floor: 0, ceiling: 10, unit: " min" },
+    "pace-split-sec-inp": { kind: "int", floor: 0, ceiling: 59, unit: " s", maxLen: 2 },
+    "hrz-rhr-inp": { kind: "int", floor: 30, ceiling: 120, unit: " bpm" },
     "interval-work-inp": { kind: "int", floor: 5, ceiling: 3600, unit: " s", required: true },
     "interval-rest-inp": { kind: "int", floor: 0, ceiling: 1800, unit: " s", required: true },
     "interval-rounds-inp": { kind: "int", floor: 1, ceiling: 99, unit: " rounds", required: true },
-    "body-weight-inp": { kind: "dec", floor: 0, ceiling: 400, unit: " kg", required: false },
-    "body-waist-inp": { kind: "dec", floor: 0, ceiling: 300, unit: " cm", required: false },
-    "profile-height-inp": { kind: "dec", floor: 80, ceiling: 260, unit: " cm", required: false },
-    "profile-birthyear-inp": { kind: "int", floor: 1920, ceiling: 2016, unit: "", required: false }
+    "body-weight-inp": { kind: "dec", floor: 0, ceiling: 400, unit: " kg" },
+    "body-waist-inp": { kind: "dec", floor: 0, ceiling: 300, unit: " cm" },
+    "profile-height-inp": { kind: "dec", floor: 80, ceiling: 260, unit: " cm" },
+    "profile-birthyear-inp": { kind: "int", floor: 1920, ceiling: 2016, unit: "" }
   };
 
-  var pending = {};   // key -> message text to paint after the app's own handlers run
+  var refusal = {};   // key -> { msg, value } : the last thing refused, and the value it belongs to
+  var dotGuard = {};  // key -> the dot was refused, so the digit behind it is refused too
 
   function keyOf(el) {
     if (!el) return "";
     if (el.id && TABLE[el.id]) return el.id;
     var f = el.getAttribute && el.getAttribute("data-input-field");
-    if (f && TABLE[f]) return f;
+    return f && TABLE[f] ? f : "";
+  }
+  function policyFor(el) { var k = keyOf(el); return k ? TABLE[k] : null; }
+  function findField(key) {
+    return document.getElementById(key) || document.querySelector('[data-input-field="' + key + '"]');
+  }
+  function hostFor(el) {
+    var row = el.closest ? el.closest(".set-row") : null;
+    if (row && row.parentElement) return { host: row.parentElement, after: row };
+    return { host: el.closest ? (el.closest(".glass-well") || el.parentElement) : el.parentElement,
+             after: el.parentElement || el };
+  }
+
+  // The one sentence for this field, from its state right now.
+  function messageFor(key) {
+    var el = findField(key);
+    if (!el) return "";
+    var pol = TABLE[key];
+    var v = String(el.value == null ? "" : el.value).trim();
+    var ref = refusal[key];
+    if (ref) {
+      if (ref.value === null) { ref.value = v; return ref.msg; }
+      if (ref.value === v) return ref.msg;
+      // digits typed after the refusal do not undo it: the refused thing is still the last event
+      if (v.indexOf(ref.value) === 0) { ref.value = v; return ref.msg; }
+      delete refusal[key];
+    }
+    if (v === "") return pol.required ? "This field cannot be empty." : "";
+    if (pol.kind === "range") return "";
+    var num = parseFloat(v);
+    if (!isFinite(num)) return "";
+    if (num > pol.ceiling) return "Max " + pol.ceiling + pol.unit + " — set to " + pol.ceiling + pol.unit + ".";
+    if (num < pol.floor) return "Min " + pol.floor + pol.unit + " — this field accepts " + pol.floor + " to " + pol.ceiling + pol.unit + ".";
     return "";
   }
 
-  function policyFor(el) {
-    var k = keyOf(el);
-    return k ? TABLE[k] : null;
-  }
-
-  function findField(key) {
-    var byId = document.getElementById(key);
-    if (byId) return byId;
-    return document.querySelector('[data-input-field="' + key + '"]');
-  }
-
   function slotFor(el, key) {
-    if (!el) return null;
-    var host = el.closest ? (el.closest(".glass-well") || el.parentElement) : el.parentElement;
-    if (!host) return null;
-    var slot = host.querySelector('[data-num-msg="' + key + '"]');
+    var h = hostFor(el);
+    if (!h || !h.host) return null;
+    var slot = h.host.querySelector('[data-num-msg="' + key + '"]');
     if (!slot) {
       slot = document.createElement("div");
       slot.setAttribute("data-num-msg", key);
       slot.className = "derived-inline-msg";
       slot.setAttribute("role", "status");
-      // sit directly under the field, inside its own container
-      var anchor = el.parentElement || host;
-      anchor.appendChild(slot);
+      slot.style.gridColumn = "1 / -1";
+      slot.style.width = "100%";
+      if (h.after && h.after.parentElement === h.host && h.after.nextSibling) {
+        h.host.insertBefore(slot, h.after.nextSibling);
+      } else if (h.after && h.after.parentElement === h.host) {
+        h.host.appendChild(slot);
+      } else {
+        h.host.appendChild(slot);
+      }
     }
     return slot;
   }
 
-  function paint(key, text) {
-    var el = findField(key);
-    if (!el) return;
-    var slot = slotFor(el, key);
-    if (!slot) return;
-    if (text) {
-      var host = slot.parentElement;
-      if (host) {
-        var others = host.querySelectorAll(".derived-inline-msg, .set-limit-msg");
-        for (var i = 0; i < others.length; i++) {
-          if (others[i] === slot) continue;
-          others[i].textContent = "";
-          others[i].style.display = "none";
+  // Called after every render and after every keystroke: the message is a function
+  // of the field's state, so a render cannot lose it and a stale sentence cannot survive.
+  function sync(key) {
+    var keys = key ? [key] : Object.keys(TABLE);
+    var painted = false;
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var el = findField(k);
+      if (!el) continue;
+      var text = messageFor(k);
+      var slot = slotFor(el, k);
+      if (!slot) continue;
+      if (text) {
+        var node = el;
+        for (var d = 0; d < 4 && node; d++) {
+          var others = node.querySelectorAll ? node.querySelectorAll(".derived-inline-msg, .set-limit-msg") : [];
+          for (var j = 0; j < others.length; j++) {
+            if (others[j] === slot) continue;
+            others[j].textContent = "";
+            others[j].style.display = "none";
+          }
+          node = node.parentElement;
         }
+        slot.textContent = text;
+        slot.style.display = "";
+        var shared = document.getElementById("edit-ex-val-msg");
+        if (shared) shared.textContent = "";
+        painted = true;
+      } else {
+        slot.textContent = "";
+        slot.style.display = "none";
       }
-      slot.textContent = text;
-      slot.style.display = "";
-    } else {
-      slot.textContent = "";
-      slot.style.display = "none";
     }
+    return painted;
   }
+  window.__numSync = sync;
 
-  function clearAll(exceptKey) {
-    var nodes = document.querySelectorAll("[data-num-msg]");
-    for (var i = 0; i < nodes.length; i++) {
-      var k = nodes[i].getAttribute("data-num-msg");
-      if (exceptKey && k === exceptKey) continue;
-      nodes[i].textContent = "";
-      nodes[i].style.display = "none";
-    }
-  }
-
-  // A refused character keeps its message until the field is left or emptied:
-  // otherwise the next digit would wipe it and the dot would look swallowed.
-  var sticky = {};
-
-  function schedule(key, text, refuse) {
-    if (refuse) sticky[key] = text;
-    var shown = refuse ? text : (sticky[key] ? (sticky[key] + (text ? " " + text : "")) : text);
-    pending[key] = shown;
-    var paintOnce = function () {
-      if (pending[key] !== shown) return;   // a newer keystroke owns the slot
-      paint(key, shown);
-    };
-    // the app can rewrite the field after our tick, so paint again once it has settled
-    setTimeout(paintOnce, 0);
-    setTimeout(paintOnce, 90);
-    setTimeout(paintOnce, 220);
-  }
-
-  function clearSticky(key) {
-    if (key) { delete sticky[key]; return; }
-    sticky = {};
-  }
-
-  function sanitize(el, pol) {
-    var raw = el.value;
-    var msgs = [];
-    var out = raw;
-    if (pol.kind === "range") {
-      var out = "";
-      var sawDash = false;
-      var dropped = false;
-      for (var i = 0; i < raw.length; i++) {
-        var ch = raw.charAt(i);
-        if (ch >= "0" && ch <= "9") { out += ch; continue; }
-        if (ch === "-" || ch === "\u2013" || ch === "\u2014") {
-          if (out.length === 0 || sawDash) { dropped = true; continue; }
-          sawDash = true; out += "\u2013"; continue;
-        }
-        dropped = true;
-      }
-      if (dropped && !msgs.length) msgs.push("Only digits and a single range dash like 6\u20138 are allowed here.");
-      if (out !== raw) el.value = out;
-      if (out === "" && pol.required) msgs.push("This field cannot be empty.");
-      return msgs;
-    }
-    var cleaned = raw.replace(pol.kind === "dec" ? /[^0-9.]/g : /[^0-9]/g, "");
-    if (/[-\u2212]/.test(raw)) msgs.push("No minus sign here — this field cannot go below zero.");
-    if (pol.kind === "int" && raw.indexOf(".") >= 0) msgs.push("Whole numbers only — no decimal point in this field.");
-    if (pol.kind === "dec") {
-      var first = cleaned.indexOf(".");
-      if (first >= 0) cleaned = cleaned.slice(0, first + 1) + cleaned.slice(first + 1).replace(/\./g, "");
-    }
-    if (cleaned !== raw) el.value = cleaned;
-    if (cleaned === "") {
-      if (pol.required) msgs.push("This field cannot be empty.");
-      return msgs;
-    }
-    if (pol.maxLen && cleaned.length > pol.maxLen) {
-      el.value = cleaned.slice(0, pol.maxLen);
-      msgs.push("Two digits only — " + pol.floor + " to " + pol.ceiling + pol.unit + ".");
-      return msgs;
-    }
-    var num = parseFloat(cleaned);
-    if (!isFinite(num)) return msgs;
-    if (num > pol.ceiling) {
-      el.value = String(pol.ceiling);
-      msgs.push("Max " + pol.ceiling + pol.unit + " — set to " + pol.ceiling + pol.unit + ".");
-    } else if (num < pol.floor) {
-      msgs.push("Min " + pol.floor + pol.unit + " — this field accepts " + pol.floor + " to " + pol.ceiling + pol.unit + ".");
-    }
-    return msgs;
+  function refuse(key, msg, el) {
+    refusal[key] = { msg: msg, value: null };
+    sync(key);
   }
 
   document.addEventListener("keydown", function (e) {
@@ -28686,46 +28658,99 @@
     if (!el || el.tagName !== "INPUT") return;
     var pol = policyFor(el);
     if (!pol) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;   // shortcuts are not typed characters
+    var key = keyOf(el);
     var k = e.key;
     if (!k || k.length !== 1) return;
-    var key = keyOf(el);
-    var bad = false;
-    if (k === "-" || k === "\u2212") bad = true;
-    else if (k === "." && pol.kind !== "dec") bad = true;
-    else if (!/[0-9.]/.test(k) && !(pol.kind === "range" && (k === "\u2013" || k === "\u2014" || k === "-"))) bad = true;
+
+    if (dotGuard[key] && /[0-9]/.test(k)) {
+      e.preventDefault();
+      dotGuard[key] = false;
+      refuse(key, "Whole numbers only — the digits after the point were not taken.", el);
+      return;
+    }
+    dotGuard[key] = false;
+
+    var bad = false, msg = "";
+    if (k === "-" || k === "\u2212") { bad = true; msg = "No minus sign here — this field cannot go below zero."; }
+    else if (k === "." && pol.kind !== "dec") { bad = true; msg = "Whole numbers only — the decimal point is not used in this field."; dotGuard[key] = true; }
+    else if (!/[0-9.]/.test(k) && !(pol.kind === "range" && (k === "\u2013" || k === "\u2014"))) { bad = true; msg = "Only digits are allowed in this field."; }
     if (!bad) return;
-    var msg = (k === "-" || k === "\u2212")
-      ? "No minus sign here — this field cannot go below zero."
-      : (k === ".")
-        ? "Whole numbers only — no decimal point in this field."
-        : "Only digits are allowed in this field.";
-    if (pol.kind === "range" && (k === "-" || k === "\u2013" || k === "\u2014") && el.value.length > 0 && /[0-9]$/.test(el.value) && !/[-\u2013\u2014]/.test(el.value)) return;
-    sticky[key] = msg;
-    schedule(key, msg, false);
+    if (pol.kind === "range" && (k === "-" || k === "\u2013" || k === "\u2014") && el.value.length > 0 &&
+        /[0-9]$/.test(el.value) && !/[-\u2013\u2014]/.test(el.value)) return;
+    e.preventDefault();
+    refuse(key, msg, el);
   }, true);
 
   document.addEventListener("input", function (e) {
     var el = e.target;
-    if (!el || !el.tagName || el.tagName !== "INPUT") return;
+    if (!el || el.tagName !== "INPUT") return;
     var pol = policyFor(el);
     if (!pol) return;
     var key = keyOf(el);
-    var msgs = sanitize(el, pol);
-    var refused = msgs.some(function (m) { return m.indexOf("No minus sign") === 0 || m.indexOf("Whole numbers only") === 0 || m.indexOf("Only digits") === 0; });
-    if (el.value === "") clearSticky(key);
-    schedule(key, msgs.join(" "), refused);
+    var raw = el.value, out = raw, refused = "";
+    if (pol.kind === "range") {
+      var sawDash = false;
+      out = "";
+      for (var i = 0; i < raw.length; i++) {
+        var ch = raw.charAt(i);
+        if (ch >= "0" && ch <= "9") { out += ch; continue; }
+        if (ch === "-" || ch === "\u2013" || ch === "\u2014") {
+          if (out.length === 0 || sawDash) { refused = "Only digits and a single range dash like 6\u20138 are allowed here."; continue; }
+          sawDash = true; out += "\u2013"; continue;
+        }
+        refused = "Only digits and a single range dash like 6\u20138 are allowed here.";
+      }
+      if (out !== raw) el.value = out;
+      if (pol.repMax) {
+        var parts = out.split("\u2013");
+        for (var q = 0; q < parts.length; q++) {
+          if (parts[q] !== "" && Number(parts[q]) > pol.repMax) {
+            el.value = String(pol.repMax);
+            refused = "Max " + pol.repMax + (pol.unit || " reps") + " — set to " + pol.repMax + (pol.unit || " reps") + ".";
+          }
+        }
+      }
+    } else {
+      out = raw.replace(pol.kind === "dec" ? /[^0-9.]/g : /[^0-9]/g, "");
+      if (/[-\u2212]/.test(raw)) refused = "No minus sign here — this field cannot go below zero.";
+      if (pol.kind === "int" && raw.indexOf(".") >= 0) refused = "Whole numbers only — the decimal point is not used in this field.";
+      if (pol.kind === "dec") {
+        var first = out.indexOf(".");
+        if (first >= 0) out = out.slice(0, first + 1) + out.slice(first + 1).replace(/\./g, "");
+      }
+      if (out !== raw) el.value = out;
+      if (pol.maxLen && out.length > pol.maxLen) {
+        el.value = out.slice(0, pol.maxLen);
+        refused = "Two digits only — " + pol.floor + " to " + pol.ceiling + pol.unit + ".";
+      } else {
+        var num = parseFloat(out);
+        if (isFinite(num) && num > pol.ceiling) {
+          el.value = String(pol.ceiling);
+          refused = "Max " + pol.ceiling + pol.unit + " — set to " + pol.ceiling + pol.unit + ".";
+        }
+      }
+    }
+    if (refused) refuse(key, refused, el);
+    else if (String(el.value) === "") delete refusal[key];
+    sync(key);
   }, true);
 
-  // A message only ever describes the field being edited.
+  // leaving a field or coming back only recomputes; the sentence belongs to the value
+  document.addEventListener("focusout", function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== "INPUT") return;
+    var key = keyOf(el);
+    if (key) setTimeout(function () { sync(key); }, 0);
+  }, true);
   document.addEventListener("focusin", function (e) {
     var el = e.target;
-    if (!el || el.tagName !== "INPUT") { clearAll(null); return; }
+    if (!el || el.tagName !== "INPUT") return;
     var key = keyOf(el);
-    clearAll(key);
-    Object.keys(sticky).forEach(function (k) { if (k !== key) delete sticky[k]; });
+    if (key) setTimeout(function () { sync(key); }, 0);
   }, true);
 
-  // Clear everything when a sheet closes or opens: the app swaps modal content.
+  // a sheet closing takes its sentences with it
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
@@ -28734,16 +28759,28 @@
         t.closest('[data-action="tools-back"]') || t.closest('[data-action="open-edit-exercise"]') ||
         t.closest('[data-action="open-add-exercise"]') || t.closest('[data-action="open-tools-page"]') ||
         t.closest('[data-action="open-cardio-log"]') || t.closest('[data-action="switch-tab"]')) {
-      clearAll(null);
-      clearSticky(null);
-      setTimeout(function () {
-        clearAll(null);
-        clearSticky(null);
-        var ev = document.getElementById("edit-ex-val-msg");
-        if (ev) ev.textContent = "";
-      }, 0);
+      refusal = {};
+      dotGuard = {};
+      var nodes = document.querySelectorAll("[data-num-msg]");
+      for (var i = 0; i < nodes.length; i++) { nodes[i].textContent = ""; nodes[i].style.display = "none"; }
+      var shared = document.getElementById("edit-ex-val-msg");
+      if (shared) shared.textContent = "";
     }
   }, true);
+
+  // Belt and braces: the sheet re-renders its body after the notice renderer runs,
+  // so any DOM change re-applies the sentences that are still true.
+  var obsTimer = null;
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(function () {
+      if (obsTimer) return;
+      obsTimer = setTimeout(function () {
+        obsTimer = null;
+        Object.keys(refusal).forEach(function (k) { sync(k); });
+      }, 50);
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
 
   window.__NUM_POLICY = TABLE;
 })();
