@@ -4093,6 +4093,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.9.10", date: "December 25, 2026", fixes: [
+          "A sheet warning runs the full width again, under the row that raised it.",
+          "A range that reads backwards is put back to the range you had.",
+          "A warning clears as soon as the value is right again."
+        ] },
         { version: "1.9.9", date: "December 25, 2026", fixes: [
           "A rep range refuses a low number above its high number, and says why.",
           "Every range field quotes the ceiling it actually enforces.",
