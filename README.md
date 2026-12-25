@@ -1,38 +1,51 @@
-# Atlas — iOS & Android Native Wrappers (`v1.9.18`)
+# Atlas (`v1.10.0`)
 
-Unsigned iOS Capacitor build and Android Health Connect WebView wrapper for the Atlas Liquid Glass gym app (`https://ppl-recomp.pages.dev`).
+Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, a Cloudflare Worker (`worker/worker.js`) for Atlas Coach and Gemini vision photo matching, and a Playwright QA gate (`qa/`).
+
+Live web app: `https://ppl-recomp.pages.dev`
+Coach & photo-match Worker: `https://ppl-coach.ahmedkassab2009.workers.dev/`
 
 ## Version pins
 
-| File | Key | Value now |
+| File | Key | Value |
 | --- | --- | --- |
-| `.github/workflows/ios.yml` | `APP_VERSION` | `1.9.18` |
-| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `59` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `a9c9e2d57221f0d31d8254747092f92daeb725a6ef3b32c8f5bd136563bbe0ba` |
-| `index.html` | `<meta id="meta-app-version">` | `1.9.18` |
-| `widget/Info.plist` | `CFBundleShortVersionString` | `1.9.18` |
-| `widget/Info.plist` | `CFBundleVersion` | `59` |
-| `android/app/build.gradle` | `applicationId` | `com.ahmedkassab.atlas` |
-| `android/app/build.gradle` | `namespace` | `com.ahmedkassab.pplrecomp` |
-| `android/app/build.gradle` | `versionName` | `1.9.18` |
-| `android/app/build.gradle` | `versionCode` | `52` |
+| `index.html` | `<meta id="meta-app-version">` | `1.10.0` |
+| `worker/worker.js` | `service: "ppl-coach", version` | `1.10.0` |
+| `.github/workflows/ios.yml` | `APP_VERSION` | `1.10.0` |
+| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `61` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `0140e05ef5a6c76c350449d26b24b024dead46ea527e2396b29c7103decbca35` |
+| `widget/Info.plist` | `CFBundleShortVersionString` | `1.10.0` |
+| `widget/Info.plist` | `CFBundleVersion` | `61` |
+| `android/app/build.gradle` | `applicationId` / `namespace` | `com.ahmedkassab.atlas` / `com.ahmedkassab.pplrecomp` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `1.10.0` / `54` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.10.0` / `54` |
 
-## Architecture
+## Repository layout
 
-- **iOS (`index.html`, `coach-shell.swift`, `widget/`)**:
-  - `index.html` is bundled inside the Capacitor 9 `WKWebView` shell (`EXPECTED=748ef8a16cacc8af45c0898eb1aadfda67a5a1eda2a519fc45535a567f6777d3` SHA-256 and `app-version` `1.9.18` sync verified at build time in `.github/workflows/ios.yml`).
-  - `App.entitlements` and `widget/AtlasWidget.entitlements` declare the base App Group `group.com.ahmedkassab.pplrecomp`, while `AtlasWidgetSnapshot.resolvedAppGroupId` probes `ALTAppGroups` first so the widget works when re-signed on a free Apple ID by SideStore or AltStore.
-  - `coach-shell.swift` remains untouched (`27,313` bytes, SHA-256 `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd`) and registers `pplCoachProxy`, `atlasRest`, `atlasIcon`, `atlasHaptics`, and `atlasWidget`.
-  - Built unsigned (`CODE_SIGNING_ALLOWED=NO`) on `macos-26` by `.github/workflows/ios.yml` as `Atlas.ipa` (`v1.9.18`, build `60`).
-- **Android (`android/`, `.github/workflows/android.yml`)**:
-  - Gradle `8.11.1` / AGP `8.9.1` Kotlin wrapper (`applicationId "com.ahmedkassab.atlas"`, `namespace 'com.ahmedkassab.pplrecomp'`, `compileSdk 36`, `minSdk 24`, `targetSdk 34`, `versionCode 53`, `versionName "1.9.18"`).
-  - Registers `AtlasAndroid` and `AtlasHealthNative` (`HealthBridge.kt`) backed by `androidx.health.connect:connect-client:1.1.0` with read-only permissions for heart rate, resting heart rate, active calories, total calories, distance, and exercise sessions (31-day window cap, 10-second timeout, on-device only).
+- `index.html` — Complete single-file web application (10 training programmes, Fresh & Post-12h Shift tracks, linear and 5/3/1 wave progression, 2011 Compendium Cardio logger, Zone 2 LISS finisher synced to Cardio, closed-set and open-set photo identification, Tools suite, Backup Vault, and single-writer numeric field engine). Persists state locally under `ppl_ab_recomp_state_v8`.
+- `worker/worker.js` — Deployed ES module Cloudflare Worker (`ppl-coach`) serving verified exercise illustrations (`media`), closed-set exercise & cardio photo matching (`identify`), LISS equipment naming (`identify-machine`), post-session reviews (`review`), live set notes (`note`), coach chat, and scrubbed client error telemetry (`error` / `GET /errors`).
+- `coach-shell.swift`, `capacitor.config.json`, `App.entitlements`, `widget/` — iOS Capacitor 9 bridge (`CoachBridgeViewController`) and WidgetKit Live Activity extension (`AtlasWidgetExtension`). `coach-shell.swift` is locked at `27,313` bytes (SHA-256 `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd`) and registers `pplCoachProxy`, `atlasRest`, `atlasIcon`, `atlasHaptics`, and `atlasWidget`.
+- `android/` — Kotlin WebView wrapper (`compileSdk 36`, `minSdk 24`, `targetSdk 34`) registering `AtlasAndroid` and `AtlasHealthNative` (`HealthBridge.kt`) backed by `androidx.health.connect:connect-client:1.1.0` for on-device heart rate, calories, distance, and workout reads.
+- `qa/` — Playwright test gate run at `390x844` on every push by `.github/workflows/qa.yml` (`npm test` inside `qa/`).
 
-## Future iOS HealthKit Activation (Paid Apple Developer Account Only)
+## Running & verifying locally
 
-Free Apple ID signing via SideStore or AltStore cannot grant the `com.apple.developer.healthkit` entitlement, so `1.9.16` leaves `coach-shell.swift` and `App.entitlements` untouched and states that limit directly in `Tools -> Body & profile`. Because the web app's `window.AtlasHealth` facade already auto-detects `window.webkit.messageHandlers.atlasHealth`, enabling native iOS HealthKit later requires only four native-side additions (zero web app edits):
+1. **Web app**: Serve the repository root over HTTP (for example `npx serve .`) and open `http://localhost:3000`.
+2. **Playwright QA suite**:
+   ```bash
+   cd qa
+   npm ci
+   npx playwright install chromium
+   npm test
+   ```
+3. **iOS unsigned IPA**: Built automatically on `macos-26` by `.github/workflows/ios.yml` after verifying `index.html` SHA-256 (`EXPECTED`), `app-version`, and `widget/Info.plist`. Re-sign with SideStore or AltStore before installing.
+4. **Android signed APK**: Built on `ubuntu-latest` by `.github/workflows/android.yml` (`gradle :app:assembleRelease`) after verifying `versionCode` and `versionName` against `android/app/build.gradle`.
 
-1. Add `com.apple.developer.healthkit` (`true`) to `App.entitlements` under a paid Apple Developer provisioning profile.
-2. Add `NSHealthShareUsageDescription` to `Info.plist` explaining that Atlas reads heart rate, active energy, distance, and workouts on-device for your local cardio log.
-3. Register a `WKScriptMessageHandler` named `atlasHealth` on the `WKUserContentController` in `coach-shell.swift` handling `{ id, method, params }` for `capabilities`, `requestPermissions`, `read`, and `sessions` via `HKHealthStore`.
-4. Settle each request back into the existing web promise registry via `window.AtlasHealthBridge.resolve(id, json)` or `window.AtlasHealthBridge.reject(id, json)`.
+## Future iOS HealthKit activation (paid Apple Developer account only)
+
+Free Apple ID signing via SideStore or AltStore cannot grant `com.apple.developer.healthkit`, so `coach-shell.swift` and `App.entitlements` keep HealthKit disabled and `Tools -> Body & profile` explains that boundary on iOS. Because `window.AtlasHealth` already probes `window.webkit.messageHandlers.atlasHealth`, enabling HealthKit under a paid Apple Developer profile requires only native additions:
+
+1. Add `com.apple.developer.healthkit` (`true`) to `App.entitlements`.
+2. Add `NSHealthShareUsageDescription` to `Info.plist`.
+3. Register `atlasHealth` on the `WKUserContentController` in `coach-shell.swift` handling `{ id, method, params }` for `capabilities`, `requestPermissions`, `read`, and `sessions` via `HKHealthStore`.
+4. Resolve promises back to the web layer via `window.AtlasHealthBridge.resolve(id, json)` or `window.AtlasHealthBridge.reject(id, json)`.
