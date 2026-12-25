@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.9.8" />
+  <meta id="meta-app-version" name="app-version" content="1.9.9" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4093,10 +4093,15 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.9.9", date: "December 25, 2026", fixes: [
+          "A rep range refuses a low number above its high number, and says why.",
+          "Every range field quotes the ceiling it actually enforces.",
+          "The cardio sheet no longer hides a field under its header."
+        ] },
         { version: "1.9.8", date: "December 25, 2026", fixes: [
-          "A number you type is never thrown away, even outside the field's range, and the sentence says why.",
-          "A refused minus no longer lets its digit join the digits already there, and a warning clears once the value is fine.",
-          "A rep range speaks while you type, and a sheet no longer shifts when a warning appears."
+          "A number you type stays put, even outside the field's range, and says why.",
+          "A refused minus no longer lets its digit join the digits there.",
+          "A rep range speaks while you type, and a sheet holds still."
         ] },
         { version: "1.9.7", date: "December 25, 2026", fixes: [
           "At the 24 hour cap a seconds entry is refused, and the session stays at 1440 minutes.",
@@ -28486,14 +28491,14 @@
     "kg": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
     "reps": { kind: "int", floor: 0, ceiling: 999, unit: "" },
     "edit-ex-sets": { kind: "int", floor: 1, ceiling: 12, unit: "", required: true },
-    "edit-ex-reps": { kind: "range", required: true, repMax: 99 },
-    "edit-ex-rir": { kind: "range", repMax: 10, unit: " RIR" },
+    "edit-ex-reps": { kind: "range", required: true, repMax: 99, rangeFloor: 1, rangeUnit: "rep" },
+    "edit-ex-rir": { kind: "range", repMax: 10, rangeFloor: 0, rangeUnit: "RIR", unit: " RIR" },
     "edit-ex-rest": { kind: "int", floor: 0, ceiling: 600, unit: " s", required: true },
     "edit-ex-prog-load": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
     "edit-ex-prog-tm": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
     "add-ex-sets": { kind: "int", floor: 1, ceiling: 12, unit: "", required: true },
-    "add-ex-reps": { kind: "range", required: true, repMax: 99 },
-    "add-ex-rir": { kind: "range", repMax: 10, unit: " RIR" },
+    "add-ex-reps": { kind: "range", required: true, repMax: 99, rangeFloor: 1, rangeUnit: "rep" },
+    "add-ex-rir": { kind: "range", repMax: 10, rangeFloor: 0, rangeUnit: "RIR", unit: " RIR" },
     "add-ex-rest": { kind: "int", floor: 0, ceiling: 600, unit: " s", required: true },
     "cardio-min-input": { kind: "int", floor: 0, ceiling: 1440, unit: " min" },
     "cardio-sec-input": { kind: "int", floor: 0, ceiling: 59, unit: " s", maxLen: 2 },
@@ -28556,6 +28561,7 @@
 
   var refusal = {};    // instanceKey -> { msg, value } : the last thing refused, and the value it belongs to
   var dotGuard = {};   // instanceKey -> the dot was refused, so the digit behind it is refused too
+  var clampNote = {};  // instanceKey -> { msg, value }: a clamp that belongs to the value it left behind
   var minusGuard = {}; // instanceKey -> the minus was refused in a field that already held digits,
                        // so the digit behind it is refused too: 20 + "-5" must never become 205
   var lastTouch = {};  // slotKey -> instanceKey most recently touched in a shared row/grid
@@ -28649,7 +28655,10 @@
     // Check if inside a multi-column row/grid (e.g. .add-ex-rx-grid, .grid-2, .grid-3, 2-col inline grid)
     var cur = el.parentElement;
     for (var d = 0; d < 3 && cur && cur !== document.body; d++) {
-      if (isMultiColGrid(cur) && cur.parentElement) {
+      // a grid that holds a whole form is not a row: only a small grid (one row of
+      // fields) owns a shared message line, otherwise the sentence would paint under
+      // the first row whatever field produced it
+      if (isMultiColGrid(cur) && cur.parentElement && cur.querySelectorAll && cur.querySelectorAll("input").length <= 3) {
         // Two rows can share a class and an index, so the key is the first field in the
         // grid: every row keeps its own slot and a sentence never lands under a row
         // that did not produce it.
@@ -28709,15 +28718,34 @@
       delete refusal[key];
     }
     if (v === "") return pol.required ? "This field cannot be empty." : "";
+    var cn = clampNote[key];
+    if (cn) {
+      if (cn.value === v) return cn.msg;
+      delete clampNote[key];
+    }
     if (pol.kind === "range") {
-      // a rep range holds text like "8-12", so the rule reads every number in it
+      // a range holds text like "8-12", so the rule reads every number in it and
+      // quotes this field's own floor, ceiling and unit
       var rangeMax = pol.repMax || 99;
-      var rangeNums = v.match(/\d+/g) || [];
+      var rangeFloor = pol.rangeFloor === undefined ? 1 : pol.rangeFloor;
+      var rangeNoun = pol.rangeUnit || "rep";
+      var rangeNounPlural = rangeNoun === "rep" ? "reps" : rangeNoun;
+      var rangeLow = rangeFloor === 1 ? ("1 " + rangeNoun) : (rangeFloor + " " + rangeNounPlural);
+      var rangeHigh = rangeMax + " " + rangeNounPlural;
+      var rangeNums = v.match(/[0-9]+/g) || [];
       for (var rn = 0; rn < rangeNums.length; rn++) {
         var repNum = parseInt(rangeNums[rn], 10);
         if (isNaN(repNum)) continue;
-        if (repNum < 1) return "Min 1 rep \u2014 this field accepts 1 rep to " + rangeMax + " reps.";
-        if (repNum > rangeMax) return "Max " + rangeMax + " reps \u2014 this field accepts 1 rep to " + rangeMax + " reps.";
+        if (repNum < rangeFloor) return "Min " + rangeLow + " \u2014 this field accepts " + rangeLow + " to " + rangeHigh + ".";
+        if (repNum > rangeMax) return "Max " + rangeHigh + " \u2014 this field accepts " + rangeLow + " to " + rangeHigh + ".";
+      }
+      // a range runs low to high, and the field says so the moment it does not
+      if (rangeNums.length >= 2) {
+        var rangeFirst = parseInt(rangeNums[0], 10);
+        var rangeLast = parseInt(rangeNums[rangeNums.length - 1], 10);
+        if (!isNaN(rangeFirst) && !isNaN(rangeLast) && rangeFirst > rangeLast) {
+          return "Low " + rangeFirst + " is above high " + rangeLast + " \u2014 write a range low to high.";
+        }
       }
       return "";
     }
@@ -28767,9 +28795,14 @@
     if (pol.kind === "range") {
       var nums = v.match(/[0-9]+/g) || [];
       var mx = pol.repMax || 99;
+      var fl = pol.rangeFloor === undefined ? 1 : pol.rangeFloor;
       for (var i = 0; i < nums.length; i++) {
         var n = parseInt(nums[i], 10);
-        if (isNaN(n) || n < 1 || n > mx) return false;
+        if (isNaN(n) || n < fl || n > mx) return false;
+      }
+      if (nums.length >= 2) {
+        var f0 = parseInt(nums[0], 10), f1 = parseInt(nums[nums.length - 1], 10);
+        if (!isNaN(f0) && !isNaN(f1) && f0 > f1) return false;
       }
       return true;
     }
@@ -28818,6 +28851,25 @@
 
   // Paint or clear one slot. A reserved slot keeps its height when it has nothing to say,
   // so the field above it does not move when a sentence appears or clears.
+  var rangeLastGood = {};   // instanceKey -> the last range that read low to high
+
+  // Leaving a range field that reads high to low puts back the last good range and
+  // says why, so a descending range never stays in the field.
+  function settleRangeOrder(key) {
+    var el = findField(key);
+    if (!el) return;
+    var pol = TABLE[policyKeyFromInstanceKey(key)];
+    if (!pol || pol.kind !== "range") return;
+    var v = String(el.value == null ? "" : el.value).trim();
+    var nums = v.match(/[0-9]+/g) || [];
+    if (nums.length < 2) { if (v) rangeLastGood[key] = v; return; }
+    var lo = parseInt(nums[0], 10), hi = parseInt(nums[nums.length - 1], 10);
+    if (isNaN(lo) || isNaN(hi) || lo <= hi) { rangeLastGood[key] = v; return; }
+    var back = rangeLastGood[key] || String(lo);
+    el.value = back;
+    refuse(key, "Low " + lo + " is above high " + hi + " \u2014 write a range low to high.", el);
+  }
+
   function setSlotMessage(slot, text) {
     if (!slot) return;
     var reserved = slot.getAttribute("data-num-reserve") === "1";
@@ -29114,6 +29166,7 @@
             el.value = String(pol.repMax);
             var ru = pol.unit || " reps";
             refused = "Max " + pol.repMax + ru + " — set to " + pol.repMax + ru + ".";
+            clampNote[key] = { msg: refused, value: String(el.value) };
           }
         }
       }
@@ -29131,6 +29184,7 @@
         el.value = String(pol.ceiling);
         var cu = unitFor(pol, pol.ceiling);
         refused = "Max " + pol.ceiling + cu + " — set to " + pol.ceiling + cu + ".";
+        clampNote[key] = { msg: refused, value: String(el.value) };
       } else if (pol.maxLen && out.length > pol.maxLen) {
         el.value = out.slice(0, pol.maxLen);
         refused = "Two digits only — " + pol.floor + " to " + pol.ceiling + (pol.unit || "") + ".";
@@ -29176,6 +29230,7 @@
         }
         delete dotGuard[fk];
         delete minusGuard[fk];
+        settleRangeOrder(fk);
         pinSentence(fk);
       }
       sync();
@@ -29244,6 +29299,7 @@
       refusal = {};
       dotGuard = {};
       minusGuard = {};
+      clampNote = {};
       lastTouch = {};
       var nodes = document.querySelectorAll("[data-num-slot]");
       for (var i = 0; i < nodes.length; i++) { nodes[i].textContent = ""; nodes[i].style.display = "none"; }
