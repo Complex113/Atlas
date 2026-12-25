@@ -1,0 +1,57 @@
+# The checklist gate. Tests and reporting only: it never builds, versions or deploys
+# the app, and it is a separate workflow so a red test can never block ios.yml or android.yml.
+name: QA Checklist
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checklist:
+    name: Checklist
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: qa
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install the test runner
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the checklist
+        run: npx playwright test
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-qa-coverage
+          path: |
+            qa/coverage/coverage.md
+            qa/coverage/coverage.json
+            qa/coverage/universe.json
+          if-no-files-found: warn
+
+      - name: Upload failure screenshots and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-qa-failures
+          path: qa/test-results
+          if-no-files-found: ignore

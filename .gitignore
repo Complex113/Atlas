@@ -14,3 +14,8 @@ atlas-release.jks
 build/
 android/**/build/
 local.properties
+
+# qa gate
+qa/node_modules/
+qa/test-results/
+qa/coverage/

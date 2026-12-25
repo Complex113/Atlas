@@ -1,0 +1,16 @@
+{
+  "name": "atlas-qa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Deterministic checklist gate for Atlas. Every item on the standing checklist is one test.",
+  "scripts": {
+    "test": "playwright test",
+    "test:item": "playwright test --grep",
+    "coverage": "node tools/coverage-report.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
