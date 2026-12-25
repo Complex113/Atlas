@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.9.4" />
+  <meta id="meta-app-version" name="app-version" content="1.9.6" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4093,6 +4093,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.9.6", date: "December 25, 2026", fixes: [
+          "A refused number now says why in one sentence, and it stays while you fix it.",
+          "The point in 22.5 is refused, and so is the digit typed behind it.",
+          "Warnings in the sheets and the set rows run full width under the row."
+        ] },
         { version: "1.9.4", date: "December 25, 2026", fixes: [
           "Typing 22.5 where only whole numbers fit no longer becomes 225.",
           "The warning under a field now stays put when you tap away and come back.",
@@ -9780,12 +9785,8 @@
       function resetEditExerciseNotices() { editExerciseFieldNotices = {}; }
       function editExerciseNoticeOrder() { return ["name", "sets", "repsText", "restSec", "progLoad", "progTm"]; }
       function editExerciseValidationMessage() {
-        var derived = deriveEditExerciseValidation(editExerciseDraft);
-        if (derived) return derived;
-        var order = editExerciseNoticeOrder();
-        for (var i = 0; i < order.length; i++) {
-          if (editExerciseFieldNotices[order[i]]) return editExerciseFieldNotices[order[i]];
-        }
+        if (!editExerciseDraft) return "";
+        if (!String(editExerciseDraft.name || "").trim()) return "Exercise name cannot be empty.";
         return "";
       }
       function renderEditExerciseNotices() {
@@ -10649,17 +10650,20 @@
         var addValErr = deriveAddExerciseValidation(addExerciseDraft);
         if (addValErr) {
           triggerHaptic("warning");
+          var exNameCheck = String(addExerciseDraft.name || "").trim();
           var addValDom = document.getElementById("add-ex-val-msg");
           if (addValDom) {
-            addValDom.innerHTML = '<div class="derived-inline-msg" role="status">' + esc(addValErr) + '</div>';
+            addValDom.innerHTML = (!exNameCheck || addValErr.indexOf("Enter a valid rep") === 0)
+              ? ('<div class="derived-inline-msg" role="status">' + esc(addValErr) + '</div>')
+              : "";
           } else {
             renderModal();
           }
-          var exNameCheck = String(addExerciseDraft.name || "").trim();
           var addFocusTarget = !exNameCheck
             ? document.getElementById("add-ex-name")
             : (addValErr.indexOf("Sets") === 0 ? document.getElementById("add-ex-sets") : document.getElementById("add-ex-reps"));
           if (addFocusTarget) addFocusTarget.focus();
+          if (window.__numSync) window.__numSync();
           return;
         }
         var exName = String(addExerciseDraft.name || "").trim();
@@ -13371,6 +13375,7 @@
 
         cascadeCards = false;
         sheenSlot = null;
+        if (window.__numSync) window.__numSync();
       }
 
       function renderLiss() {
@@ -13478,6 +13483,7 @@
                 : '') +
             '</div>' +
           '</div>';
+        if (window.__numSync) window.__numSync();
       }
 
       // =====================================================================
@@ -14660,6 +14666,7 @@
         if (activeTab === "cardio" && !cardioDraft.isEdit) {
           paintCardioResumeBannerNow();
         }
+        if (window.__numSync) window.__numSync();
       }
 
       function openCardioLogModal(entryId, existingSession, fromHistory, presetRecentSession, restoredDraftObj) {
@@ -15790,6 +15797,7 @@
         var filtI = filterIntegerInputProgress(inp.value, maxDigI);
         var tpI = ensureToolPrefs().intervals;
         tpI.preset = "custom";
+        clearAllIntervalNotices();
         var syncStoppedClock = function () {
           if (!intervalsTimerState.running) {
             intervalsTimerState.phase = "work";
@@ -15797,66 +15805,12 @@
             intervalsTimerState.remMs = tpI.workSec * 1000;
           }
         };
-        if (filtI.hadMinus) {
-          if (fk === "work") {
-            tpI.workSec = 5;
-            inp.value = "5";
-            setIntervalInvalidNotice("work", "");
-            setIntervalClampNotice("work", "Min 5 s");
-          } else if (fk === "rest") {
-            tpI.restSec = 0;
-            inp.value = "0";
-            setIntervalInvalidNotice("rest", "");
-            setIntervalClampNotice("rest", "Min 0 s");
-          } else {
-            tpI.rounds = 1;
-            inp.value = "1";
-            setIntervalInvalidNotice("rounds", "");
-            setIntervalClampNotice("rounds", "Min 1 round");
-          }
-          syncStoppedClock();
-          saveState();
-          syncIntervalsOutputsInPlace();
-          return;
-        }
         var cleanInt = filtI.text;
         if (cleanInt === "") {
-          if (fk === "work") {
-            tpI.workSec = 5;
-            if (isCommit) {
-              inp.value = "5";
-              setIntervalInvalidNotice("work", "");
-              setIntervalClampNotice("work", "Min 5 s");
-            } else {
-              if (inp.value !== "") inp.value = "";
-              setIntervalClampNotice("", "");
-              setIntervalInvalidNotice("work", "Min 5 s");
-            }
-          } else if (fk === "rest") {
-            tpI.restSec = 0;
-            setIntervalInvalidNotice("rest", "");
-            if (isCommit) {
-              inp.value = "0";
-            } else {
-              if (inp.value !== "") inp.value = "";
-              if (filtI.hadInvalidChar) {
-                setIntervalClampNotice("rest", "Min 0 s");
-              } else {
-                setIntervalClampNotice("", "");
-              }
-            }
-          } else {
-            tpI.rounds = 1;
-            if (isCommit) {
-              inp.value = "1";
-              setIntervalInvalidNotice("rounds", "");
-              setIntervalClampNotice("rounds", "Min 1 round");
-            } else {
-              if (inp.value !== "") inp.value = "";
-              setIntervalClampNotice("", "");
-              setIntervalInvalidNotice("rounds", "Min 1 round");
-            }
-          }
+          if (inp.value !== "") inp.value = "";
+          if (fk === "work") tpI.workSec = 5;
+          else if (fk === "rest") tpI.restSec = 0;
+          else tpI.rounds = 1;
           syncStoppedClock();
           saveState();
           syncIntervalsOutputsInPlace();
@@ -15867,57 +15821,31 @@
           if (parsedInt > 3600) {
             tpI.workSec = 3600;
             inp.value = "3600";
-            setIntervalInvalidNotice("work", "");
-            setIntervalClampNotice("work", "Max 3600 s — set to 3600 s");
-          } else if (parsedInt === 0 || (isCommit && parsedInt < 5)) {
-            tpI.workSec = 5;
-            inp.value = "5";
-            setIntervalInvalidNotice("work", "");
-            setIntervalClampNotice("work", "Min 5 s");
           } else if (parsedInt < 5) {
             tpI.workSec = 5;
             if (inp.value !== String(parsedInt)) inp.value = String(parsedInt);
-            setIntervalClampNotice("", "");
-            setIntervalInvalidNotice("work", "Min 5 s");
           } else {
             tpI.workSec = parsedInt;
             if (inp.value !== String(parsedInt)) inp.value = String(parsedInt);
-            setIntervalInvalidNotice("work", "");
-            if (!isCommit) {
-              setIntervalClampNotice("work", filtI.hadInvalidChar ? "Min 5 s" : "");
-            }
           }
         } else if (fk === "rest") {
-          setIntervalInvalidNotice("rest", "");
           if (parsedInt > 1800) {
             tpI.restSec = 1800;
             inp.value = "1800";
-            setIntervalClampNotice("rest", "Max 1800 s — set to 1800 s");
           } else {
             tpI.restSec = parsedInt;
             if (inp.value !== String(parsedInt)) inp.value = String(parsedInt);
-            if (!isCommit) {
-              setIntervalClampNotice("rest", filtI.hadInvalidChar ? "Min 0 s" : "");
-            }
           }
         } else {
           if (parsedInt > 99) {
             tpI.rounds = 99;
             inp.value = "99";
-            setIntervalInvalidNotice("rounds", "");
-            setIntervalClampNotice("rounds", "Max 99 rounds — set to 99");
           } else if (parsedInt < 1) {
             tpI.rounds = 1;
-            inp.value = "1";
-            setIntervalInvalidNotice("rounds", "");
-            setIntervalClampNotice("rounds", "Min 1 round");
+            if (inp.value !== String(parsedInt)) inp.value = String(parsedInt);
           } else {
             tpI.rounds = parsedInt;
             if (inp.value !== String(parsedInt)) inp.value = String(parsedInt);
-            setIntervalInvalidNotice("rounds", "");
-            if (!isCommit) {
-              setIntervalClampNotice("rounds", filtI.hadInvalidChar ? "Min 1 round" : "");
-            }
           }
         }
         syncStoppedClock();
@@ -16097,6 +16025,10 @@
       }
 
       function renderToolsView() {
+        renderToolsViewInner();
+        if (window.__numSync) window.__numSync();
+      }
+      function renderToolsViewInner() {
         var host = document.getElementById("view-tools");
         if (!host) return;
         var transport = detectHealthTransport();
@@ -18330,6 +18262,10 @@
       }
 
       function renderModal() {
+        renderModalInner();
+        if (window.__numSync) window.__numSync();
+      }
+      function renderModalInner() {
         var hdr = document.getElementById("modal-header");
         var body = document.getElementById("modal-body");
         if (!hdr || !body || !activeModal) return;
@@ -21347,14 +21283,20 @@
           var edValidationErr = deriveEditExerciseValidation(editExerciseDraft);
           if (edValidationErr) {
             triggerHaptic("warning");
+            var isNameErr = !String(editExerciseDraft.name || "").trim();
             var edValMsgDom = document.getElementById("edit-ex-val-msg");
             if (edValMsgDom) {
-              edValMsgDom.innerHTML = '<div class="derived-inline-msg" role="status">' + esc(edValidationErr) + '</div>';
+              edValMsgDom.innerHTML = (isNameErr || edValidationErr.indexOf("Enter a valid rep") === 0)
+                ? ('<div class="derived-inline-msg" role="status">' + esc(edValidationErr) + '</div>')
+                : "";
             }
-            var edFocusInp = !String(editExerciseDraft.name || "").trim()
+            var edFocusInp = isNameErr
               ? document.getElementById("edit-ex-name")
-              : (edValidationErr.indexOf("Sets") === 0 ? document.getElementById("edit-ex-sets") : document.getElementById("edit-ex-reps"));
+              : (edValidationErr.indexOf("Sets") === 0
+                  ? document.getElementById("edit-ex-sets")
+                  : (edValidationErr.indexOf("Rest") === 0 ? document.getElementById("edit-ex-rest") : document.getElementById("edit-ex-reps")));
             if (edFocusInp) edFocusInp.focus();
+            if (window.__numSync) window.__numSync();
             return;
           }
           var svName = truncateCueCardTitle(editExerciseDraft.name || "");
@@ -23460,24 +23402,21 @@
         var filt = filterIntegerInputProgress(rawStr, 3);
         var cInp = document.getElementById("liss-custom-input");
         if (filt.hadMinus) {
-          if (cInp) cInp.value = finalize ? String(state.liss.customMin) : "";
-          lissCustomNotice = "Min 1 min";
+          if (cInp && !finalize) cInp.value = "";
+          lissCustomNotice = "";
           syncLissCustomNoticeInPlace();
           return;
         }
         var digits = filt.text;
         if (cInp && !finalize && cInp.value !== digits) cInp.value = digits;
         if (!digits) {
-          lissCustomNotice = filt.hadInvalidChar ? "Min 1 min" : "";
+          lissCustomNotice = "";
           syncLissCustomNoticeInPlace();
           if (finalize) {
             state.liss.preset = "custom";
             state.liss.targetMin = state.liss.customMin;
             if (!lissRunning) state.liss.remSec = state.liss.targetMin * 60;
             saveState();
-            if (cInp && cInp.value !== String(state.liss.customMin)) {
-              cInp.value = String(state.liss.customMin);
-            }
             if (!lissRunning) syncLissClockAndToggleInPlace(state.liss.targetMin);
           }
           return;
@@ -23485,18 +23424,18 @@
         var parsed = parseInt(digits, 10);
         if (isNaN(parsed)) return;
         if (parsed < 1) {
-          lissCustomNotice = "Min 1 min";
+          lissCustomNotice = "";
           syncLissCustomNoticeInPlace();
-          if (!finalize) return;
-        } else if (parsed > 180) {
-          lissCustomNotice = "Max 180 min — set to 180 min";
-          if (cInp && cInp.value !== "180") cInp.value = "180";
+          return;
+        } else if (parsed > 99) {
+          lissCustomNotice = "";
+          if (cInp && cInp.value !== "99") cInp.value = "99";
           syncLissCustomNoticeInPlace();
         } else {
           lissCustomNotice = "";
           syncLissCustomNoticeInPlace();
         }
-        var mins = Math.min(180, Math.max(1, parsed));
+        var mins = Math.min(99, Math.max(1, parsed));
         if (lissRunning) {
           clearInterval(lissTick);
           lissRunning = false;
@@ -23622,8 +23561,10 @@
         if (cBtn) cBtn.textContent = liveDup ? "Add Anyway" : "Add Exercise";
         var addValEl = document.getElementById("add-ex-val-msg");
         if (addValEl) {
-          var addMsg = deriveAddExerciseValidation(addExerciseDraft) || extraAddMsg;
-          addValEl.innerHTML = addMsg ? ('<div class="derived-inline-msg" role="status">' + esc(addMsg) + '</div>') : "";
+          var addNameOnlyMsg = (addExerciseDraft && addExerciseDraft.attemptedSubmit && !String(addExerciseDraft.name || "").trim())
+            ? "Enter an exercise name above to add it."
+            : "";
+          addValEl.innerHTML = addNameOnlyMsg ? ('<div class="derived-inline-msg" role="status">' + esc(addNameOnlyMsg) + '</div>') : "";
         }
         return true;
       }
@@ -23680,85 +23621,88 @@
             if (runWrap && !paceRunNotice) runWrap.innerHTML = "";
           } else if (inp.id === "pace-min-inp" || inp.id === "pace-sec-inp") {
             var pFilt = filterIntegerInputProgress(inp.value, 3);
-            if (pFilt.hadMinus) {
-              inp.value = "";
-              paceRunNotice = "Min 0 — running pace must be between 1:30 and 60:00 /km";
-            } else {
-              if (inp.value !== pFilt.text) inp.value = pFilt.text;
-              var pmEl = document.getElementById("pace-min-inp");
-              var psEl = document.getElementById("pace-sec-inp");
-              var pmRaw = pmEl ? pmEl.value : "";
-              var psRaw = psEl ? psEl.value : "";
-              var pmV = pmRaw !== "" ? parseInt(pmRaw, 10) : 0;
-              var psV = psRaw !== "" ? parseInt(psRaw, 10) : 0;
-              if (psV > 59) {
-                var pCarry = Math.floor(psV / 60);
-                psV = psV % 60;
-                pmV = pmV + pCarry;
-                if (pmEl) pmEl.value = String(pmV);
-                if (psEl) psEl.value = String(psV);
-                paceRunNotice = "Carried " + pCarry + " min into pace minutes";
+            if (inp.value !== pFilt.text) inp.value = pFilt.text;
+            var pmEl = document.getElementById("pace-min-inp");
+            var psEl = document.getElementById("pace-sec-inp");
+            var pmRaw = pmEl ? pmEl.value : "";
+            var psRaw = psEl ? psEl.value : "";
+            var pmV = pmRaw !== "" ? parseInt(pmRaw, 10) : 0;
+            var psV = psRaw !== "" ? parseInt(psRaw, 10) : 0;
+            if (psV > 59) {
+              psV = 59;
+              if (psEl) psEl.value = "59";
+            }
+            if (pmV > 60) {
+              pmV = 60;
+              if (pmEl) pmEl.value = "60";
+            }
+            paceRunNotice = "";
+            var totPaceSec = pmV * 60 + psV;
+            if (totPaceSec < 90) {
+              paceRunNotice = "Fastest pace is 1:30 /km (40 km/h)";
+            } else if (totPaceSec > 3600) {
+              if (inp.id === "pace-sec-inp") {
+                pmV = 59;
+                if (pmEl) pmEl.value = "59";
+                totPaceSec = pmV * 60 + psV;
+                paceSpeedNotice = "";
+                tpP.speedKmh = Math.round((3600 / totPaceSec) * 100) / 100;
               } else {
-                paceRunNotice = "";
-              }
-              var totPaceSec = pmV * 60 + psV;
-              if (totPaceSec < 90) {
-                paceRunNotice = "Fastest pace is 1:30 /km (40 km/h)";
-              } else if (totPaceSec > 3600) {
                 if (pmEl) pmEl.value = "60";
                 if (psEl) psEl.value = "00";
                 tpP.speedKmh = 1;
                 paceRunNotice = "Slowest pace is 60:00 /km (1 km/h) — set to 60:00";
                 paceSpeedNotice = "";
-                saveState();
-                syncPaceOutputsInPlace("pace");
-              } else {
-                paceSpeedNotice = "";
-                tpP.speedKmh = Math.round((3600 / totPaceSec) * 100) / 100;
-                saveState();
-                syncPaceOutputsInPlace("pace");
               }
+              saveState();
+              syncPaceOutputsInPlace("pace");
+            } else {
+              paceSpeedNotice = "";
+              tpP.speedKmh = Math.round((3600 / totPaceSec) * 100) / 100;
+              saveState();
+              syncPaceOutputsInPlace("pace");
             }
             if (runWrap) runWrap.innerHTML = paceRunNotice ? '<div id="pace-run-limit-msg" class="derived-inline-msg" role="status" style="margin-top:6px;">' + esc(paceRunNotice) + '</div>' : "";
             if (spWrap && !paceSpeedNotice) spWrap.innerHTML = "";
           } else {
             var sFilt = filterIntegerInputProgress(inp.value, 3);
-            if (sFilt.hadMinus) {
-              inp.value = "";
-              paceSplitNotice = "Min 0 — erg split must be between 0:45 and 10:00 /500m";
-            } else {
-              if (inp.value !== sFilt.text) inp.value = sFilt.text;
-              var smEl = document.getElementById("pace-split-min-inp");
-              var ssEl = document.getElementById("pace-split-sec-inp");
-              var smRaw = smEl ? smEl.value : "";
-              var ssRaw = ssEl ? ssEl.value : "";
-              var smV = smRaw !== "" ? parseInt(smRaw, 10) : 0;
-              var ssV = ssRaw !== "" ? parseInt(ssRaw, 10) : 0;
-              if (ssV > 59) {
-                var sCarry = Math.floor(ssV / 60);
-                ssV = ssV % 60;
-                smV = smV + sCarry;
-                if (smEl) smEl.value = String(smV);
-                if (ssEl) ssEl.value = String(ssV);
-                paceSplitNotice = "Carried " + sCarry + " min into split minutes";
+            if (inp.value !== sFilt.text) inp.value = sFilt.text;
+            var smEl = document.getElementById("pace-split-min-inp");
+            var ssEl = document.getElementById("pace-split-sec-inp");
+            var smRaw = smEl ? smEl.value : "";
+            var ssRaw = ssEl ? ssEl.value : "";
+            var smV = smRaw !== "" ? parseInt(smRaw, 10) : 0;
+            var ssV = ssRaw !== "" ? parseInt(ssRaw, 10) : 0;
+            if (ssV > 59) {
+              ssV = 59;
+              if (ssEl) ssEl.value = "59";
+            }
+            if (smV > 10) {
+              smV = 10;
+              if (smEl) smEl.value = "10";
+            }
+            paceSplitNotice = "";
+            var totSplSec = smV * 60 + ssV;
+            if (totSplSec < 45) {
+              paceSplitNotice = "Split must be between 0:45 and 10:00 /500m";
+            } else if (totSplSec > 600) {
+              if (inp.id === "pace-split-sec-inp") {
+                smV = 9;
+                if (smEl) smEl.value = "9";
+                totSplSec = smV * 60 + ssV;
+                tpP.splitSec = totSplSec;
               } else {
-                paceSplitNotice = "";
-              }
-              var totSplSec = smV * 60 + ssV;
-              if (totSplSec < 45) {
-                paceSplitNotice = "Split must be between 0:45 and 10:00 /500m";
-              } else if (totSplSec > 600) {
                 if (smEl) smEl.value = "10";
                 if (ssEl) ssEl.value = "00";
                 tpP.splitSec = 600;
                 paceSplitNotice = "Max split is 10:00 /500m — set to 10:00";
-                saveState();
-                syncPaceOutputsInPlace("split");
-              } else {
-                tpP.splitSec = totSplSec;
-                saveState();
-                syncPaceOutputsInPlace("split");
               }
+              saveState();
+              syncPaceOutputsInPlace("split");
+            } else {
+              tpP.splitSec = totSplSec;
+              saveState();
+              syncPaceOutputsInPlace("split");
             }
             if (splWrap) splWrap.innerHTML = paceSplitNotice ? '<div id="pace-split-limit-msg" class="derived-inline-msg" role="status" style="margin-top:6px;">' + esc(paceSplitNotice) + '</div>' : "";
           }
@@ -23864,14 +23808,9 @@
               if (inp.value !== cleanDigits) inp.value = cleanDigits;
             } else {
               var curMinAtCap = parseInt(cardioDraft.minStr, 10) || 0;
-              if (curMinAtCap >= MAX_CARDIO_MINUTES && cleanDigits !== "") {
-                if (inp.value !== String(cardioDraft.secStr || "0")) inp.value = String(cardioDraft.secStr || "0");
-                cardioDraft.durationLimitMsg = "Longest session is 24 hours — seconds are ignored";
-                cardioDraft.timerBaseSec = getCardioDraftElapsedSec(cardioDraft);
-                cardioDraft.discardArmed = false;
-                syncCardioDraftLiveFieldsInPlace();
-                persistActiveCardioDraft();
-                return;
+              if (curMinAtCap >= MAX_CARDIO_MINUTES && cleanDigits !== "" && parseInt(cleanDigits, 10) > 0) {
+                cardioDraft.minStr = String(MAX_CARDIO_MINUTES - 1);
+                if (minInpDom && minInpDom.value !== cardioDraft.minStr) minInpDom.value = cardioDraft.minStr;
               }
               if (cleanDigits === "") {
                 cardioDraft.secStr = "";
@@ -24601,9 +24540,8 @@
               state.profile.heightCm = MAX_PROFILE_HEIGHT_CM;
               profileHeightNotice = "Max 260 cm — set to 260 cm";
             } else if (!isNaN(shNum) && shNum < MIN_PROFILE_HEIGHT_CM) {
-              settledH = String(MIN_PROFILE_HEIGHT_CM);
-              state.profile.heightCm = MIN_PROFILE_HEIGHT_CM;
-              profileHeightNotice = "Min 80 cm — set to 80 cm";
+              state.profile.heightCm = null;
+              profileHeightNotice = "Min 80 cm (range 80–260 cm)";
             } else if (!isNaN(shNum)) {
               state.profile.heightCm = Math.round(shNum * 10) / 10;
               settledH = String(state.profile.heightCm);
@@ -28531,9 +28469,9 @@
     "cardio-dist-input": { kind: "dec", floor: 0, ceiling: 500, unit: " km" },
     "cardio-hr-input": { kind: "int", floor: 30, ceiling: 240, unit: " bpm" },
     "liss-custom-input": { kind: "int", floor: 1, ceiling: 99, unit: " min", required: true, maxLen: 2 },
-    "tool-plate-input": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
-    "tool-orm-kg": { kind: "dec", floor: 0, ceiling: KG_MAX, unit: " kg" },
-    "tool-orm-reps": { kind: "int", floor: 1, ceiling: 36, unit: " reps", required: true },
+    "tool-plate-input": { kind: "dec", floor: 1, ceiling: KG_MAX, unit: " kg" },
+    "tool-orm-kg": { kind: "dec", floor: 1, ceiling: KG_MAX, unit: " kg" },
+    "tool-orm-reps": { kind: "int", floor: 1, ceiling: 36, unit: " reps", singularUnit: " rep", required: true },
     "pace-speed-inp": { kind: "dec", floor: 1, ceiling: 40, unit: " km/h", required: true },
     "pace-min-inp": { kind: "int", floor: 0, ceiling: 60, unit: " min" },
     "pace-sec-inp": { kind: "int", floor: 0, ceiling: 59, unit: " s", maxLen: 2 },
@@ -28542,43 +28480,191 @@
     "hrz-rhr-inp": { kind: "int", floor: 30, ceiling: 120, unit: " bpm" },
     "interval-work-inp": { kind: "int", floor: 5, ceiling: 3600, unit: " s", required: true },
     "interval-rest-inp": { kind: "int", floor: 0, ceiling: 1800, unit: " s", required: true },
-    "interval-rounds-inp": { kind: "int", floor: 1, ceiling: 99, unit: " rounds", required: true },
-    "body-weight-inp": { kind: "dec", floor: 0, ceiling: 400, unit: " kg" },
-    "body-waist-inp": { kind: "dec", floor: 0, ceiling: 300, unit: " cm" },
+    "interval-rounds-inp": { kind: "int", floor: 1, ceiling: 99, unit: " rounds", singularUnit: " round", required: true },
+    "body-weight-inp": { kind: "dec", floor: 1, ceiling: 400, unit: " kg" },
+    "body-waist-inp": { kind: "dec", floor: 1, ceiling: 300, unit: " cm" },
     "profile-height-inp": { kind: "dec", floor: 80, ceiling: 260, unit: " cm" },
     "profile-birthyear-inp": { kind: "int", floor: 1920, ceiling: 2016, unit: "" }
   };
 
-  var refusal = {};   // key -> { msg, value } : the last thing refused, and the value it belongs to
-  var dotGuard = {};  // key -> the dot was refused, so the digit behind it is refused too
+  var APP_HINT_CONTAINERS = {
+    "edit-ex-sets": ["edit-ex-val-msg"],
+    "edit-ex-reps": ["edit-ex-val-msg"],
+    "edit-ex-rest": ["edit-ex-val-msg"],
+    "edit-ex-rir": ["edit-ex-val-msg"],
+    "edit-ex-prog-load": ["edit-ex-val-msg"],
+    "edit-ex-prog-tm": ["edit-ex-val-msg"],
+    "add-ex-sets": ["add-ex-val-msg"],
+    "add-ex-reps": ["add-ex-val-msg"],
+    "add-ex-rest": ["add-ex-val-msg"],
+    "add-ex-rir": ["add-ex-val-msg"],
+    "cardio-min-input": ["cardio-duration-limit-wrap"],
+    "cardio-sec-input": ["cardio-duration-limit-wrap"],
+    "cardio-kcal-input": ["cardio-kcal-limit-wrap"],
+    "cardio-dist-input": ["cardio-dist-limit-wrap"],
+    "cardio-hr-input": ["cardio-hr-limit-wrap"],
+    "liss-custom-input": ["liss-custom-limit-wrap"],
+    "tool-plate-input": ["tool-plate-derived-msg"],
+    "tool-orm-kg": ["tool-orm-derived-msg"],
+    "tool-orm-reps": ["tool-orm-derived-msg"],
+    "pace-speed-inp": ["pace-speed-limit-wrap"],
+    "pace-min-inp": ["pace-run-limit-wrap"],
+    "pace-sec-inp": ["pace-run-limit-wrap"],
+    "pace-split-min-inp": ["pace-split-limit-wrap"],
+    "pace-split-sec-inp": ["pace-split-limit-wrap"],
+    "hrz-rhr-inp": ["hrz-notice-slot"],
+    "interval-work-inp": ["interval-derived-msg"],
+    "interval-rest-inp": ["interval-derived-msg"],
+    "interval-rounds-inp": ["interval-derived-msg"],
+    "body-weight-inp": ["body-checkin-limit-wrap"],
+    "body-waist-inp": ["body-checkin-limit-wrap"],
+    "profile-height-inp": ["profile-height-limit-wrap"],
+    "profile-birthyear-inp": ["profile-birthyear-limit-wrap"]
+  };
 
-  function keyOf(el) {
+  var refusal = {};    // instanceKey -> { msg, value } : the last thing refused, and the value it belongs to
+  var dotGuard = {};   // instanceKey -> the dot was refused, so the digit behind it is refused too
+  var lastTouch = {};  // slotKey -> instanceKey most recently touched in a shared row/grid
+  var syncing = false;
+
+  function policyKeyOf(el) {
     if (!el) return "";
     if (el.id && TABLE[el.id]) return el.id;
     var f = el.getAttribute && el.getAttribute("data-input-field");
     return f && TABLE[f] ? f : "";
   }
-  function policyFor(el) { var k = keyOf(el); return k ? TABLE[k] : null; }
-  function findField(key) {
-    return document.getElementById(key) || document.querySelector('[data-input-field="' + key + '"]');
+  function policyKeyFromInstanceKey(key) {
+    if (!key) return "";
+    if (TABLE[key]) return key;
+    var colon = key.indexOf(":");
+    if (colon > 0) {
+      var prefix = key.slice(0, colon);
+      if (TABLE[prefix]) return prefix;
+    }
+    return "";
   }
+  function keyOf(el) {
+    var pk = policyKeyOf(el);
+    if (!pk) return "";
+    if (pk === "kg" || pk === "reps") {
+      var vid = (el.getAttribute && el.getAttribute("data-var-id")) || "";
+      var idx = (el.getAttribute && el.getAttribute("data-idx")) || "0";
+      return pk + ":" + vid + ":" + idx;
+    }
+    return pk;
+  }
+  function policyFor(el) { var pk = policyKeyOf(el); return pk ? TABLE[pk] : null; }
+
+  function findField(key) {
+    if (!key) return null;
+    if (TABLE[key]) return document.getElementById(key);
+    var parts = key.split(":");
+    if (parts.length >= 3 && (parts[0] === "kg" || parts[0] === "reps")) {
+      var fld = parts[0];
+      var idx = parts[parts.length - 1];
+      var vid = parts.slice(1, parts.length - 1).join(":");
+      return document.querySelector('input[data-input-field="' + fld + '"][data-var-id="' + vid + '"][data-idx="' + idx + '"]');
+    }
+    return null;
+  }
+
+  function allVisibleInstanceKeys() {
+    var list = [];
+    var seen = {};
+    var tableKeys = Object.keys(TABLE);
+    for (var i = 0; i < tableKeys.length; i++) {
+      var tk = tableKeys[i];
+      if (tk === "kg" || tk === "reps") continue;
+      if (document.getElementById(tk)) {
+        seen[tk] = true;
+        list.push(tk);
+      }
+    }
+    var setInputs = document.querySelectorAll('input[data-input-field="kg"], input[data-input-field="reps"]');
+    for (var j = 0; j < setInputs.length; j++) {
+      var ik = keyOf(setInputs[j]);
+      if (ik && !seen[ik]) {
+        seen[ik] = true;
+        list.push(ik);
+      }
+    }
+    return list;
+  }
+
+  function isMultiColGrid(node) {
+    if (!node || !node.tagName || node === document.body) return false;
+    var cls = node.classList;
+    if (cls && (cls.contains("add-ex-rx-grid") || cls.contains("grid-2") || cls.contains("grid-3") || cls.contains("liss-custom-row"))) {
+      return true;
+    }
+    var st = (node.getAttribute && node.getAttribute("style")) || "";
+    if (/display\s*:\s*grid/i.test(st) && /grid-template-columns/i.test(st)) return true;
+    if (/display\s*:\s*flex/i.test(st) && node.querySelectorAll && node.querySelectorAll("input, button").length >= 2) {
+      if (cls && cls.contains("glass-well")) return false;
+      return true;
+    }
+    return false;
+  }
+
   function hostFor(el) {
     var row = el.closest ? el.closest(".set-row") : null;
-    if (row && row.parentElement) return { host: row.parentElement, after: row };
-    return { host: el.closest ? (el.closest(".glass-well") || el.parentElement) : el.parentElement,
-             after: el.parentElement || el };
+    if (row && row.parentElement) {
+      var rKey = row.getAttribute("data-set-row-key") || "";
+      return { host: row.parentElement, after: row, slotKey: "row:" + rKey };
+    }
+    // Check if inside a multi-column row/grid (e.g. .add-ex-rx-grid, .grid-2, .grid-3, 2-col inline grid)
+    var cur = el.parentElement;
+    for (var d = 0; d < 3 && cur && cur !== document.body; d++) {
+      if (isMultiColGrid(cur) && cur.parentElement) {
+        // If the grid itself is a .glass-well (e.g. wave progression 2-col well), place directly after that well
+        var sKey = cur.id || (cur.className ? String(cur.className).trim().replace(/\s+/g, ".") : "grid") + ":" + Array.prototype.indexOf.call(cur.parentElement.children, cur);
+        return { host: cur.parentElement, after: cur, slotKey: "grid:" + sKey };
+      }
+      if (cur.classList && cur.classList.contains("glass-well")) break;
+      cur = cur.parentElement;
+    }
+    var well = el.closest ? el.closest(".glass-well") : null;
+    if (well && well.parentElement) {
+      // Place directly inside the glass-well below the field wrapper (full width of the well)
+      var child = el;
+      while (child && child.parentElement && child.parentElement !== well) {
+        child = child.parentElement;
+      }
+      return { host: well, after: child || el, slotKey: "field:" + keyOf(el) };
+    }
+    return {
+      host: el.parentElement,
+      after: el,
+      slotKey: "field:" + keyOf(el)
+    };
+  }
+
+  function unitFor(pol, n) {
+    if (n === 1 && pol.singularUnit !== undefined) return pol.singularUnit;
+    return pol.unit || "";
   }
 
   // The one sentence for this field, from its state right now.
   function messageFor(key) {
     var el = findField(key);
     if (!el) return "";
-    var pol = TABLE[key];
+    var pk = policyKeyFromInstanceKey(key);
+    var pol = TABLE[pk];
+    if (!pol) return "";
     var v = String(el.value == null ? "" : el.value).trim();
     var ref = refusal[key];
     if (ref) {
       if (ref.value === null) { ref.value = v; return ref.msg; }
       if (ref.value === v) return ref.msg;
+      if (ref.hasSel) {
+        var matchesPre = !ref.pre || v.indexOf(ref.pre) === 0;
+        var matchesSuf = !ref.suf || (v.length >= ref.pre.length + ref.suf.length && v.slice(v.length - ref.suf.length) === ref.suf);
+        if (matchesPre && matchesSuf) {
+          ref.value = v;
+          ref.hasSel = false;
+          return ref.msg;
+        }
+      }
       // digits typed after the refusal do not undo it: the refused thing is still the last event
       if (v.indexOf(ref.value) === 0) { ref.value = v; return ref.msg; }
       delete refusal[key];
@@ -28587,110 +28673,286 @@
     if (pol.kind === "range") return "";
     var num = parseFloat(v);
     if (!isFinite(num)) return "";
-    if (num > pol.ceiling) return "Max " + pol.ceiling + pol.unit + " — set to " + pol.ceiling + pol.unit + ".";
-    if (num < pol.floor) return "Min " + pol.floor + pol.unit + " — this field accepts " + pol.floor + " to " + pol.ceiling + pol.unit + ".";
+    if (num > pol.ceiling) {
+      var cu = unitFor(pol, pol.ceiling);
+      return "Max " + pol.ceiling + cu + " — set to " + pol.ceiling + cu + ".";
+    }
+    if (num < pol.floor) {
+      var fu = unitFor(pol, pol.floor);
+      var cu2 = unitFor(pol, pol.ceiling);
+      var acceptLow = (pol.singularUnit !== undefined && pol.floor === 1) ? (pol.floor + fu) : String(pol.floor);
+      return "Min " + pol.floor + fu + " — this field accepts " + acceptLow + " to " + pol.ceiling + cu2 + ".";
+    }
     return "";
   }
 
-  function slotFor(el, key) {
-    var h = hostFor(el);
+  function slotFor(h) {
     if (!h || !h.host) return null;
-    var slot = h.host.querySelector('[data-num-msg="' + key + '"]');
+    var sk = h.slotKey || "default";
+    var children = h.host.children || [];
+    var slot = null;
+    for (var i = 0; i < children.length; i++) {
+      if (children[i].getAttribute && children[i].getAttribute("data-num-slot") === sk) {
+        slot = children[i];
+        break;
+      }
+    }
     if (!slot) {
       slot = document.createElement("div");
-      slot.setAttribute("data-num-msg", key);
+      slot.setAttribute("data-num-slot", sk);
+      slot.setAttribute("data-num-msg", sk);
       slot.className = "derived-inline-msg";
       slot.setAttribute("role", "status");
       slot.style.gridColumn = "1 / -1";
       slot.style.width = "100%";
-      if (h.after && h.after.parentElement === h.host && h.after.nextSibling) {
-        h.host.insertBefore(slot, h.after.nextSibling);
-      } else if (h.after && h.after.parentElement === h.host) {
-        h.host.appendChild(slot);
-      } else {
-        h.host.appendChild(slot);
+      slot.style.boxSizing = "border-box";
+    }
+    if (h.after && h.after.parentElement === h.host) {
+      if (h.after.nextSibling !== slot) {
+        if (h.after.nextSibling) h.host.insertBefore(slot, h.after.nextSibling);
+        else h.host.appendChild(slot);
       }
+    } else if (slot.parentElement !== h.host) {
+      h.host.appendChild(slot);
     }
     return slot;
   }
 
+  function suppressAppNoticesFor(el, pk, hide) {
+    var ids = APP_HINT_CONTAINERS[pk] || [];
+    for (var i = 0; i < ids.length; i++) {
+      var wrap = document.getElementById(ids[i]);
+      if (!wrap) continue;
+      if (hide) {
+        // In Add/Edit Exercise, keep duplicate-name or missing-name messages only when activeElement is the name input
+        var actEl = document.activeElement;
+        if ((ids[i] === "edit-ex-val-msg" && actEl && actEl.id === "edit-ex-name") ||
+            (ids[i] === "add-ex-val-msg" && actEl && actEl.id === "add-ex-name")) {
+          continue;
+        }
+        var kids = wrap.querySelectorAll(".derived-inline-msg, .set-limit-msg");
+        for (var k = 0; k < kids.length; k++) {
+          kids[k].style.display = "none";
+        }
+      }
+    }
+    if (pk === "kg" || pk === "reps") {
+      var row = el.closest ? el.closest(".set-row") : null;
+      if (row && row.parentElement) {
+        var rKey = row.getAttribute("data-set-row-key") || "";
+        var limEl = rKey ? row.parentElement.querySelector('[data-set-limit-for="' + rKey + '"]') : null;
+        if (limEl) {
+          limEl.textContent = "";
+          limEl.style.display = "none";
+        }
+      }
+    }
+  }
+
   // Called after every render and after every keystroke: the message is a function
   // of the field's state, so a render cannot lose it and a stale sentence cannot survive.
-  function sync(key) {
-    var keys = key ? [key] : Object.keys(TABLE);
+  function sync() {
+    if (syncing) return false;
+    syncing = true;
     var painted = false;
-    for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      var el = findField(k);
-      if (!el) continue;
-      var text = messageFor(k);
-      var slot = slotFor(el, k);
-      if (!slot) continue;
-      if (text) {
-        var node = el;
-        for (var d = 0; d < 4 && node; d++) {
-          var others = node.querySelectorAll ? node.querySelectorAll(".derived-inline-msg, .set-limit-msg") : [];
-          for (var j = 0; j < others.length; j++) {
-            if (others[j] === slot) continue;
-            others[j].textContent = "";
-            others[j].style.display = "none";
-          }
-          node = node.parentElement;
+    try {
+      var keys = allVisibleInstanceKeys();
+      var slotGroups = {}; // slotKey -> { h, candidates: [{ key, el, pk, text }] }
+      var orderSlots = [];
+
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var el = findField(k);
+        if (!el) continue;
+        var pk = policyKeyFromInstanceKey(k);
+        var h = hostFor(el);
+        if (!h || !h.host) continue;
+        var sk = h.slotKey;
+        if (!slotGroups[sk]) {
+          slotGroups[sk] = { h: h, items: [] };
+          orderSlots.push(sk);
         }
-        slot.textContent = text;
-        slot.style.display = "";
-        var shared = document.getElementById("edit-ex-val-msg");
-        if (shared) shared.textContent = "";
-        painted = true;
-      } else {
-        slot.textContent = "";
-        slot.style.display = "none";
+        var text = messageFor(k);
+        slotGroups[sk].items.push({ key: k, el: el, pk: pk, text: text });
       }
+
+      var actEl = document.activeElement;
+      var actKey = actEl && actEl.tagName === "INPUT" ? keyOf(actEl) : "";
+
+      for (var s = 0; s < orderSlots.length; s++) {
+        var sk2 = orderSlots[s];
+        var grp = slotGroups[sk2];
+        var chosen = null;
+
+        // 1. If the currently focused field is in this group and has a sentence, show its sentence.
+        //    If the currently focused field is in this group and is valid (no sentence), wait:
+        //    if another sibling in the same multi-column row has an invalid required/floor/refusal state,
+        //    Defect 6 says: moving focus to RIR must not show a sentence naming Rest unless Rest itself is focused,
+        //    AND Behavior 5 says: an emptied required field's sentence survives tapping into a field with a different rule and coming back!
+        for (var c = 0; c < grp.items.length; c++) {
+          if (grp.items[c].key === actKey) {
+            if (grp.items[c].text) chosen = grp.items[c];
+            break;
+          }
+        }
+        // 2. If focus is NOT inside this row/group (or no focused item in this group matched and focus is outside this group),
+        //    pick the most recently touched item in this group that still has a sentence, or the first item with a sentence.
+        var focusInGroup = false;
+        for (var fg = 0; fg < grp.items.length; fg++) {
+          if (grp.items[fg].key === actKey) { focusInGroup = true; break; }
+        }
+        if (!chosen && !focusInGroup) {
+          var prefKey = lastTouch[sk2] || "";
+          if (prefKey) {
+            for (var p = 0; p < grp.items.length; p++) {
+              if (grp.items[p].key === prefKey && grp.items[p].text) {
+                chosen = grp.items[p];
+                break;
+              }
+            }
+          }
+          if (!chosen) {
+            for (var f2 = 0; f2 < grp.items.length; f2++) {
+              if (grp.items[f2].text) {
+                chosen = grp.items[f2];
+                break;
+              }
+            }
+          }
+        }
+
+        var slot = slotFor(grp.h);
+        if (!slot) continue;
+        if (chosen && chosen.text) {
+          slot.setAttribute("data-num-msg", chosen.key);
+          slot.textContent = chosen.text;
+          slot.style.display = "";
+          for (var z = 0; z < grp.items.length; z++) {
+            suppressAppNoticesFor(grp.items[z].el, grp.items[z].pk, true);
+          }
+          painted = true;
+        } else {
+          slot.textContent = "";
+          slot.style.display = "none";
+          // Also suppress app duplicate notices when the focused field in this group is valid!
+          if (focusInGroup) {
+            for (var z2 = 0; z2 < grp.items.length; z2++) {
+              if (grp.items[z2].key === actKey && !grp.items[z2].text) {
+                // Keep legitimate non-error derived info (e.g., Karvonen mode info or Plate unloaded remainder or Pace fastest/split combo when digits are valid),
+                // EXCEPT stale error banners for another field (#edit-ex-val-msg, #add-ex-val-msg, #interval-derived-msg, #tool-orm-derived-msg).
+                var pkClean = grp.items[z2].pk;
+                if (pkClean.indexOf("edit-ex-") === 0 || pkClean.indexOf("add-ex-") === 0 || pkClean.indexOf("interval-") === 0 ||
+                    pkClean === "tool-orm-kg" || pkClean === "tool-orm-reps" || pkClean === "body-weight-inp" || pkClean === "body-waist-inp") {
+                  suppressAppNoticesFor(grp.items[z2].el, pkClean, true);
+                }
+              }
+            }
+          }
+        }
+      }
+    } finally {
+      syncing = false;
     }
     return painted;
   }
   window.__numSync = sync;
 
+  function touchField(el, key) {
+    if (!el || !key) return;
+    var h = hostFor(el);
+    if (h && h.slotKey) lastTouch[h.slotKey] = key;
+  }
+
   function refuse(key, msg, el) {
-    refusal[key] = { msg: msg, value: null };
-    sync(key);
+    touchField(el, key);
+    var curVal = el ? String(el.value == null ? "" : el.value) : "";
+    var hasSel = false, pre = "", suf = "";
+    try {
+      if (el && typeof el.selectionStart === "number" && typeof el.selectionEnd === "number" && el.selectionEnd > el.selectionStart) {
+        hasSel = true;
+        pre = curVal.slice(0, el.selectionStart);
+        suf = curVal.slice(el.selectionEnd);
+      }
+    } catch (err) {}
+    refusal[key] = { msg: msg, value: curVal.trim(), hasSel: hasSel, pre: pre, suf: suf };
+    sync();
+  }
+
+  function selectionReplacesFromStart(el) {
+    try {
+      if (typeof el.selectionStart === "number") return el.selectionStart === 0;
+    } catch (err) {}
+    return el.value.length === 0;
+  }
+
+  function canInsertRangeDash(el) {
+    var val = String(el.value || "");
+    var s = val.length, ePos = val.length;
+    try {
+      if (typeof el.selectionStart === "number" && typeof el.selectionEnd === "number") {
+        s = el.selectionStart;
+        ePos = el.selectionEnd;
+      }
+    } catch (err) {}
+    var before = val.slice(0, s);
+    var after = val.slice(ePos);
+    if (before.length === 0) return false;
+    if (!/[0-9]$/.test(before)) return false;
+    if (/[-\u2013\u2014]/.test(before + after)) return false;
+    return true;
   }
 
   document.addEventListener("keydown", function (e) {
     var el = e.target;
-    if (!el || el.tagName !== "INPUT") return;
+    if (!el || el.tagName !== "INPUT" || el.readOnly || el.disabled) return;
     var pol = policyFor(el);
     if (!pol) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;   // shortcuts are not typed characters
     var key = keyOf(el);
+    touchField(el, key);
     var k = e.key;
+    if (k === "Subtract") k = "-";
     if (!k || k.length !== 1) return;
 
     if (dotGuard[key] && /[0-9]/.test(k)) {
       e.preventDefault();
+      e.stopImmediatePropagation();
       dotGuard[key] = false;
       refuse(key, "Whole numbers only — the digits after the point were not taken.", el);
       return;
     }
     dotGuard[key] = false;
 
+    if (pol.kind === "range" && (k === "-" || k === "\u2013" || k === "\u2014")) {
+      if (canInsertRangeDash(el)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (selectionReplacesFromStart(el)) {
+        refuse(key, "No minus sign here — this field cannot go below zero.", el);
+      } else {
+        refuse(key, "Only digits and a single range dash like 6\u20138 are allowed here.", el);
+      }
+      return;
+    }
+
     var bad = false, msg = "";
     if (k === "-" || k === "\u2212") { bad = true; msg = "No minus sign here — this field cannot go below zero."; }
     else if (k === "." && pol.kind !== "dec") { bad = true; msg = "Whole numbers only — the decimal point is not used in this field."; dotGuard[key] = true; }
-    else if (!/[0-9.]/.test(k) && !(pol.kind === "range" && (k === "\u2013" || k === "\u2014"))) { bad = true; msg = "Only digits are allowed in this field."; }
+    else if (!/[0-9.]/.test(k)) { bad = true; msg = "Only digits are allowed in this field."; }
     if (!bad) return;
-    if (pol.kind === "range" && (k === "-" || k === "\u2013" || k === "\u2014") && el.value.length > 0 &&
-        /[0-9]$/.test(el.value) && !/[-\u2013\u2014]/.test(el.value)) return;
     e.preventDefault();
+    e.stopImmediatePropagation();
     refuse(key, msg, el);
   }, true);
 
+  // Capture-phase input: sanitize & clamp el.value BEFORE the main app's bubble input listener runs
   document.addEventListener("input", function (e) {
     var el = e.target;
-    if (!el || el.tagName !== "INPUT") return;
+    if (!el || el.tagName !== "INPUT" || el.readOnly || el.disabled) return;
     var pol = policyFor(el);
     if (!pol) return;
     var key = keyOf(el);
+    touchField(el, key);
     var raw = el.value, out = raw, refused = "";
     if (pol.kind === "range") {
       var sawDash = false;
@@ -28698,9 +28960,20 @@
       for (var i = 0; i < raw.length; i++) {
         var ch = raw.charAt(i);
         if (ch >= "0" && ch <= "9") { out += ch; continue; }
-        if (ch === "-" || ch === "\u2013" || ch === "\u2014") {
-          if (out.length === 0 || sawDash) { refused = "Only digits and a single range dash like 6\u20138 are allowed here."; continue; }
+        if (ch === "-" || ch === "\u2212" || ch === "\u2013" || ch === "\u2014") {
+          if (out.length === 0) {
+            refused = "No minus sign here — this field cannot go below zero.";
+            continue;
+          }
+          if (sawDash) {
+            refused = "Only digits and a single range dash like 6\u20138 are allowed here.";
+            continue;
+          }
           sawDash = true; out += "\u2013"; continue;
+        }
+        if (ch === ".") {
+          refused = "Whole numbers only — the decimal point is not used in this field.";
+          continue;
         }
         refused = "Only digits and a single range dash like 6\u20138 are allowed here.";
       }
@@ -28710,7 +28983,8 @@
         for (var q = 0; q < parts.length; q++) {
           if (parts[q] !== "" && Number(parts[q]) > pol.repMax) {
             el.value = String(pol.repMax);
-            refused = "Max " + pol.repMax + (pol.unit || " reps") + " — set to " + pol.repMax + (pol.unit || " reps") + ".";
+            var ru = pol.unit || " reps";
+            refused = "Max " + pol.repMax + ru + " — set to " + pol.repMax + ru + ".";
           }
         }
       }
@@ -28723,67 +28997,113 @@
         if (first >= 0) out = out.slice(0, first + 1) + out.slice(first + 1).replace(/\./g, "");
       }
       if (out !== raw) el.value = out;
-      if (pol.maxLen && out.length > pol.maxLen) {
+      var num = parseFloat(out);
+      if (isFinite(num) && num > pol.ceiling) {
+        el.value = String(pol.ceiling);
+        var cu = unitFor(pol, pol.ceiling);
+        refused = "Max " + pol.ceiling + cu + " — set to " + pol.ceiling + cu + ".";
+      } else if (pol.maxLen && out.length > pol.maxLen) {
         el.value = out.slice(0, pol.maxLen);
-        refused = "Two digits only — " + pol.floor + " to " + pol.ceiling + pol.unit + ".";
-      } else {
-        var num = parseFloat(out);
-        if (isFinite(num) && num > pol.ceiling) {
-          el.value = String(pol.ceiling);
-          refused = "Max " + pol.ceiling + pol.unit + " — set to " + pol.ceiling + pol.unit + ".";
-        }
+        refused = "Two digits only — " + pol.floor + " to " + pol.ceiling + (pol.unit || "") + ".";
       }
     }
-    if (refused) refuse(key, refused, el);
-    else if (String(el.value) === "") delete refusal[key];
-    sync(key);
+    if (refused) {
+      refusal[key] = { msg: refused, value: String(el.value == null ? "" : el.value).trim() };
+    } else if (String(el.value) === "") {
+      delete refusal[key];
+    }
   }, true);
 
-  // leaving a field or coming back only recomputes; the sentence belongs to the value
+  // Bubble-phase listeners run synchronously AFTER the main app's bubble listeners,
+  // guaranteeing 1 sentence per field and 0-frame synchronous painting!
+  document.addEventListener("input", function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== "INPUT") return;
+    if (policyFor(el)) sync();
+  }, false);
+
+  document.addEventListener("change", function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== "INPUT") return;
+    if (policyFor(el)) sync();
+  }, false);
+
+  // leaving a field clears transient keystroke refusals (minus/dot/clamp) while value-derived required/floor sentences remain tied to the value
   document.addEventListener("focusout", function (e) {
     var el = e.target;
     if (!el || el.tagName !== "INPUT") return;
-    var key = keyOf(el);
-    if (key) setTimeout(function () { sync(key); }, 0);
-  }, true);
+    if (policyFor(el)) {
+      var fk = keyOf(el);
+      // the refusal belongs to the value in the field, not to the visit: leaving the
+      // field must not take the sentence with it (1.9.4 behaviour)
+      if (fk) {
+        delete dotGuard[fk];
+        pinSentence(fk);
+      }
+      sync();
+    }
+  }, false);
+
+  // Repaint one field's sentence into its own row slot, now and after the app re-renders.
+  function pinSentence(key) {
+    if (!key || !refusal[key]) return;
+    var paintOnce = function () {
+      if (!refusal[key]) return;
+      var el2 = findField(key);
+      if (!el2) return;
+      var h2 = hostFor(el2);
+      var slot2 = h2 && slotFor(h2);
+      if (!slot2) return;
+      var msg = messageFor(key);
+      if (!msg) return;
+      slot2.textContent = msg;
+      slot2.style.display = "";
+    };
+    paintOnce();
+    setTimeout(paintOnce, 0);
+    setTimeout(paintOnce, 80);
+    setTimeout(paintOnce, 240);
+  }
+  window.__numPin = pinSentence;
+
   document.addEventListener("focusin", function (e) {
     var el = e.target;
     if (!el || el.tagName !== "INPUT") return;
     var key = keyOf(el);
-    if (key) setTimeout(function () { sync(key); }, 0);
-  }, true);
+    if (key) {
+      touchField(el, key);
+      sync();
+      pinSentence(key);
+    } else if (el.closest && el.closest(".modal-card, .studio-card, .exercise-card, .liss-card")) {
+      sync();
+    }
+  }, false);
 
-  // a sheet closing takes its sentences with it
+  // a sheet closing or view navigation takes its transient refusals with it
+  document.addEventListener("focusout", function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== "INPUT") return;
+    var key = keyOf(el);
+    if (key && refusal[key]) setTimeout(function () { pinSentence(key); }, 0);
+  }, false);
+
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
-    if (t.closest('[data-action="close-modal"]') || t.closest('[data-action="cancel-edit-exercise"]') ||
+    if (t.closest('[data-action="close-modal"]') || t.closest('[data-action="close-overlay"]') || t.closest('[data-action="cancel-edit-exercise"]') ||
         t.closest('[data-action="save-edit-exercise"]') || t.closest('[data-action="settings-back"]') ||
         t.closest('[data-action="tools-back"]') || t.closest('[data-action="open-edit-exercise"]') ||
         t.closest('[data-action="open-add-exercise"]') || t.closest('[data-action="open-tools-page"]') ||
         t.closest('[data-action="open-cardio-log"]') || t.closest('[data-action="switch-tab"]')) {
       refusal = {};
       dotGuard = {};
-      var nodes = document.querySelectorAll("[data-num-msg]");
+      lastTouch = {};
+      var nodes = document.querySelectorAll("[data-num-slot]");
       for (var i = 0; i < nodes.length; i++) { nodes[i].textContent = ""; nodes[i].style.display = "none"; }
       var shared = document.getElementById("edit-ex-val-msg");
       if (shared) shared.textContent = "";
     }
   }, true);
-
-  // Belt and braces: the sheet re-renders its body after the notice renderer runs,
-  // so any DOM change re-applies the sentences that are still true.
-  var obsTimer = null;
-  if (window.MutationObserver) {
-    var mo = new MutationObserver(function () {
-      if (obsTimer) return;
-      obsTimer = setTimeout(function () {
-        obsTimer = null;
-        Object.keys(refusal).forEach(function (k) { sync(k); });
-      }, 50);
-    });
-    mo.observe(document.body, { childList: true, subtree: true });
-  }
 
   window.__NUM_POLICY = TABLE;
 })();
