@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.9.16" />
+  <meta id="meta-app-version" name="app-version" content="1.9.17" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -3611,6 +3611,158 @@
       color: #e2e8f0;
       padding: 2px 2px 0;
     }
+    .add-ex-photo-entry {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 2px;
+    }
+    .add-ex-photo-btn {
+      width: 100%;
+      height: 41px;
+      border-radius: 13px;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .add-ex-photo-caption {
+      margin: 0;
+      padding: 0 2px;
+      font-size: 11px;
+      line-height: 1.38;
+      color: rgba(203, 213, 225, 0.78);
+    }
+    .photo-id-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .photo-id-capture-btn {
+      width: 100%;
+      height: 44px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .photo-id-capture-btn[disabled] {
+      opacity: 0.52;
+      pointer-events: none;
+    }
+    .photo-id-preview-wrap {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(3, 7, 15, 0.64);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .photo-id-preview-img {
+      display: block;
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 16px;
+    }
+    .photo-id-status {
+      padding: 9px 12px;
+      border-radius: 13px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.42;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .photo-id-status.is-error {
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(251, 191, 36, 0.28);
+    }
+    .photo-id-results {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .photo-id-card {
+      width: 100%;
+      text-align: left;
+      padding: 11px;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+    }
+    .photo-id-card-media,
+    .photo-id-card .coach-media-card,
+    .photo-id-card .coach-inst-card {
+      width: 100%;
+      max-width: 100%;
+      pointer-events: none;
+    }
+    .photo-id-card-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      width: 100%;
+      pointer-events: none;
+    }
+    .photo-id-card-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      line-height: 1.32;
+      color: #ffffff;
+    }
+    .photo-id-card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .photo-id-empty-box {
+      padding: 12px 13px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .photo-id-empty-main {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.4;
+      color: #ffffff;
+    }
+    .photo-id-empty-sub {
+      margin: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: rgba(203, 213, 225, 0.84);
+    }
+    .photo-id-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .photo-id-manual-btn,
+    .photo-id-again-btn {
+      width: 100%;
+      height: 41px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body data-theme="push" data-shift="false">
@@ -4093,6 +4245,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.9.17", date: "December 25, 2026", fixes: [
+          "Add Extra Exercise can now identify a gym machine from a photo against the built-in catalogue.",
+          "Tapping one of the three matched exercise cards fills the form ready for you to review and add.",
+          "When nothing in the catalogue matches the photo, Atlas says so plainly and offers manual entry."
+        ] },
         { version: "1.9.16", date: "December 25, 2026", fixes: [
           "A dash typed after a number is refused, and never saved.",
           "A warning stops the moment the number it was about is gone.",
@@ -10753,6 +10910,355 @@
       }
 
       // Tools Ephemeral UI State
+      var photoIdState = {
+        busy: false,
+        previewUrl: "",
+        matches: [],
+        notInCatalogue: false,
+        error: "",
+        photoName: ""
+      };
+      var photoIdAbortCtrl = null;
+      var photoIdReqSeq = 0;
+      var catalogueIndexByName = null;
+      var catalogueSortedNames = null;
+
+      function ensureCatalogueIndex() {
+        if (catalogueIndexByName && catalogueSortedNames) return catalogueIndexByName;
+        var idx = Object.create(null);
+        var names = [];
+        function walkSeedMap(seedObj) {
+          if (!seedObj || typeof seedObj !== "object") return;
+          Object.keys(seedObj).forEach(function (dayKey) {
+            var day = seedObj[dayKey];
+            if (!day || !Array.isArray(day.exercises)) return;
+            for (var ei = 0; ei < day.exercises.length; ei++) {
+              var ex = day.exercises[ei];
+              if (!ex || !ex.variants) continue;
+              for (var vi = 0; vi < VARIANT_KEYS.length; vi++) {
+                var vk = VARIANT_KEYS[vi];
+                var opt = ex.variants[vk];
+                if (!opt || typeof opt.name !== "string") continue;
+                var exactName = opt.name.trim();
+                if (!exactName) continue;
+                if (!Object.prototype.hasOwnProperty.call(idx, exactName)) {
+                  idx[exactName] = {
+                    id: opt.id,
+                    name: exactName,
+                    equipment: VALID_ADDED_EQUIP.indexOf(opt.equipment) >= 0 ? opt.equipment : "Machine",
+                    repsText: opt.repsText || "10–12",
+                    cue: opt.cue || "",
+                    sets: ex.sets,
+                    restSec: ex.restSec,
+                    rir: ex.rir,
+                    target: ex.target || "",
+                    theme: day.theme || "push"
+                  };
+                  names.push(exactName);
+                }
+              }
+            }
+          });
+        }
+        walkSeedMap(PROGRAM_SEED);
+        walkSeedMap(EXTRA_CYCLE_SEEDS);
+        names.sort();
+        if (names.length > 400) names = names.slice(0, 400);
+        catalogueIndexByName = idx;
+        catalogueSortedNames = names;
+        return catalogueIndexByName;
+      }
+
+      function buildCatalogueNameList() {
+        ensureCatalogueIndex();
+        return catalogueSortedNames.slice(0, 400);
+      }
+
+      function revokePhotoIdPreview() {
+        if (photoIdState.previewUrl) {
+          try { URL.revokeObjectURL(photoIdState.previewUrl); } catch (e) {}
+          photoIdState.previewUrl = "";
+        }
+      }
+
+      function resetPhotoIdState() {
+        photoIdReqSeq++;
+        if (photoIdAbortCtrl) {
+          try { photoIdAbortCtrl.abort(); } catch (e) {}
+          photoIdAbortCtrl = null;
+        }
+        revokePhotoIdPreview();
+        photoIdState.busy = false;
+        photoIdState.matches = [];
+        photoIdState.notInCatalogue = false;
+        photoIdState.error = "";
+        photoIdState.photoName = "";
+      }
+
+      function stripDataUrlPrefix(dataUrl) {
+        var str = String(dataUrl || "");
+        var commaIdx = str.indexOf(",");
+        return commaIdx >= 0 ? str.slice(commaIdx + 1) : str;
+      }
+
+      function downscalePhotoFileToBase64(file) {
+        return new Promise(function (resolve, reject) {
+          if (!file) {
+            reject(new Error("no_file"));
+            return;
+          }
+          var reader = new FileReader();
+          reader.onerror = function () { reject(new Error("read_error")); };
+          reader.onload = function (ev) {
+            var dataUrl = ev && ev.target ? String(ev.target.result || "") : "";
+            if (!dataUrl) {
+              reject(new Error("empty_data_url"));
+              return;
+            }
+            var img = new Image();
+            img.onerror = function () { reject(new Error("decode_error")); };
+            img.onload = function () {
+              var srcW = img.naturalWidth || img.width || 0;
+              var srcH = img.naturalHeight || img.height || 0;
+              if (srcW <= 0 || srcH <= 0) {
+                reject(new Error("bad_dimensions"));
+                return;
+              }
+              var maxEdge = 1024;
+              var longEdge = Math.max(srcW, srcH);
+              var scale = longEdge > maxEdge ? (maxEdge / longEdge) : 1;
+              var dstW = Math.max(1, Math.round(srcW * scale));
+              var dstH = Math.max(1, Math.round(srcH * scale));
+              var canvas = document.createElement("canvas");
+              canvas.width = dstW;
+              canvas.height = dstH;
+              var ctx = canvas.getContext("2d");
+              if (!ctx) {
+                reject(new Error("no_canvas"));
+                return;
+              }
+              ctx.drawImage(img, 0, 0, dstW, dstH);
+              var qualities = [0.72, 0.6, 0.45];
+              var b64 = "";
+              for (var qi = 0; qi < qualities.length; qi++) {
+                b64 = stripDataUrlPrefix(canvas.toDataURL("image/jpeg", qualities[qi]));
+                if (b64 && b64.length <= 700000) {
+                  resolve({ ok: true, base64: b64 });
+                  return;
+                }
+              }
+              if (!b64) {
+                reject(new Error("encode_failed"));
+                return;
+              }
+              resolve({ ok: false, tooLarge: true });
+            };
+            img.src = dataUrl;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function hydratePhotoIdMatchMedia(reqToken, matchItem) {
+        if (!matchItem || !matchItem.id || !matchItem.name) return;
+        requestExerciseMediaFromServer({
+          exerciseId: matchItem.id,
+          exerciseName: matchItem.name,
+          equipment: matchItem.equipment,
+          slotTarget: matchItem.target
+        }).then(function (readyMedia) {
+          if (reqToken !== photoIdReqSeq || activeModal !== "photo-id") return;
+          if (!readyMedia) return;
+          var changed = false;
+          for (var i = 0; i < photoIdState.matches.length; i++) {
+            if (photoIdState.matches[i].name === matchItem.name) {
+              photoIdState.matches[i].media = readyMedia;
+              changed = true;
+            }
+          }
+          if (changed && activeModal === "photo-id") {
+            renderModal();
+            if (typeof syncCoachMediaFrameLoop === "function") syncCoachMediaFrameLoop();
+          }
+        }).catch(function () {});
+      }
+
+      function handlePhotoIdFile(file) {
+        if (!file || photoIdState.busy) return;
+        var reqToken = ++photoIdReqSeq;
+        if (photoIdAbortCtrl) {
+          try { photoIdAbortCtrl.abort(); } catch (e) {}
+          photoIdAbortCtrl = null;
+        }
+        revokePhotoIdPreview();
+        try {
+          photoIdState.previewUrl = URL.createObjectURL(file);
+        } catch (e) {
+          photoIdState.previewUrl = "";
+        }
+        photoIdState.photoName = String(file.name || "photo.jpg");
+        photoIdState.error = "";
+
+        if (window.navigator && window.navigator.onLine === false) {
+          photoIdState.busy = false;
+          photoIdState.error = "Atlas can't reach the server right now. Check your signal and try again.";
+          if (activeModal === "photo-id") renderModal();
+          return;
+        }
+
+        photoIdState.busy = true;
+        if (activeModal === "photo-id") renderModal();
+
+        downscalePhotoFileToBase64(file).then(function (prep) {
+          if (reqToken !== photoIdReqSeq || activeModal !== "photo-id") return;
+          if (!prep || !prep.ok) {
+            photoIdState.busy = false;
+            photoIdState.error = (prep && prep.tooLarge)
+              ? "That photo is too large to send. Try one more."
+              : "Atlas couldn't read that photo. Try a clearer one.";
+            renderModal();
+            return;
+          }
+          if (window.navigator && window.navigator.onLine === false) {
+            photoIdState.busy = false;
+            photoIdState.error = "Atlas can't reach the server right now. Check your signal and try again.";
+            renderModal();
+            return;
+          }
+
+          var payload = {
+            action: "identify",
+            installId: getOrCreateInstallId(),
+            image: prep.base64,
+            names: buildCatalogueNameList()
+          };
+
+          var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+          photoIdAbortCtrl = ctrl;
+          var timedOut = false;
+          var timeoutTimer = null;
+          var fetchOpts = {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          };
+          if (ctrl) fetchOpts.signal = ctrl.signal;
+
+          var timeoutPromise = new Promise(function (_res, rej) {
+            timeoutTimer = setTimeout(function () {
+              timedOut = true;
+              if (ctrl) {
+                try { ctrl.abort(); } catch (e) {}
+              }
+              rej(new Error("identify_timeout"));
+            }, 25000);
+          });
+
+          return Promise.race([
+            window.fetch(COACH_ENDPOINT, fetchOpts),
+            timeoutPromise
+          ]).then(function (res) {
+            clearTimeout(timeoutTimer);
+            var status = res ? res.status : 0;
+            return res.json().catch(function () { return null; }).then(function (data) {
+              return { ok: !!(res && res.ok), status: status, data: data };
+            });
+          }).then(function (out) {
+            if (reqToken !== photoIdReqSeq || activeModal !== "photo-id") return;
+            photoIdAbortCtrl = null;
+            photoIdState.busy = false;
+
+            if (!out.ok || !out.data || out.data.ok !== true) {
+              if (out.status === 429) {
+                photoIdState.error = "Atlas is busy right now. Try again in a minute.";
+              } else if (out.status === 413 || (out.data && out.data.error === "photo_too_large")) {
+                photoIdState.error = "That photo is too large to send. Try one more.";
+              } else {
+                photoIdState.error = "Atlas couldn't read that photo. Try a clearer one.";
+              }
+              renderModal();
+              return;
+            }
+
+            var catIdx = ensureCatalogueIndex();
+            var rawMatches = Array.isArray(out.data.matches) ? out.data.matches : [];
+            var kept = [];
+            var seenNames = Object.create(null);
+            for (var mi = 0; mi < rawMatches.length && kept.length < 3; mi++) {
+              var mEntry = rawMatches[mi];
+              var candName = (mEntry && typeof mEntry.name === "string") ? mEntry.name.trim() : "";
+              if (!candName || seenNames[candName]) continue;
+              if (!Object.prototype.hasOwnProperty.call(catIdx, candName)) continue;
+              seenNames[candName] = 1;
+              var row = catIdx[candName];
+              var instMedia = buildVisualInstructionMedia({
+                exerciseId: row.id,
+                exerciseName: row.name,
+                equipment: row.equipment,
+                slotTarget: row.target
+              });
+              kept.push({
+                id: row.id,
+                name: row.name,
+                equipment: row.equipment,
+                repsText: row.repsText,
+                muscle: (instMedia && instMedia.muscle) ? instMedia.muscle : "",
+                target: row.target,
+                confidence: (mEntry && typeof mEntry.confidence === "string") ? mEntry.confidence : "medium",
+                media: instMedia
+              });
+            }
+
+            photoIdState.error = "";
+            if (out.data.notInCatalogue === true || kept.length === 0) {
+              photoIdState.matches = [];
+              photoIdState.notInCatalogue = true;
+            } else {
+              photoIdState.matches = kept;
+              photoIdState.notInCatalogue = false;
+            }
+            renderModal();
+            for (var hi = 0; hi < kept.length; hi++) {
+              hydratePhotoIdMatchMedia(reqToken, kept[hi]);
+            }
+          }).catch(function () {
+            clearTimeout(timeoutTimer);
+            if (reqToken !== photoIdReqSeq || activeModal !== "photo-id") return;
+            photoIdAbortCtrl = null;
+            photoIdState.busy = false;
+            if (!timedOut && window.navigator && window.navigator.onLine === false) {
+              photoIdState.error = "Atlas can't reach the server right now. Check your signal and try again.";
+            } else {
+              photoIdState.error = "Atlas couldn't read that photo. Try a clearer one.";
+            }
+            renderModal();
+          });
+        }).catch(function () {
+          if (reqToken !== photoIdReqSeq || activeModal !== "photo-id") return;
+          photoIdState.busy = false;
+          photoIdState.error = "Atlas couldn't read that photo. Try a clearer one.";
+          renderModal();
+        });
+      }
+
+      function applyPhotoIdMatch(exactName) {
+        var catIdx = ensureCatalogueIndex();
+        if (!exactName || !Object.prototype.hasOwnProperty.call(catIdx, exactName)) return;
+        var row = catIdx[exactName];
+        var draft = createDefaultAddExerciseDraft();
+        draft.name = row.name;
+        draft.equipment = VALID_ADDED_EQUIP.indexOf(row.equipment) >= 0 ? row.equipment : "Machine";
+        draft.repRange = row.repsText || "10–12";
+        draft.setupNote = String(row.cue || "").slice(0, 180);
+        addExerciseDraft = draft;
+        addExerciseDupConfirmedKey = "";
+        addExerciseDupMatch = null;
+        closeModal();
+        openModal("add-exercise");
+        var addBtn = document.getElementById("confirm-add-exercise-btn") || document.querySelector('[data-action="confirm-add-exercise"]');
+        if (addBtn && addBtn.focus) addBtn.focus();
+      }
+
       var plateTargetKg = 80;
       var plateInputNotice = "";
       var ormWeightKg = 60;
@@ -11050,7 +11556,7 @@
       }
 
       function isCenteredModalKind(kind) {
-        return kind === "add-exercise" || kind === "swap" || kind === "restore-confirm" || kind === "edit-exercise" || kind === "cycle-switch" || kind === "liss-equip" || kind === "cardio-log";
+        return kind === "add-exercise" || kind === "photo-id" || kind === "swap" || kind === "restore-confirm" || kind === "edit-exercise" || kind === "cycle-switch" || kind === "liss-equip" || kind === "cardio-log";
       }
 
       function dismissSwapConfirmBackToSwap() {
@@ -18184,6 +18690,9 @@
         var wasCentered = !!(mp && mp.classList.contains("is-centered"));
         var wasClosingDifferentAlign = modalTransitionState === "closing" && mp && wasCentered !== wantCentered;
 
+        if (activeModal === "photo-id" && kind !== "photo-id") {
+          resetPhotoIdState();
+        }
         activeModal = kind;
         if (kind === "lift-chart") {
           liftChartVariantId = slotArg || null;
@@ -18267,6 +18776,7 @@
         var mBodyClean = document.getElementById("modal-body");
         if (mBodyClean && mBodyClean.classList) mBodyClean.classList.remove("has-pinned-footer");
         var wasVisiblyOpen = !!(mp && mp.classList.contains("is-open"));
+        resetPhotoIdState();
         activeModal = null;
         swapSlot = null;
         liftChartVariantId = null;
@@ -18824,6 +19334,13 @@
             '</div>';
           body.innerHTML =
             '<div class="add-ex-form">' +
+              '<div class="add-ex-photo-entry">' +
+                '<button type="button" data-action="photo-id-open" class="glass-btn-neutral add-ex-photo-btn">' +
+                  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' +
+                  '<span>Identify from a photo</span>' +
+                '</button>' +
+                '<p class="add-ex-photo-caption">Photograph the machine and pick from the catalogue.</p>' +
+              '</div>' +
               '<div class="grid-2 add-ex-name-equip-grid" style="grid-template-columns:1.45fr 1fr;">' +
                 '<div>' +
                   '<label class="add-ex-field-lbl" for="add-ex-name">Exercise Name</label>' +
@@ -18873,6 +19390,75 @@
               '</div>' +
             '</div>';
           bindCloseButtonsIn(hdr);
+          return;
+        }
+
+        if (activeModal === "photo-id") {
+          var photoNextGroup = nextGroupNumberForDay(wk);
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-shift">' + esc(wk.title) + ' • Group ' + photoNextGroup + '</span>' +
+                '<h2 style="font-size:14.5px;font-weight:800;color:#ffffff;margin:6px 0 0;">Identify Exercise</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Close Identify Exercise") +
+            '</div>';
+
+          var hasResult = !photoIdState.busy && (photoIdState.matches.length > 0 || photoIdState.notInCatalogue);
+          var statusText = photoIdState.busy ? "Reading the photo…" : (photoIdState.error || "");
+          var statusCls = "photo-id-status" + (!photoIdState.busy && photoIdState.error ? " is-error" : "");
+
+          var cardsHTML = photoIdState.matches.map(function (item) {
+            var mediaHTML = item.media ? renderCoachMediaCardHTML(item.media) : "";
+            return (
+              '<button type="button" data-action="photo-id-pick" data-name="' + esc(item.name) + '" class="vibrancy-tile photo-id-card">' +
+                (mediaHTML ? ('<div class="photo-id-card-media">' + mediaHTML + '</div>') : '') +
+                '<div class="photo-id-card-meta">' +
+                  '<div class="photo-id-card-title">' + esc(item.name) + '</div>' +
+                  '<div class="photo-id-card-tags">' +
+                    '<span class="mini-tag">' + esc(item.equipment) + '</span>' +
+                    '<span class="mini-tag tabular">' + esc(item.repsText) + ' reps</span>' +
+                    (item.muscle ? ('<span class="mini-tag is-shift">' + esc(item.muscle) + '</span>') : '') +
+                  '</div>' +
+                '</div>' +
+              '</button>'
+            );
+          }).join("");
+
+          var notFoundHTML = photoIdState.notInCatalogue
+            ? (
+                '<div class="glass-well photo-id-empty-box" role="status">' +
+                  '<p class="photo-id-empty-main">Nothing in the catalogue matches that machine.</p>' +
+                  '<p class="photo-id-empty-sub">Add it by hand instead.</p>' +
+                '</div>' +
+                '<button type="button" data-action="photo-id-manual" class="glass-btn-accent photo-id-manual-btn">Add by hand</button>'
+              )
+            : '';
+
+          var chooseAnotherHTML = hasResult
+            ? '<button type="button" data-action="photo-id-capture" class="glass-btn-neutral photo-id-again-btn">Choose another photo</button>'
+            : '';
+
+          body.innerHTML =
+            '<div class="photo-id-stack">' +
+              '<input id="photo-id-file-input" type="file" accept="image/*" capture="environment" class="hidden" />' +
+              '<button type="button" data-action="photo-id-capture" class="glass-btn-accent photo-id-capture-btn"' + (photoIdState.busy ? ' disabled' : '') + '>' +
+                '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' +
+                '<span>Take a photo</span>' +
+              '</button>' +
+              (photoIdState.previewUrl
+                ? ('<div class="photo-id-preview-wrap"><img id="photo-id-preview" src="' + esc(photoIdState.previewUrl) + '" alt="Selected machine photo" class="photo-id-preview-img" /></div>')
+                : '') +
+              (statusText
+                ? ('<div id="photo-id-status" class="' + statusCls + '" role="status">' + esc(statusText) + '</div>')
+                : '') +
+              (cardsHTML ? ('<div class="photo-id-results">' + cardsHTML + '</div>') : '') +
+              ((notFoundHTML || chooseAnotherHTML)
+                ? ('<div class="photo-id-footer">' + notFoundHTML + chooseAnotherHTML + '</div>')
+                : '') +
+            '</div>';
+          bindCloseButtonsIn(hdr);
+          if (typeof syncCoachMediaFrameLoop === "function") syncCoachMediaFrameLoop();
           return;
         }
 
@@ -21276,6 +21862,35 @@
         }
         if (act === "confirm-add-exercise") {
           addExtraExerciseToActiveWorkout();
+          return;
+        }
+        if (act === "photo-id-open") {
+          resetPhotoIdState();
+          openModal("photo-id");
+          return;
+        }
+        if (act === "photo-id-capture") {
+          if (photoIdState.busy) return;
+          var photoInp = document.getElementById("photo-id-file-input");
+          if (photoInp) {
+            try { photoInp.value = ""; } catch (e) {}
+            photoInp.click();
+          }
+          return;
+        }
+        if (act === "photo-id-pick") {
+          if (photoIdState.busy) return;
+          applyPhotoIdMatch(btn.getAttribute("data-name") || "");
+          return;
+        }
+        if (act === "photo-id-manual") {
+          addExerciseDraft = createDefaultAddExerciseDraft();
+          addExerciseDupConfirmedKey = "";
+          addExerciseDupMatch = null;
+          closeModal();
+          openModal("add-exercise");
+          var manualNameInp = document.getElementById("add-ex-name");
+          if (manualNameInp && manualNameInp.focus) manualNameInp.focus();
           return;
         }
 
@@ -24491,6 +25106,13 @@
           csvReader.readAsText(csvFile);
           return;
         }
+        if (inp && inp.id === "photo-id-file-input") {
+          var photoFile = inp.files && inp.files[0];
+          try { inp.value = ""; } catch (pClearErr) {}
+          if (!photoFile) return;
+          handlePhotoIdFile(photoFile);
+          return;
+        }
         if (inp && inp.id === "restore-file-input") {
           var file = inp.files && inp.files[0];
           if (!file) return;
@@ -26829,7 +27451,10 @@
       }
 
       function syncCoachMediaFrameLoop() {
-        var stages = coachOpen ? document.querySelectorAll("#coach-messages [data-frame-loop='1']") : [];
+        var stageSel = [];
+        if (coachOpen) stageSel.push("#coach-messages [data-frame-loop='1']");
+        if (activeModal === "photo-id") stageSel.push("#modal-body [data-frame-loop='1']");
+        var stages = stageSel.length ? document.querySelectorAll(stageSel.join(", ")) : [];
         if (!stages.length) {
           if (mediaFrameTicker) {
             clearInterval(mediaFrameTicker);
@@ -26840,7 +27465,10 @@
         if (!mediaFrameTicker) {
           mediaFrameTicker = setInterval(function () {
             mediaFrameStep++;
-            var activeStages = document.querySelectorAll("#coach-messages [data-frame-loop='1']");
+            var liveSel = [];
+            if (coachOpen) liveSel.push("#coach-messages [data-frame-loop='1']");
+            if (activeModal === "photo-id") liveSel.push("#modal-body [data-frame-loop='1']");
+            var activeStages = liveSel.length ? document.querySelectorAll(liveSel.join(", ")) : [];
             if (!activeStages.length) {
               clearInterval(mediaFrameTicker);
               mediaFrameTicker = null;
@@ -29335,7 +29963,8 @@
     if (t.closest('[data-action="close-modal"]') || t.closest('[data-action="close-overlay"]') || t.closest('[data-action="cancel-edit-exercise"]') ||
         t.closest('[data-action="save-edit-exercise"]') || t.closest('[data-action="settings-back"]') ||
         t.closest('[data-action="tools-back"]') || t.closest('[data-action="open-edit-exercise"]') ||
-        t.closest('[data-action="open-add-exercise"]') || t.closest('[data-action="open-tools-page"]') ||
+        t.closest('[data-action="open-add-exercise"]') || t.closest('[data-action="photo-id-open"]') ||
+        t.closest('[data-action="photo-id-pick"]') || t.closest('[data-action="photo-id-manual"]') || t.closest('[data-action="open-tools-page"]') ||
         t.closest('[data-action="open-cardio-log"]') || t.closest('[data-action="switch-tab"]')) {
       refusal = {};
       dotGuard = {};

@@ -24,8 +24,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: '1.9.16'
-  BUILD_NUMBER: '58'
+  APP_VERSION: '1.9.17'
+  BUILD_NUMBER: '59'
 
 jobs:
   build:
@@ -57,7 +57,7 @@ jobs:
       - name: Prepare web assets and verify version sync
         run: |
           set -euo pipefail
-          EXPECTED=e478b2fe6d900729f68941dce69e13e2e8c7d7d0d905daae801d82ddda98b7b4
+          EXPECTED=9c3939daa8978eb2ff369ae139979d885800992b80e7e1c2856cba20542259d8
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
@@ -141,6 +141,8 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $BUILD_NUMBER" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
           /usr/libexec/PlistBuddy -c "Add :NSSupportsLiveActivities bool true" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSSupportsLiveActivities true" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription 'Atlas uses the camera to photograph a gym machine so you can match it to an exercise in the catalogue.'" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Atlas uses the camera to photograph a gym machine so you can match it to an exercise in the catalogue.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :NSPhotoLibraryUsageDescription 'Atlas reads the single photo you pick to match a gym machine to an exercise in the catalogue.'" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Atlas reads the single photo you pick to match a gym machine to an exercise in the catalogue.'" "$PLIST"
           plutil -p "$PLIST"
 
       - name: Ensure shared scheme
