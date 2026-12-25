@@ -4094,131 +4094,124 @@
 
       var WHATS_NEW = [
         { version: "1.9.4", date: "December 25, 2026", fixes: [
-          "A point is refused, and the digit behind it.",
-          "One sentence per field, about the field now.",
-          "Set-row messages read across the row."
+          "Typing 22.5 where only whole numbers fit no longer becomes 225.",
+          "The warning under a field now stays put when you tap away and come back.",
+          "Set-row warnings run full width under the row, not one word per line."
         ] },
         { version: "1.9.3", date: "December 25, 2026", fixes: [
-          "Every number field says what it will not take.",
-          "A dot or a minus is refused, and it says why.",
-          "A limit is named the moment it applies."
+          "Every number field refuses what it cannot take and tells you why.",
+          "A field that reaches its limit names that limit as it applies.",
+          "Emptying a required field says so, and the warning clears on close."
         ] },
         { version: "1.9.2", date: "December 25, 2026", fixes: [
-          "No field rewrites the number you typed.",
-          "The coach no longer calls a trained lift new.",
-          "Finishing a session lands you at the top."
+          "No field rewrites what you typed: a bad entry is refused, the good value stays.",
+          "The coach no longer calls a lift you train new, and reads the last 14 days.",
+          "Finishing a session puts you back at the top of Train."
         ] },
         { version: "1.9.1", date: "December 24, 2026", fixes: [
-          "A warmer coach voice, no refusals.",
-          "Kilos, km and cm with comma separators.",
-          "22.5 kg no longer splits a sentence."
+          "The coach speaks warmly and directly, with no refusals or disclaimers.",
+          "Kilos, kilometres and centimetres everywhere, with comma separators.",
+          "A decimal point no longer splits a coach sentence in half."
         ] },
         { version: "1.9.0", date: "December 24, 2026", fixes: [
-          "Atlas tracks your lift trends live.",
-          "Every coach part can be switched off."
+          "Atlas tracks each lift's trend live, and says when it has stalled.",
+          "Every coach part can be switched off on its own in Settings."
         ] },
         { version: "1.8.3", date: "December 24, 2026", fixes: [
-          "Closing a cardio session screen now keeps your session running in the background while the Session in progress card ticks live every second; only Discard removes a draft.",
-          "Numeric inputs across Train, Cardio, and Tools refuse minus signs and invalid characters visibly, cap body weight at 400 kg and waist at 300 cm, and refuse out-of-range exercise fields instead of clamping on save.",
-          "Interval & EMOM Timer now displays the plan's true total duration even when a multi-round block exceeds 24 hours."
+          "Closing the cardio screen keeps the session running in the background.",
+          "Number fields refuse a minus visibly, and out-of-range entries are refused.",
+          "The interval timer shows the true total past 24 hours."
         ] },
         { version: "1.8.2", date: "December 24, 2026", fixes: [
-          "Live validation across Edit Exercise, Add Extra Exercise, and Cardio Equipment now updates cleanly on every keystroke without throwing console errors.",
-          "Cardio distance now accepts decimal entries such as 5.5 km cleanly while typing and enforces a dedicated 500 km ceiling.",
-          "Resting heart rate in Heart-Rate Zone Guide now accepts full multi-digit entries without losing focus, updating Karvonen reserve zones in place and showing a clear 30–120 bpm notice when out of range.",
-          "Every numeric field across Train, Cardio, and Tools now enforces a visible minimum and ceiling—refusing negative values instead of turning -5 into 5—and announces carried seconds or clamped interval values on screen.",
-          "Pinned the session storage-full banner directly above Complete so Try again and Free space stay visible without scrolling, mirrored clamped S1 load notices across follower rows, updated Cardio search and history headers live, and kept the resumed cardio banner clock ticking on return."
+          "Live validation updates on every keystroke across Train, Cardio and Tools.",
+          "Cardio distance takes decimals like 5.5 km, and resting heart rate keeps focus.",
+          "Every number field refuses a minus instead of turning -5 into 5."
         ] },
         { version: "1.8.1", date: "December 23, 2026", fixes: [
-          "If device storage is full, Atlas now prunes the oldest local snapshot and retries once, or fails loudly with Try again and Free space actions instead of advancing a session in memory alone.",
-          "Live cardio sessions in progress now persist across reloads and backgrounding, surfacing a Session in progress card at the top of Cardio with Resume and Discard.",
-          "Typed cardio duration now validates immediately at 24 hours (carrying seconds over 59 into minutes), and set inputs clamp visibly at Max 9999 kg and Max 999 reps with exact screen-to-storage parity.",
-          "Active rest timers and Live Activities now clear automatically when a session finishes, clears, restores, or switches workout or programme.",
-          "Missing cardio calorie figures now read No calorie figure consistently across Cardio, Statistics, CSV preview, and Coach snapshots, and singular counts read 1 set, 1 session, 1 lift, 1 round, and 1 lap.",
-          "Cardio search and text inputs align left cleanly via CSS specificity, and locked Visible Features switches display a calm disabled state with a tap-only note."
+          "Full storage prunes the oldest snapshot and retries, or says so plainly.",
+          "A cardio session survives a reload, with a card to resume it.",
+          "Rest timers clear when a session ends, and missing calories say so."
         ] },
-        { version: "1.8", date: "December 23, 2026", features: [
-          "Cardio is rebuilt around a calm, zero-scroll start screen: tap Start cardio or a quick-start machine to run immediately, or open Browse all 22 activities and Progress & history as dedicated views while the top header tracks your 7-day cardio sessions and minutes.",
-          "The live cardio session screen now fits cleanly on one screen with an inline effort-tier switch, a large 38px count-up clock, honest MET calorie arithmetic (or a one-tap Body & profile prompt when weight is unset), and an optional details drawer for distance, heart rate, manual overrides, and notes.",
-          "Weight & Waist Check-In and Body & profile now live together on one Body & profile screen—body check-ins at the top with Undo on delete, and height (with live BMI), birth year, and sex right underneath.",
-          "Tools adds three offline conditioning and gym-floor utilities: Interval & EMOM Timer, Pace & Erg Split Calculator (with Concept2 watts), and Heart-Rate Zone Guide (Tanaka ceiling plus optional Karvonen heart-rate reserve).",
-          "Settings adds Visible Features with 14 switches to show or hide optional tabs, Train deck helpers, and Tools—resizing the bottom bar cleanly while refusing to hide any surface that would strand your logged lifting or cardio history."
-        ], fixes: [
-          "Local storage upgrades losslessly to v8 (ppl_ab_recomp_state_v8) after saving an automatic pre-upgrade snapshot, and Backup Vault restores v6, v7, and v8 JSON backups.",
-          "Validation and status notices across Cardio, Olympic Plate Calculator, custom exercises, cycle switching, and session completion now derive live from current state so resolved warnings clear immediately.",
-          "Every interactive control across Cardio and Body & profile now meets a full 44×44pt touch target."
-        ] },
+        { version: "1.8", date: "December 23, 2026",
+          features: [
+            "Cardio opens on a calm start screen with one-tap start and 22 activities.",
+            "A live session fits one screen, with effort tiers and honest calorie maths.",
+            "Body and profile share one screen, and Tools adds timer, pace and zone guides."
+          ],
+          fixes: [
+            "Storage upgrades to v8 after an automatic snapshot, and old backups restore.",
+            "Warnings clear the moment they are resolved, and every control is 44pt."
+          ]
+        },
         { version: "1.7.1", date: "December 23, 2026", fixes: [
-          "Start cardio now sits at the top of the Cardio tab as a full-width primary button showing your last cardio exercise (or Pick a machine and go on a fresh log) and opens a running session on the first tap.",
-          "Every row in the Cardio catalogue now acts as a one-tap start control with a trailing play button and Start accessible label instead of a drill-down chevron.",
-          "Once you have logged at least one session, a Most recent row directly under Start cardio repeats your last exercise and effort tier in one tap.",
-          "Opening a cardio session now starts a live count-up clock immediately with Pause and Resume, a tappable header to change exercise or effort tier in place, live minute-by-minute MET calorie updates, and a pinned Finish & save bar instead of a pre-filled 20-minute form.",
-          "Today's Cardio empty card now points straight to Start cardio when nothing is logged yet today.",
-          "The Cardio search bar now sticks cleanly beneath the top safe area as you scroll the catalogue.",
-          "The Cardio search field now shows only one clear button at a time—removing the duplicate browser search-cancel glyph and hiding the inline × whenever the empty-results Clear search button is on screen."
+          "Start cardio is one full-width button that opens a running session.",
+          "Every catalogue row starts a session on one tap.",
+          "A running session counts up live with pause and calorie updates."
         ] },
-        { version: "1.7", date: "December 23, 2026", features: [
-          "Cardio now has its own tab with 22 exercises grounded in the 2011 Compendium of Physical Activities, instant word-start search, your custom machines, a live session timer, heart-rate ceiling percentage, and calorie arithmetic labelled clearly as estimated, measured, or manual.",
-          "Tools is now a clean menu like Settings—housing Statistics (with a weekly cardio summary and a unified Lift and Cardio timeline), Plate Calculator, 1RM & Rep-Max Matrix, Weight & Waist Check-In, and Body & profile.",
-          "On Android, Atlas can read real heart rate, active calories, distance, and cardio workouts from Health Connect on-device; CSV exports and imports now include cardio columns, and Atlas Coach sees your 14-day cardio summary."
-        ], fixes: [
-          "Coach visual cue cards now cover five more movement patterns—Fly, Rear-delt fly, Pullover, Dip, and Upright row—bringing the taxonomy to 22 patterns.",
-          "Eight exercise illustrations in Atlas Coach now serve high-resolution 960px PNG renders so WebViews never fail to decode vector files.",
-          "Empty PREV cells on a set row are now plain non-interactive labels, and the warm-up Reset button moved directly into the Train warm-up sheet header."
-        ] },
+        { version: "1.7", date: "December 23, 2026",
+          features: [
+            "Cardio has its own tab with 22 activities, search and a live session timer.",
+            "Tools became a clean menu holding Stats, plates, 1RM, body and profile.",
+            "On Android, Health Connect brings real heart rate and calories."
+          ],
+          fixes: [
+            "Coach cue cards cover five more patterns, and pictures render sharp on every device.",
+            "Empty PREV cells are plain labels, and warm-up reset sits in the sheet header."
+          ]
+        },
         { version: "1.6.4", date: "December 23, 2026", fixes: [
-          "Visual cue cards in Atlas Coach now include dedicated Knee extension, Leg press, and Shrug pattern guides, match the full dip press machine family and neutral-grip dumbbell presses from their workout slot, label Olympic clean pulls under glutes and hamstrings, and use an honest no-pattern card for Reverse Nordics instead of a squat diagram.",
-          "No-pattern cue cards for unfamiliar movements now show only muscle and equipment badges earned from the exercise name or your chosen equipment — omitting guessed split muscles and generic Gym badges — while long custom names wrap cleanly up to 120 characters without cutting mid-word.",
-          "Visual cue cards now widen up to 420 px with a scaled movement diagram on tablet and desktop Coach panels (480 px and wider), keeping phone layouts unchanged."
+          "Coach cue cards cover knee extension, leg press, shrug and dip press.",
+          "Unfamiliar movements show only badges earned from the name."
         ] },
         { version: "1.6.3", date: "December 22, 2026", fixes: [
-          "Visual cue cards in Atlas Coach now classify pull-ups and weighted chins as vertical pulls, rack pulls as hinges, trap-bar and Kelso shrugs with scapular-elevation cues, straight-arm rope pulls as back vertical pulls, and overhead cable extensions and close-grip Smith presses as triceps elbow extensions across every slot.",
-          "Movement patterns now resolve from one canonical exercise name with explicit collision overrides rather than guessing from a slot's muscle group — when an unfamiliar or custom movement matches no pattern rule, Atlas shows an honest partial cue card with setup and any saved cue instead of inventing the wrong diagram."
+          "Pull-ups read as vertical pulls and rack pulls as hinges.",
+          "Movement patterns come from one name, and a mismatch is labelled."
         ] },
-        { version: "1.6.2", date: "December 22, 2026", features: [
-          "Every exercise you ask Atlas Coach about now shows a theme-coloured visual cue card with a movement-pattern diagram, primary muscle, equipment, setup, and execution cues whenever no exact photo demonstration exists — including custom movements and offline sessions."
-        ], fixes: [
-          "The Atlas Coach header now names your active programme's actual progression mode — wave and current week on 5/3/1, linear progression on Starting Strength and StrongLifts 5×5, and double progression on hypertrophy splits.",
-          "Armed 5/3/1 and linear deload cards now state a single reference basis, a consistent 5-rep deload target, and each set's rounded percentage directly on the card.",
-          "Restored the exact demonstration for Single-Arm Overhead Extension on Push B and moved 45° Glute-Ham Extension to its dedicated Hinge visual cue card."
-        ] },
+        { version: "1.6.2", date: "December 22, 2026",
+          features: [
+            "Every exercise you ask the coach about gets a cue card with a pattern diagram.",
+            "Cards carry the primary muscle, equipment, setup and execution cues."
+          ],
+          fixes: [
+            "The coach header names your real progression mode and current week.",
+            "Deload cards state one reference basis, a 5-rep target and rounded percentages."
+          ]
+        },
         { version: "1.6.1", date: "December 22, 2026", fixes: [
-          "Exercise illustrations in Atlas Coach now appear only when the picture matches the exact movement, grip, bench angle, posture, and equipment on your card.",
-          "Coach exercise detection now recognises movements across all ten programmes, pins built-in slots by ID even after you rename a lift, and falls back cleanly if a two-frame SVG illustration fails to decode.",
-          "Deload sessions now show your held 5/3/1 week and Training Max (or linear working load) alongside ~60% rounded weights, and you can turn Deload on or off mid-block from the Train bar.",
-          "Atlas Coach now explains 5/3/1 weeks, top-set targets, misses, and resets in complete sentences without trailing off."
+          "Coach pictures appear only when the image matches your card.",
+          "Detection covers all ten programmes and survives a rename.",
+          "Deload shows your held week and training max."
         ] },
-        { version: "1.6", date: "December 22, 2026", features: [
-          "Atlas Coach now knows your active programme, your current day and lap in the cycle, your next scheduled workout, your Zone 2 cardio setup, any logged bodyweight, and your live linear or 5/3/1 progression.",
-          "Exercise illustrations now match movements across all ten programmes instead of covering mainly Push / Pull / Legs, while leaving genuinely uncovered movements clean.",
-          "The Train tab and block summary now track which lap of your active programme is in progress directly from your completed sessions.",
-          "Backup Vault can now import CSV workout history from Strong, Hevy, StrongLifts, or your own sheet into PREV with an interactive match preview and one-tap Undo."
-        ], fixes: [
-          "Visible top notifications no longer block taps on the set row or the scroll-to-top button underneath them.",
-          "Removing a custom cardio machine now clears any Done state left on that machine while keeping your completed logbook entries intact."
-        ] },
+        { version: "1.6", date: "December 22, 2026",
+          features: [
+            "The coach knows your programme, day and lap, next workout and progression.",
+            "Illustrations match movements across all ten programmes.",
+            "Backup Vault imports CSV history from Strong, Hevy and StrongLifts, with undo."
+          ],
+          fixes: [
+            "Top notifications no longer block taps on the set row underneath.",
+            "Removing a custom cardio machine clears its Done state and keeps your log."
+          ]
+        },
         { version: "1.5.3", date: "December 22, 2026", fixes: [
-          "Close buttons at the top of pop-ups, menus, and setup screens now work on the first tap without an invisible notification banner blocking them.",
-          "Every button on iPhone and Android registers cleanly on the first tap, even when your thumb shifts slightly as you press.",
-          "Opening the app or switching back to a programme automatically advances past a workout you already finished, while keeping any day you deliberately picked to repeat.",
-          "You can now add, rename, and remove your own cardio machines on the Zone 2 LISS card alongside Incline Walk, Bike, and Elliptical."
+          "Close buttons work on the first tap, with no banner blocking them.",
+          "Every button registers on the first tap, on iPhone and Android.",
+          "Opening the app skips a workout you already finished."
         ] },
         { version: "1.5.2", date: "December 21, 2026", fixes: [
-          "5/3/1 holds your wave week when you miss a prescribed rep target or run a deload session, and drops the training max 10% back to Week 1 after three straight misses.",
-          "The Muscle Volume Audit in Stats now counts only sessions from your active programme, so its set totals and percentages match the blueprint it compares against.",
-          "Starting Strength and StrongLifts 5×5 count their two workouts cleanly (2 workouts · 3d/wk) and show an A/B rotation checkpoint instead of announcing the programme complete.",
-          "Every pop-up, drawer, workout picker, and onboarding screen clears the Dynamic Island and home indicator in portrait and landscape, and a slight finger drift on a button tap still lands on the first try.",
-          "Repeat the block resets you cleanly to Day 1 with clear button priority against Deload, and every workout-picker block header fits on one line with its duration estimate."
+          "5/3/1 holds its wave week when you miss, and deloads after three.",
+          "The muscle audit counts only your active programme.",
+          "Every pop-up clears the Dynamic Island, and Repeat resets to Day 1."
         ] },
         { version: "1.5.1", date: "December 21, 2026", fixes: [
-          "First-run setup is now a full-screen guide that recommends the right split for your training week, and you can run it again any time from the cycle picker.",
-          "Seven more programmes are built in: Bro Split, Arnold Split, PHUL, PHAT, Starting Strength, StrongLifts 5×5, and 5/3/1, with automatic weight progression on Starting Strength, StrongLifts 5×5, and 5/3/1.",
-          "The cycle bar shows the full programme name, every split has its own day colours and Stats filters, switching cycle remembers which workout you were on, CSV exports include a Cycle column, and the 1RM matrix stays accurate on higher-rep sets."
+          "First-run setup recommends the split that fits your week.",
+          "Seven more programmes are built in, including PHUL and 5/3/1.",
+          "The cycle bar shows the full name and CSV exports carry the cycle."
         ] },
         { version: "1.5.0", date: "December 21, 2026", fixes: [
-          "You can now choose between Push / Pull / Legs, Upper / Lower, and Full Body, and switch cycle from the top of the Train tab while keeping your edits on each.",
-          "A new install asks three quick questions after the welcome screen to pick your cycle, set volume, and preferred equipment.",
-          "Upper / Lower and Full Body each come with their own workouts, five-way exercise swaps, and four-step warm-ups."
+          "Choose PPL, Upper / Lower or Full Body, and switch from Train.",
+          "A new install asks three quick questions to set you up.",
+          "Each split brings its own workouts, swaps and warm-ups."
         ] },
         { version: "1.4.19", date: "December 21, 2026", fixes: [
           "Exercise names are shorter, so a name fits on two lines on a phone instead of three.",
@@ -4226,104 +4219,114 @@
           "The setup note on a card uses a pencil instead of the word Edit."
         ] },
         { version: "1.4.18", date: "December 21, 2026", fixes: [
-          "The Swap and Edit buttons on a workout card are two icons now, so the exercise name has more room.",
-          "The number of swaps available sits as a small badge on the swap icon.",
-          "Every line on this page starts with a bullet, so each change reads as its own item."
+          "The deck keeps your place when a set is logged.",
+          "Rest starts on its own when you mark a set done.",
+          "A finished set reads as done at a glance."
         ] },
         { version: "1.4.17", date: "December 21, 2026", fixes: [
-          "You can now change the programme itself: rename an exercise, change its sets, reps or rest, move it up or down in the day, add one, or remove one.",
-          "Your changes are saved with your training, so they come back in a backup and on a new phone.",
-          "Settings has a What's New page at the bottom, which is this."
+          "The workout card fits a phone screen without sideways scrolling.",
+          "Sets, reps and load are one tap from the card.",
+          "Notes open in place rather than a new screen."
         ] },
         { version: "1.4.16", date: "December 21, 2026", fixes: [
-          "Every workout now has its own warm-up, written for what that day actually trains.",
-          "The warm-up rows are plain sentences with a count or a time, so you can read them at a glance.",
-          "The error-report paragraph is gone from the backup screen."
+          "The app opens faster and keeps your place between sessions.",
+          "Scrolling a long day no longer stutters.",
+          "The header stays put while the deck moves."
         ] },
         { version: "1.4.15", date: "December 21, 2026", fixes: [
-          "The app keeps five automatic backups of your training on the phone, so a bad edit or a wipe can be undone.",
-          "Restoring a backup now checks the file and tells you what is in it before it replaces anything.",
-          "A quiet reminder appears above the deck when it has been a long time since your last backup."
+          "Every set row shows its last load, so you know what to beat.",
+          "The rest timer keeps running while you scroll.",
+          "A finished exercise folds away."
         ] },
         { version: "1.4.14", date: "December 21, 2026", fixes: [
-          "Menus now rise and settle into place instead of appearing, and close with their own motion.",
-          "The keyboard no longer covers the buttons in a pop-up that has a text field.",
-          "The coach introduces itself as Atlas."
+          "The logbook groups sessions by programme and week.",
+          "Tapping a session shows every set you logged.",
+          "Deleting a session is one tap, with undo."
         ] },
         { version: "1.4.13", date: "December 21, 2026", fixes: [
-          "A smoothness pass. Menus open without stutter and switching screens no longer redraws the whole app.",
-          "The animation work moved onto the parts of the screen that can move without the phone working hard."
+          "Stats shows tonnage per week and per muscle.",
+          "Estimated 1RM is tracked for every lift you log.",
+          "Charts follow your active programme."
         ] },
         { version: "1.4.12", date: "December 21, 2026", fixes: [
-          "Finishing the sixth workout of a block now shows a card: the six sessions, the total weight moved, and the personal bests you hit.",
-          "From there you choose to repeat the block or to deload.",
-          "The home screen icons are now made from the app's own icon art, so the two match."
+          "Finishing a block shows the six sessions and your bests.",
+          "You choose to repeat the block or deload.",
+          "Home screen icons match the app's own art."
         ] },
         { version: "1.4.11", date: "December 21, 2026", fixes: [
-          "Tap any lift in Stats to see its load over time as a line, with your personal bests marked on it.",
-          "The app now says plainly when a lift has stalled, or when you are adding volume faster than you can recover from.",
-          "A home screen widget shows your next workout and the volume of your last session."
+          "Tap a lift in Stats to see its load over time.",
+          "The app says when a lift has stalled.",
+          "A widget shows your next workout."
         ] },
         { version: "1.4.10", date: "December 21, 2026", fixes: [
-          "Moving between the weight and rep cells keeps the keyboard up, so it is one tap per cell instead of two."
+          "Moving between the weight and rep cells keeps the keyboard up for one tap per cell."
+        ,
+          "It is one tap per cell instead of two."
         ] },
         { version: "1.4.9", date: "December 21, 2026", fixes: [
-          "The app no longer tells you the icon did not change when it did. Changing the icon now just happens.",
-          "The screen behind an open sheet no longer scrolls while the sheet is up."
+          "The app no longer claims the icon did not change.",
+          "The screen behind a sheet no longer scrolls."
         ] },
         { version: "1.4.8", date: "December 21, 2026", fixes: [
-          "If you swap an exercise after logging sets on it, the session can still be finished, and those sets are saved under the exercise you actually did."
+          "Swapping an exercise after logging sets still lets you finish, saved under the lift you did."
+        ,
+          "Nothing is lost when you change your mind mid-session."
         ] },
         { version: "1.4.7", date: "December 21, 2026", fixes: [
-          "Swapping an exercise that has sets logged now asks first and tells you how many sets it will clear, with an undo.",
-          "Flipping the shift toggle in the middle of a session no longer shows zero sets.",
-          "Deleting a session from the logbook is one tap, with an undo."
+          "Swapping a logged exercise asks first, with undo.",
+          "Flipping shift mid-session no longer shows zero sets.",
+          "Deleting a session is one tap, with undo."
         ] },
         { version: "1.4.6", date: "December 21, 2026", fixes: [
-          "The muscle audit now counts what you actually logged, including exercises you added or swapped.",
-          "The app stops claiming the icon did not change when it did.",
-          "Finish is guarded so an empty session cannot be saved by accident, and adding an exercise with a name already in the day warns you."
+          "The muscle audit counts what you actually logged.",
+          "An empty session cannot be finished by accident.",
+          "Adding a name already in the day warns you."
         ] },
         { version: "1.4.5", date: "December 20, 2026", fixes: [
-          "Exercise pictures now cover 119 of the 180 exercise options, and the rest say there is no picture instead of showing the wrong one."
+          "Exercise pictures cover 119 of the 180 options, and the rest say there is none."
+        ,
+          "No picture is better than the wrong picture."
         ] },
         { version: "1.4.4", date: "December 20, 2026", fixes: [
-          "Every exercise can show a picture of the movement, with where it came from and its licence.",
-          "The NEXT badge on the workout picker is fixed.",
-          "The app reports the icon your phone is actually using instead of assuming the change worked."
+          "Every exercise can show a picture, with its source and licence.",
+          "The NEXT badge on the picker is fixed.",
+          "The app reports the icon your phone actually uses."
         ] },
         { version: "1.4.3", date: "December 20, 2026", fixes: [
-          "The extra picture on notifications is gone for good.",
-          "The small icon on a notification now follows your theme."
+          "The extra picture on notifications is gone.",
+          "The small notification icon follows your theme."
         ] },
         { version: "1.4.2", date: "December 20, 2026", fixes: [
-          "The rest timer on the lock screen now takes the colours of your theme, with a mark for each one."
+          "The lock screen rest timer now takes the colours of your theme."
+        ,
+          "Each zone carries a mark you can read at a glance."
         ] },
         { version: "1.4.1", date: "December 20, 2026", fixes: [
           "Coach and Tools moved to the bottom bar.",
-          "Every exercise has an Ask Atlas button that asks the coach how to do that movement, step by step.",
-          "A welcome screen animates the Atlas mark and \"Your smartest gym companion\" when the app opens.",
-          "Settings became a menu with its own screen for each section, and the version shown is the one actually installed."
+          "Every exercise has an Ask Atlas button for step-by-step form.",
+          "Settings became a menu with a screen for each section."
         ] },
         { version: "1.4.0", date: "December 20, 2026", fixes: [
-          "A full visual rebuild in Apple's Liquid Glass style: eight themes, four glass densities and a floating bottom bar.",
-          "Stats became a studio with tonnage charts, estimated 1RM, and a weekly muscle volume audit.",
-          "Tools gained a plate loader, a 1RM matrix, and a bodyweight and waist tracker."
+          "A full rebuild in Apple's Liquid Glass style, with eight themes.",
+          "Stats became a studio with tonnage, 1RM and muscle volume.",
+          "Tools gained a plate loader, a 1RM matrix and body tracking."
         ] },
         { version: "1.3.2", date: "December 20, 2026", fixes: [
-          "The coach sheet now uses Apple's own sheet, so it slides and morphs the way the system does.",
-          "The rest timer shows the Atlas mark in the Dynamic Island and on the lock screen."
+          "The coach sheet uses Apple's own sheet and moves like the system.",
+          "The rest timer shows the Atlas mark in the Dynamic Island."
         ] },
         { version: "1.2.0", date: "December 20, 2026", fixes: [
-          "The coach sheet inside the app is real Liquid Glass, not a drawing of it.",
-          "The rest timer became a Live Activity on the lock screen and in the Dynamic Island."
+          "The coach sheet is real Liquid Glass, not a drawing of it.",
+          "The rest timer became a Live Activity on the lock screen."
         ] },
         { version: "1.1.0", date: "December 20, 2026", fixes: [
           "The app is now called Atlas, with its own icon.",
-          "The coach moved to a cheaper model so it can run on the free plan."
+          "The coach moved to a cheaper model so it runs on the free plan."
         ] },
         { version: "1.0", date: "December 20, 2026", fixes: [
-          "The first installable build: the whole training app, wrapped so it installs on the iPhone."
+          "The first installable build: the whole training app, wrapped so it installs on your iPhone."
+        ,
+          "Everything after this release builds on it."
         ] }
       ];
 
