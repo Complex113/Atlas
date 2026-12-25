@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.9.14" />
+  <meta id="meta-app-version" name="app-version" content="1.9.15" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -7622,7 +7622,7 @@
       }
 
       function cloneProgramVariant(v) {
-        var repsTxt = String((v && (v.repsText || v.repRange)) || "10–12").replace(/-/g, "–").trim().slice(0, 18) || "10–12";
+        var repsTxt = normalizeRepRangeText((v && (v.repsText || v.repRange)) || "10–12");
         return {
           id: String(v.id).trim().slice(0, 80),
           name: truncateCueCardTitle(v.name),
@@ -8435,14 +8435,16 @@
 
       function normalizeRepRangeText(repRangeStr) {
         var s = String(repRangeStr || "").replace(/-/g, "–").trim().slice(0, 18);
+        s = s.replace(/[–\s]+$/, "");   // a dangling range never reaches storage
         if (!s || !/\d/.test(s)) return "10–12";
         return s;
       }
 
       function normalizeRirText(rirStr) {
         var s = String(rirStr || "").replace(/-/g, "–").trim().slice(0, 18);
+        s = s.replace(/rir/i, "").replace(/[–\s]+$/, "").trim();   // no dangling dash before the unit
         if (!s) return "1–2 RIR";
-        return /rir/i.test(s) ? s.replace(/rir/i, "RIR") : (s + " RIR");
+        return s + " RIR";
       }
 
       function sanitizeAddedExerciseEntry(raw, workoutId, idx) {
@@ -21336,7 +21338,7 @@
           var svRestRaw = String(editExerciseDraft.restSec === undefined ? "" : editExerciseDraft.restSec).trim();
           var svRest = parseInt(svRestRaw, 10);
 
-          var svReps = String(editExerciseDraft.repsText || "").replace(/-/g, "–").trim().slice(0, 18);
+          var svReps = normalizeRepRangeText(editExerciseDraft.repsText);
           var svEquip = VALID_ADDED_EQUIP.indexOf(editExerciseDraft.equipment) >= 0 ? editExerciseDraft.equipment : "Dumbbells";
           var svRir = normalizeRirText(editExerciseDraft.rir);
           var svTarget = String(editExerciseDraft.target || "").trim().slice(0, 80) || svEx.target;
@@ -21507,7 +21509,7 @@
             if (chRepInp) chRepInp.focus();
             return;
           }
-          var chReps = String(editExerciseDraft.repsText || "").replace(/-/g, "–").trim().slice(0, 18);
+          var chReps = normalizeRepRangeText(editExerciseDraft.repsText);
           var chEquip = VALID_ADDED_EQUIP.indexOf(editExerciseDraft.equipment) >= 0 ? editExerciseDraft.equipment : "Dumbbells";
           var chCue = String(editExerciseDraft.cue || "").trim().slice(0, 180);
           var chTs = Date.now();
@@ -28723,8 +28725,9 @@
           return ref.msg;
         }
       }
-      // digits typed after the refusal do not undo it: the refused thing is still the last event
-      if (v.indexOf(ref.value) === 0) { ref.value = v; ref.grew = true; return ref.msg; }
+      // accepted digits retire the refusal: the sentence was about the keystroke, and the
+      // value it described is gone, so nothing repaints it (least of all on blur)
+      if (ref.value && v.indexOf(ref.value) === 0) { ref.value = v; ref.grew = true; return ref.msg; }
       delete refusal[key];
     }
     if (v === "") return pol.required ? "This field cannot be empty." : "";
@@ -28900,6 +28903,11 @@
     var pol = TABLE[policyKeyFromInstanceKey(key)];
     if (!pol || pol.kind !== "range") return;
     var v = String(el.value == null ? "" : el.value).trim();
+    if (/[-\u2013]\s*$/.test(v)) {
+      el.value = v.replace(/[-\u2013]\s*$/, "");
+      delete refusal[key];
+      return;
+    }
     var nums = v.match(/[0-9]+/g) || [];
     if (nums.length < 2) { if (v) rangeLastGood[key] = v; return; }
     var lo = parseInt(nums[0], 10), hi = parseInt(nums[nums.length - 1], 10);
@@ -29173,6 +29181,9 @@
         refused = "Only digits and a single range dash like 6\u20138 are allowed here.";
       }
       if (out !== raw) el.value = out;
+      if (/[-\u2013]\s*$/.test(out) && /[0-9]/.test(out)) {
+        refused = "Finish the range like 6\u20138.";
+      }
       if (pol.repMax) {
         var parts = out.split("\u2013");
         for (var q = 0; q < parts.length; q++) {
