@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.9.11" />
+  <meta id="meta-app-version" name="app-version" content="1.9.12" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -28664,10 +28664,9 @@
         // Two rows can share a class and an index, so the key is the first field in the
         // grid: every row keeps its own slot and a sentence never lands under a row
         // that did not produce it.
-        var firstInp = cur.querySelector ? cur.querySelector("input") : null;
-        var firstKey = firstInp ? (firstInp.id || ((firstInp.getAttribute("data-input-field") || "") + ":" + (firstInp.getAttribute("data-var-id") || "") + ":" + (firstInp.getAttribute("data-idx") || ""))) : "";
-        var sKey = cur.id || (firstKey ? ("of:" + firstKey) : ((cur.className ? String(cur.className).trim().replace(/\s+/g, ".") : "grid") + ":" + Array.prototype.indexOf.call(cur.parentElement.children, cur)));
-        return { host: cur.parentElement, after: cur, slotKey: "grid:" + sKey };
+        // one full-width line per field, stacked under the row: a value that is invalid
+        // keeps its sentence even when another field in the row speaks
+        return { host: cur.parentElement, after: cur, slotKey: "field:" + keyOf(el) };
       }
       if (cur.classList && cur.classList.contains("glass-well")) break;
       cur = cur.parentElement;
@@ -29058,6 +29057,14 @@
     } catch (err) {}
     refusal[key] = { msg: msg, value: curVal.trim(), hasSel: hasSel, pre: pre, suf: suf };
     sync();
+    // a refused keystroke is never silent: paint it here as well, so focus timing or a
+    // shared row cannot swallow it
+    var elR = findField(key);
+    if (elR) {
+      var hR = hostFor(elR);
+      var slotR = hR && slotFor(hR);
+      if (slotR) setSlotMessage(slotR, msg);
+    }
   }
 
   function selectionReplacesFromStart(el) {
@@ -29100,7 +29107,11 @@
       e.preventDefault();
       e.stopImmediatePropagation();
       dotGuard[key] = false;
-      refuse(key, "Whole numbers only — the digits after the point were not taken.", el);
+      var dgMsg = "Whole numbers only — the digits after the point were not taken.";
+      if (clampNote[key] && clampNote[key].value === String(el.value == null ? "" : el.value).trim()) {
+        dgMsg = clampNote[key].msg.replace(/\.$/, "") + ", and the digits after the point were not taken.";
+      }
+      refuse(key, dgMsg, el);
       return;
     }
     if (minusGuard[key] && /[0-9]/.test(k)) {
@@ -29109,6 +29120,9 @@
       e.stopImmediatePropagation();
       var guardMsg = minusGuard[key] === true ? "No minus sign here — this field cannot go below zero." : minusGuard[key];
       minusGuard[key] = false;
+      if (dotGuard[key] === undefined && clampNote[key] && clampNote[key].value === String(el.value == null ? "" : el.value).trim()) {
+        guardMsg = clampNote[key].msg.replace(/\.$/, "") + ", and the digits after the point were not taken.";
+      }
       refuse(key, guardMsg, el);
       return;
     }
@@ -29137,7 +29151,14 @@
       // holds digits refuses the digit behind the minus as well
       if (/[0-9]/.test(String(el.value || ""))) minusGuard[key] = true;
     }
-    else if (k === "." && pol.kind !== "dec") { bad = true; msg = "Whole numbers only — the decimal point is not used in this field."; dotGuard[key] = true; }
+    else if (k === "." && pol.kind !== "dec") {
+      bad = true;
+      msg = "Whole numbers only — the decimal point is not used in this field.";
+      if (clampNote[key] && clampNote[key].value === String(el.value == null ? "" : el.value).trim()) {
+        msg = clampNote[key].msg.replace(/\.$/, "") + ", and the point was not taken.";
+      }
+      dotGuard[key] = true;
+    }
     else if (!/[0-9.]/.test(k)) { bad = true; msg = "Only digits are allowed in this field."; }
     if (!bad) return;
     e.preventDefault();
@@ -29242,6 +29263,12 @@
       // is valid and unchanged, in which case the sentence described a keystroke, not
       // the number on screen, and it goes
       if (fk) {
+        var cnLeaving = clampNote[fk];
+        if (cnLeaving) {
+          var elCn = findField(fk);
+          var curCn = elCn ? String(elCn.value == null ? "" : elCn.value).trim() : "";
+          if (curCn === cnLeaving.value && valueIsValidForPolicy(fk)) delete clampNote[fk];
+        }
         var refLeaving = refusal[fk];
         if (refLeaving) {
           var elLeaving = findField(fk);
