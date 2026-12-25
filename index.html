@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.9.6" />
+  <meta id="meta-app-version" name="app-version" content="1.9.7" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4093,6 +4093,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.9.7", date: "December 25, 2026", fixes: [
+          "At the 24 hour cap a seconds entry is refused, and the session stays at 1440 minutes.",
+          "A warning sits under the row that produced it, once, and follows the field you tap.",
+          "Cardio minutes and seconds never change each other behind your back."
+        ] },
         { version: "1.9.6", date: "December 25, 2026", fixes: [
           "A refused number now says why in one sentence, and it stays while you fix it.",
           "The point in 22.5 is refused, and so is the digit typed behind it.",
@@ -4339,6 +4344,7 @@
       var CARDIO_DRAFT_STORAGE_KEY = "ppl_ab_recomp_cardio_draft_v1";
       var LEGACY_KEYS = ["ppl_ab_recomp_state_v7", "ppl_ab_recomp_state_v6", "ppl_ab_recomp_state_v5", "ppl_ab_recomp_state_v4", "ppl_ab_recomp_state_v3"];
       var MAX_CARDIO_MINUTES = 1440;
+      var CARDIO_SECONDS_IGNORED = "Longest session is 24 hours \u2014 seconds are ignored";
       var MAX_LOAD_KG = 9999;
       var MAX_REPS = 999;
 
@@ -23795,11 +23801,15 @@
                 var parsedMin = parseInt(cleanDigits, 10);
                 var curSecVal = parseInt(cardioDraft.secStr, 10) || 0;
                 if (!isNaN(parsedMin) && (parsedMin > MAX_CARDIO_MINUTES || (parsedMin === MAX_CARDIO_MINUTES && curSecVal > 0))) {
-                  durationNotice = "Longest session is 24 hours";
                   cleanDigits = String(MAX_CARDIO_MINUTES);
                   cardioDraft.minStr = cleanDigits;
-                  cardioDraft.secStr = "0";
-                  if (secInpDom && secInpDom.value !== "0") secInpDom.value = "0";
+                  if (curSecVal > 0) {
+                    // at the cap the seconds do not count, and the seconds field keeps what it holds
+                    cardioDraft.secIgnoredAtCap = true;
+                    durationNotice = CARDIO_SECONDS_IGNORED;
+                  } else {
+                    durationNotice = "Longest session is 24 hours";
+                  }
                 } else {
                   cleanDigits = String(isNaN(parsedMin) ? "" : parsedMin);
                   cardioDraft.minStr = cleanDigits;
@@ -23808,9 +23818,18 @@
               if (inp.value !== cleanDigits) inp.value = cleanDigits;
             } else {
               var curMinAtCap = parseInt(cardioDraft.minStr, 10) || 0;
-              if (curMinAtCap >= MAX_CARDIO_MINUTES && cleanDigits !== "" && parseInt(cleanDigits, 10) > 0) {
-                cardioDraft.minStr = String(MAX_CARDIO_MINUTES - 1);
-                if (minInpDom && minInpDom.value !== cardioDraft.minStr) minInpDom.value = cardioDraft.minStr;
+              if (curMinAtCap >= MAX_CARDIO_MINUTES && cleanDigits !== "") {
+                // only the field being typed in may change: at 24 hours the seconds
+                // keystroke is refused and the minutes stay where they are
+                if (!cardioDraft.secStr) cardioDraft.secStr = "0";
+                if (inp.value !== "0") inp.value = "0";
+                cardioDraft.secIgnoredAtCap = true;
+                cardioDraft.durationLimitMsg = CARDIO_SECONDS_IGNORED;
+                cardioDraft.timerBaseSec = getCardioDraftElapsedSec(cardioDraft);
+                cardioDraft.discardArmed = false;
+                syncCardioDraftLiveFieldsInPlace();
+                persistActiveCardioDraft();
+                return;
               }
               if (cleanDigits === "") {
                 cardioDraft.secStr = "";
@@ -23823,9 +23842,7 @@
                   var totalCandSec = (curMinVal + carryMin) * 60 + remSec;
                   if (totalCandSec > MAX_CARDIO_MINUTES * 60) {
                     durationNotice = "Longest session is 24 hours";
-                    cardioDraft.minStr = String(MAX_CARDIO_MINUTES);
-                    cardioDraft.secStr = "0";
-                    cleanDigits = "0";
+                    cleanDigits = String(cardioDraft.secStr || "");
                   } else {
                     cardioDraft.minStr = String(curMinVal + carryMin);
                     cardioDraft.secStr = String(remSec);
@@ -23845,6 +23862,11 @@
                 }
               }
               if (inp.value !== cleanDigits) inp.value = cleanDigits;
+            }
+            if (cardioDraft.secIgnoredAtCap) {
+              var minsAfterEdit = parseInt(cardioDraft.minStr, 10) || 0;
+              if (minsAfterEdit >= MAX_CARDIO_MINUTES) durationNotice = CARDIO_SECONDS_IGNORED;
+              else cardioDraft.secIgnoredAtCap = false;
             }
             cardioDraft.durationLimitMsg = durationNotice;
             cardioDraft.timerBaseSec = getCardioDraftElapsedSec(cardioDraft);
@@ -28616,8 +28638,12 @@
     var cur = el.parentElement;
     for (var d = 0; d < 3 && cur && cur !== document.body; d++) {
       if (isMultiColGrid(cur) && cur.parentElement) {
-        // If the grid itself is a .glass-well (e.g. wave progression 2-col well), place directly after that well
-        var sKey = cur.id || (cur.className ? String(cur.className).trim().replace(/\s+/g, ".") : "grid") + ":" + Array.prototype.indexOf.call(cur.parentElement.children, cur);
+        // Two rows can share a class and an index, so the key is the first field in the
+        // grid: every row keeps its own slot and a sentence never lands under a row
+        // that did not produce it.
+        var firstInp = cur.querySelector ? cur.querySelector("input") : null;
+        var firstKey = firstInp ? (firstInp.id || ((firstInp.getAttribute("data-input-field") || "") + ":" + (firstInp.getAttribute("data-var-id") || "") + ":" + (firstInp.getAttribute("data-idx") || ""))) : "";
+        var sKey = cur.id || (firstKey ? ("of:" + firstKey) : ((cur.className ? String(cur.className).trim().replace(/\s+/g, ".") : "grid") + ":" + Array.prototype.indexOf.call(cur.parentElement.children, cur)));
         return { host: cur.parentElement, after: cur, slotKey: "grid:" + sKey };
       }
       if (cur.classList && cur.classList.contains("glass-well")) break;
@@ -28684,6 +28710,26 @@
       return "Min " + pol.floor + fu + " — this field accepts " + acceptLow + " to " + pol.ceiling + cu2 + ".";
     }
     return "";
+  }
+
+  // The same sentence never appears twice in one block: the first visible copy stays,
+  // a duplicate beside it is hidden.
+  function dedupeSiblingNotices() {
+    var nodes = document.querySelectorAll(".derived-inline-msg");
+    for (var i = 0; i < nodes.length; i++) {
+      var a = nodes[i];
+      if (!a.parentElement) continue;
+      var ta = (a.textContent || "").replace(/\s+/g, " ").trim();
+      if (!ta || a.style.display === "none") continue;
+      var kids = a.parentElement.children;
+      for (var j = 0; j < kids.length; j++) {
+        var b = kids[j];
+        if (b === a || !b.classList || !b.classList.contains("derived-inline-msg")) continue;
+        if (b.style.display === "none") continue;
+        var tb = (b.textContent || "").replace(/\s+/g, " ").trim();
+        if (tb && tb === ta) { b.style.display = "none"; b.textContent = ""; }
+      }
+    }
   }
 
   function slotFor(h) {
@@ -28850,6 +28896,7 @@
           }
         }
       }
+      dedupeSiblingNotices();
     } finally {
       syncing = false;
     }
@@ -29051,6 +29098,15 @@
       if (!refusal[key]) return;
       var el2 = findField(key);
       if (!el2) return;
+      // the sentence on screen belongs to the field he is in: if focus moved to another
+      // field in the same row, that field's own paint wins and this one stays quiet
+      var actEl2 = document.activeElement;
+      var actKey2 = actEl2 && actEl2.tagName === "INPUT" ? keyOf(actEl2) : "";
+      if (actKey2 && actKey2 !== key) {
+        var hAct = hostFor(actEl2);
+        var hMe = hostFor(el2);
+        if (hAct && hMe && hAct.slotKey === hMe.slotKey) return;
+      }
       var h2 = hostFor(el2);
       var slot2 = h2 && slotFor(h2);
       if (!slot2) return;
