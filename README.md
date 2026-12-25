@@ -1,4 +1,4 @@
-# Atlas (`v1.10.0`)
+# Atlas (`v1.10.1`)
 
 Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, a Cloudflare Worker (`worker/worker.js`) for Atlas Coach and Gemini vision photo matching, and a Playwright QA gate (`qa/`).
 
@@ -9,16 +9,16 @@ Coach & photo-match Worker: `https://ppl-coach.ahmedkassab2009.workers.dev/`
 
 | File | Key | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.10.0` |
-| `worker/worker.js` | `service: "ppl-coach", version` | `1.10.0` |
-| `.github/workflows/ios.yml` | `APP_VERSION` | `1.10.0` |
+| `index.html` | `<meta id="meta-app-version">` | `1.10.1` |
+| `worker/worker.js` | `service: "ppl-coach", version` | `1.10.1` |
+| `.github/workflows/ios.yml` | `APP_VERSION` | `1.10.1` |
 | `.github/workflows/ios.yml` | `BUILD_NUMBER` | `61` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `0140e05ef5a6c76c350449d26b24b024dead46ea527e2396b29c7103decbca35` |
-| `widget/Info.plist` | `CFBundleShortVersionString` | `1.10.0` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `834b45561bf458174f551bdef5c1ffc88e265b53a343167df8b9963700f87d20` |
+| `widget/Info.plist` | `CFBundleShortVersionString` | `1.10.1` |
 | `widget/Info.plist` | `CFBundleVersion` | `61` |
 | `android/app/build.gradle` | `applicationId` / `namespace` | `com.ahmedkassab.atlas` / `com.ahmedkassab.pplrecomp` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `1.10.0` / `54` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.10.0` / `54` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `1.10.1` / `54` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.10.1` / `54` |
 
 ## Repository layout
 
