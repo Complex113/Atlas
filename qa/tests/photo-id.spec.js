@@ -219,3 +219,49 @@ test('[24] picking a matched card prefills Add Exercise without saving until Add
   expect(await page.locator('.exercise-card').count()).toBe(beforeCount + 1);
   expect(await page.locator('#view-train').innerText()).toContain('Converging Chest Press');
 });
+
+test('[25] picking a card that is already in the workout lands in the duplicate state at once', async ({ page }, info) => {
+  cover(info, ['sheet:add-exercise', 'view:train']);
+  await stubCoachEndpoint(page, {
+    ok: true,
+    matches: [{ name: 'Converging Chest Press', confidence: 'high' }],
+    notInCatalogue: false,
+    model: 'gemini-3.5-flash-lite',
+  });
+
+  const beforeCount = await page.locator('.exercise-card').count();
+
+  // Put the exercise in the day first, by hand.
+  await addSheet(page);
+  await page.fill('#add-ex-name', 'Converging Chest Press');
+  await page.waitForTimeout(200);
+  await page.click('[data-action="confirm-add-exercise"]');
+  await page.waitForTimeout(500);
+  expect(await page.locator('.exercise-card').count()).toBe(beforeCount + 1);
+
+  // Now pick the same exercise from a photo match.
+  await addSheet(page);
+  await page.click('[data-action="photo-id-open"]');
+  await page.waitForTimeout(250);
+  await page.locator('#photo-id-file-input').setInputFiles({
+    name: 'converging-press-again.png',
+    mimeType: 'image/png',
+    buffer: ONE_PIXEL_PNG,
+  });
+  const card = page.locator('[data-action="photo-id-pick"]').first();
+  await expect(card).toBeVisible();
+  await card.click();
+  await page.waitForTimeout(400);
+
+  // The duplicate state is already on screen: banner up and the primary button says Add Anyway.
+  await expect(page.locator('#add-ex-dup-warning')).toBeVisible();
+  const confirm = page.locator('#confirm-add-exercise-btn');
+  expect((await confirm.innerText()).trim()).toBe('Add Anyway');
+  expect(await page.locator('.exercise-card').count()).toBe(beforeCount + 1);
+
+  // One tap adds exactly one, and nothing is left waiting for a second tap.
+  await confirm.click();
+  await page.waitForTimeout(500);
+  expect(await page.locator('#modal-portal').getAttribute('aria-hidden')).toBe('true');
+  expect(await page.locator('.exercise-card').count()).toBe(beforeCount + 2);
+});

@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.9.17" />
+  <meta id="meta-app-version" name="app-version" content="1.9.18" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4245,6 +4245,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.9.18", date: "December 25, 2026", fixes: [
+          "A photo match now shows the exercise name once, with no second title under the picture.",
+          "The chips and the Loop or Form badge stay exactly where they were.",
+          "Every other place that shows a demonstration keeps its caption."
+        ] },
         { version: "1.9.17", date: "December 25, 2026", fixes: [
           "Add Extra Exercise can now identify a gym machine from a photo against the built-in catalogue.",
           "Tapping one of the three matched exercise cards fills the form ready for you to review and add.",
@@ -11255,6 +11260,18 @@
         addExerciseDupMatch = null;
         closeModal();
         openModal("add-exercise");
+        // a picked card lands in the duplicate state the typed path reaches while typing,
+        // so the primary button reads "Add Anyway" at once and one tap adds (closeModal
+        // clears both fields, so this runs after it)
+        var pickWk = getActiveWorkout();
+        var pickDup = (pickWk && typeof findDuplicateExerciseInWorkout === "function")
+          ? findDuplicateExerciseInWorkout(pickWk.id, draft.name)
+          : null;
+        if (pickDup) {
+          addExerciseDupMatch = pickDup;
+          addExerciseDupConfirmedKey = normalizeDuplicateExerciseKey(draft.name, false);
+          renderModal();
+        }
         var addBtn = document.getElementById("confirm-add-exercise-btn") || document.querySelector('[data-action="confirm-add-exercise"]');
         if (addBtn && addBtn.focus) addBtn.focus();
       }
@@ -19409,7 +19426,7 @@
           var statusCls = "photo-id-status" + (!photoIdState.busy && photoIdState.error ? " is-error" : "");
 
           var cardsHTML = photoIdState.matches.map(function (item) {
-            var mediaHTML = item.media ? renderCoachMediaCardHTML(item.media) : "";
+            var mediaHTML = item.media ? renderCoachMediaCardHTML(item.media, { hideCaption: true }) : "";
             return (
               '<button type="button" data-action="photo-id-pick" data-name="' + esc(item.name) + '" class="vibrancy-tile photo-id-card">' +
                 (mediaHTML ? ('<div class="photo-id-card-media">' + mediaHTML + '</div>') : '') +
@@ -27486,8 +27503,9 @@
         }
       }
 
-      function renderCoachMediaCardHTML(media) {
+      function renderCoachMediaCardHTML(media, opts) {
         if (!media) return "";
+        var hideCaption = !!(opts && opts.hideCaption);
         if (media.type === "instruction") {
           var hasPattern = !!(media.pattern && String(media.pattern).trim());
           var cueItems = (Array.isArray(media.cues) ? media.cues : []).slice(0, hasPattern ? 3 : 1).map(function (c) {
@@ -27525,7 +27543,7 @@
           var allLoaded = media.frames.every(function (u) { return !!resolvedMediaUrls[u]; });
           if (!allLoaded && !navigator.onLine) {
             var offLoopInst = buildVisualInstructionMedia({ exerciseId: media.exerciseId || "", exerciseName: media.exerciseName || media.title || "" });
-            return offLoopInst ? renderCoachMediaCardHTML(offLoopInst) : "";
+            return offLoopInst ? renderCoachMediaCardHTML(offLoopInst, opts) : "";
           }
           var frameImgs = media.frames.map(function (u, fIdx) {
             var dispSrc = resolvedMediaUrls[u] || u;
@@ -27537,17 +27555,17 @@
                 frameImgs +
                 '<span class="coach-media-badge">Loop</span>' +
               '</div>' +
-              '<div class="coach-media-meta">' +
+              (hideCaption ? '' : ('<div class="coach-media-meta">' +
                 '<span class="coach-media-title truncate">' + esc(media.title) + '</span>' +
                 '<span class="coach-media-credit truncate">' + esc((media.author || media.source) + (media.license ? " • " + media.license : "")) + '</span>' +
-              '</div>' +
+              '</div>')) +
             '</div>'
           );
         }
         var displaySrc = resolvedMediaUrls[media.url] || (navigator.onLine ? media.url : "");
         if (!displaySrc) {
           var offImgInst = buildVisualInstructionMedia({ exerciseId: media.exerciseId || "", exerciseName: media.exerciseName || media.title || "" });
-          return offImgInst ? renderCoachMediaCardHTML(offImgInst) : "";
+          return offImgInst ? renderCoachMediaCardHTML(offImgInst, opts) : "";
         }
         var badgeLbl = media.type === "gif" ? "GIF" : "Form";
         return (
@@ -27556,10 +27574,10 @@
               '<img src="' + esc(displaySrc) + '" alt="' + esc(media.title || "Exercise demonstration") + '" class="coach-media-img" onerror="window.__atlasFallbackMediaCard&&window.__atlasFallbackMediaCard(this)" />' +
               '<span class="coach-media-badge">' + badgeLbl + '</span>' +
             '</div>' +
-            '<div class="coach-media-meta">' +
+            (hideCaption ? '' : ('<div class="coach-media-meta">' +
               '<span class="coach-media-title truncate">' + esc(media.title) + '</span>' +
               '<span class="coach-media-credit truncate">' + esc((media.author || media.source) + (media.license ? " • " + media.license : "")) + '</span>' +
-            '</div>' +
+            '</div>')) +
           '</div>'
         );
       }
