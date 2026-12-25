@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.10.0" />
+  <meta id="meta-app-version" name="app-version" content="1.10.1" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -2857,8 +2857,15 @@
       line-height: 1.4;
     }
 
+    /* While the rest dock is up, the shell stops above the dock band and scrolls inside that
+       box, so no set row can ever sit under the dock and steal its DONE tap. */
     body.has-active-rest #app-shell {
-      padding-bottom: calc(max(var(--safe-bottom), 16px) + 236px);
+      height: calc(100dvh - (64px + max(var(--safe-bottom), 10px) + 76px + 10px));
+      max-height: calc(100dvh - (64px + max(var(--safe-bottom), 10px) + 76px + 10px));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: calc(max(var(--safe-bottom), 16px) + 12px);
     }
 
     @media (max-width: 389px) {
@@ -2984,9 +2991,9 @@
       position: fixed;
       inset: 0;
       z-index: 95;
-      background: rgba(3, 7, 15, 0.74);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
+      background: rgba(3, 7, 15, 0.94);
+      -webkit-backdrop-filter: blur(10px) saturate(0.7);
+      backdrop-filter: blur(10px) saturate(0.7);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -4240,6 +4247,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.10.1", date: "December 25, 2026", fixes: [
+          "A generated cue now follows the sets it describes; a cue you wrote yourself is left alone.",
+          "The rest timer can no longer sit over a set's Done button.",
+          "The page behind a small sheet is no longer readable through it."
+        ] },
         { version: "1.10.0", date: "December 25, 2026", fixes: [
           "A capped number keeps its sentence, and the rest timer stops when you uncheck its set.",
           "Change exercise waits until you type, and onboarding counts its four steps.",
@@ -12134,7 +12146,8 @@
             equipment: baseOpt.equipment,
             repsText: baseOpt.repsText,
             maxReps: baseOpt.maxReps,
-            cue: baseOpt.cue
+            cue: baseOpt.cue,
+            cueAuto: baseOpt.cueAuto === true
           };
         }
         var key = getSlotModeKey(workoutId, ex.slotId, useShift);
@@ -12149,7 +12162,8 @@
           equipment: opt.equipment,
           repsText: opt.repsText,
           maxReps: opt.maxReps,
-          cue: opt.cue
+          cue: opt.cue,
+          cueAuto: opt.cueAuto === true
         };
       }
 
@@ -17986,6 +18000,42 @@
         }
       }
 
+      function restDockScrollHost() {
+        var best = null;
+        var bestArea = 0;
+        var nodes = document.querySelectorAll("#app-shell, #app-shell *");
+        for (var ri = 0; ri < nodes.length; ri++) {
+          var el = nodes[ri];
+          var cs = getComputedStyle(el);
+          if (cs.overflowY !== "auto" && cs.overflowY !== "scroll") continue;
+          if (el.scrollHeight <= el.clientHeight + 4) continue;
+          var rr = el.getBoundingClientRect();
+          var area = rr.width * rr.height;
+          if (area > bestArea) { bestArea = area; best = el; }
+        }
+        return best;
+      }
+
+      // The dock floats over the workout list, so the list itself must reserve its height:
+      // without this the last rows can sit under the expanded dock and their DONE taps land on it.
+      function syncRestDockClearance() {
+        var host = restDockScrollHost();
+        if (!host) return;
+        var dock = document.getElementById("rest-dock");
+        var live = restActive && isFeatureVisible("restCapsule") && dock && !dock.classList.contains("is-hidden-dock");
+        if (!live) {
+          if (host.__restClear) { host.style.paddingBottom = ""; host.__restClear = 0; }
+          return;
+        }
+        var dr = dock.getBoundingClientRect();
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        var gapBelow = Math.max(0, Math.round(vh - dr.bottom));
+        var need = Math.round(dr.height + gapBelow + 18);
+        if (host.__restClear === need) return;
+        host.style.paddingBottom = need + "px";
+        host.__restClear = need;
+      }
+
       function renderRestDock() {
         var dock = document.getElementById("rest-dock");
         if (!dock) return;
@@ -18008,6 +18058,7 @@
             dock.innerHTML = "";
           }
           setElementInertHidden(dock, true);
+          syncRestDockClearance();
           return;
         }
         setElementInertHidden(dock, false);
@@ -18065,6 +18116,7 @@
           '</div>';
 
         bindCloseButtonsIn(dock);
+        syncRestDockClearance();
       }
 
       function renderAll() {
@@ -23902,8 +23954,13 @@
                   var dockRect = dockNow.getBoundingClientRect();
                   if (dockRect.height > 0 && btnRect.bottom > dockRect.top - 12) {
                     var deltaScroll = Math.ceil(btnRect.bottom - (dockRect.top - 16));
-                    if (deltaScroll > 0 && typeof window.scrollBy === "function") {
-                      try { window.scrollBy({ top: deltaScroll, behavior: "smooth" }); } catch (scErr) { window.scrollBy(0, deltaScroll); }
+                    var scHost = restDockScrollHost();
+                    if (deltaScroll > 0) {
+                      if (scHost) {
+                        try { scHost.scrollBy({ top: deltaScroll, behavior: "smooth" }); } catch (scErr) { scHost.scrollTop += deltaScroll; }
+                      } else if (typeof window.scrollBy === "function") {
+                        try { window.scrollBy({ top: deltaScroll, behavior: "smooth" }); } catch (scErr2) { window.scrollBy(0, deltaScroll); }
+                      }
                     }
                   }
                 }
