@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ANDROID_VERSION_NAME: '1.9.13'
-  ANDROID_VERSION_CODE: '48'
+  ANDROID_VERSION_NAME: '1.9.14'
+  ANDROID_VERSION_CODE: '49'
 
 jobs:
   build:
