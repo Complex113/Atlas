@@ -216,7 +216,7 @@ test('[88] paused #train-quick-strip fits on one row with <=1px overflow and >=4
   }
 });
 
-test('[89] reopening mid-workout starts scrolling immediately on splash tap or prompt auto-clear without a 3-second stall', async ({ page }, info) => {
+test('[89] reopening mid-workout waits for the 4-second welcome splash (or early tap) and starts scrolling ~50ms after the splash leaves', async ({ page }, info) => {
   await boot(page);
   cover(info, ['view:train', 'input:reps']);
 
@@ -224,16 +224,21 @@ test('[89] reopening mid-workout starts scrolling immediately on splash tap or p
   await targetRow.scrollIntoViewIfNeeded();
   await typeInto(targetRow.locator('input[data-input-field="reps"]'), '9');
 
-  // Case A: Automatic splash dismissal starts scrolling well under 1.6s (not 3.1-3.3s).
+  // Case A: Automatic 4.0s splash hold starts scrolling promptly (~50ms) once #welcome-splash.is-gone is set.
   const t0 = Date.now();
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.scrollY > 20, null, { timeout: 2000 });
-  const autoStartElapsed = Date.now() - t0;
-  expect(autoStartElapsed).toBeLessThan(1800);
+  await page.waitForFunction(() => {
+    const sp = document.getElementById('welcome-splash');
+    return !sp || sp.classList.contains('is-gone');
+  }, null, { timeout: 5500 });
+  const splashGoneAt = Date.now();
+  expect(splashGoneAt - t0).toBeGreaterThanOrEqual(3500);
+  await page.waitForFunction(() => window.scrollY > 20, null, { timeout: 400 });
+  expect(Date.now() - splashGoneAt).toBeLessThan(320);
   await page.waitForTimeout(550);
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
 
-  // Case B: Tapping through the splash early starts the reopen scroll right away instead of cancelling it.
+  // Case B: Tapping through the splash early starts the reopen scroll right away (~50ms) instead of cancelling it.
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('#welcome-splash').waitFor({ state: 'visible', timeout: 2000 });
   await page.mouse.click(195, 420);

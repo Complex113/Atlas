@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.11.2" />
+  <meta id="meta-app-version" name="app-version" content="1.11.3" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -348,7 +348,7 @@
       pointer-events: none !important;
     }
 
-    /* ================= Native Launch Welcome Screen (Tap-Swallowing While Up, Prompt Auto-Clear) ================= */
+    /* ================= Native Launch Welcome Screen (4.0s Choreographed Naked Mark, Tap-Swallowing While Up) ================= */
     #welcome-splash {
       position: fixed;
       inset: 0;
@@ -363,7 +363,7 @@
       background-color: var(--bg-base);
       background-image:
         radial-gradient(75% 48% at 50% 44%, rgba(var(--accent-rgb), 0.14) 0%, rgba(var(--accent-2-rgb), 0.05) 42%, transparent 74%);
-      animation: welcomeAutoClear 1.15s var(--spring-fluid) forwards;
+      animation: welcomeAutoClear 4.0s var(--spring-fluid) forwards;
     }
     #welcome-splash * {
       pointer-events: none !important;
@@ -386,7 +386,7 @@
       filter: blur(26px);
       opacity: 0;
       transform: translate3d(0, -18px, 0) scale(0.72);
-      animation: welcomeAuraBloom 0.90s var(--spring-fluid) 0.02s forwards;
+      animation: welcomeAuraBloom 2.8s var(--spring-fluid) 0.05s forwards;
     }
     .welcome-inner {
       position: relative;
@@ -396,7 +396,7 @@
       align-items: center;
       text-align: center;
       gap: 0;
-      animation: welcomeStageLift 1.15s var(--spring-fluid) forwards;
+      animation: welcomeStageLift 4.0s var(--spring-fluid) forwards;
     }
     .welcome-mark-stage {
       width: 108px;
@@ -420,19 +420,19 @@
       stroke-dasharray: 246;
       stroke-dashoffset: 246;
       opacity: 0;
-      animation: welcomeArcDraw 0.48s var(--spring-fluid) 0.04s forwards;
+      animation: welcomeArcDraw 1.18s var(--spring-fluid) 0.14s forwards;
     }
     .welcome-arc-filament {
       stroke-dasharray: 232;
       stroke-dashoffset: 232;
       opacity: 0;
-      animation: welcomeFilamentDraw 0.44s var(--spring-fluid) 0.12s forwards;
+      animation: welcomeFilamentDraw 1.05s var(--spring-fluid) 0.42s forwards;
     }
     .welcome-a-glyph {
       opacity: 0;
       transform-origin: 90px 102px;
       transform: translate3d(0, 14px, 0) scale(0.90);
-      animation: welcomeMonogramRise 0.40s var(--spring-fluid) 0.20s forwards;
+      animation: welcomeMonogramRise 0.94s var(--spring-fluid) 0.80s forwards;
     }
     .welcome-wordmark {
       font-size: 26px;
@@ -442,7 +442,7 @@
       margin: 0;
       opacity: 0;
       transform: translate3d(0, 10px, 0) scaleX(1.04);
-      animation: welcomeWordmarkSettle 0.34s var(--spring-fluid) 0.34s forwards;
+      animation: welcomeWordmarkSettle 0.76s var(--spring-fluid) 1.56s forwards;
     }
     .welcome-horizon {
       width: 40px;
@@ -452,7 +452,7 @@
       background: linear-gradient(90deg, transparent 0%, var(--accent-hex) 50%, transparent 100%);
       opacity: 0;
       transform: scaleX(0.15);
-      animation: welcomeHorizonExpand 0.30s var(--spring-fluid) 0.44s forwards;
+      animation: welcomeHorizonExpand 0.68s var(--spring-fluid) 1.94s forwards;
     }
     .welcome-tagline {
       margin: 0;
@@ -462,7 +462,7 @@
       color: rgba(226, 232, 240, 0.84);
       opacity: 0;
       transform: translate3d(0, 8px, 0);
-      animation: welcomeTaglineReveal 0.32s var(--spring-fluid) 0.52s forwards;
+      animation: welcomeTaglineReveal 0.72s var(--spring-fluid) 2.22s forwards;
     }
     @keyframes welcomeAuraBloom {
       0% { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.72); }
@@ -505,7 +505,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #welcome-splash {
-        animation: welcomeReducedClear 0.65s ease forwards;
+        animation: welcomeReducedClear 1.4s ease forwards;
       }
       .welcome-aura {
         opacity: 0.55 !important;
@@ -592,8 +592,10 @@
     .glass-close-btn {
       position: relative;
       z-index: 40;
-      width: 36px;
-      height: 36px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
@@ -1263,7 +1265,7 @@
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 12px;
+      gap: 14px;
       flex-shrink: 0;
     }
     .card-corner-top {
@@ -1316,7 +1318,9 @@
     }
     .how-to-btn {
       position: relative;
-      height: 24px;
+      z-index: 3;
+      height: 28px;
+      min-height: 28px;
       padding: 0 var(--sp-100);
       border-radius: var(--rad-pill);
       display: inline-flex;
@@ -1334,7 +1338,7 @@
     .how-to-btn::after {
       content: "";
       position: absolute;
-      inset: -11px -4px;
+      inset: -10px -4px;
     }
     .how-to-btn:active {
       transform: scale(0.95);
@@ -1467,6 +1471,7 @@
     }
     .set-num-btn {
       position: relative;
+      z-index: 3;
       height: 32px;
       border-radius: var(--rad-sm);
       font-size: 11.5px;
@@ -1482,7 +1487,7 @@
     .set-num-btn::after {
       content: "";
       position: absolute;
-      inset: -8px -15px;
+      inset: -8px -16px;
     }
     .set-row.is-done .set-num-btn { color: var(--accent-hex); }
     .set-tag-micro {
@@ -1662,7 +1667,9 @@
       gap: 10px;
     }
     .feat-switch-hit {
+      position: relative;
       min-width: 51px;
+      height: 44px;
       min-height: 44px;
       display: inline-flex;
       align-items: center;
@@ -1672,6 +1679,11 @@
       padding: 0;
       cursor: pointer;
       flex-shrink: 0;
+    }
+    .feat-switch-hit::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
     }
     .feat-state-note {
       font-size: 11px;
@@ -1962,7 +1974,9 @@
     }
     .liss-equip-manage-btn {
       position: relative;
-      height: 32px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      min-width: var(--tap-min);
       padding: 0 var(--sp-150);
       border-radius: var(--rad-pill);
       font-size: var(--fs-caption2);
@@ -1971,13 +1985,14 @@
       border-color: rgba(var(--accent-rgb), 0.36);
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: var(--sp-050);
       flex-shrink: 0;
     }
     .liss-equip-manage-btn::after {
       content: "";
       position: absolute;
-      inset: -6px -4px;
+      inset: -2px;
     }
     .seg-track.liss-mode-track {
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1985,16 +2000,17 @@
     }
     .seg-track.liss-mode-track .seg-thumb {
       width: calc((100% - 8px) / 3);
-      height: 36px;
+      height: var(--tap-min);
       bottom: auto;
-      transform: translate3d(calc(var(--col, 0) * 100%), calc(var(--row, 0) * 40px), 0);
+      transform: translate3d(calc(var(--col, 0) * 100%), calc(var(--row, 0) * 48px), 0);
     }
     .seg-track.liss-mode-track .seg-thumb.is-stretching {
-      transform: translate3d(calc(var(--col, 0) * 100%), calc(var(--row, 0) * 40px), 0) scaleX(1.05) scaleY(0.94);
+      transform: translate3d(calc(var(--col, 0) * 100%), calc(var(--row, 0) * 48px), 0) scaleX(1.05) scaleY(0.94);
     }
     .seg-track.liss-mode-track .seg-btn {
-      height: 36px;
-      min-width: 0;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      min-width: var(--tap-min);
       padding: 2px 5px;
       font-size: 11px;
       line-height: 1.14;
@@ -2644,18 +2660,19 @@
       top: calc(max(var(--safe-top), 14px) + 10px);
       z-index: 60;
       width: var(--tap-min); height: var(--tap-min);
+      min-width: var(--tap-min); min-height: var(--tap-min);
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       opacity: 0;
       visibility: hidden;
-      transform: translate3d(0, -10px, 0) scale(0.9);
+      transform: translate3d(0, -10px, 0);
       pointer-events: none;
       transition: opacity 0.24s ease, transform 0.28s var(--spring-bounce), visibility 0s linear 0.28s;
     }
     #scroll-top-btn.is-visible {
       opacity: 1;
       visibility: visible;
-      transform: translate3d(0, 0, 0) scale(1);
+      transform: translate3d(0, 0, 0);
       pointer-events: auto;
       transition: opacity 0.24s ease, transform 0.28s var(--spring-bounce), visibility 0s linear 0s;
     }
@@ -2700,13 +2717,13 @@
       left: 50%;
       width: min(512px, calc(100vw - var(--safe-left) - var(--safe-right) - 24px));
       translate: -50% -14px;
-      scale: 0.94;
+      scale: 1;
       border-radius: 26px;
       padding: 15px;
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity var(--mo-sink), translate var(--mo-sink), scale var(--mo-sink), visibility 0s linear 0.20s;
+      transition: opacity var(--mo-sink), translate var(--mo-sink), visibility 0s linear 0.20s;
       max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 140px);
       max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 140px);
       overflow-y: auto;
@@ -3191,9 +3208,9 @@
       }
       .slot-badge { width: 30px; height: 30px; border-radius: 10px; font-size: 11px; }
       .ex-title { font-size: 14.5px; }
-      .card-corner-actions { gap: 8px; }
+      .card-corner-actions { gap: 12px; }
       .swap-btn, .edit-ex-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; }
-      .how-to-btn { height: 24px; padding: 0 7.5px; font-size: 9.5px; }
+      .how-to-btn { height: 28px; min-height: 28px; padding: 0 8px; font-size: 9.5px; }
       .rx-row { gap: 5px; }
       .rx-pill { padding: 3.5px 8px; font-size: 10.5px; }
       .set-hdr, .set-row {
@@ -3242,8 +3259,8 @@
       #coach-panel { padding-left: 10px; padding-right: 10px; }
       .coach-head { gap: 6px; padding-left: 0; padding-right: 0; }
       .coach-sub { font-size: 10px; letter-spacing: -0.015em; }
-      [data-action="coach-clear"] { height: 28px !important; padding: 0 8px !important; font-size: 10px !important; }
-      #coach-close { width: 30px; height: 30px; min-width: 30px; }
+      [data-action="coach-clear"] { height: 32px !important; padding: 0 8px !important; font-size: 10px !important; }
+      #coach-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
       .coach-turn-group { max-width: 94%; }
       .coach-inst-card { width: 100%; }
       .coach-inst-stage { height: 108px; }
@@ -3320,8 +3337,8 @@
       overflow: hidden;
       transform-origin: bottom center;
       translate: 0 44px;
-      scale: 0.90;
-      transition: translate var(--mo-sink), scale var(--mo-sink);
+      scale: 1;
+      transition: translate var(--mo-sink);
     }
     #modal-portal.is-centered .modal-card {
       border-radius: 28px;
@@ -3330,17 +3347,39 @@
       transform-origin: center;
       translate: 0 28px;
     }
+    #modal-portal.is-confirm-dialog {
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 12px);
+      background: rgba(3, 7, 15, 0.54);
+      -webkit-backdrop-filter: blur(4px) saturate(0.92);
+      backdrop-filter: blur(4px) saturate(0.92);
+    }
+    #modal-portal.is-confirm-dialog .modal-card {
+      width: 100%;
+      max-width: min(400px, calc(100vw - var(--safe-left) - var(--safe-right) - 24px));
+      border-radius: 24px;
+      max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 24px);
+      max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
+      transform-origin: center;
+      translate: 0 14px;
+    }
     @media (min-width: 560px) {
       .modal-card {
         border-radius: 28px;
         max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 32px);
         max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px);
       }
+      #modal-portal.is-confirm-dialog .modal-card {
+        border-radius: 24px;
+        max-width: 400px;
+      }
     }
-    #modal-portal.is-open .modal-card {
+    #modal-portal.is-open .modal-card,
+    #modal-portal.is-confirm-dialog.is-open .modal-card {
       translate: 0 0;
       scale: 1;
-      transition: translate var(--mo-rise), scale var(--mo-settle);
+      transition: translate var(--mo-rise);
     }
     .modal-hdr { flex-shrink: 0; padding: 15px 16px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.11); }
     .modal-body {
@@ -3356,6 +3395,27 @@
     }
     #modal-portal.is-centered .modal-body {
       padding-bottom: 16px;
+    }
+    #modal-portal.is-confirm-dialog .modal-body {
+      padding: 14px 16px 16px;
+    }
+    #modal-portal.is-confirm-dialog .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+    #modal-portal.is-confirm-dialog .grid-2 > button {
+      min-height: 44px !important;
+      height: auto !important;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.18;
+      white-space: normal;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     /* Silent-Mode Visual Edge Strobe & Top Dynamic Island Toast */
@@ -3391,7 +3451,7 @@
       pointer-events: none;
       visibility: hidden;
       opacity: 0;
-      transform: translate3d(0, -14px, 0) scale(0.95);
+      transform: translate3d(0, -14px, 0);
       transition: opacity 0.16s var(--spring-fluid), transform 0.16s var(--spring-fluid), right 0.16s ease, visibility 0s linear 0.16s;
     }
     #island-toast.has-scroll-top,
@@ -3401,7 +3461,7 @@
     #island-toast.is-visible {
       visibility: visible;
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
+      transform: translate3d(0, 0, 0);
       transition: opacity 0.20s var(--spring-fluid), transform 0.20s var(--spring-fluid), right 0.16s ease, visibility 0s linear 0s;
     }
     #island-toast:not(.is-visible),
@@ -4302,9 +4362,31 @@
       }
       #view-train.is-active .train-command-stack #train-quick-strip {
         flex-wrap: wrap;
-        justify-content: flex-start;
+        justify-content: space-between;
         row-gap: var(--sp-100);
         max-width: 100%;
+      }
+      @media (max-width: 1199px) {
+        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] {
+          flex-wrap: nowrap;
+          gap: var(--sp-050);
+        }
+        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] > .is-session-pill {
+          width: 84px;
+          min-width: 84px;
+          padding: 0 var(--sp-100);
+        }
+        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] .is-reset-pill {
+          min-width: 48px;
+          padding: 0 var(--sp-100);
+        }
+        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] > .quick-pill:not(.is-session-pill):not(.is-reset-pill) {
+          min-width: var(--tap-min);
+          padding: 0 var(--sp-100);
+        }
+        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] .quick-pill {
+          font-size: var(--fs-caption2);
+        }
       }
       #view-train.is-active > #storage-full-slot,
       #view-train.is-active > #deload-session-slot,
@@ -4672,19 +4754,25 @@
     (function () {
       "use strict";
 
-      // Fail-safe Welcome Splash controller (swallows the dismissing tap while up, then detaches completely once gone)
+      // Fail-safe Welcome Splash controller (4.0s hold / 1.4s reduced; consumes every tap while up or fading, then detaches completely once gone)
       var welcomeCleared = false;
+      var welcomeFullyGone = false;
       var welcomeSplashDone = false;
       var welcomeSwallowingGesture = false;
       var welcomeSwallowResetTimer = 0;
+      var welcomeGoneAtMs = 0;
       var onWelcomeSplashFinished = null;
+      function nowPerfMs() {
+        return (window.performance && typeof window.performance.now === "function") ? window.performance.now() : Date.now();
+      }
       function isWelcomeSplashCurrentlyUp() {
+        if (welcomeFullyGone) return false;
         var sp = document.getElementById("welcome-splash");
         if (!sp || !sp.parentNode) return false;
         if (sp.classList.contains("is-gone")) return false;
         try {
           var cs = window.getComputedStyle ? window.getComputedStyle(sp) : null;
-          if (cs && (cs.display === "none" || cs.visibility === "hidden")) return false;
+          if (cs && cs.display === "none") return false;
         } catch (e) {}
         return true;
       }
@@ -4703,6 +4791,13 @@
         window.removeEventListener("click", onWelcomeSwallowFollowUp, true);
         window.removeEventListener("keydown", onWelcomeCaptureKey, true);
       }
+      function markWelcomeSplashFullyGone(sp) {
+        if (welcomeFullyGone) return;
+        welcomeFullyGone = true;
+        welcomeGoneAtMs = nowPerfMs();
+        if (sp) sp.classList.add("is-gone");
+        if (!welcomeSwallowingGesture) disarmWelcomeSplashGuards();
+      }
       function notifyWelcomeSplashDone() {
         if (welcomeSplashDone) return;
         welcomeSplashDone = true;
@@ -4716,7 +4811,7 @@
         try {
           var sp = document.getElementById("welcome-splash");
           if (!sp || !sp.parentNode) {
-            disarmWelcomeSplashGuards();
+            markWelcomeSplashFullyGone(null);
             notifyWelcomeSplashDone();
             return;
           }
@@ -4724,16 +4819,14 @@
             sp.classList.add("is-fast-exit");
             notifyWelcomeSplashDone();
             setTimeout(function () {
-              if (sp) sp.classList.add("is-gone");
-              if (!welcomeSwallowingGesture) disarmWelcomeSplashGuards();
-            }, 170);
+              markWelcomeSplashFullyGone(sp);
+            }, 175);
           } else {
-            sp.classList.add("is-gone");
-            if (!welcomeSwallowingGesture) disarmWelcomeSplashGuards();
+            markWelcomeSplashFullyGone(sp);
             notifyWelcomeSplashDone();
           }
         } catch (e) {
-          disarmWelcomeSplashGuards();
+          markWelcomeSplashFullyGone(null);
           notifyWelcomeSplashDone();
         }
       }
@@ -4744,7 +4837,7 @@
           welcomeSwallowingGesture = false;
           welcomeSwallowResetTimer = 0;
           if (!isWelcomeSplashCurrentlyUp()) disarmWelcomeSplashGuards();
-        }, 420);
+        }, 450);
       }
       function swallowWelcomeEvent(ev) {
         if (!ev) return;
@@ -4753,13 +4846,13 @@
         try { if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation(); } catch (e3) {}
       }
       function onWelcomeCaptureInput(ev) {
-        if (!welcomeCleared && isWelcomeSplashCurrentlyUp()) {
+        if (isWelcomeSplashCurrentlyUp()) {
           armWelcomeGestureSwallow();
           swallowWelcomeEvent(ev);
-          dismissWelcomeSplash(true);
+          if (!welcomeCleared) dismissWelcomeSplash(true);
           return;
         }
-        if (welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) {
+        if (welcomeSwallowingGesture) {
           swallowWelcomeEvent(ev);
         }
       }
@@ -4775,14 +4868,14 @@
         }
       }
       function onWelcomeCaptureKey(ev) {
-        if (!welcomeCleared && isWelcomeSplashCurrentlyUp()) {
+        if (isWelcomeSplashCurrentlyUp()) {
           swallowWelcomeEvent(ev);
-          dismissWelcomeSplash(true);
+          if (!welcomeCleared) dismissWelcomeSplash(true);
         }
       }
       try {
         var prefersReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-        setTimeout(function () { dismissWelcomeSplash(false); }, prefersReduced ? 660 : 1160);
+        setTimeout(function () { dismissWelcomeSplash(false); }, prefersReduced ? 1420 : 4040);
         var spBoot = document.getElementById("welcome-splash");
         if (spBoot) {
           spBoot.addEventListener("animationend", function (ev) {
@@ -4957,6 +5050,12 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.11.3", date: "December 26, 2026", fixes: [
+          "The four-second welcome screen is restored; tapping to skip finishes cleanly while the reopen scroll glides to your last set, without leaking taps to controls underneath.",
+          "Every confirmation and warning now opens as a centred pop-up card with side-by-side buttons over a gently dimmed screen rather than a bottom sheet.",
+          "Set numbers, Ask Atlas, close buttons, notification dismiss, scroll-to-top, the deload switch and post-lift cardio controls all meet the 44-point touch-target floor.",
+          "Asking Atlas about rest between sets on today's workout leads with the exact rest printed on that exercise's card, and the 840-pixel paused bar stays on one row."
+        ] },
         { version: "1.11.2", date: "December 26, 2026", fixes: [
           "Ticking or unticking a set and showing or clearing the rest timer now hold your exact scroll position on the exercise list.",
           "Tapping the welcome screen dismisses it cleanly without triggering Start or any control underneath.",
@@ -12970,8 +13069,7 @@
           resetPhotoIdState(false);
           activeModal = "edit-confirm";
           triggerHaptic("warning");
-          var mpCh = document.getElementById("modal-portal");
-          if (mpCh) mpCh.classList.remove("is-centered");
+          syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
           renderModal();
           return true;
         }
@@ -13394,16 +13492,37 @@
         }
       }
 
+      function isConfirmModalKind(kind) {
+        return kind === "restore-confirm" ||
+          kind === "cycle-switch-confirm" ||
+          kind === "edit-confirm" ||
+          kind === "swap-confirm" ||
+          kind === "finish-confirm" ||
+          kind === "reset-session-confirm" ||
+          kind === "clear-day-confirm" ||
+          kind === "restore-day-confirm" ||
+          kind === "restore-program-confirm" ||
+          kind === "delete-snapshots-confirm" ||
+          kind === "reset-all-confirm" ||
+          kind === "discard-cardio-draft-confirm" ||
+          kind === "cancel-cardio-confirm";
+      }
+
       function isCenteredModalKind(kind) {
-        return kind === "add-exercise" || kind === "photo-id" || kind === "swap" || kind === "restore-confirm" || kind === "edit-exercise" || kind === "cycle-switch" || kind === "liss-equip" || kind === "cardio-log";
+        return isConfirmModalKind(kind) || kind === "add-exercise" || kind === "photo-id" || kind === "swap" || kind === "edit-exercise" || kind === "cycle-switch" || kind === "liss-equip" || kind === "cardio-log";
+      }
+
+      function syncModalPortalModeClasses(mp, kind) {
+        if (!mp) return;
+        mp.classList.toggle("is-centered", isCenteredModalKind(kind));
+        mp.classList.toggle("is-confirm-dialog", isConfirmModalKind(kind));
       }
 
       function dismissSwapConfirmBackToSwap() {
         pendingSwapConfirm = null;
         if (swapSlot) {
           activeModal = "swap";
-          var mp = document.getElementById("modal-portal");
-          if (mp) mp.classList.toggle("is-centered", true);
+          syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
           renderModal();
           syncBodyScrollLock();
         } else {
@@ -13415,9 +13534,24 @@
         pendingEditConfirm = null;
         if (editExerciseDraft && editExerciseDraft.slotId) {
           activeModal = "edit-exercise";
-          var mp = document.getElementById("modal-portal");
-          if (mp) mp.classList.toggle("is-centered", true);
+          syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
           renderModal();
+          syncBodyScrollLock();
+        } else {
+          closeModal();
+        }
+      }
+
+      function dismissCancelCardioConfirmBackToLog() {
+        if (cardioDraft) {
+          cardioDraft.discardArmed = false;
+          activeModal = "cardio-log";
+          syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
+          renderModal();
+          if (cardioDraft.timerRunning) {
+            if (cardioTimerInterval) clearInterval(cardioTimerInterval);
+            cardioTimerInterval = setInterval(syncCardioDraftLiveFieldsInPlace, 250);
+          }
           syncBodyScrollLock();
         } else {
           closeModal();
@@ -13458,6 +13592,7 @@
         } else if (kind === "modal") {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
           else if (activeModal === "cycle-switch-confirm") {
             var returnToOnb = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
             pendingCycleSwitch = null;
@@ -13479,6 +13614,7 @@
         } else {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
           else if (activeModal === "cycle-switch-confirm") {
             var returnToOnb2 = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
             pendingCycleSwitch = null;
@@ -16038,9 +16174,9 @@
               '</div>' +
               '<div class="seg-track" data-cols="3" style="width:100%;padding:4px;border-radius:16px;">' +
                 '<div class="seg-thumb" style="--idx:' + (state.liss.preset === "custom" ? 2 : (state.liss.preset === "20" ? 1 : 0)) + ';top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:10px;"></div>' +
-                '<button type="button" data-action="liss-dur" data-val="15" class="seg-btn ' + (state.liss.preset === "15" ? "is-active" : "") + '" style="height:36px;min-height:36px;font-size:12px;">15m</button>' +
-                '<button type="button" data-action="liss-dur" data-val="20" class="seg-btn ' + (state.liss.preset === "20" ? "is-active" : "") + '" style="height:36px;min-height:36px;font-size:12px;">20m</button>' +
-                '<button type="button" data-action="liss-dur" data-val="custom" class="seg-btn ' + (state.liss.preset === "custom" ? "is-active" : "") + '" style="height:36px;min-height:36px;font-size:12px;">Custom</button>' +
+                '<button type="button" data-action="liss-dur" data-val="15" class="seg-btn ' + (state.liss.preset === "15" ? "is-active" : "") + '" style="height:44px;min-height:44px;font-size:12px;">15m</button>' +
+                '<button type="button" data-action="liss-dur" data-val="20" class="seg-btn ' + (state.liss.preset === "20" ? "is-active" : "") + '" style="height:44px;min-height:44px;font-size:12px;">20m</button>' +
+                '<button type="button" data-action="liss-dur" data-val="custom" class="seg-btn ' + (state.liss.preset === "custom" ? "is-active" : "") + '" style="height:44px;min-height:44px;font-size:12px;">Custom</button>' +
               '</div>' +
               (state.liss.preset === "custom"
                 ? '<div class="liss-custom-row">' +
@@ -16642,18 +16778,10 @@
                 '</div>' +
               '</div>' +
             '</div>' +
-            (cardioResumeDiscardArmed
-              ? ('<div style="display:flex;flex-direction:column;gap:7px;">' +
-                  '<div style="font-size:11.5px;font-weight:700;color:#fde68a;">Discard this in-progress cardio session?</div>' +
-                  '<div class="grid-2">' +
-                    '<button type="button" id="cardio-confirm-discard-saved-btn" data-action="discard-saved-cardio-draft" class="glass-btn-neutral" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fda4af;">Discard session</button>' +
-                    '<button type="button" id="cardio-cancel-discard-saved-btn" data-action="cancel-discard-saved-cardio-draft" class="glass-btn-neutral" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
-                  '</div>' +
-                '</div>')
-              : ('<div class="grid-2">' +
-                  '<button type="button" id="cardio-resume-saved-btn" data-action="resume-saved-cardio-draft" class="glass-btn-accent" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Resume</button>' +
-                  '<button type="button" id="cardio-discard-saved-btn" data-action="discard-saved-cardio-draft" class="glass-btn-neutral" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Discard</button>' +
-                '</div>')) +
+            '<div class="grid-2">' +
+              '<button type="button" id="cardio-resume-saved-btn" data-action="resume-saved-cardio-draft" class="glass-btn-accent" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Resume</button>' +
+              '<button type="button" id="cardio-discard-saved-btn" data-action="discard-saved-cardio-draft" class="glass-btn-neutral" style="min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Discard</button>' +
+            '</div>' +
           '</div>'
         );
       }
@@ -17318,12 +17446,18 @@
       }
 
       function tryCancelCardioLogModal() {
-        if (activeModal !== "cardio-log") {
+        if (activeModal !== "cardio-log" && activeModal !== "cancel-cardio-confirm") {
           closeModal();
           return true;
         }
-        if (cardioDraft && !cardioDraft.isEdit && !cardioDraft.discardArmed) {
+        if (activeModal === "cardio-log" && cardioDraft && !cardioDraft.isEdit) {
           cardioDraft.discardArmed = true;
+          if (cardioTimerInterval) {
+            clearInterval(cardioTimerInterval);
+            cardioTimerInterval = null;
+          }
+          activeModal = "cancel-cardio-confirm";
+          syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
           renderModal();
           triggerHaptic("warning");
           return false;
@@ -17738,7 +17872,7 @@
             '</div>')
           : '';
 
-        var cancelLbl = d.isEdit ? "Cancel" : (d.discardArmed ? "Discard session" : "Discard");
+        var cancelLbl = d.isEdit ? "Cancel" : "Discard";
         body.innerHTML =
           '<div style="display:flex;flex-direction:column;gap:8px;">' +
             pickerHTML +
@@ -17756,7 +17890,7 @@
           '<div class="cardio-log-pinned-actions" style="display:flex;flex-direction:column;gap:7px;padding-top:10px;margin-top:4px;border-top:1px solid rgba(255,255,255,0.10);">' +
             '<div id="cardio-derived-banner-wrap">' + renderCardioDerivedBannerHTML(d, entry) + '</div>' +
             '<button type="button" id="cardio-save-btn" data-action="save-cardio-session" class="glass-btn-accent tabular" style="width:100%;min-height:52px;height:52px;border-radius:999px;font-size:13.5px;font-weight:800;">' + esc(buildCardioFinishButtonLabel(d, entry)) + '</button>' +
-            '<button type="button" id="cardio-cancel-btn" data-action="cancel-cardio-session" class="glass-btn-neutral" style="width:100%;min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;color:' + ((!d.isEdit && d.discardArmed) ? "#fda4af" : "#cbd5e1") + ';">' + esc(cancelLbl) + '</button>' +
+            '<button type="button" id="cardio-cancel-btn" data-action="cancel-cardio-session" class="glass-btn-neutral" style="width:100%;min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;color:#cbd5e1;">' + esc(cancelLbl) + '</button>' +
           '</div>';
 
         bindCloseButtonsIn(hdr);
@@ -19592,20 +19726,20 @@
                   '</div>' +
                 '</div>' +
 
-                '<button type="button" data-action="clear-day" class="glass-pill" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;color:' + (confirmClearDay ? "#fda4af" : "#cbd5e1") + ';display:flex;align-items:center;justify-content:center;">' +
-                  (confirmClearDay ? "Tap Again to Confirm Clear " + esc(wk.shortTitle) : "Clear Today's " + esc(wk.shortTitle) + " Checkmarks") +
+                '<button type="button" data-action="clear-day" class="glass-pill" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;color:#cbd5e1;display:flex;align-items:center;justify-content:center;">' +
+                  "Clear Today's " + esc(wk.shortTitle) + " Checkmarks" +
                 '</button>' +
 
                 '<div class="divider"></div>' +
 
                 '<div class="glass-well" style="padding:12px;border-radius:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
                   '<div><div class="sheet-label" style="font-size:12.5px;">Restore this workout</div><div class="sheet-desc">Resets ' + esc(wk.title) + ' to its default exercises, sets and reps. Your sessions and history are not touched.</div></div>' +
-                  '<button type="button" data-action="restore-this-workout" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmRestoreDay ? "#fda4af" : "#e2e8f0") + ';flex-shrink:0;">' + (confirmRestoreDay ? "Confirm Restore" : "Restore") + '</button>' +
+                  '<button type="button" data-action="restore-this-workout" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:#e2e8f0;flex-shrink:0;">Restore</button>' +
                 '</div>' +
 
                 '<div class="glass-well" style="padding:12px;border-radius:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
                   '<div><div class="sheet-label" style="font-size:12.5px;">Restore the whole programme</div><div class="sheet-desc">Resets all ' + ({ 2: "two", 3: "three", 4: "four", 5: "five", 6: "six" }[getProgram().days.length] || String(getProgram().days.length)) + ' workouts to the default programme. Your sessions and history are not touched.</div></div>' +
-                  '<button type="button" data-action="restore-whole-program" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmRestoreProgram ? "#fda4af" : "#e2e8f0") + ';flex-shrink:0;">' + (confirmRestoreProgram ? "Confirm Restore" : "Restore All") + '</button>' +
+                  '<button type="button" data-action="restore-whole-program" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:#e2e8f0;flex-shrink:0;">Restore All</button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -19733,7 +19867,7 @@
               '</div>' +
               '<div class="sheet-row glass-well">' +
                 '<div><div class="sheet-label" style="font-size:12.5px;">Factory Reset Local Data</div><div class="sheet-desc">Clears saved benchmarks and history on this origin. A snapshot is kept so this can be undone. Delete all snapshots below to remove it.</div></div>' +
-                '<button type="button" data-action="reset-all" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fda4af;flex-shrink:0;">' + (confirmResetAll ? "Confirm Wipe" : "Reset All") + '</button>' +
+                '<button type="button" data-action="reset-all" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fda4af;flex-shrink:0;">Reset All</button>' +
               '</div>' +
               '<div id="vault-snapshots-section" class="glass-well" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:9px;">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">' +
@@ -19745,7 +19879,7 @@
                 '</div>' +
                 '<div class="grid-2" style="margin-top:2px;">' +
                   '<button type="button" data-action="save-snapshot-manual" class="glass-btn-neutral" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;">Save a snapshot now</button>' +
-                  '<button type="button" data-action="delete-all-snapshots" class="glass-btn-neutral" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmDeleteSnapshots ? "#fda4af" : "#cbd5e1") + ';">' + (confirmDeleteSnapshots ? "Confirm Delete" : "Delete all snapshots") + '</button>' +
+                  '<button type="button" data-action="delete-all-snapshots" class="glass-btn-neutral" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;color:#cbd5e1;">Delete all snapshots</button>' +
                 '</div>' +
               '</div>' +
               '<div id="vault-reminder-row" class="sheet-row vibrancy-tile">' +
@@ -20786,6 +20920,7 @@
         var mp = document.getElementById("modal-portal");
         if (mp && !activeModal) {
           mp.classList.remove("is-centered");
+          mp.classList.remove("is-confirm-dialog");
           setElementInertHidden(mp, true);
           var mHdr = document.getElementById("modal-header");
           var mBdy = document.getElementById("modal-body");
@@ -20857,8 +20992,10 @@
         var mp = document.getElementById("modal-portal");
         var card = mp && mp.querySelector ? mp.querySelector(".modal-card") : null;
         var wantCentered = isCenteredModalKind(kind);
+        var wantConfirm = isConfirmModalKind(kind);
         var wasCentered = !!(mp && mp.classList.contains("is-centered"));
-        var wasClosingDifferentAlign = modalTransitionState === "closing" && mp && wasCentered !== wantCentered;
+        var wasConfirm = !!(mp && mp.classList.contains("is-confirm-dialog"));
+        var wasClosingDifferentAlign = modalTransitionState === "closing" && mp && (wasCentered !== wantCentered || wasConfirm !== wantConfirm);
 
         if (activeModal === "photo-id" && kind !== "photo-id") {
           resetPhotoIdState();
@@ -20880,7 +21017,7 @@
           mp.classList.remove("is-open");
         }
         if (mp) {
-          mp.classList.toggle("is-centered", wantCentered);
+          syncModalPortalModeClasses(mp, kind);
           setElementInertHidden(mp, false);
         }
 
@@ -20968,7 +21105,10 @@
           modalTransitionTimer = setTimeout(clearModalTransitionGuard, 260);
         } else {
           modalTransitionState = "idle";
-          if (mp) mp.classList.remove("is-centered");
+          if (mp) {
+            mp.classList.remove("is-centered");
+            mp.classList.remove("is-confirm-dialog");
+          }
           var mHdrNow = document.getElementById("modal-header");
           var mBdyNow = document.getElementById("modal-body");
           if (mHdrNow) mHdrNow.innerHTML = "";
@@ -20995,6 +21135,7 @@
         var hdr = document.getElementById("modal-header");
         var body = document.getElementById("modal-body");
         if (!hdr || !body || !activeModal) return;
+        syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
         if (activeModal !== "cardio-log" && body.classList) {
           body.classList.remove("has-pinned-footer");
         }
@@ -22048,6 +22189,176 @@
             '<div class="grid-2">' +
               '<button id="cancel-reset-session-btn" type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Keep Paused</button>' +
               '<button id="confirm-reset-session-btn" type="button" data-action="confirm-reset-session" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Reset Clock</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "clear-day-confirm") {
+          var clrSt = getWorkoutSessionStats(wk.id);
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">' + esc(wk.shortTitle) + '</span>' +
+                '<h2 id="clear-day-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Clear Today\'s Checkmarks?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel Clear Checkmarks") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              '<div>This unticks ' + (clrSt.done > 0 ? ('<strong style="color:#ffffff;">' + formatSetCountText(clrSt.done) + '</strong>') : 'every set') + ' on <strong style="color:#ffffff;">' + esc(wk.title) + '</strong> and resets today\'s session clock to <strong style="color:#ffffff;">00:00</strong>.</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.84);">Typed weights, reps, past sessions and saved benchmarks stay intact.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-clear-day-btn" type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+              '<button id="confirm-clear-day-btn" type="button" data-action="confirm-clear-day" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Clear Checkmarks</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "restore-day-confirm") {
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">' + esc(wk.shortTitle) + '</span>' +
+                '<h2 id="restore-day-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Restore Default Workout?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel Restore Workout") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              '<div>Resets <strong style="color:#ffffff;">' + esc(wk.title) + '</strong> to its default exercises, sets and rep ranges.</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.84);">Your logged sessions, history and saved benchmarks are not touched.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-restore-day-btn" type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+              '<button id="confirm-restore-day-btn" type="button" data-action="confirm-restore-this-workout" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Restore Workout</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "restore-program-confirm") {
+          var progMeta = getCycleMeta(state.activeCycle);
+          var dayCountWord = ({ 2: "two", 3: "three", 4: "four", 5: "five", 6: "six" }[getProgram().days.length] || String(getProgram().days.length));
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">' + esc(progMeta.short) + '</span>' +
+                '<h2 id="restore-program-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Restore Default Programme?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel Restore Programme") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              '<div>Resets all <strong style="color:#ffffff;">' + esc(dayCountWord) + ' workouts</strong> in <strong style="color:#ffffff;">' + esc(progMeta.name) + '</strong> to the default programme.</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.84);">Your logged sessions, history and saved benchmarks are not touched.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-restore-program-btn" type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+              '<button id="confirm-restore-program-btn" type="button" data-action="confirm-restore-whole-program" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Restore All</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "delete-snapshots-confirm") {
+          var delSnapIdx = readSnapIndex();
+          var delSnapCount = Array.isArray(delSnapIdx.slots) ? delSnapIdx.slots.length : 0;
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Backup Vault</span>' +
+                '<h2 id="delete-snapshots-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Delete All Snapshots?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel Delete Snapshots") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              '<div>Permanently removes ' + (delSnapCount > 0 ? ('all <strong style="color:#ffffff;">' + plural(delSnapCount, "snapshot") + '</strong>') : 'saved snapshots') + ' stored on this device.</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.84);">Your current active training log and settings stay intact.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-delete-snapshots-btn" type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+              '<button id="confirm-delete-snapshots-btn" type="button" data-action="confirm-delete-all-snapshots" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fda4af;">Delete All</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "reset-all-confirm") {
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Factory Reset</span>' +
+                '<h2 id="reset-all-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Wipe Local Data?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel Factory Reset") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              '<div>Clears all saved benchmarks, sessions, cardio logs and programme edits stored on this device.</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.84);">A recovery snapshot is saved automatically before the wipe so you can undo or restore it from Backup Vault.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-reset-all-btn" type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+              '<button id="confirm-reset-all-btn" type="button" data-action="confirm-reset-all" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fda4af;">Wipe Data</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "discard-cardio-draft-confirm") {
+          var savedSnap = getLiveSavedCardioDraftSnapshot();
+          var savedName = savedSnap ? savedSnap.name : "Cardio session";
+          var savedClock = savedSnap ? savedSnap.clock : "00:00";
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">In Progress • ' + esc(savedClock) + '</span>' +
+                '<h2 id="discard-cardio-draft-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Discard Cardio Session?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Keep Cardio Session") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              '<div>Discards the unlogged <strong style="color:#ffffff;">' + esc(savedName) + '</strong> timer (<strong style="color:#ffffff;">' + esc(savedClock) + '</strong>) without saving it to cardio history.</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.84);">Past logged cardio sessions are not touched.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cardio-cancel-discard-saved-btn" type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Keep Session</button>' +
+              '<button id="cardio-confirm-discard-saved-btn" type="button" data-action="confirm-discard-saved-cardio-draft" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fda4af;">Discard</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "cancel-cardio-confirm") {
+          if (!cardioDraft) {
+            closeModal();
+            return;
+          }
+          var cdEntry = resolveDraftCatalogueEntry(cardioDraft);
+          var cdName = cdEntry ? cdEntry.name : "Cardio session";
+          var cdSec = getCardioDraftElapsedSec(cardioDraft);
+          var cdClock = formatMMSS(cdSec);
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Live Session • ' + esc(cdClock) + '</span>' +
+                '<h2 id="cancel-cardio-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Discard Cardio Session?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Keep Logging Cardio") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
+              '<div>Discards this unlogged <strong style="color:#ffffff;">' + esc(cdName) + '</strong> session (<strong style="color:#ffffff;">' + esc(cdClock) + '</strong>) without saving it to cardio history.</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.84);">To leave it running in the background instead, tap Keep Logging and close the sheet with ×.</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="dismiss-cancel-cardio-btn" type="button" data-action="dismiss-cancel-cardio" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Keep Logging</button>' +
+              '<button id="confirm-cancel-cardio-btn" type="button" data-action="cancel-cardio-session" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fda4af;">Discard</button>' +
             '</div>';
           bindCloseButtonsIn(document.getElementById("modal-portal"));
           return;
@@ -23619,6 +23930,7 @@
             if (ev.stopPropagation) ev.stopPropagation();
             if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
             else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+            else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
             else if (activeModal === "cycle-switch-confirm") {
               var retOnb1 = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
               pendingCycleSwitch = null;
@@ -23716,6 +24028,7 @@
           blurActiveTextInput();
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
           else if (activeModal === "cycle-switch-confirm") {
             var retOnb2 = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
             pendingCycleSwitch = null;
@@ -23787,13 +24100,15 @@
         }
         if (act === "discard-saved-cardio-draft") {
           if (!pendingSavedCardioDraft) return;
-          if (!cardioResumeDiscardArmed) {
-            cardioResumeDiscardArmed = true;
-            triggerHaptic("selection");
-            renderCardioView();
-            return;
-          }
+          cardioResumeDiscardArmed = false;
+          openModal("discard-cardio-draft-confirm");
+          triggerHaptic("warning");
+          return;
+        }
+        if (act === "confirm-discard-saved-cardio-draft") {
+          cardioResumeDiscardArmed = false;
           clearPersistedCardioDraft();
+          closeModal();
           triggerHaptic("light");
           renderCardioView();
           showToast("In-progress cardio session discarded", false);
@@ -23801,7 +24116,7 @@
         }
         if (act === "cancel-discard-saved-cardio-draft") {
           cardioResumeDiscardArmed = false;
-          triggerHaptic("selection");
+          closeModal();
           renderCardioView();
           return;
         }
@@ -24121,6 +24436,10 @@
         }
         if (act === "cancel-cardio-session") {
           tryCancelCardioLogModal();
+          return;
+        }
+        if (act === "dismiss-cancel-cardio") {
+          dismissCancelCardioConfirmBackToLog();
           return;
         }
         if (act === "set-profile-sex") {
@@ -24606,8 +24925,7 @@
             };
             activeModal = "edit-confirm";
             triggerHaptic("warning");
-            var mpRm = document.getElementById("modal-portal");
-            if (mpRm) mpRm.classList.remove("is-centered");
+            syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
             renderModal();
             return;
           }
@@ -24753,8 +25071,7 @@
             };
             activeModal = "cycle-switch-confirm";
             triggerHaptic("warning");
-            var mpSw = document.getElementById("modal-portal");
-            if (mpSw) mpSw.classList.remove("is-centered");
+            syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
             renderModal();
             return;
           }
@@ -24848,13 +25165,14 @@
 
         if (act === "restore-this-workout") {
           confirmClearDay = false;
+          confirmRestoreDay = false;
           confirmRestoreProgram = false;
-          if (!confirmRestoreDay) {
-            confirmRestoreDay = true;
-            triggerHaptic("warning");
-            renderSettingsView();
-            return;
-          }
+          openModal("restore-day-confirm");
+          triggerHaptic("warning");
+          return;
+        }
+
+        if (act === "confirm-restore-this-workout") {
           var rwCur = getActiveWorkout();
           var rwProg = getProgram();
           if (!rwCur || !rwProg) return;
@@ -24871,6 +25189,7 @@
           refreshProgramOrder();
           rebuildVariantMeta();
           if (!saveState()) return;
+          closeModal();
           triggerHaptic("medium");
           renderAll();
           showToast(freshSeedDay.title + " restored to default", false, {
@@ -24897,12 +25216,13 @@
         if (act === "restore-whole-program") {
           confirmClearDay = false;
           confirmRestoreDay = false;
-          if (!confirmRestoreProgram) {
-            confirmRestoreProgram = true;
-            triggerHaptic("warning");
-            renderSettingsView();
-            return;
-          }
+          confirmRestoreProgram = false;
+          openModal("restore-program-confirm");
+          triggerHaptic("warning");
+          return;
+        }
+
+        if (act === "confirm-restore-whole-program") {
           var actCycForRestore = normalizeCycleId(state.activeCycle);
           var prevProgSnap = JSON.parse(JSON.stringify(getProgram()));
           state.programs[actCycForRestore] = buildDefaultProgram(actCycForRestore);
@@ -24911,6 +25231,7 @@
           refreshProgramOrder();
           rebuildVariantMeta();
           if (!saveState()) return;
+          closeModal();
           triggerHaptic("medium");
           renderAll();
           showToast("Programme restored to default", false, {
@@ -25224,7 +25545,12 @@
         }
 
         if (act === "clear-day") {
-          if (!confirmClearDay) { confirmClearDay = true; renderSettingsView(); return; }
+          confirmClearDay = false;
+          openModal("clear-day-confirm");
+          triggerHaptic("warning");
+          return;
+        }
+        if (act === "confirm-clear-day") {
           var wCur = getActiveWorkout();
           resetWorkoutAllVariantChecks(wCur.id, false);
           state.sessionStartedAt = null;
@@ -25233,7 +25559,8 @@
           state.lastInput = null;
           confirmClearDay = false;
           if (!saveState()) return;
-            stopRestAndClear();
+          stopRestAndClear();
+          closeModal();
           renderAll();
           showToast(wCur.shortTitle + " checks cleared", false);
           return;
@@ -25802,8 +26129,7 @@
             };
             activeModal = "swap-confirm";
             triggerHaptic("warning");
-            var mpWarn = document.getElementById("modal-portal");
-            if (mpWarn) mpWarn.classList.remove("is-centered");
+            syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
             renderModal();
             return;
           }
@@ -26477,14 +26803,15 @@
           return;
         }
         if (act === "delete-all-snapshots") {
-          if (!confirmDeleteSnapshots) {
-            confirmDeleteSnapshots = true;
-            triggerHaptic("warning");
-            renderSettingsView();
-            return;
-          }
+          confirmDeleteSnapshots = false;
+          openModal("delete-snapshots-confirm");
+          triggerHaptic("warning");
+          return;
+        }
+        if (act === "confirm-delete-all-snapshots") {
           deleteAllSnapshots();
           confirmDeleteSnapshots = false;
+          closeModal();
           triggerHaptic("medium");
           renderSettingsView();
           showToast("All snapshots deleted", false);
@@ -26528,7 +26855,12 @@
         }
         if (act === "export-csv") { exportCSV(); return; }
         if (act === "reset-all") {
-          if (!confirmResetAll) { confirmResetAll = true; triggerHaptic("warning"); renderSettingsView(); return; }
+          confirmResetAll = false;
+          openModal("reset-all-confirm");
+          triggerHaptic("warning");
+          return;
+        }
+        if (act === "confirm-reset-all") {
           var preResetSnap = takeSnapshot(state, "before a reset");
           safeStorageRemove(STORAGE_KEY);
           LEGACY_KEYS.forEach(safeStorageRemove);
@@ -28330,6 +28662,7 @@
         if (e.key === "Escape") {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
           else if (activeModal === "cycle-switch-confirm") {
             var retEscOnb = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
             pendingCycleSwitch = null;
@@ -30655,12 +30988,13 @@
               prev.push("set " + (i + 1) + ": nothing logged last time");
             }
           }
+          var slotPrintedRestSec = Math.round((Number(ex.restSec) || 0) * (Number(state.restScale) || 1));
           var entryLines = [];
           entryLines.push(
             "SLOT " + sanitizeSnapshotField(dispLbl, 8) + " | " + sanitizeSnapshotField(v.name, 48) +
             " [" + sanitizeSnapshotField(v.equipment, 16) + "] | muscle target: " + sanitizeSnapshotField(ex.target, 42) +
             " | " + plural(ex.sets, "set") + " x " + sanitizeSnapshotField(v.repsText, 14) + " reps | " +
-            sanitizeSnapshotField(ex.rir, 14) + " | rest " + ex.restSec + "s" +
+            sanitizeSnapshotField(ex.rir, 14) + " | rest " + slotPrintedRestSec + "s" +
             (ex.superset ? " | superset " + sanitizeSnapshotField(ex.superset, 8) : "")
           );
           var snapRxLoad = "";
@@ -31801,12 +32135,14 @@
         renderCoachMessages();
       }
 
-      // Launch resume-to-last-set controller (1.10.6, animated in 1.11.1)
+      // Launch resume-to-last-set controller (1.10.6, animated in 1.11.1, splash-tap-proofed in 1.11.3)
       var launchResumeHandled = false;
       var launchUserTouched = false;
       var launchSplashObserver = null;
       var launchScrollAnimRaf = 0;
+      var launchScrollAnimActive = false;
       var launchCancelListenersArmed = false;
+      var launchDragCandidate = null;
 
       function isWelcomeSplashBlockingScreen() {
         var sp = document.getElementById("welcome-splash");
@@ -31814,12 +32150,13 @@
         if (sp.classList.contains("is-gone") || sp.classList.contains("is-fast-exit")) return false;
         try {
           var cs = window.getComputedStyle ? window.getComputedStyle(sp) : null;
-          if (cs && (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0)) return false;
+          if (cs && (cs.display === "none" || cs.visibility === "hidden")) return false;
         } catch (e) {}
         return true;
       }
 
       function cancelLaunchScrollAnimation() {
+        launchScrollAnimActive = false;
         if (launchScrollAnimRaf) {
           cancelAnimationFrame(launchScrollAnimRaf);
           launchScrollAnimRaf = 0;
@@ -31827,20 +32164,70 @@
       }
 
       function disarmLaunchCancelListeners() {
+        launchDragCandidate = null;
         if (!launchCancelListenersArmed) return;
         launchCancelListenersArmed = false;
-        window.removeEventListener("pointerdown", onLaunchUserCancelInput, true);
-        window.removeEventListener("touchstart", onLaunchUserCancelInput, true);
-        window.removeEventListener("touchmove", onLaunchUserCancelInput, true);
+        window.removeEventListener("pointerdown", onLaunchDragStart, true);
+        window.removeEventListener("pointermove", onLaunchDragMove, true);
+        window.removeEventListener("pointerup", onLaunchDragEnd, true);
+        window.removeEventListener("pointercancel", onLaunchDragEnd, true);
+        window.removeEventListener("touchstart", onLaunchDragStart, true);
+        window.removeEventListener("touchmove", onLaunchDragMove, true);
+        window.removeEventListener("touchend", onLaunchDragEnd, true);
+        window.removeEventListener("touchcancel", onLaunchDragEnd, true);
         window.removeEventListener("wheel", onLaunchUserCancelInput, true);
         window.removeEventListener("keydown", onLaunchUserCancelInput, true);
       }
 
-      function onLaunchUserCancelInput(ev) {
-        // A tap or keypress while the welcome splash is up (or swallowing its dismissing gesture) is clearing the splash, not cancelling the reopen scroll.
-        if (welcomeSwallowingGesture) return;
-        if (ev && (ev.type === "pointerdown" || ev.type === "touchstart" || ev.type === "mousedown" || ev.type === "keydown") && isWelcomeSplashBlockingScreen()) {
+      function extractDragPoint(ev) {
+        if (!ev) return null;
+        if (ev.touches && ev.touches.length > 0) {
+          return { x: Number(ev.touches[0].clientX) || 0, y: Number(ev.touches[0].clientY) || 0 };
+        }
+        if (typeof ev.clientX === "number" && typeof ev.clientY === "number") {
+          return { x: ev.clientX, y: ev.clientY };
+        }
+        return null;
+      }
+
+      function onLaunchDragStart(ev) {
+        // Only a gesture that starts AFTER the reopen scroll has begun and the splash is completely gone can become a scroll-cancelling drag.
+        if (!launchScrollAnimActive || welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) {
+          launchDragCandidate = null;
           return;
+        }
+        var pt = extractDragPoint(ev);
+        if (pt) launchDragCandidate = pt;
+      }
+
+      function onLaunchDragMove(ev) {
+        if (!launchScrollAnimActive || !launchDragCandidate) return;
+        if (welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) {
+          launchDragCandidate = null;
+          return;
+        }
+        var pt = extractDragPoint(ev);
+        if (!pt) return;
+        if (Math.abs(pt.y - launchDragCandidate.y) >= 8 || Math.abs(pt.x - launchDragCandidate.x) >= 12) {
+          launchUserTouched = true;
+          cancelLaunchScrollAnimation();
+          stopLaunchSplashObserver();
+          disarmLaunchCancelListeners();
+        }
+      }
+
+      function onLaunchDragEnd() {
+        launchDragCandidate = null;
+      }
+
+      function onLaunchUserCancelInput(ev) {
+        // Real scroll intent only after the animation has started and the splash has completely finished clearing.
+        if (!launchScrollAnimActive || welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) return;
+        if (ev && ev.type === "keydown") {
+          var k = ev.key || "";
+          if (k !== "ArrowDown" && k !== "ArrowUp" && k !== "PageDown" && k !== "PageUp" && k !== "Home" && k !== "End" && k !== " ") {
+            return;
+          }
         }
         launchUserTouched = true;
         cancelLaunchScrollAnimation();
@@ -31944,9 +32331,11 @@
         }
         var durationMs = 450;
         var animStart = (window.performance && typeof window.performance.now === "function") ? window.performance.now() : Date.now();
+        launchScrollAnimActive = true;
         var tick = function () {
           launchScrollAnimRaf = 0;
           if (launchUserTouched || activeTab !== "train" || isAnyOverlayOpen() || bodyScrollLocked) {
+            launchScrollAnimActive = false;
             disarmLaunchCancelListeners();
             return;
           }
@@ -31960,6 +32349,7 @@
           if (t < 1) {
             launchScrollAnimRaf = requestAnimationFrame(tick);
           } else {
+            launchScrollAnimActive = false;
             disarmLaunchCancelListeners();
           }
         };
@@ -32032,9 +32422,14 @@
         }
         if (!launchCancelListenersArmed && hasResumeCandidate) {
           launchCancelListenersArmed = true;
-          window.addEventListener("pointerdown", onLaunchUserCancelInput, { capture: true, passive: true });
-          window.addEventListener("touchstart", onLaunchUserCancelInput, { capture: true, passive: true });
-          window.addEventListener("touchmove", onLaunchUserCancelInput, { capture: true, passive: true });
+          window.addEventListener("pointerdown", onLaunchDragStart, { capture: true, passive: true });
+          window.addEventListener("pointermove", onLaunchDragMove, { capture: true, passive: true });
+          window.addEventListener("pointerup", onLaunchDragEnd, { capture: true, passive: true });
+          window.addEventListener("pointercancel", onLaunchDragEnd, { capture: true, passive: true });
+          window.addEventListener("touchstart", onLaunchDragStart, { capture: true, passive: true });
+          window.addEventListener("touchmove", onLaunchDragMove, { capture: true, passive: true });
+          window.addEventListener("touchend", onLaunchDragEnd, { capture: true, passive: true });
+          window.addEventListener("touchcancel", onLaunchDragEnd, { capture: true, passive: true });
           window.addEventListener("wheel", onLaunchUserCancelInput, { capture: true, passive: true });
           window.addEventListener("keydown", onLaunchUserCancelInput, { capture: true, passive: true });
         }

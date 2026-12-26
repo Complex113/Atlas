@@ -350,17 +350,16 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.2',
+    version: '1.11.3',
     groups: [
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'Ticking or unticking a set and showing or clearing the rest timer now hold your exact scroll position on the exercise list.',
-          'Tapping the welcome screen dismisses it cleanly without triggering Start or any control underneath.',
-          'Set numbers, Swap, Edit, notification dismiss, rest-timer controls and snapshot restore rows all carry full 44-point tap areas.',
-          'The paused session bar fits on one row down to 320-pixel screens, and the 840-pixel tablet split keeps the command rail clear of the exercise cards.',
-          'Reopening mid-workout begins scrolling to your last set immediately as the welcome screen clears.',
+          'The four-second welcome screen is restored; tapping to skip finishes cleanly while the reopen scroll glides to your last set, without leaking taps to controls underneath.',
+          'Every confirmation and warning now opens as a centred pop-up card with side-by-side buttons over a gently dimmed screen rather than a bottom sheet.',
+          'Set numbers, Ask Atlas, close buttons, notification dismiss, scroll-to-top, the deload switch and post-lift cardio controls all meet the 44-point touch-target floor.',
+          "Asking Atlas about rest between sets on today's workout leads with the exact rest printed on that exercise's card, and the 840-pixel paused bar stays on one row.",
         ],
       },
     ],
