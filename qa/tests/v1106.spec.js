@@ -286,8 +286,10 @@ test('[60] Start replaces the 90s pill in the quick strip, disappears once runni
   await page.click('#train-start-btn');
   await page.waitForTimeout(150);
 
-  // Start button is gone (not disabled), 90s pill remains gone, live timer is visible above #hdr-eta, and #hdr-eta keeps the estimate.
+  // Start is replaced in the same slot by Pause (not disabled, not an empty slot),
+  // the 90s pill stays gone, and the live timer is visible above #hdr-eta.
   expect(await page.locator('#train-quick-strip [data-action="start-workout"]').count()).toBe(0);
+  expect(await page.locator('#train-quick-strip [data-action="pause-session"]').count()).toBe(1);
   expect(await page.locator('#train-quick-strip [data-action="quick-rest"]').count()).toBe(0);
 
   const layoutRunning = await page.evaluate(() => {
@@ -676,4 +678,68 @@ test('[65] a deload row records the deload target the grey number shows, and a P
   expect(storedPrev.reps).not.toBe('');
   expect(await row2.evaluate((r) => r.classList.contains('is-done'))).toBe(true);
   expect(prevKg).toMatch(/\d/);
+});
+
+
+test('[66] Pause freezes the session clock, Resume picks up where it stopped, and a pause survives a reload', async ({ page }, info) => {
+  cover(info, ['view:train', 'flow:set-check']);
+
+  const clock = async () => {
+    const txt = await page.locator('#hdr-live-timer').innerText();
+    const [m, s] = txt.trim().split(':').map(Number);
+    return m * 60 + s;
+  };
+  const firstPill = async () => page.evaluate(() => {
+    const b = document.querySelector('#train-quick-strip button');
+    return b ? { action: b.getAttribute('data-action'), text: b.textContent.trim(), w: +b.getBoundingClientRect().width.toFixed(1), left: +b.getBoundingClientRect().left.toFixed(1) } : null;
+  });
+
+  // Start: one pill in the slot, play glyph, timer hidden.
+  const pillStart = await firstPill();
+  expect(pillStart.action).toBe('start-workout');
+  expect(pillStart.text).toBe('Start');
+  expect(await page.locator('#hdr-live-timer').isHidden()).toBe(true);
+
+  await page.click('#train-start-btn');
+  await page.waitForTimeout(2300);
+  const pillRunning = await firstPill();
+  expect(pillRunning.action).toBe('pause-session');
+  expect(pillRunning.text).toBe('Pause');
+  // same slot and same geometry as Start
+  expect(pillRunning.left).toBe(pillStart.left);
+  expect(pillRunning.w).toBe(pillStart.w);
+  const t1 = await clock();
+  expect(t1).toBeGreaterThanOrEqual(2);
+
+  // Pause: the pill becomes Resume and the clock stops.
+  await page.click('#train-pause-btn');
+  await page.waitForTimeout(300);
+  const pillPaused = await firstPill();
+  expect(pillPaused.action).toBe('resume-session');
+  expect(pillPaused.text).toBe('Resume');
+  expect(pillPaused.left).toBe(pillStart.left);
+  expect(pillPaused.w).toBe(pillStart.w);
+  const pausedAt = await clock();
+  await page.waitForTimeout(3000);
+  expect(await clock(), 'clock must not advance while paused').toBe(pausedAt);
+  expect(await page.locator('#hdr-live-timer').evaluate((el) => el.classList.contains('is-paused'))).toBe(true);
+
+  // The pause is a state change, not a label: it survives a reload at the same reading.
+  await reloadAndClearSplash(page);
+  expect(await page.locator('#train-quick-strip [data-action="resume-session"]').count()).toBe(1);
+  expect(await clock()).toBe(pausedAt);
+
+  // Resume: the clock continues from where it stopped, excluding the pause.
+  await page.click('#train-resume-btn');
+  await page.waitForTimeout(1600);
+  expect(await page.locator('#train-quick-strip [data-action="pause-session"]').count()).toBe(1);
+  const resumed = await clock();
+  expect(resumed).toBeGreaterThan(pausedAt);
+  expect(resumed, 'paused seconds must not be counted').toBeLessThan(pausedAt + 3);
+  const banked = await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    return { pausedAt: st.sessionPausedAt, pausedMs: st.sessionPausedMs };
+  }, { k: APP_STATE_KEY });
+  expect(banked.pausedAt).toBe(null);
+  expect(banked.pausedMs).toBeGreaterThanOrEqual(2900);
 });
