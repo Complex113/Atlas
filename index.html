@@ -932,6 +932,10 @@
       background: linear-gradient(180deg, rgba(251, 191, 36, 0.22), rgba(245, 158, 11, 0.08));
       color: #fef3c7;
     }
+    #train-quick-strip .is-session-pill {
+      min-width: 96px;
+      justify-content: center;
+    }
     .quick-pill.is-deload-on {
       border-color: rgba(var(--accent-rgb), 0.60);
       background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.09));
@@ -9105,6 +9109,8 @@
           setTags: {},
           bodyLog: [],
           sessionStartedAt: null,
+          sessionPausedAt: null,
+          sessionPausedMs: 0,
           lastInput: null,
           lastAppearanceFocus: "theme",
           lastBackupAt: null,
@@ -9779,6 +9785,9 @@
           base.bodyLog = cleanBodyLog;
         }
         base.sessionStartedAt = (typeof p.sessionStartedAt === "number" && isFinite(p.sessionStartedAt) && p.sessionStartedAt > 0) ? p.sessionStartedAt : null;
+        base.sessionPausedAt = (typeof p.sessionPausedAt === "number" && isFinite(p.sessionPausedAt) && p.sessionPausedAt > 0) ? p.sessionPausedAt : null;
+        base.sessionPausedMs = (typeof p.sessionPausedMs === "number" && isFinite(p.sessionPausedMs) && p.sessionPausedMs > 0) ? p.sessionPausedMs : 0;
+        if (!base.sessionStartedAt) { base.sessionPausedAt = null; base.sessionPausedMs = 0; }
         base.lastInput = sanitizeLastInput(p.lastInput);
         base.lastAppearanceFocus = p.lastAppearanceFocus === "icon" ? "icon" : "theme";
         base.lastBackupAt = p.lastBackupAt || null;
@@ -11302,6 +11311,8 @@
           var curWk = getActiveWorkout();
           if (curWk) resetWorkoutAllVariantChecks(curWk.id);
           state.sessionStartedAt = null;
+          state.sessionPausedAt = null;
+          state.sessionPausedMs = 0;
           state.lastInput = null;
           state.setTags = {};
         }
@@ -11384,6 +11395,8 @@
           var curWk = getActiveWorkout();
           if (curWk) resetWorkoutAllVariantChecks(curWk.id);
           state.sessionStartedAt = null;
+          state.sessionPausedAt = null;
+          state.sessionPausedMs = 0;
           state.lastInput = null;
           state.setTags = {};
         }
@@ -14112,10 +14125,19 @@
 
       var sessionElapsedTick = null;
 
+      // a paused session does not age: elapsed drops the banked pause time and the
+      // pause that is still open, so the reading freezes and resumes where it stopped
+      function sessionElapsedMsNow(nowMs) {
+        if (!state || !state.sessionStartedAt) return 0;
+        var now = nowMs || Date.now();
+        var banked = Number(state.sessionPausedMs) > 0 ? Number(state.sessionPausedMs) : 0;
+        var open = state.sessionPausedAt ? Math.max(0, now - state.sessionPausedAt) : 0;
+        return Math.max(0, now - state.sessionStartedAt - banked - open);
+      }
+
       function formatSessionElapsedClock() {
         if (!state || !state.sessionStartedAt) return "00:00";
-        var elapsedSec = Math.max(0, Math.floor((Date.now() - state.sessionStartedAt) / 1000));
-        return formatIntervalPlanClock(elapsedSec);
+        return formatIntervalPlanClock(Math.floor(sessionElapsedMsNow() / 1000));
       }
 
       function paintSessionLiveTimerNow() {
@@ -14124,6 +14146,7 @@
         var isCardioHdr = activeTab === "cardio" && isFeatureVisible("cardioTab");
         var showLive = Boolean(state && state.sessionStartedAt) && !isCardioHdr;
         liveEl.classList.toggle("hidden", !showLive);
+        liveEl.classList.toggle("is-paused", Boolean(state && state.sessionPausedAt));
         if (showLive) {
           var txt = formatSessionElapsedClock();
           if (liveEl.textContent !== txt) liveEl.textContent = txt;
@@ -14131,7 +14154,7 @@
       }
 
       function syncSessionLiveTimerLoop() {
-        var shouldRun = Boolean(state && state.sessionStartedAt) && activeTab === "train" && !document.hidden;
+        var shouldRun = Boolean(state && state.sessionStartedAt) && !state.sessionPausedAt && activeTab === "train" && !document.hidden;
         if (!shouldRun) {
           if (sessionElapsedTick) {
             clearInterval(sessionElapsedTick);
@@ -14141,7 +14164,7 @@
         }
         if (!sessionElapsedTick) {
           sessionElapsedTick = setInterval(function () {
-            if (!state || !state.sessionStartedAt || activeTab !== "train" || document.hidden) {
+            if (!state || !state.sessionStartedAt || state.sessionPausedAt || activeTab !== "train" || document.hidden) {
               syncSessionLiveTimerLoop();
               return;
             }
@@ -14231,21 +14254,33 @@
           for (var i = 0; i < steps.length; i++) {
             if (state.warmupChecks[wk.id + "_" + i]) wuDone++;
           }
-          var showStartPill = !state.sessionStartedAt;
           var showWuPill = isFeatureVisible("warmupChecklist");
-          var startPillHTML = showStartPill
-            ? ('<button id="train-start-btn" type="button" data-action="start-workout" class="quick-pill glass-pill is-start-pill">' +
+          // one slot, three states: Start before a session, Pause while it runs, Resume while paused
+          var startPillHTML;
+          if (!state.sessionStartedAt) {
+            startPillHTML = '<button id="train-start-btn" type="button" data-action="start-workout" class="quick-pill glass-pill is-start-pill is-session-pill">' +
                 '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>' +
                 '<span>Start</span>' +
-              '</button>')
-            : '';
+              '</button>';
+          } else if (state.sessionPausedAt) {
+            startPillHTML = '<button id="train-resume-btn" type="button" data-action="resume-session" aria-label="Resume session" class="quick-pill glass-pill is-start-pill is-paused-pill is-session-pill">' +
+                '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>' +
+                '<span>Resume</span>' +
+              '</button>';
+          } else {
+            startPillHTML = '<button id="train-pause-btn" type="button" data-action="pause-session" aria-label="Pause session" class="quick-pill glass-pill is-start-pill is-session-pill">' +
+                '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' +
+                '<span>Pause</span>' +
+              '</button>';
+          }
+          var showStartPill = true;
           var wuPillHTML = showWuPill
             ? ('<button type="button" data-action="open-modal" data-modal="warmup" class="quick-pill glass-pill">' +
                 '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.3" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>' +
                 '<span>Warm-Up ' + wuDone + '/' + steps.length + '</span>' +
               '</button>')
             : '';
-          var pillCols = 2 + (showStartPill ? 1 : 0) + (showWuPill ? 1 : 0);
+          var pillCols = 2 + 1 + (showWuPill ? 1 : 0);
           qs.setAttribute("data-cols", String(pillCols));
           qs.setAttribute("data-has-start", showStartPill ? "1" : "0");
           qs.innerHTML =
@@ -21330,6 +21365,8 @@
           committedReviewLifts = reviewLiftsSnapshot;
 
           cand.sessionStartedAt = null;
+          cand.sessionPausedAt = null;
+          cand.sessionPausedMs = 0;
           cand.lastInput = null;
           cand.setTags = {};
           cand.deloadPending = false;
@@ -23958,9 +23995,34 @@
           return;
         }
 
+        if (act === "pause-session") {
+          if (!state.sessionStartedAt || state.sessionPausedAt) return;
+          state.sessionPausedAt = Date.now();
+          if (!saveState()) return;
+          triggerHaptic("light");
+          renderHeader();
+          paintSessionLiveTimerNow();
+          return;
+        }
+
+        if (act === "resume-session") {
+          if (!state.sessionStartedAt || !state.sessionPausedAt) return;
+          state.sessionPausedMs = (Number(state.sessionPausedMs) > 0 ? Number(state.sessionPausedMs) : 0) + Math.max(0, Date.now() - state.sessionPausedAt);
+          state.sessionPausedAt = null;
+          if (!saveState()) return;
+          triggerHaptic("medium");
+          renderHeader();
+          paintSessionLiveTimerNow();
+          syncSessionLiveTimerLoop();
+          pushWidgetSnapshot();
+          return;
+        }
+
         if (act === "start-workout") {
           if (state.sessionStartedAt) return;
           state.sessionStartedAt = Date.now();
+          state.sessionPausedAt = null;
+          state.sessionPausedMs = 0;
           if (!saveState()) return;
           triggerHaptic("medium");
           playChime("tick");
@@ -24162,6 +24224,8 @@
           var wCur = getActiveWorkout();
           resetWorkoutAllVariantChecks(wCur.id, false);
           state.sessionStartedAt = null;
+          state.sessionPausedAt = null;
+          state.sessionPausedMs = 0;
           state.lastInput = null;
           confirmClearDay = false;
           if (!saveState()) return;
