@@ -4719,10 +4719,6 @@
         if (Math.abs(rawLb - nearQuarter) <= 0.012) return Math.min(MAX_LOAD_DISPLAY, nearQuarter);
         var nearHundredth = Math.round(rawLb * 100) / 100;
         if (Math.abs(rawLb - nearHundredth) <= 0.0005) return Math.min(MAX_LOAD_DISPLAY, nearHundredth);
-        // a pounds value he typed must read back as the same number, even when the stored kilograms
-        // were rounded on the way in, so snap to the nearest half pound when it is that close
-        var nearHalf = Math.round(rawLb * 2) / 2;
-        if (Math.abs(rawLb - nearHalf) <= 0.15) return Math.min(MAX_LOAD_DISPLAY, nearHalf);
         return Math.min(MAX_LOAD_DISPLAY, Math.round(rawLb * 10) / 10);
       }
 
@@ -21331,9 +21327,9 @@
           var reviewLiftsSnapshot = [];
           candSt.performed.forEach(function (p) {
             var revUnit = resolveEffectiveVariantUnit(p.variant);
+            var revIsBwLift = !!(BW_EQUIP[p.equipment] || (p.variant && BW_EQUIP[p.variant.equipment]));
             var doneStrings = (p.logs || []).slice(0, p.setsPrescribed).filter(function (s) { return s && s.done; }).map(function (s) {
               var kClean = (s.kg !== undefined && s.kg !== "") ? sanitizeKg(s.kg) : "";
-              var revIsBwLift = !!(BW_EQUIP[p.equipment] || (p.variant && BW_EQUIP[p.variant.equipment]));
               var kTxt = kClean !== "" ? formatKgAmountInUnit(kClean, revUnit, false) : (revIsBwLift ? "BW" : "");
               var hasReps = (s.reps !== undefined && s.reps !== "");
               var rTxt = hasReps ? sanitizeReps(s.reps) : "";
