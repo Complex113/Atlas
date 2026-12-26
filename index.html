@@ -902,7 +902,8 @@
     }
     /* a pill is never narrower than its own content and the row never wraps: four pills fit
        a 390 row on their content alone, measured at 390, 375 and 320 */
-    .quick-strip > * { flex: 1 1 auto; min-width: max-content; }
+    .quick-strip > * { flex: 0 0 auto; min-width: max-content; }
+    .quick-strip { justify-content: space-between; }
     /* the session pill keeps one width in all three states; the three secondary pills take the slack */
     .quick-strip > .is-session-pill { flex: 0 0 auto; width: 96px; min-width: 96px; }
     .quick-pill, .quick-pill > span { white-space: nowrap; }
@@ -950,6 +951,20 @@
       min-width: 96px;
       justify-content: center;
     }
+    .sheet-deload-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .sheet-deload-copy { min-width: 0; }
+    .sheet-deload-title { font-size: 12.5px; font-weight: 800; color: #ffffff; }
+    .sheet-deload-sub { font-size: 10.5px; color: rgba(203, 213, 225, 0.72); margin-top: 2px; }
     .quick-pill.is-deload-on {
       border-color: rgba(var(--accent-rgb), 0.60);
       background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.09));
@@ -4101,6 +4116,15 @@
       </div>
       <div class="cycle-grid-wrap" id="workout-grid-wrap">
         <div id="workout-grid-body" style="display:flex;flex-direction:column;gap:11px;"></div>
+      </div>
+      <div class="sheet-deload-row">
+        <div class="sheet-deload-copy">
+          <div class="sheet-deload-title">Deload</div>
+          <p class="sheet-deload-sub">Light sets across the whole cycle</p>
+        </div>
+        <button id="sheet-deload-btn" type="button" data-action="toggle-session-deload" role="switch" aria-checked="false" aria-label="Toggle Deload" class="feat-switch-hit">
+          <span class="ios-switch"><span class="ios-knob"></span></span>
+        </button>
       </div>
     </div>
   </div>
@@ -9233,6 +9257,16 @@
         return clampNonNegativeInt(v, MAX_REPS);
       }
 
+      // the LISS subtitle is written in kilometres; in American it reads in miles
+      function lissDescInUnit(desc) {
+        var txt = String(desc == null ? "" : desc);
+        if (!isAmericanSystem()) return txt;
+        return txt.replace(/(\d+(?:\.\d+)?)[–-](\d+(?:\.\d+)?)\s*km\/h/g, function (m, a, b) {
+          var toMi = function (v) { return String(Math.round((Number(v) / 1.609344) * 10) / 10); };
+          return toMi(a) + "–" + toMi(b) + " mph";
+        });
+      }
+
       var BUILTIN_LISS_MODES = [
         { id: "walk", name: "Incline Walk", desc: "Incline Treadmill Walk • 8–12% grade @ 4.5–5.2 km/h", builtin: true },
         { id: "bike", name: "Bike", desc: "Stationary Spin Bike • 80–90 RPM (protects lower-body recovery)", builtin: true },
@@ -14290,21 +14324,29 @@
           var showStartPill = true;
           var wuPillHTML = showWuPill
             ? ('<button type="button" data-action="open-modal" data-modal="warmup" class="quick-pill glass-pill">' +
+                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.3" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>' +
                 '<span>Warm-Up</span>' +
               '</button>')
             : '';
-          var pillCols = 2 + 1 + (showWuPill ? 1 : 0);
+          var pillCols = 1 + (showWuPill ? 1 : 0);
           qs.setAttribute("data-cols", String(pillCols));
           qs.setAttribute("data-has-start", showStartPill ? "1" : "0");
+          // the Deload control lives in the cycle card's panel; keep its pressed state in step
+          var sdb = document.getElementById("sheet-deload-btn");
+          if (sdb) {
+            var dOn = Boolean(state.deloadPending);
+            sdb.setAttribute("aria-checked", dOn ? "true" : "false");
+            var dSw = sdb.querySelector(".ios-switch");
+            if (dSw) dSw.classList.toggle("is-on", dOn);
+          }
           qs.innerHTML =
             startPillHTML +
             '<button type="button" data-action="quick-toggle-shift" class="quick-pill glass-pill ' + (state.shiftMode ? "is-shift-on" : "") + '">' +
-              '<span>' + (state.shiftMode ? "12h-Shift ON" : "Fresh") + '</span>' +
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' +
+              '<span>' + (state.shiftMode ? "12h-Shift ON" : "Fresh Track") + '</span>' +
             '</button>' +
             wuPillHTML +
-            '<button id="quick-deload-btn" type="button" data-action="toggle-session-deload" aria-pressed="' + (state.deloadPending ? "true" : "false") + '" class="quick-pill glass-pill ' + (state.deloadPending ? "is-deload-on" : "") + '">' +
-              '<span>' + (state.deloadPending ? "Deload ON" : "Deload") + '</span>' +
-            '</button>';
+            '';
         }
       }
 
@@ -14933,15 +14975,16 @@
               // last time's numbers are a faded suggestion only while auto-fill is on:
               // with it off the field falls back to the prescription, the deload reference
               // or the unit label, and nothing is suggested from the previous session
-              var prevAutoFillOn = isFeatureVisible("autoFillPrev");
-              var kgPrevPh = (prevAutoFillOn && p && p.kg) ? formatKgValueInUnit(p.kg, effUnit) : "";
-              var rpPrevPh = (prevAutoFillOn && p && p.reps) ? p.reps : "";
-              var kgPh = rxSetDisp || deloadRowKgPh || kgPrevPh || (isBw ? ("BW/" + effUnit) : effUnit);
-              var rpPh = rxSetReps || deloadRowRpPh || rpPrevPh || String(v.maxReps);
+              // the grey number is always this set's target, never last time's numbers: those
+              // live in Prev and nowhere else. No load target means the unit label alone; the
+              // reps target is the card's own prescription when there is no progression one.
+              var kgPh = rxSetDisp || deloadRowKgPh || (isBw ? ("BW/" + effUnit) : effUnit);
+              var rpPh = rxSetReps || deloadRowRpPh || String(v.maxReps);
               var dispLoadVal = s.kg !== "" ? formatKgValueInUnit(s.kg, effUnit) : "";
               // Atlas states the prescription in a note on the card, so the grey
               // placeholder in Load and Reps cannot be read as last time's numbers
-              var rxFull = Boolean((rxSetDisp && rxSetReps) || (deloadRowKgPh && deloadRowRpPh));
+              // the note shows wherever a grey target is on screen, load or reps alone included
+              var rxFull = Boolean(kgPh || rpPh);
               if (rxFull && !rxHintLine) {
                 if (progRx && progRx.mode === "linear" && rxSetDisp && rxSetReps) {
                   rxRxLine = '<strong>Prescribed:</strong> ' + esc(rxSetDisp) + ' ' + effUnit + ' × ' + esc(rxSetReps) + ' for each of ' + ex.sets + ' sets';
@@ -15129,7 +15172,7 @@
                   '<span class="mini-tag" style="color:var(--accent-hex);border-color:rgba(var(--accent-rgb),0.38);">125–135 BPM</span>' +
                 '</div>' +
                 '<h3 class="liss-title">15–20 Min Post-Lift Steady Cardio</h3>' +
-                '<p class="liss-sub">' + esc(desc) + '</p>' +
+                '<p class="liss-sub">' + esc(lissDescInUnit(desc)) + '</p>' +
               '</div>' +
               '<button type="button" data-action="liss-done" class="' + (done ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;flex-shrink:0;">' +
                 (done ? "✓ Done" : "Mark Done") +
