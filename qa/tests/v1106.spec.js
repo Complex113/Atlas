@@ -26,7 +26,7 @@ async function reloadAndClearSplash(page) {
     const s = document.getElementById('welcome-splash');
     if (s) s.remove();
   });
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(650);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -110,23 +110,26 @@ test('[55] finishing the workout clears lastInput and reopening lands at the top
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test('[56] checking an empty set fills load and reps from last time in the active display unit and stores kilograms', async ({ page }, info) => {
+test('[56] checking an empty set fills load and reps from the grey prescribed target in the active display unit and stores kilograms', async ({ page }, info) => {
   cover(info, ['view:train', 'flow:set-check', 'page:settings:training']);
 
-  const slot0 = await activeSlotInfo(page, 0);
-  // Seed canonical 80 kg x 10 reps in benchmarks for Set 1, switch to Pounds, and leave logs empty.
-  await page.evaluate(({ k, vid }) => {
+  // Seed Starting Strength linear prescription (80 kg x 5) plus different benchmarks (60 kg x 10) to prove Prev is ignored.
+  await page.evaluate(({ k }) => {
     const st = JSON.parse(localStorage.getItem(k) || '{}');
     st.unitSystem = 'lb';
-    st.benchmarks = st.benchmarks || {};
-    st.benchmarks[vid] = [
-      { kg: '80', reps: '10' },
-      { kg: '80', reps: '9' },
-    ];
+    st.activeCycle = 'startingStrength';
+    st.progression = { startingStrength: { lifts: { squat: { load: 80 }, bench: { load: 60 }, deadlift: { load: 100 } } } };
     st.logs = {};
     localStorage.setItem(k, JSON.stringify(st));
-  }, { k: APP_STATE_KEY, vid: slot0.variantId });
+  }, { k: APP_STATE_KEY });
 
+  await reloadAndClearSplash(page);
+  const slot0 = await activeSlotInfo(page, 0);
+  await page.evaluate(({ k, vid }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.benchmarks = { [vid]: [{ kg: '60', reps: '10' }] };
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY, vid: slot0.variantId });
   await reloadAndClearSplash(page);
 
   const row0 = page.locator(`.set-row[data-set-row-key="${slot0.variantId}_0"]`);
@@ -136,9 +139,9 @@ test('[56] checking an empty set fills load and reps from last time in the activ
   await row0.locator('[data-action="toggle-set"]').click();
   await page.waitForTimeout(300);
 
-  // 80 kg in Pounds displays as 176.4 lb, reps as 10, while canonical storage stays ~80 kg.
+  // Prescribed 80 kg in Pounds displays as 176.4 lb and prescribed reps as 5 (never 10 from Prev), while storage stays ~80 kg.
   expect(await row0.locator('input[data-input-field="kg"]').inputValue()).toBe('176.4');
-  expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe('10');
+  expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe('5');
 
   const storedRow = await page.evaluate(({ k, vid }) => {
     const st = JSON.parse(localStorage.getItem(k) || '{}');
@@ -146,16 +149,16 @@ test('[56] checking an empty set fills load and reps from last time in the activ
   }, { k: APP_STATE_KEY, vid: slot0.variantId });
   expect(storedRow.done).toBe(true);
   expect(parseFloat(storedRow.kg)).toBeCloseTo(80, 1);
-  expect(storedRow.reps).toBe('10');
+  expect(storedRow.reps).toBe('5');
 
   // Unchecking keeps the filled values on screen and editable.
   await row0.locator('[data-action="toggle-set"]').click();
   await page.waitForTimeout(250);
   expect(await row0.locator('input[data-input-field="kg"]').inputValue()).toBe('176.4');
-  expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe('10');
+  expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe('5');
 });
 
-test('[57] typing load and checking fills only reps from last time and never overwrites typed load', async ({ page }, info) => {
+test('[57] typing load and checking fills only reps from the grey target and never overwrites typed load or copies Prev', async ({ page }, info) => {
   cover(info, ['view:train', 'input:kg', 'input:reps', 'flow:set-check']);
 
   const slot0 = await activeSlotInfo(page, 0);
@@ -171,6 +174,8 @@ test('[57] typing load and checking fills only reps from last time and never ove
   await reloadAndClearSplash(page);
 
   const row0 = page.locator(`.set-row[data-set-row-key="${slot0.variantId}_0"]`);
+  const rpTarget = await row0.locator('input[data-input-field="reps"]').getAttribute('placeholder');
+  expect(rpTarget).toMatch(/^\d+$/);
   await typeInto(row0.locator('input[data-input-field="kg"]'), '65');
   expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe('');
 
@@ -178,17 +183,17 @@ test('[57] typing load and checking fills only reps from last time and never ove
   await page.waitForTimeout(250);
 
   expect(await row0.locator('input[data-input-field="kg"]').inputValue()).toBe('65');
-  expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe('11');
+  expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe(rpTarget);
 
   const stored0 = await page.evaluate(({ k, vid }) => {
     const st = JSON.parse(localStorage.getItem(k) || '{}');
     return st.logs[vid][0];
   }, { k: APP_STATE_KEY, vid: slot0.variantId });
   expect(stored0.kg).toBe('65');
-  expect(stored0.reps).toBe('11');
+  expect(stored0.reps).toBe(rpTarget);
 });
 
-test('[58] ticking a set with no previous session and no prescription is refused, invents nothing, and does not read as done', async ({ page }, info) => {
+test('[58] ticking a set with no numeric target in either field is refused, invents nothing, and does not read as done', async ({ page }, info) => {
   cover(info, ['view:train', 'flow:set-check']);
 
   const slot0 = await activeSlotInfo(page, 0);
@@ -196,6 +201,7 @@ test('[58] ticking a set with no previous session and no prescription is refused
     const st = JSON.parse(localStorage.getItem(k) || '{}');
     st.benchmarks = {};
     st.logs = {};
+    st.visibleFeatures = Object.assign({}, st.visibleFeatures, { autoFillPrev: false });
     localStorage.setItem(k, JSON.stringify(st));
   }, { k: APP_STATE_KEY });
 
@@ -220,7 +226,7 @@ test('[58] ticking a set with no previous session and no prescription is refused
   await expect(page.locator('#island-toast')).toHaveAttribute('aria-hidden', 'false');
 });
 
-test('[59] turning off Auto-fill Sets from Last Time in Visible Features stops auto-fill and persists across reload', async ({ page }, info) => {
+test('[59] turning off Auto-fill Sets from Target in Visible Features stops auto-fill and persists across reload', async ({ page }, info) => {
   cover(info, ['page:settings:features', 'switch:autoFillPrev']);
 
   const slot0 = await activeSlotInfo(page, 0);
@@ -327,7 +333,7 @@ test('[60] Start replaces the 90s pill in the quick strip, disappears once runni
   expect(resumedSec).toBeGreaterThanOrEqual(1);
 });
 
-test('[61] the 1.10.6 What\'s New entry renders its three features sentences verbatim', async ({ page }, info) => {
+test('[61] the newest What\'s New entry renders its release sentences verbatim', async ({ page }, info) => {
   cover(info, ['page:settings:whatsnew']);
   await settingsPage(page, 'whatsnew');
   await page.waitForTimeout(400);
@@ -344,15 +350,16 @@ test('[61] the 1.10.6 What\'s New entry renders its three features sentences ver
   });
 
   expect(topEntry).toEqual({
-    version: '1.10.6',
+    version: '1.11.1',
     groups: [
       {
         key: 'features',
         label: 'Features',
         items: [
-          'Reopening the app after closing it mid-workout scrolls back to the set you were on.',
-          "Checking a set with nothing typed fills it from last time's numbers, and the fill can be switched off.",
-          'The Train screen has a Start button and a live timer, with the estimate beneath it.',
+          'Pausing a session adds a Reset control beside Resume to clear the session clock after confirmation without touching logged sets.',
+          'Reopening mid-workout smoothly scrolls the set row you were on to the centre of the screen.',
+          'Auto-fill Sets from Target fills empty fields from the grey prescribed target rather than last time.',
+          'The post-session review card is now written directly by the app in your active unit system.',
         ],
       },
     ],
@@ -1235,21 +1242,15 @@ test('[74] the coach never calls a Prev number a target, on repeated asks in Ame
   }
 });
 
-test('[75] the review card appears on its own once the answer lands, without a reload', async ({ page }, info) => {
+test('[75] the app-written review card appears immediately on finish without a reload or Worker review request', async ({ page }, info) => {
   cover(info, ['view:train', 'region:review']);
 
+  let reviewWorkerCalls = 0;
   await page.route('https://ppl-coach.ahmedkassab2009.workers.dev/', async (route) => {
     const req = route.request();
     let body = {};
     try { body = JSON.parse(req.postData() || '{}'); } catch (e) {}
-    if (body.action === 'review') {
-      await route.fulfill({
-        status: 200,
-        headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ ok: true, review: 'Bench moved to 40 kg x 8 today.', target: 'Hold 40 kg for 8.', reviewParts: [{ t: 't', v: 'Bench moved to ' }, { t: 'kg', v: 40 }, { t: 't', v: ' x 8 today.' }], targetParts: [{ t: 't', v: 'Hold ' }, { t: 'kg', v: 40 }, { t: 't', v: ' for 8.' }] })
-      });
-      return;
-    }
+    if (body.action === 'review') reviewWorkerCalls++;
     await route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, reply: 'Noted.' }) });
   });
 
@@ -1277,15 +1278,14 @@ test('[75] the review card appears on its own once the answer lands, without a r
   const confirm = await page.$('#confirm-finish-session-btn');
   expect(confirm, 'finish confirm did not open').toBeTruthy();
   await confirm.click();
+  await page.waitForTimeout(300);
 
-  let appeared = false;
-  for (let i = 0; i < 12 && !appeared; i++) {
-    await page.waitForTimeout(400);
-    appeared = await page.evaluate(() => !!document.getElementById('coach-review-card'));
-  }
-  expect(appeared, 'the review card only appeared after a reload').toBe(true);
+  const appeared = await page.evaluate(() => !!document.getElementById('coach-review-card'));
+  expect(appeared, 'the review card did not appear immediately on finish').toBe(true);
+  expect(reviewWorkerCalls, 'review card must not call the Worker').toBe(0);
   const text = await page.evaluate(() => (document.getElementById('coach-review-card') || {}).innerText || '');
-  expect(text).toMatch(/88\.2 lb/);
+  expect(text).toContain('40 lb × 8');
+  expect(text).toContain('Session volume: 320 lb from 1 set.');
 });
 
 test('[76] the snapshot keeps last time\'s sets apart, one line per set, exactly as recorded', async ({ page }, info) => {
