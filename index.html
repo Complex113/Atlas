@@ -4719,6 +4719,10 @@
         if (Math.abs(rawLb - nearQuarter) <= 0.012) return Math.min(MAX_LOAD_DISPLAY, nearQuarter);
         var nearHundredth = Math.round(rawLb * 100) / 100;
         if (Math.abs(rawLb - nearHundredth) <= 0.0005) return Math.min(MAX_LOAD_DISPLAY, nearHundredth);
+        // a pounds value he typed must read back as the same number, even when the stored kilograms
+        // were rounded on the way in, so snap to the nearest half pound when it is that close
+        var nearHalf = Math.round(rawLb * 2) / 2;
+        if (Math.abs(rawLb - nearHalf) <= 0.15) return Math.min(MAX_LOAD_DISPLAY, nearHalf);
         return Math.min(MAX_LOAD_DISPLAY, Math.round(rawLb * 10) / 10);
       }
 
@@ -21329,16 +21333,23 @@
             var revUnit = resolveEffectiveVariantUnit(p.variant);
             var doneStrings = (p.logs || []).slice(0, p.setsPrescribed).filter(function (s) { return s && s.done; }).map(function (s) {
               var kClean = (s.kg !== undefined && s.kg !== "") ? sanitizeKg(s.kg) : "";
-              var kTxt = kClean !== "" ? formatKgAmountInUnit(kClean, revUnit, false) : "BW";
-              var rTxt = (s.reps !== undefined && s.reps !== "") ? sanitizeReps(s.reps) : "?";
-              return kTxt + " x " + rTxt;
+              var revIsBwLift = !!(BW_EQUIP[p.equipment] || (p.variant && BW_EQUIP[p.variant.equipment]));
+              var kTxt = kClean !== "" ? formatKgAmountInUnit(kClean, revUnit, false) : (revIsBwLift ? "BW" : "");
+              var hasReps = (s.reps !== undefined && s.reps !== "");
+              var rTxt = hasReps ? sanitizeReps(s.reps) : "";
+              // say what was recorded and nothing more: a load with no reps is not a set of "6 kg x ?",
+              // and reps with no load are reps alone, never bodyweight
+              if (kTxt && hasReps) return kTxt + " x " + rTxt;
+              if (kTxt) return kTxt + " for reps not logged";
+              if (hasReps) return rTxt + " reps";
+              return "";
             });
             if (doneStrings.length) {
               reviewLiftsSnapshot.push({
                 name: sanitizeSnapshotField(p.name, 42),
                 unit: revUnit,
                 sets: doneStrings.slice(0, 8).join(", "),
-                e1rm: Number(p.e1rm) > 0 ? formatE1rmInUnit(p.e1rm, revUnit, true) : "BW"
+                e1rm: Number(p.e1rm) > 0 ? formatE1rmInUnit(p.e1rm, revUnit, true) : (revIsBwLift ? "BW" : "")
               });
             }
             if (p.overload && unlocked.indexOf(p.name) < 0) {
@@ -21358,9 +21369,11 @@
 
             var oldPrev = getBenchmarkRowsForVariant(p.variantId);
             cand.benchmarks[p.variantId] = p.logs.slice(0, p.setsPrescribed).map(function (s, i) {
+              // a set that was ticked stores exactly what he recorded: a reps-only set keeps no load,
+              // and never borrows the load of a different set or an older session
               return {
-                kg: s && s.done && s.kg !== "" ? sanitizeKg(s.kg) : (oldPrev[i] && oldPrev[i].kg ? oldPrev[i].kg : ""),
-                reps: s && s.done && s.reps !== "" ? sanitizeReps(s.reps) : (oldPrev[i] && oldPrev[i].reps ? oldPrev[i].reps : "")
+                kg: (s && s.done) ? (s.kg !== "" ? sanitizeKg(s.kg) : "") : (oldPrev[i] && oldPrev[i].kg ? oldPrev[i].kg : ""),
+                reps: (s && s.done) ? (s.reps !== "" ? sanitizeReps(s.reps) : "") : (oldPrev[i] && oldPrev[i].reps ? oldPrev[i].reps : "")
               };
             });
             var baseAddedId = baseAddedVariantId(p.variantId);
@@ -25052,6 +25065,9 @@
             var prevFillRow = (allowAutoFillPrev && Array.isArray(pvT) && pvT.length > 0)
               ? (tIdx < pvT.length ? pvT[tIdx] : pvT[pvT.length - 1])
               : null;
+            // he typed reps for this set: the tick must not add a load he never entered.
+            // a history load may only fill a row where he has not said how many reps he did.
+            var tRepsTyped = row.reps !== "";
             var toggleProgRx = !state.deloadPending ? resolveEffectiveLiftProgression(state.activeCycle, wT.id, exT, vrT) : null;
             if (toggleProgRx) {
               if (toggleProgRx.mode === "linear") {
@@ -25061,7 +25077,7 @@
                 if (row.kg === "") {
                   if (toggleProgRx.load > 0) {
                     applyCanonicalValueThroughSetField(row, "kg", String(toggleProgRx.load), tFillUnit, tKgDom);
-                  } else if (prevFillRow && prevFillRow.kg !== undefined && prevFillRow.kg !== "") {
+                  } else if (!tRepsTyped && prevFillRow && prevFillRow.kg !== undefined && prevFillRow.kg !== "") {
                     applyCanonicalValueThroughSetField(row, "kg", prevFillRow.kg, tFillUnit, tKgDom);
                   }
                 }
@@ -25077,7 +25093,7 @@
                 if (row.kg === "") {
                   if (wSpec && wSpec.kg > 0) {
                     applyCanonicalValueThroughSetField(row, "kg", String(wSpec.kg), tFillUnit, tKgDom);
-                  } else if (prevFillRow && prevFillRow.kg !== undefined && prevFillRow.kg !== "") {
+                  } else if (!tRepsTyped && prevFillRow && prevFillRow.kg !== undefined && prevFillRow.kg !== "") {
                     applyCanonicalValueThroughSetField(row, "kg", prevFillRow.kg, tFillUnit, tKgDom);
                   }
                 }
@@ -25096,7 +25112,7 @@
                 applyCanonicalValueThroughSetField(row, "reps", tDeloadRp, tFillUnit, tRpDom);
               }
             } else if (prevFillRow) {
-              if (row.kg === "" && prevFillRow.kg !== undefined && prevFillRow.kg !== "") {
+              if (row.kg === "" && !tRepsTyped && prevFillRow.kg !== undefined && prevFillRow.kg !== "") {
                 applyCanonicalValueThroughSetField(row, "kg", prevFillRow.kg, tFillUnit, tKgDom);
               }
               if (row.reps === "" && prevFillRow.reps !== undefined && prevFillRow.reps !== "") {
@@ -29757,29 +29773,52 @@
           var today = [];
           var prev = [];
           var anyToday = false;
+          var snapEff = resolveEffectiveLiftProgression(state.activeCycle, wk.id, ex, v);
+          var snapIsBwLift = !!BW_EQUIP[v.equipment];
           for (var i = 0; i < ex.sets; i++) {
             var row = logs[i];
             var kg = (row && row.kg !== "") ? formatKgAmountInUnit(row.kg, slotU, false) : "";
             var rp = row && row.reps !== "" ? sanitizeSnapshotField(row.reps, 8) : "";
             if (kg || rp) anyToday = true;
+            // every set says its own target in words, so a history figure can never be read as one
+            var setRxLoad = "";
+            if (snapEff && snapEff.mode === "linear" && Number(snapEff.load) > 0) {
+              setRxLoad = formatKgAmountInUnit(snapEff.load, slotU, false);
+            } else if (snapEff && snapEff.mode === "wave" && Array.isArray(snapEff.setsRx) && snapEff.setsRx[i] && Number(snapEff.setsRx[i].kg) > 0) {
+              setRxLoad = formatKgAmountInUnit(snapEff.setsRx[i].kg, slotU, false);
+            }
+            var setTargetTxt = setRxLoad ? ("target load " + setRxLoad) : "NO TARGET LOAD for this set";
             if (row && row.done) {
-              today.push("S" + (i + 1) + " " + (kg || "?") + " x " + (rp || "?") + " (done)");
+              today.push("S" + (i + 1) + " " + (kg || "?") + " x " + (rp || "?") + " (done, " + setTargetTxt + ")");
             } else if (kg || rp) {
-              today.push("S" + (i + 1) + " " + (kg || "?") + " x " + (rp || "?") + " (not done)");
+              today.push("S" + (i + 1) + " " + (kg || "?") + " x " + (rp || "?") + " (not done, " + setTargetTxt + ")");
             } else {
-              today.push("S" + (i + 1) + " blank");
+              today.push("S" + (i + 1) + " blank (" + setTargetTxt + ")");
             }
             var b = bm[i];
-            if (b && (b.kg || b.reps)) prev.push((b.kg ? formatKgAmountInUnit(b.kg, slotU, false) : "BW") + " x " + sanitizeSnapshotField(b.reps || "?", 8));
+            if (b && (b.kg || b.reps)) {
+              prev.push(b.kg
+                ? (formatKgAmountInUnit(b.kg, slotU, false) + " x " + sanitizeSnapshotField(b.reps || "?", 8))
+                : ((sanitizeSnapshotField(b.reps || "?", 8)) + (snapIsBwLift ? " bodyweight reps" : " reps, no load logged")));
+            }
           }
           var entryLines = [];
           entryLines.push(
             "SLOT " + sanitizeSnapshotField(dispLbl, 8) + " | " + sanitizeSnapshotField(v.name, 48) +
-            " [" + sanitizeSnapshotField(v.equipment, 16) + "] | target: " + sanitizeSnapshotField(ex.target, 42) +
+            " [" + sanitizeSnapshotField(v.equipment, 16) + "] | muscle target: " + sanitizeSnapshotField(ex.target, 42) +
             " | " + plural(ex.sets, "set") + " x " + sanitizeSnapshotField(v.repsText, 14) + " reps | " +
             sanitizeSnapshotField(ex.rir, 14) + " | rest " + ex.restSec + "s" +
             (ex.superset ? " | superset " + sanitizeSnapshotField(ex.superset, 8) : "")
           );
+          var snapRxLoad = "";
+          if (snapEff && snapEff.mode === "linear" && Number(snapEff.load) > 0) {
+            snapRxLoad = formatKgAmountInUnit(snapEff.load, slotU, false);
+          } else if (snapEff && snapEff.mode === "wave" && Array.isArray(snapEff.setsRx) && snapEff.setsRx.length && Number(snapEff.setsRx[snapEff.setsRx.length - 1].kg) > 0) {
+            snapRxLoad = formatKgAmountInUnit(snapEff.setsRx[snapEff.setsRx.length - 1].kg, slotU, false);
+          }
+          entryLines.push("  prescribed load: " + (snapRxLoad
+            ? (snapRxLoad + " (this is today's target load)")
+            : "none (no load target today; every number in 'last session' is history, never a target)"));
           entryLines.push("  cue: " + sanitizeSnapshotField(v.cue, 90));
           entryLines.push("  today: " + (anyToday ? today.join("; ") : "nothing logged yet"));
           if (!isSingleVariantSlot(ex)) {
@@ -29803,7 +29842,11 @@
               entryLines.push("  logged before swap: " + priorSwaps.join("; "));
             }
           }
-          entryLines.push("  last session: " + (prev.length ? prev.join(", ") : "no history yet"));
+          entryLines.push("  Prev on his screen (last session, history only, never a target): " + (prev.length ? prev.join(", ") : "no history yet for this lift"));
+          var slotBestE1rm = getVariantBestE1RM(bm);
+          entryLines.push("  best e1RM from saved history: " + (slotBestE1rm.e1rm > 0
+            ? formatE1rmInUnit(slotBestE1rm.e1rm, slotU, true)
+            : "none recorded for this lift"));
           entryLines.push(computeVariantTrendInfo(v.id).line);
           var chunk = entryLines.join("\n");
           if (slotLines.join("\n").length + chunk.length + 2 > slotBudget) {
