@@ -835,3 +835,156 @@ test('[67] every pill and chip contains its own content, and the quick strip hol
     }
   }
 });
+
+
+test('[68] no screen leaks the other system\'s speed unit, and the published descriptors follow the setting', async ({ page }, info) => {
+  cover(info, ['view:train', 'view:cardio', 'view:tools', 'page:settings:features']);
+
+  const screens = ['train', 'cardio', 'tools', 'settings'];
+  for (const unit of ['kg', 'lb']) {
+    await page.evaluate(({ k, u }) => {
+      const st = JSON.parse(localStorage.getItem(k) || '{}');
+      st.unitSystem = u;
+      localStorage.setItem(k, JSON.stringify(st));
+    }, { k: APP_STATE_KEY, u: unit });
+    await reloadAndClearSplash(page);
+    for (const tab of screens) {
+      const btn = page.locator(`#bottom-bar [data-tab="${tab}"]`).first();
+      if (await btn.count()) { await btn.click(); await page.waitForTimeout(500); }
+      const text = await page.evaluate(() => document.body.innerText);
+      if (unit === 'kg') {
+        expect(text, `Metric ${tab} shows mph`).not.toMatch(/\bmph\b/i);
+      } else {
+        expect(text, `American ${tab} shows km/h`).not.toMatch(/km\/h/i);
+      }
+    }
+  }
+
+  // the LISS line names the unit he is using, on the screen he reads it on
+  await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.unitSystem = 'kg';
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY });
+  await reloadAndClearSplash(page);
+  const metricLiss = await page.evaluate(() => (document.querySelector('.liss-sub') || {}).textContent || '');
+  expect(metricLiss).toMatch(/km\/h/);
+  await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.unitSystem = 'lb';
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY });
+  await reloadAndClearSplash(page);
+  const americanLiss = await page.evaluate(() => (document.querySelector('.liss-sub') || {}).textContent || '');
+  expect(americanLiss).toMatch(/mph/);
+  expect(americanLiss).not.toMatch(/km\/h/);
+});
+
+test('[69] the review card renders its loads in the current unit from stored numbers, and leaves legacy prose as written', async ({ page }, info) => {
+  cover(info, ['view:train', 'page:settings:units']);
+
+  const SID = 1770000000000;
+  const PROSE = 'Incline Press moved to 22.5 kg x 8 and Seated Row held at 40 kg x 10.';
+  const TARGET = 'Add one rep on incline press at 22.5 kg before the row.';
+  const PARTS = {
+    reviewParts: [{ t: 't', v: 'Incline Press moved to ' }, { t: 'kg', v: 22.5 }, { t: 't', v: ' x 8 and Seated Row held at ' }, { t: 'kg', v: 40 }, { t: 't', v: ' x 10.' }],
+    targetParts: [{ t: 't', v: 'Add one rep on incline press at ' }, { t: 'kg', v: 22.5 }, { t: 't', v: ' before the row.' }]
+  };
+
+  const seedReview = async (withParts, unit) => {
+    await page.evaluate(({ k, sid, prose, target, parts, wp, u }) => {
+      const st = JSON.parse(localStorage.getItem(k) || '{}');
+      st.onboardingSeen = true;
+      st.unitSystem = u;
+      st.history = [{ id: sid, timestamp: new Date(sid).toISOString(), workoutId: st.activeWorkoutId || 'pushA', workoutName: 'Push A', workoutTheme: 'Push', shiftMode: false, completedSets: 12, totalSets: 16, tonnageKg: 5400, durationMin: 52, overloads: [], setDetails: [], lissCompleted: false }];
+      st.coachReview = wp
+        ? { sessionId: sid, at: sid, workoutName: 'Push A', review: prose, target: target, reviewParts: parts.reviewParts, targetParts: parts.targetParts }
+        : { sessionId: sid, at: sid, workoutName: 'Push A', review: prose, target: target };
+      localStorage.setItem(k, JSON.stringify(st));
+    }, { k: APP_STATE_KEY, sid: SID, prose: PROSE, target: TARGET, parts: PARTS, wp: withParts, u: unit });
+    await reloadAndClearSplash(page);
+  };
+
+  const cardText = () => page.evaluate(() => {
+    const c = document.getElementById('coach-review-card');
+    return c ? c.innerText.replace(/\s+/g, ' ').trim() : '';
+  });
+
+  // American: the stored numbers come out in pounds, in the sentence and in the target
+  await seedReview(true, 'lb');
+  const american = await cardText();
+  expect(american, 'review card missing').toMatch(/atlas review/i);
+  expect(american).toContain('49.6 lb');
+  expect(american).toContain('88.2 lb');
+  expect(american).not.toMatch(/\d+(\.\d+)?\s*kg\b/i);
+
+  // Metric: the same stored review reads in kilograms
+  await seedReview(true, 'kg');
+  const metric = await cardText();
+  expect(metric).toContain('22.5 kg');
+  expect(metric).toContain('40 kg');
+  expect(metric).not.toMatch(/\blb\b/i);
+
+  // Legacy prose has no stored numbers, so it is shown exactly as it was written, never rewritten
+  await seedReview(false, 'lb');
+  const legacy = await cardText();
+  expect(legacy).toContain('22.5 kg');
+  expect(legacy).toContain('40 kg');
+  expect(legacy).not.toMatch(/\blb\b/i);
+});
+
+test('[70] the coach answers in the unit system on the screen and never mixes the two', async ({ page }, info) => {
+  cover(info, ['view:atlas', 'input:coach']);
+
+  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  const captured = { unit: '', reply: '' };
+
+  // The worker only answers the published origin, so the test proxies the call from Node,
+  // where no browser CORS rule applies, and keeps the model's real answer for the assertion.
+  await page.route(ENDPOINT, async (route) => {
+    const req = route.request();
+    try { captured.unit = (JSON.parse(req.postData() || '{}') || {}).unit || ''; } catch (e) {}
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://ppl-recomp.pages.dev' },
+      body: req.postData() || ''
+    });
+    const text = await res.text();
+    try { captured.reply = (JSON.parse(text) || {}).reply || ''; } catch (e) {}
+    await route.fulfill({ status: res.status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: text });
+  });
+
+  const ask = async (unit) => {
+    captured.unit = '';
+    captured.reply = '';
+    await page.evaluate(({ k, u }) => {
+      const st = JSON.parse(localStorage.getItem(k) || '{}');
+      st.onboardingSeen = true;
+      st.unitSystem = u;
+      st.history = [];
+      st.coachReview = null;
+      st.benchmarks = { pa_1_std: [{ kg: '22.5', reps: '8' }] };
+      st.logs = { pa_1_std: [{ kg: '25', reps: '6', done: true }] };
+      localStorage.setItem(k, JSON.stringify(st));
+    }, { k: APP_STATE_KEY, u: unit });
+    await reloadAndClearSplash(page);
+    await page.locator('[data-action="coach-open"]').first().click();
+    await page.waitForTimeout(800);
+    await page.locator('#coach-input').first().fill('What did I lift last time on the incline dumbbell press?');
+    await page.keyboard.press('Enter');
+    for (let i = 0; i < 40 && !captured.reply; i++) await page.waitForTimeout(500);
+    return captured.reply;
+  };
+
+  const metric = await ask('kg');
+  expect(captured.unit, 'Metric request did not declare the metric system').toBe('kg');
+  expect(metric, 'no coach answer in Metric').toBeTruthy();
+  expect(metric, 'Metric coach answer quotes pounds').not.toMatch(/\b(lb|lbs|pound|pounds|mile|miles|mph|stone|st)\b/i);
+  expect(metric, 'Metric coach answer quotes no load at all').toMatch(/\d+(\.\d+)?\s*kg\b/i);
+
+  const american = await ask('lb');
+  expect(captured.unit, 'American request did not declare the American system').toBe('lb');
+  expect(american, 'no coach answer in American').toBeTruthy();
+  expect(american, 'American coach answer quotes kilograms').not.toMatch(/(\bkg\b|\bkilogram|\bkilometre|\bkilometer|km\/h)/i);
+  expect(american, 'American coach answer quotes no load at all').toMatch(/\d+(\.\d+)?\s*lb\b/i);
+});

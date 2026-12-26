@@ -8957,6 +8957,48 @@
         return out;
       }
 
+      // A review is stored as a sentence plus the numbers inside it: each load travels as a
+      // {t:"kg", v:number} part so the card renders in whatever unit the lifter is on right now.
+      // A review stored before this shape has prose only and no parts; it is shown exactly as it
+      // was written and never rewritten, because its numbers are already frozen in one unit.
+      function sanitizeCoachReviewParts(raw) {
+        if (!Array.isArray(raw) || raw.length === 0 || raw.length > 40) return [];
+        var out = [];
+        var textBudget = 0;
+        var sawNumber = false;
+        for (var i = 0; i < raw.length; i++) {
+          var part = raw[i];
+          if (!part || typeof part !== "object" || Array.isArray(part)) return [];
+          if (part.t === "t") {
+            if (typeof part.v !== "string") return [];
+            var txt = part.v.slice(0, 200);
+            textBudget += txt.length;
+            if (textBudget > 520) return [];
+            out.push({ t: "t", v: txt });
+          } else if (part.t === "kg") {
+            var num = Number(part.v);
+            if (!isFinite(num) || num <= 0 || num > MAX_LOAD_DISPLAY) return [];
+            sawNumber = true;
+            out.push({ t: "kg", v: Math.round(num * 100) / 100 });
+          } else {
+            return [];
+          }
+        }
+        return sawNumber ? out : [];
+      }
+
+      function renderCoachReviewText(parts, prose, unit) {
+        if (!Array.isArray(parts) || parts.length === 0) return String(prose || "");
+        var out = "";
+        for (var i = 0; i < parts.length; i++) {
+          var part = parts[i];
+          if (!part) continue;
+          if (part.t === "kg") out += formatKgAmountInUnit(part.v, unit, true);
+          else out += String(part.v || "");
+        }
+        return out.replace(/\s+/g, " ").trim();
+      }
+
       function sanitizeCoachReviewState(raw) {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
         var sid = raw.sessionId;
@@ -8972,7 +9014,9 @@
           at: (isFinite(atNum) && atNum > 0) ? Math.round(atNum) : Date.now(),
           workoutName: typeof raw.workoutName === "string" ? raw.workoutName.trim().slice(0, 80) : "",
           review: rev,
-          target: tgt
+          target: tgt,
+          reviewParts: sanitizeCoachReviewParts(raw.reviewParts),
+          targetParts: sanitizeCoachReviewParts(raw.targetParts)
         };
       }
 
@@ -9255,6 +9299,15 @@
 
       function sanitizeReps(v) {
         return clampNonNegativeInt(v, MAX_REPS);
+      }
+
+      // published descriptors are written in one unit; they read in the unit he uses
+      function descriptorInUnit(desc) {
+        var txt = String(desc == null ? "" : desc);
+        if (isAmericanSystem()) return txt;
+        return txt.replace(/(\d+(?:\.\d+)?)\s*mph/g, function (m, a) {
+          return String(Math.round(Number(a) * 1.609344 * 10) / 10) + " km/h";
+        });
       }
 
       // the LISS subtitle is written in kilometres; in American it reads in miles
@@ -14955,8 +15008,12 @@
               var s = logs[i] || { kg: "", reps: "", done: false };
               var p = prev[i];
               var hasPrev = !!(p && (p.kg || p.reps));
-              var prevLoadDisp = (p && p.kg) ? formatKgValueInUnit(p.kg, effUnit) : "BW";
-              var prevTxt = hasPrev ? (prevLoadDisp + "×" + (p.reps || "-")) : "—";
+              // a set logged with reps and no load is not a bodyweight set: print the reps alone
+              var prevHasKg = Boolean(p && p.kg !== undefined && p.kg !== null && String(p.kg).trim() !== "");
+              var prevLoadDisp = prevHasKg ? formatKgValueInUnit(p.kg, effUnit) : (isBw ? "BW" : "");
+              var prevTxt = hasPrev
+                ? (prevLoadDisp ? (prevLoadDisp + "×" + (p.reps || "-")) : ((p.reps || "") || "—"))
+                : "—";
               var rxSetDisp = "";
               var rxSetReps = "";
               if (progRx) {
@@ -16848,7 +16905,7 @@
                     '<div style="font-size:11.5px;color:#e2e8f0;line-height:1.42;">' + esc(entry.setup) + '</div>' +
                     '<div class="tabular" style="font-size:10.5px;color:#94a3b8;">' +
                       (tier && tier.code
-                        ? ('Compendium ' + esc(tier.code) + ' • MET ' + tier.met.toFixed(1) + ' (' + esc(tier.wording) + ')')
+                        ? ('Compendium ' + esc(tier.code) + ' • MET ' + tier.met.toFixed(1) + ' (' + esc(descriptorInUnit(tier.wording)) + ')')
                         : ('MET ' + (tier ? tier.met.toFixed(1) : "5.0") + ' • estimate, no published row')) +
                     '</div>' +
                   '</div>'
@@ -29593,6 +29650,10 @@
 
         var lines = [];
         lines.push("Date: " + new Date().toDateString());
+        var coachUnit = resolveGlobalUnitSystem();
+        lines.push(coachUnit === "lb"
+          ? "Units: American. Every load, distance and speed below is already written in the unit printed beside it; quote those numbers exactly as written, never convert them, and never use kilograms, kilometres or km/h in the answer."
+          : "Units: Metric. Every load, distance and speed below is already written in the unit printed beside it; quote those numbers exactly as written, never convert them, and never use pounds, miles or mph in the answer.");
         lines.push(
           "Programme: " + sanitizeSnapshotField(cycMeta.name, 60) +
           " (" + formatCycleCountLabel(cycMeta) + "; " + totalDays + " distinct " + (totalDays === 1 ? "workout" : "workouts") +
@@ -29770,6 +29831,7 @@
           return;
         }
         var rev = sanitizeCoachReviewState(state && state.coachReview);
+        var revUnit = resolveGlobalUnitSystem();
         var newestHist = (state && Array.isArray(state.history) && state.history.length > 0) ? state.history[0] : null;
         if (!rev || !newestHist || String(rev.sessionId) !== String(newestHist.id)) {
           slot.innerHTML = "";
@@ -29783,8 +29845,8 @@
                 '<button type="button" data-action="dismiss-coach-review" aria-label="Dismiss session review" class="glass-pill" style="width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#cbd5e1;">×</button>' +
               '</div>' +
             '</div>' +
-            '<p class="coach-feed-body">' + esc(rev.review) + '</p>' +
-            (displayTargetText(rev.target) ? ('<p class="coach-feed-next"><strong>Next time:</strong> ' + esc(displayTargetText(rev.target)) + '</p>') : '') +
+            '<p class="coach-feed-body">' + esc(renderCoachReviewText(rev.reviewParts, rev.review, revUnit)) + '</p>' +
+            (displayTargetText(renderCoachReviewText(rev.targetParts, rev.target, revUnit)) ? ('<p class="coach-feed-next"><strong>Next time:</strong> ' + esc(displayTargetText(renderCoachReviewText(rev.targetParts, rev.target, revUnit))) + '</p>') : '') +
           '</div>';
       }
 
@@ -29890,7 +29952,9 @@
               at: Date.now(),
               workoutName: historyEntry.workoutName || "",
               review: data.review,
-              target: data.target
+              target: data.target,
+              reviewParts: data.reviewParts,
+              targetParts: data.targetParts
             });
             if (!cleanRev) return;
             state.coachReview = cleanRev;
@@ -30360,7 +30424,8 @@
           action: "note",
           installId: getOrCreateInstallId(),
           type: cand.type,
-          signal: cand.signal
+          signal: cand.signal,
+          unit: resolveGlobalUnitSystem()
         };
         var bodyStr = JSON.stringify(reqPayload);
         if (bodyStr.length >= 1200) {
@@ -30637,7 +30702,8 @@
           installId: getOrCreateInstallId(),
           message: msg,
           snapshot: buildCoachSnapshot(),
-          history: priorTurns
+          history: priorTurns,
+          unit: resolveGlobalUnitSystem()
         };
 
         fetch(COACH_ENDPOINT, {
