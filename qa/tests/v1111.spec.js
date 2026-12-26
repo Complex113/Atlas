@@ -2,17 +2,7 @@
 // smooth animated centred launch-resume scroll (with reduced-motion & user-input cancellation),
 // prescribed-target-only autofill + renamed switch, and deterministic app-written ATLAS REVIEW card.
 import { test, expect } from '@playwright/test';
-import { boot, cover, settingsPage, tab, typeInto, APP_STATE_KEY } from './helpers/atlas.js';
-
-async function reloadAndClearSplash(page, waitAfterMs = 650) {
-  await page.reload({ waitUntil: 'load' });
-  await page.waitForTimeout(250);
-  await page.evaluate(() => {
-    const s = document.getElementById('welcome-splash');
-    if (s) s.remove();
-  });
-  if (waitAfterMs > 0) await page.waitForTimeout(waitAfterMs);
-}
+import { boot, cover, settingsPage, tab, typeInto, reloadAndClearSplash, APP_STATE_KEY } from './helpers/atlas.js';
 
 test.beforeEach(async ({ page }) => {
   await boot(page);

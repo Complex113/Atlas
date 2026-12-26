@@ -2,7 +2,7 @@
 // checking an empty set fills from last time (and respects its Visible Features switch),
 // and the Train screen replaces the 90s strip pill with Start and a live elapsed timer above the estimate.
 import { test, expect } from '@playwright/test';
-import { boot, cover, settingsPage, tab, typeInto, APP_STATE_KEY } from './helpers/atlas.js';
+import { boot, cover, settingsPage, tab, typeInto, reloadAndClearSplash, APP_STATE_KEY } from './helpers/atlas.js';
 
 /** Read active workout's exercise slot and variant id at card index `cardIdx` (0-based). */
 async function activeSlotInfo(page, cardIdx) {
@@ -16,17 +16,6 @@ async function activeSlotInfo(page, cardIdx) {
     const sets = card.querySelectorAll('.set-row').length;
     return { slotId, variantId, sets };
   }, cardIdx);
-}
-
-/** Reload the page cleanly and dismiss the welcome splash just like boot(), without touching the scroll position. */
-async function reloadAndClearSplash(page) {
-  await page.reload({ waitUntil: 'load' });
-  await page.waitForTimeout(350);
-  await page.evaluate(() => {
-    const s = document.getElementById('welcome-splash');
-    if (s) s.remove();
-  });
-  await page.waitForTimeout(650);
 }
 
 test.beforeEach(async ({ page }) => {

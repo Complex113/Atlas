@@ -26,6 +26,17 @@ export async function boot(page, { seed = { onboardingSeen: true } } = {}) {
   await page.waitForTimeout(150);
 }
 
+/** Reload the page cleanly and dismiss the welcome splash just like boot(), without touching the scroll position. */
+export async function reloadAndClearSplash(page, waitAfterMs = 650, beforeMs = 350) {
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(beforeMs);
+  await page.evaluate(() => {
+    const s = document.getElementById('welcome-splash');
+    if (s) s.remove();
+  });
+  if (waitAfterMs > 0) await page.waitForTimeout(waitAfterMs);
+}
+
 export async function tab(page, name) {
   await page.click(`[data-action="switch-tab"][data-tab="${name}"]`);
   await page.waitForTimeout(500);
