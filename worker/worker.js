@@ -1,4 +1,4 @@
-// Atlas 1.10.2 - Coach worker
+// Atlas 1.10.4 - Coach worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?ppl-recomp\.pages\.dev$/;
