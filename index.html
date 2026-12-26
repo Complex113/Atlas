@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.10.3" />
+  <meta id="meta-app-version" name="app-version" content="1.10.4" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4252,10 +4252,16 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.10.4", date: "December 26, 2026", fixes: [
+          "One setting switches every measurement in the app between metric and American.",
+          "Distance, speed and pace follow it, and the erg split stays per 500 metres.",
+          "A lift set to kilograms keeps kilogram plates even in an American app."
+        ] },
         { version: "1.10.3", date: "December 26, 2026", fixes: [
-          "Body weight is entered in the unit you are using, so a pound reading stays a pound reading.",
+          "Body weight, waist and height are entered in the unit you are using.",
           "The calorie line on a cardio session names your unit too.",
-          "The workout no longer ends in a band of empty space."
+          "A swapped exercise no longer shows an internal note in its target.",
+          "The edit sheet no longer shifts when a message appears."
         ] },
         { version: "1.10.2", date: "December 25, 2026", fixes: [
           "Pounds can be set as the default, and any exercise can override it.",
@@ -4793,6 +4799,70 @@
       function bodyWeightDisplayToKg(rawStr) {
         var canon = parseUnitInputToCanonicalKgString(rawStr, bodyWeightDisplayUnit());
         return canon === "" ? NaN : parseFloat(canon);
+      }
+
+      var KM_PER_MILE = 1.609344;
+
+      function isAmericanSystem() {
+        return resolveGlobalUnitSystem() === "lb";
+      }
+
+      function distanceUnitLabel() {
+        return isAmericanSystem() ? "mi" : "km";
+      }
+
+      function kmToDistanceDisplay(kmVal) {
+        var n = Number(kmVal);
+        if (!isFinite(n) || n <= 0) return "";
+        var v = isAmericanSystem() ? n / KM_PER_MILE : n;
+        return String(Math.round(v * 100) / 100);
+      }
+
+      function distanceDisplayToKm(rawStr) {
+        var t = String(rawStr === undefined || rawStr === null ? "" : rawStr).trim();
+        if (t === "" || t === ".") return NaN;
+        var n = parseFloat(t);
+        if (!isFinite(n) || n < 0) return NaN;
+        return Math.round((isAmericanSystem() ? n * KM_PER_MILE : n) * 100) / 100;
+      }
+
+      function maxDistanceDisplay() {
+        return kmToDistanceDisplay(MAX_CARDIO_DISTANCE_KM) || String(MAX_CARDIO_DISTANCE_KM);
+      }
+
+      function speedUnitLabel() {
+        return isAmericanSystem() ? "mph" : "km/h";
+      }
+
+      function speedKmhToDisplay(kmh) {
+        var n = Number(kmh);
+        if (!isFinite(n) || n <= 0) return "";
+        var v = isAmericanSystem() ? n / KM_PER_MILE : n;
+        return String(Math.round(v * 100) / 100);
+      }
+
+      function speedDisplayToKmh(rawStr) {
+        var t = String(rawStr === undefined || rawStr === null ? "" : rawStr).trim();
+        if (t === "" || t === ".") return NaN;
+        var n = parseFloat(t);
+        if (!isFinite(n) || n <= 0) return NaN;
+        return isAmericanSystem() ? n * KM_PER_MILE : n;
+      }
+
+      function speedBounds() {
+        return isAmericanSystem()
+          ? { unit: "mph", minNum: 0.62, maxNum: 24.85, minDisp: "0.62", maxDisp: "24.85" }
+          : { unit: "km/h", minNum: 1, maxNum: 40, minDisp: "1", maxDisp: "40" };
+      }
+
+      function paceUnitLabel() {
+        return isAmericanSystem() ? "mi" : "km";
+      }
+
+      function paceSecPerDisplayUnit(speedKmh) {
+        var sp = Math.max(1, Number(speedKmh) || 10);
+        var secPerKm = 3600 / sp;
+        return isAmericanSystem() ? secPerKm * KM_PER_MILE : secPerKm;
       }
 
       function measureDisplayUnit() {
@@ -15050,7 +15120,7 @@
           ? ('<strong style="color:var(--accent-hex);">' + Math.round(Number(c.kcal)) + ' kcal</strong> ' + renderCardioSourceBadgeHTML(c.kcalSource))
           : '<span style="color:#94a3b8;">' + esc(formatKcalText(null)) + '</span>';
         var extras = [];
-        if (c.distanceKm !== null) extras.push(c.distanceKm + " km");
+        if (c.distanceKm !== null) extras.push(kmToDistanceDisplay(c.distanceKm) + " " + distanceUnitLabel());
         if (c.avgHr !== null) extras.push(c.avgHr + " bpm");
         return (
           '<div class="glass-well tabular cardio-session-row" data-cardio-session-id="' + esc(c.id) + '" style="padding:10px 12px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
@@ -16417,7 +16487,7 @@
           '</div>';
 
         var detailsSummaryBits = [];
-        if (d.distanceStr) detailsSummaryBits.push(d.distanceStr + " km");
+        if (d.distanceStr) detailsSummaryBits.push(kmToDistanceDisplay(d.distanceStr) + " " + distanceUnitLabel());
         if (d.avgHrStr) detailsSummaryBits.push(d.avgHrStr + " bpm");
         if (d.notes) detailsSummaryBits.push("note");
         var detailsBtnLabel = d.detailsOpen
@@ -16461,7 +16531,7 @@
               (showDist
                 ? '<div class="glass-well tabular" id="cardio-distance-block" style="padding:10px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                     '<label for="cardio-dist-input" class="section-cap" style="margin:0;">Distance (km, optional)</label>' +
-                    '<input id="cardio-dist-input" type="text" inputmode="decimal" placeholder="Optional km" value="' + esc(d.distanceStr) + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
+                    '<input id="cardio-dist-input" type="text" inputmode="decimal" data-unit="' + distanceUnitLabel() + '" placeholder="Optional ' + distanceUnitLabel() + '" value="' + esc(d.distanceStr ? kmToDistanceDisplay(d.distanceStr) : "") + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
                     '<div id="cardio-dist-limit-wrap">' +
                       (d.distanceLimitMsg ? '<div id="cardio-dist-limit-msg" class="derived-inline-msg" role="status">' + esc(d.distanceLimitMsg) + '</div>' : '') +
                     '</div>' +
@@ -17333,16 +17403,25 @@
       function buildPaceOutputsHTML(speedKmh, splitSec500) {
         var sp = Math.max(1, Math.min(40, Number(speedKmh) || 10));
         var paceSecPerKm = 3600 / sp;
+        var paceSecPerDisp = paceSecPerDisplayUnit(sp);
         var spl = Math.max(45, Math.min(600, Number(splitSec500) || 120));
         var ergPacePerM = spl / 500;
         var ergWatts = Math.round(2.80 / Math.pow(ergPacePerM, 3));
-        var dists = [
-          { lbl: "400 m", km: 0.4 },
-          { lbl: "1.6 km (1 mi)", km: 1.60934 },
-          { lbl: "2,000 m Erg", sec: spl * 4 },
-          { lbl: "5 km", km: 5 },
-          { lbl: "10 km", km: 10 }
-        ];
+        var dists = isAmericanSystem()
+          ? [
+              { lbl: "400 m", km: 0.4 },
+              { lbl: "1 mi", km: 1.60934 },
+              { lbl: "2,000 m Erg", sec: spl * 4 },
+              { lbl: "3.1 mi", km: 5 },
+              { lbl: "6.2 mi", km: 10 }
+            ]
+          : [
+              { lbl: "400 m", km: 0.4 },
+              { lbl: "1.6 km", km: 1.60934 },
+              { lbl: "2,000 m Erg", sec: spl * 4 },
+              { lbl: "5 km", km: 5 },
+              { lbl: "10 km", km: 10 }
+            ];
         var rows = dists.map(function (d) {
           var sec = d.sec !== undefined ? d.sec : (d.km * paceSecPerKm);
           return (
@@ -17695,8 +17774,9 @@
         if (toolsPage === "pace") {
           var paceCfg = tPrefs.pace;
           var paceSecTotal = Math.round(3600 / paceCfg.speedKmh);
-          var pMinVal = Math.floor(paceSecTotal / 60);
-          var pSecVal = paceSecTotal % 60;
+          var paceSecShown = isAmericanSystem() ? (paceSecTotal * KM_PER_MILE) : paceSecTotal;
+          var pMinVal = Math.floor(paceSecShown / 60);
+          var pSecVal = Math.round(paceSecShown) % 60;
           var splTotal = Math.round(paceCfg.splitSec);
           var sMinVal = Math.floor(splTotal / 60);
           var sSecVal = splTotal % 60;
@@ -17714,22 +17794,22 @@
                   '<span id="pace-erg-watts-pill" class="mini-tag tabular" style="color:var(--accent-hex);">' + paceOut.ergWatts + ' W erg</span>' +
                 '</div>' +
                 '<div class="grid-2">' +
-                  '<button type="button" data-action="pace-preset" data-speed="6" data-split="150" class="glass-pill" style="min-height:44px;height:44px;border-radius:12px;font-size:11.5px;font-weight:800;">6.0 km/h Brisk Walk</button>' +
-                  '<button type="button" data-action="pace-preset" data-speed="10" data-split="125" class="glass-pill" style="min-height:44px;height:44px;border-radius:12px;font-size:11.5px;font-weight:800;">10.0 km/h (6:00/km)</button>' +
-                  '<button type="button" data-action="pace-preset" data-speed="12" data-split="115" class="glass-pill" style="min-height:44px;height:44px;border-radius:12px;font-size:11.5px;font-weight:800;">12.0 km/h (5:00/km)</button>' +
+                  '<button type="button" data-action="pace-preset" data-speed="6" data-split="150" class="glass-pill" style="min-height:44px;height:44px;border-radius:12px;font-size:11.5px;font-weight:800;">' + speedKmhToDisplay(6) + ' ' + speedUnitLabel() + ' Brisk Walk</button>' +
+                  '<button type="button" data-action="pace-preset" data-speed="10" data-split="125" class="glass-pill" style="min-height:44px;height:44px;border-radius:12px;font-size:11.5px;font-weight:800;">' + speedKmhToDisplay(10) + ' ' + speedUnitLabel() + ' (' + formatDurationSecondsPretty(paceSecPerDisplayUnit(10)) + '/' + paceUnitLabel() + ')</button>' +
+                  '<button type="button" data-action="pace-preset" data-speed="12" data-split="115" class="glass-pill" style="min-height:44px;height:44px;border-radius:12px;font-size:11.5px;font-weight:800;">' + speedKmhToDisplay(12) + ' ' + speedUnitLabel() + ' (' + formatDurationSecondsPretty(paceSecPerDisplayUnit(12)) + '/' + paceUnitLabel() + ')</button>' +
                   '<button type="button" data-action="pace-preset" data-speed="15" data-split="105" class="glass-pill" style="min-height:44px;height:44px;border-radius:12px;font-size:11.5px;font-weight:800;">1:45 /500m Fast Erg</button>' +
                 '</div>' +
                 '<div class="glass-well tabular" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:8px;">' +
                   '<div>' +
-                    '<label for="pace-speed-inp" class="section-cap">Treadmill / Road Speed (km/h)</label>' +
-                    '<input id="pace-speed-inp" type="text" inputmode="decimal" value="' + esc(String(paceCfg.speedKmh)) + '" class="glass-input" style="min-height:44px;height:44px;" />' +
+                    '<label for="pace-speed-inp" class="section-cap">Treadmill / Road Speed (' + speedUnitLabel() + ')</label>' +
+                    '<input id="pace-speed-inp" type="text" inputmode="decimal" data-unit="' + speedUnitLabel() + '" value="' + esc(speedKmhToDisplay(paceCfg.speedKmh)) + '" class="glass-input" style="min-height:44px;height:44px;" />' +
                     '<div id="pace-speed-limit-wrap">' + (paceSpeedNotice ? '<div id="pace-speed-limit-msg" class="derived-inline-msg" role="status" style="margin-top:6px;">' + esc(paceSpeedNotice) + '</div>' : '') + '</div>' +
                   '</div>' +
                   '<div>' +
-                    '<span class="section-cap">Running Pace (min : sec per km)</span>' +
+                    '<span class="section-cap">Running Pace (min : sec per ' + paceUnitLabel() + ')</span>' +
                     '<div class="grid-2">' +
-                      '<input id="pace-min-inp" type="text" inputmode="numeric" aria-label="Pace minutes per km" value="' + esc(String(pMinVal)) + '" class="glass-input" style="min-height:44px;height:44px;" />' +
-                      '<input id="pace-sec-inp" type="text" inputmode="numeric" aria-label="Pace seconds per km" value="' + esc((pSecVal < 10 ? "0" : "") + pSecVal) + '" class="glass-input" style="min-height:44px;height:44px;" />' +
+                      '<input id="pace-min-inp" type="text" inputmode="numeric" aria-label="Pace minutes per ' + paceUnitLabel() + '" value="' + esc(String(pMinVal)) + '" class="glass-input" style="min-height:44px;height:44px;" />' +
+                      '<input id="pace-sec-inp" type="text" inputmode="numeric" aria-label="Pace seconds per ' + paceUnitLabel() + '" value="' + esc((pSecVal < 10 ? "0" : "") + pSecVal) + '" class="glass-input" style="min-height:44px;height:44px;" />' +
                     '</div>' +
                     '<div id="pace-run-limit-wrap">' + (paceRunNotice ? '<div id="pace-run-limit-msg" class="derived-inline-msg" role="status" style="margin-top:6px;">' + esc(paceRunNotice) + '</div>' : '') + '</div>' +
                   '</div>' +
@@ -18269,11 +18349,11 @@
                 '</div>' +
 
                 '<div>' +
-                  '<span class="section-cap">Units</span>' +
+                  '<span class="section-cap">Measurement system</span>' +
                   '<div class="seg-track" data-cols="2">' +
                     '<div class="seg-thumb" style="--idx:' + (state.unitSystem === "lb" ? 1 : 0) + ';"></div>' +
-                    '<button type="button" data-action="set-unit-system" data-val="kg" aria-pressed="' + (state.unitSystem !== "lb" ? "true" : "false") + '" class="seg-btn ' + (state.unitSystem !== "lb" ? "is-active" : "") + '">Kilograms</button>' +
-                    '<button type="button" data-action="set-unit-system" data-val="lb" aria-pressed="' + (state.unitSystem === "lb" ? "true" : "false") + '" class="seg-btn ' + (state.unitSystem === "lb" ? "is-active" : "") + '">Pounds</button>' +
+                    '<button type="button" data-action="set-unit-system" data-val="kg" aria-pressed="' + (state.unitSystem !== "lb" ? "true" : "false") + '" class="seg-btn ' + (state.unitSystem !== "lb" ? "is-active" : "") + '">Metric</button>' +
+                    '<button type="button" data-action="set-unit-system" data-val="lb" aria-pressed="' + (state.unitSystem === "lb" ? "true" : "false") + '" class="seg-btn ' + (state.unitSystem === "lb" ? "is-active" : "") + '">American</button>' +
                   '</div>' +
                 '</div>' +
 
@@ -25379,20 +25459,21 @@
             var spFilt = filterDecimalInputProgress(inp.value, 2);
             if (spFilt.hadMinus) {
               inp.value = "";
-              paceSpeedNotice = "Min 1 km/h";
+              paceSpeedNotice = "Min " + speedBounds().minDisp + " " + speedBounds().unit;
             } else {
               if (inp.value !== spFilt.text) inp.value = spFilt.text;
               if (spFilt.text === "" || spFilt.text === ".") {
-                paceSpeedNotice = "Speed must be between 1 and 40 km/h";
+                paceSpeedNotice = "Speed must be between " + speedBounds().minDisp + " and " + speedBounds().maxDisp + " " + speedBounds().unit;
               } else {
                 var spVal = parseFloat(spFilt.text);
-                if (isNaN(spVal) || spVal < 1) {
-                  paceSpeedNotice = "Min 1 km/h (range 1–40 km/h)";
-                } else if (spVal > 40) {
+                var spBounds = speedBounds();
+                if (isNaN(spVal) || spVal < spBounds.minNum) {
+                  paceSpeedNotice = "Min " + spBounds.minDisp + " " + spBounds.unit + " (range " + spBounds.minDisp + "–" + spBounds.maxDisp + " " + spBounds.unit + ")";
+                } else if (spVal > spBounds.maxNum) {
                   tpP.speedKmh = 40;
                   tpP.splitSec = ergSplitSecFromSpeedKmh(40);
-                  inp.value = "40";
-                  paceSpeedNotice = "Max 40 km/h — set to 40 km/h";
+                  inp.value = spBounds.maxDisp;
+                  paceSpeedNotice = "Max " + spBounds.maxDisp + " " + spBounds.unit + " — set to " + spBounds.maxDisp + " " + spBounds.unit;
                   paceRunNotice = "";
                   paceSplitNotice = "";
                   saveState();
@@ -25401,7 +25482,7 @@
                   paceSpeedNotice = "";
                   paceRunNotice = "";
                   paceSplitNotice = "";
-                  tpP.speedKmh = Math.round(spVal * 100) / 100;
+                  tpP.speedKmh = Math.round(speedDisplayToKmh(spVal) * 100) / 100;
                   tpP.splitSec = ergSplitSecFromSpeedKmh(tpP.speedKmh);
                   saveState();
                   syncPaceOutputsInPlace("speed");
@@ -25429,9 +25510,9 @@
               if (pmEl) pmEl.value = "60";
             }
             paceRunNotice = "";
-            var totPaceSec = pmV * 60 + psV;
+            var totPaceSec = isAmericanSystem() ? ((pmV * 60 + psV) / KM_PER_MILE) : (pmV * 60 + psV);
             if (totPaceSec < 90) {
-              paceRunNotice = "Fastest pace is 1:30 /km (40 km/h)";
+              paceRunNotice = "Fastest pace is " + formatDurationSecondsPretty(paceSecPerDisplayUnit(40)) + " /" + paceUnitLabel() + " (40 km/h)";
             } else if (totPaceSec > 3600) {
               if (inp.id === "pace-sec-inp") {
                 pmV = 59;
@@ -25446,7 +25527,7 @@
                 if (psEl) psEl.value = "00";
                 tpP.speedKmh = 1;
                 tpP.splitSec = ergSplitSecFromSpeedKmh(1);
-                paceRunNotice = "Slowest pace is 60:00 /km (1 km/h) — set to 60:00";
+                paceRunNotice = "Slowest pace is " + formatDurationSecondsPretty(paceSecPerDisplayUnit(1)) + " /" + paceUnitLabel() + " (1 km/h) — set to " + formatDurationSecondsPretty(paceSecPerDisplayUnit(1));
                 paceSpeedNotice = "";
                 paceSplitNotice = "";
               }
@@ -25684,22 +25765,22 @@
             if (distFilt.hadMinus) {
               inp.value = "";
               cardioDraft.distanceStr = "";
-              cardioDraft.distanceLimitMsg = "Min 0 km";
+              cardioDraft.distanceLimitMsg = "Min 0 " + distanceUnitLabel();
               if (distWrap) distWrap.innerHTML = '<div id="cardio-dist-limit-msg" class="derived-inline-msg" role="status">' + esc(cardioDraft.distanceLimitMsg) + '</div>';
               persistActiveCardioDraft();
               return;
             }
             var nextDistTxt = distFilt.text;
-            cardioDraft.distanceLimitMsg = distFilt.hadInvalidChar ? "Min 0 km" : "";
+            cardioDraft.distanceLimitMsg = distFilt.hadInvalidChar ? ("Min 0 " + distanceUnitLabel()) : "";
             if (nextDistTxt !== "" && nextDistTxt !== ".") {
-              var distNum = parseFloat(nextDistTxt);
-              if (!isNaN(distNum) && distNum > MAX_CARDIO_DISTANCE_KM) {
-                nextDistTxt = String(MAX_CARDIO_DISTANCE_KM);
-                cardioDraft.distanceLimitMsg = "Max " + MAX_CARDIO_DISTANCE_KM + " km";
+              var distKm = distanceDisplayToKm(nextDistTxt);
+              if (!isNaN(distKm) && distKm > MAX_CARDIO_DISTANCE_KM) {
+                nextDistTxt = maxDistanceDisplay();
+                cardioDraft.distanceLimitMsg = "Max " + maxDistanceDisplay() + " " + distanceUnitLabel();
               }
             }
             if (inp.value !== nextDistTxt) inp.value = nextDistTxt;
-            cardioDraft.distanceStr = nextDistTxt;
+            cardioDraft.distanceStr = nextDistTxt === "" ? "" : String(distanceDisplayToKm(nextDistTxt));
             if (distWrap) {
               distWrap.innerHTML = cardioDraft.distanceLimitMsg
                 ? ('<div id="cardio-dist-limit-msg" class="derived-inline-msg" role="status">' + esc(cardioDraft.distanceLimitMsg) + '</div>')
