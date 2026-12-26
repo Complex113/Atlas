@@ -248,12 +248,12 @@ test('[34] daily_cap 429 on photo identify states that today limit is used up an
   await expect(page.locator('.photo-id-status.is-error')).toHaveText('Atlas is busy right now. Try again in a minute.');
 });
 
-test('[35] newest What\'s New entry is 1.10.2 with the four agreed sentences under Bug fixes, verbatim', async ({ page }, info) => {
+test('[35] the 1.10.2 What\'s New entry keeps the four agreed sentences under Bug fixes, verbatim', async ({ page }, info) => {
   cover(info, ['page:settings:whatsnew']);
   await settingsPage(page, 'whatsnew');
   await page.waitForTimeout(450);
   const newest = await page.evaluate(() => {
-    const entry = document.querySelector('.whats-new-entry');
+    const entry = document.querySelector('.whats-new-entry[data-version="1.10.2"]');
     if (!entry) return null;
     const g = entry.querySelector('.whats-new-group');
     const items = g ? [...g.querySelectorAll('li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()) : [];

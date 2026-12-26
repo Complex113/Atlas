@@ -1,4 +1,4 @@
-# Atlas (`v1.10.2`)
+# Atlas (`v1.10.3`)
 
 Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, a Cloudflare Worker (`worker/worker.js`) for Atlas Coach and Gemini vision photo matching, and a Playwright QA gate (`qa/`).
 
@@ -9,16 +9,16 @@ Coach & photo-match Worker: `https://ppl-coach.ahmedkassab2009.workers.dev/`
 
 | File | Key | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.10.2` |
-| `worker/worker.js` | `service: "ppl-coach", version` | `1.10.2` |
-| `.github/workflows/ios.yml` | `APP_VERSION` | `1.10.2` |
-| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `63` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `8310512220e85bb44d514899a1ae9ccf13c8e85e72aab3a3e7464752f04f502f` |
-| `widget/Info.plist` | `CFBundleShortVersionString` | `1.10.2` |
-| `widget/Info.plist` | `CFBundleVersion` | `63` |
+| `index.html` | `<meta id="meta-app-version">` | `1.10.3` |
+| `worker/worker.js` | `service: "ppl-coach", version` | `1.10.3` |
+| `.github/workflows/ios.yml` | `APP_VERSION` | `1.10.3` |
+| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `64` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `ec7b214918de00049257b0b8aafe833e101525e351ba15246cc44451150431b3` |
+| `widget/Info.plist` | `CFBundleShortVersionString` | `1.10.3` |
+| `widget/Info.plist` | `CFBundleVersion` | `64` |
 | `android/app/build.gradle` | `applicationId` / `namespace` | `com.ahmedkassab.atlas` / `com.ahmedkassab.pplrecomp` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `1.10.2` / `56` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.10.2` / `56` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `1.10.3` / `57` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.10.3` / `57` |
 
 ## Repository layout
 

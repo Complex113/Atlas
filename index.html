@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.10.2" />
+  <meta id="meta-app-version" name="app-version" content="1.10.3" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4252,6 +4252,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.10.3", date: "December 26, 2026", fixes: [
+          "Body weight is entered in the unit you are using, so a pound reading stays a pound reading.",
+          "The calorie line on a cardio session names your unit too.",
+          "The workout no longer ends in a band of empty space."
+        ] },
         { version: "1.10.2", date: "December 25, 2026", fixes: [
           "Pounds can be set as the default, and any exercise can override it.",
           "Empty sheets no longer hold blank lines, and the workout no longer ends in a gap.",
@@ -4604,6 +4609,12 @@
         return parts.join(".");
       }
 
+      // Some catalogue targets carry a build-time "[GAP PATCH]" marker. It is an authoring
+      // note, never something to show a lifter, so it is stripped wherever a target is read.
+      function displayTargetText(t) {
+        return String(t === undefined || t === null ? "" : t).replace(/\s*\[GAP PATCH\]/gi, "").trim();
+      }
+
       function formatKgValueInUnitWithCommas(kgVal, unit) {
         var n = Number(kgVal);
         if (!isFinite(n) || n <= 0) return "0";
@@ -4762,6 +4773,71 @@
         }
         return formatCleanNumber(st);
       }
+      // Body weight is stored in kilograms like every other weight. These helpers keep the
+      // field, its guard sentences and its cap in whichever unit the app is displaying.
+      function bodyWeightDisplayUnit() {
+        return resolveGlobalUnitSystem();
+      }
+
+      function bodyWeightDisplayBounds() {
+        var u = bodyWeightDisplayUnit();
+        return {
+          unit: u,
+          minDisp: formatKgValueInUnit(1, u),
+          maxDisp: formatKgValueInUnit(MAX_BODY_WEIGHT_KG, u),
+          minNum: parseFloat(formatKgValueInUnit(1, u)) || 1,
+          maxNum: parseFloat(formatKgValueInUnit(MAX_BODY_WEIGHT_KG, u)) || MAX_BODY_WEIGHT_KG
+        };
+      }
+
+      function bodyWeightDisplayToKg(rawStr) {
+        var canon = parseUnitInputToCanonicalKgString(rawStr, bodyWeightDisplayUnit());
+        return canon === "" ? NaN : parseFloat(canon);
+      }
+
+      function measureDisplayUnit() {
+        return resolveGlobalUnitSystem() === "lb" ? "in" : "cm";
+      }
+
+      function cmToDisplayValue(cmVal) {
+        var n = Number(cmVal);
+        if (!isFinite(n) || n <= 0) return "";
+        if (measureDisplayUnit() === "in") return String(Math.round((n / 2.54) * 100) / 100);
+        // two decimals: rounding a centimetre to one decimal would drift the stored reading
+        // every time the sheet was reopened and saved
+        return String(Math.round(n * 100) / 100);
+      }
+
+      function displayValueToCm(rawStr) {
+        var t = String(rawStr === undefined || rawStr === null ? "" : rawStr).trim();
+        if (t === "" || t === ".") return NaN;
+        var n = parseFloat(t);
+        if (!isFinite(n) || n < 0) return NaN;
+        if (measureDisplayUnit() === "in") return Math.round(n * 2.54 * 100) / 100;
+        return n;
+      }
+
+      function waistDisplayBounds() {
+        var u = measureDisplayUnit();
+        if (u === "in") return { unit: "in", minDisp: "0.4", maxDisp: "118.1", minNum: 0.4, maxNum: 118.1 };
+        return { unit: "cm", minDisp: "1", maxDisp: "300", minNum: 1, maxNum: 300 };
+      }
+
+      function heightDisplayBounds() {
+        var u = measureDisplayUnit();
+        if (u === "in") return { unit: "in", minDisp: "31.5", maxDisp: "102.4", minNum: 31.5, maxNum: 102.4 };
+        return { unit: "cm", minDisp: "80", maxDisp: "260", minNum: 80, maxNum: 260 };
+      }
+
+      function bodyWeightKgToDisplay(kgVal) {
+        var n = Number(kgVal);
+        if (!isFinite(n) || n <= 0) return "";
+        // Two decimals in kilograms: the shared formatter rounds to one, and rounding here
+        // would drift the stored reading every time the sheet was reopened and saved.
+        if (bodyWeightDisplayUnit() === "lb") return formatCleanNumber(kgNumToLbDisplayNum(n));
+        return String(Math.round(n * 100) / 100);
+      }
+
       var MAX_REPS = 999;
 
       function plural(n, singular, pluralWord) {
@@ -14381,7 +14457,7 @@
           var draftNoteVal = Object.prototype.hasOwnProperty.call(unsavedNoteDrafts, v.id) ? unsavedNoteDrafts[v.id] : noteText;
 
           var effUnit = resolveEffectiveVariantUnit(v);
-          var tagsHTML = (ex.target ? '<span class="target-label">' + esc(ex.target) + '</span>' : '') + '<span class="mini-tag">' + esc(v.equipment) + '</span>';
+          var tagsHTML = (displayTargetText(ex.target) ? '<span class="target-label">' + esc(displayTargetText(ex.target)) + '</span>' : '') + '<span class="mini-tag">' + esc(v.equipment) + '</span>';
           if (v.mode === "shift" && !singleVar) tagsHTML += '<span class="mini-tag is-shift">12h-Shift</span>';
           else if (v.mode !== "standard" && !singleVar) tagsHTML += '<span class="mini-tag is-alt">' + esc(VARIANT_LABELS[v.mode]) + '</span>';
           if (prHit) tagsHTML += '<span class="mini-tag is-pr">★ NEW PR</span>';
@@ -15818,7 +15894,7 @@
             '<div id="cardio-kcal-caption" class="tabular" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;text-align:center;">' +
               '<div style="color:#6ee7b7;font-weight:800;">' + measVal + ' kcal measured ' + renderCardioSourceBadgeHTML("measured") + '</div>' +
               (draft.kcalEstimate !== null && wKg !== null
-                ? '<div style="color:#94a3b8;">' + draft.kcalEstimate + ' kcal estimated (MET ' + tier.met.toFixed(1) + ' × 3.5 × ' + wKg + ' kg ÷ 200 × ' + minDisp + ' min)</div>'
+                ? '<div style="color:#94a3b8;">' + draft.kcalEstimate + ' kcal estimated (MET ' + tier.met.toFixed(1) + ' × 3.5 × ' + formatKgAmountInUnit(wKg, resolveGlobalUnitSystem()) + ' ÷ 200 × ' + minDisp + ' min)</div>'
                 : '') +
             '</div>'
           );
@@ -15844,7 +15920,7 @@
           );
         }
         var estVal = draft.kcalEstimate !== null ? draft.kcalEstimate : (minDisp > 0 ? computeMetCalories(tier.met, wKg, minDisp) : 0);
-        var mathLine = "MET " + tier.met.toFixed(1) + " × 3.5 × " + wKg + " kg ÷ 200 × " + minDisp + " min = " + (estVal !== null ? estVal : 0) + " kcal";
+        var mathLine = "MET " + tier.met.toFixed(1) + " × 3.5 × " + formatKgAmountInUnit(wKg, resolveGlobalUnitSystem()) + " ÷ 200 × " + minDisp + " min = " + (estVal !== null ? estVal : 0) + " kcal";
         return (
           '<div id="cardio-kcal-caption" class="tabular" style="font-size:11.5px;color:#cbd5e1;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;text-align:center;">' +
             '<span>' + esc(mathLine) + '</span>' +
@@ -17382,8 +17458,8 @@
 
           var bpParts = [];
           if (latestBody && latestBody.weightKg) bpParts.push(formatKgAmountInUnit(latestBody.weightKg, bodyDispUnit, false));
-          if (latestBody && latestBody.waistCm) bpParts.push(latestBody.waistCm + " cm waist");
-          if (prof.heightCm !== null && prof.heightCm >= MIN_PROFILE_HEIGHT_CM && prof.heightCm <= MAX_PROFILE_HEIGHT_CM) bpParts.push(prof.heightCm + " cm");
+          if (latestBody && latestBody.waistCm) bpParts.push(cmToDisplayValue(latestBody.waistCm) + " " + measureDisplayUnit() + " waist");
+          if (prof.heightCm !== null && prof.heightCm >= MIN_PROFILE_HEIGHT_CM && prof.heightCm <= MAX_PROFILE_HEIGHT_CM) bpParts.push(cmToDisplayValue(prof.heightCm) + " " + measureDisplayUnit());
           if (prof.birthYear !== null && prof.birthYear >= 1920 && prof.birthYear <= new Date().getFullYear() - 10) bpParts.push(String(prof.birthYear));
           var profSub = bpParts.length ? bpParts.join(" • ") : "Weight, waist, height and birth year";
 
@@ -17744,12 +17820,12 @@
                 '</div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;" class="tabular">' +
                   '<div>' +
-                    '<label for="body-weight-inp" class="section-cap">Weight (kg)</label>' +
-                    '<input id="body-weight-inp" type="text" inputmode="decimal" placeholder="e.g. 82.4" value="' + esc(latestBody && latestBody.weightKg ? String(latestBody.weightKg) : "") + '" class="glass-input" style="min-height:44px;height:44px;" />' +
+                    '<label for="body-weight-inp" class="section-cap">Weight (' + bodyWeightDisplayUnit() + ')</label>' +
+                    '<input id="body-weight-inp" type="text" inputmode="decimal" data-unit="' + bodyWeightDisplayUnit() + '" placeholder="e.g. ' + (bodyWeightDisplayUnit() === "lb" ? "181.9" : "82.4") + '" value="' + esc(latestBody && latestBody.weightKg ? bodyWeightKgToDisplay(latestBody.weightKg) : "") + '" class="glass-input" style="min-height:44px;height:44px;" />' +
                   '</div>' +
                   '<div>' +
-                    '<label for="body-waist-inp" class="section-cap">Waist (cm)</label>' +
-                    '<input id="body-waist-inp" type="text" inputmode="decimal" placeholder="e.g. 84.0" value="' + esc(latestBody && latestBody.waistCm ? String(latestBody.waistCm) : "") + '" class="glass-input" style="min-height:44px;height:44px;" />' +
+                    '<label for="body-waist-inp" class="section-cap">Waist (' + measureDisplayUnit() + ')</label>' +
+                    '<input id="body-waist-inp" type="text" inputmode="decimal" data-unit="' + measureDisplayUnit() + '" placeholder="e.g. ' + (measureDisplayUnit() === "in" ? "33.1" : "84.0") + '" value="' + esc(latestBody && latestBody.waistCm ? cmToDisplayValue(latestBody.waistCm) : "") + '" class="glass-input" style="min-height:44px;height:44px;" />' +
                   '</div>' +
                   '<button type="button" id="add-body-log-btn" data-action="add-body-log" class="glass-btn-accent" style="min-height:44px;height:44px;min-width:62px;padding:0 16px;border-radius:12px;font-size:12.5px;font-weight:800;">Log</button>' +
                 '</div>' +
@@ -17761,7 +17837,7 @@
                       bLog.slice(0, 6).map(function (b) {
                         return (
                           '<div class="glass-well tabular" style="padding:6px 8px 6px 12px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">' +
-                            '<span><strong>' + esc(formatShortDate(b.date)) + '</strong> • ' + (b.weightKg ? esc(formatKgAmountInUnit(b.weightKg, bodyDispUnit, false)) : "—") + (b.waistCm ? " • " + b.waistCm + " cm waist" : "") + '</span>' +
+                            '<span><strong>' + esc(formatShortDate(b.date)) + '</strong> • ' + (b.weightKg ? esc(formatKgAmountInUnit(b.weightKg, bodyDispUnit, false)) : "—") + (b.waistCm ? " • " + cmToDisplayValue(b.waistCm) + " " + measureDisplayUnit() + " waist" : "") + '</span>' +
                             '<button type="button" data-action="del-body-log" data-id="' + esc(String(b.id)) + '" aria-label="Delete check-in" class="glass-pill cardio-del-btn">×</button>' +
                           '</div>'
                         );
@@ -17778,10 +17854,10 @@
 
                 '<div class="glass-well tabular" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                    '<label for="profile-height-inp" class="section-cap" style="margin:0;">Height (cm)</label>' +
+                    '<label for="profile-height-inp" class="section-cap" style="margin:0;">Height (' + measureDisplayUnit() + ')</label>' +
                     (bmiVal !== null ? '<span id="profile-bmi-pill" class="mini-tag" style="color:var(--accent-hex);">BMI ' + bmiVal + '</span>' : '<span id="profile-bmi-pill" class="mini-tag" style="display:none;"></span>') +
                   '</div>' +
-                  '<input id="profile-height-inp" type="text" inputmode="decimal" placeholder="e.g. 178" value="' + esc(profP.heightCm !== null ? String(profP.heightCm) : "") + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
+                  '<input id="profile-height-inp" type="text" inputmode="decimal" data-unit="' + measureDisplayUnit() + '" placeholder="e.g. ' + (measureDisplayUnit() === "in" ? "70.1" : "178") + '" value="' + esc(profP.heightCm !== null ? cmToDisplayValue(profP.heightCm) : "") + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
                   '<div id="profile-height-limit-wrap">' + (profileHeightNotice ? '<div id="profile-height-limit-msg" class="derived-inline-msg" role="status">' + esc(profileHeightNotice) + '</div>' : '') + '</div>' +
                   '<div style="font-size:11px;color:#94a3b8;">shown as BMI, used in no estimate</div>' +
                 '</div>' +
@@ -18214,7 +18290,7 @@
                   '<span class="section-cap">Workout Logger View Density</span>' +
                   '<div class="seg-track" data-cols="2">' +
                     '<div class="seg-thumb" style="--idx:' + (state.density === "minimal" ? 1 : 0) + ';"></div>' +
-                    '<button type="button" data-action="set-density" data-val="pro" class="seg-btn ' + (state.density === "pro" ? "is-active" : "") + '">Pro Logger (kg × rep)</button>' +
+                    '<button type="button" data-action="set-density" data-val="pro" class="seg-btn ' + (state.density === "pro" ? "is-active" : "") + '">Pro Logger (' + resolveGlobalUnitSystem() + ' × rep)</button>' +
                     '<button type="button" data-action="set-density" data-val="minimal" class="seg-btn ' + (state.density === "minimal" ? "is-active" : "") + '">Minimal Focus</button>' +
                   '</div>' +
                 '</div>' +
@@ -20455,7 +20531,7 @@
               '<div class="grid-2" style="grid-template-columns:1.35fr 1fr;">' +
                 '<div>' +
                   '<label class="add-ex-field-lbl" for="edit-ex-target">Target</label>' +
-                  '<input id="edit-ex-target" type="text" data-edit-ex-field="target" class="glass-input add-ex-input" placeholder="Muscle or movement focus" value="' + esc(editExerciseDraft.target) + '"' + (isChangeMode ? ' readonly style="opacity:0.62;"' : '') + ' />' +
+                  '<input id="edit-ex-target" type="text" data-edit-ex-field="target" class="glass-input add-ex-input" placeholder="Muscle or movement focus" value="' + esc(displayTargetText(editExerciseDraft.target)) + '"' + (isChangeMode ? ' readonly style="opacity:0.62;"' : '') + ' />' +
                 '</div>' +
                 '<div>' +
                   '<label class="add-ex-field-lbl" for="edit-ex-unit">Load Unit</label>' +
@@ -20557,7 +20633,7 @@
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
               '<div style="min-width:0;">' +
                 '<span class="mini-tag is-shift">Slot ' + esc(swapDispLbl) + ' • 5 Joint-Matched Options</span>' +
-                '<h2 class="truncate" style="font-size:14.5px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(ex.target) + '</h2>' +
+                '<h2 class="truncate" style="font-size:14.5px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(displayTargetText(ex.target)) + '</h2>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
                 '<button type="button" data-action="cycle-swap-next" data-slot="' + esc(ex.slotId) + '" class="glass-btn-accent" style="height:34px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:700;">Next ↻</button>' +
@@ -22967,7 +23043,7 @@
           var svReps = normalizeRepRangeText(editExerciseDraft.repsText);
           var svEquip = VALID_ADDED_EQUIP.indexOf(editExerciseDraft.equipment) >= 0 ? editExerciseDraft.equipment : "Dumbbells";
           var svRir = normalizeRirText(editExerciseDraft.rir);
-          var svTarget = String(editExerciseDraft.target || "").trim().slice(0, 80);
+          var svTarget = displayTargetText(editExerciseDraft.target).slice(0, 80);
           var svCue = String(editExerciseDraft.cue || "").replace(/[\r\n]+/g, " ").trim().slice(0, 180);
           var svUnitOvr = normalizeVariantUnitOverride(editExerciseDraft.unit);
           var svEffUnit = svUnitOvr || resolveGlobalUnitSystem();
@@ -23960,7 +24036,8 @@
           var wstFilt = filterDecimalInputProgress(rawWstStr, 2);
           if (bwFilt.hadMinus) {
             if (wInp) wInp.value = "";
-            bodyCheckinNotice = "Min 1 kg";
+            var bwMinBounds = bodyWeightDisplayBounds();
+            bodyCheckinNotice = "Min " + bwMinBounds.minDisp + " " + bwMinBounds.unit;
             var bwWrap0 = document.getElementById("body-checkin-limit-wrap");
             if (bwWrap0) bwWrap0.innerHTML = '<div id="body-checkin-limit-msg" class="derived-inline-msg" role="status">' + esc(bodyCheckinNotice) + '</div>';
             triggerHaptic("warning");
@@ -23968,7 +24045,8 @@
           }
           if (wstFilt.hadMinus) {
             if (wstInp) wstInp.value = "";
-            bodyCheckinNotice = "Min 1 cm";
+            var wstMinB = waistDisplayBounds();
+            bodyCheckinNotice = "Min " + wstMinB.minDisp + " " + wstMinB.unit;
             var wstWrap0 = document.getElementById("body-checkin-limit-wrap");
             if (wstWrap0) wstWrap0.innerHTML = '<div id="body-checkin-limit-msg" class="derived-inline-msg" role="status">' + esc(bodyCheckinNotice) + '</div>';
             triggerHaptic("warning");
@@ -23976,32 +24054,35 @@
           }
           var bwFin = finalizeDecimalString(rawBwStr, 2);
           var wstFin = finalizeDecimalString(rawWstStr, 2);
-          var bwVal = bwFin !== "" ? parseFloat(bwFin) : NaN;
-          var wstVal = wstFin !== "" ? parseFloat(wstFin) : NaN;
+          var bwBoundsSave = bodyWeightDisplayBounds();
+          var bwVal = bwFin !== "" ? bodyWeightDisplayToKg(bwFin) : NaN;
+          var wstBoundsSave = waistDisplayBounds();
+          var wstVal = wstFin !== "" ? displayValueToCm(wstFin) : NaN;
           if (!isNaN(bwVal) && bwVal > MAX_BODY_WEIGHT_KG) {
             bwVal = MAX_BODY_WEIGHT_KG;
-            if (wInp) wInp.value = String(MAX_BODY_WEIGHT_KG);
+            if (wInp) wInp.value = bodyWeightKgToDisplay(MAX_BODY_WEIGHT_KG);
           }
           if (!isNaN(wstVal) && wstVal > MAX_BODY_WAIST_CM) {
             wstVal = MAX_BODY_WAIST_CM;
-            if (wstInp) wstInp.value = String(MAX_BODY_WAIST_CM);
+            if (wstInp) wstInp.value = cmToDisplayValue(MAX_BODY_WAIST_CM);
           }
           if (rawBwStr !== "" && (isNaN(bwVal) || bwVal < 1)) {
-            bodyCheckinNotice = "Min 1 kg";
+            bodyCheckinNotice = "Min " + bwBoundsSave.minDisp + " " + bwBoundsSave.unit;
             var bwWrap1 = document.getElementById("body-checkin-limit-wrap");
             if (bwWrap1) bwWrap1.innerHTML = '<div id="body-checkin-limit-msg" class="derived-inline-msg" role="status">' + esc(bodyCheckinNotice) + '</div>';
             triggerHaptic("warning");
             return;
           }
           if (rawWstStr !== "" && (isNaN(wstVal) || wstVal < 1)) {
-            bodyCheckinNotice = "Min 1 cm";
+            bodyCheckinNotice = "Min " + wstBoundsSave.minDisp + " " + wstBoundsSave.unit;
             var wstWrap1 = document.getElementById("body-checkin-limit-wrap");
             if (wstWrap1) wstWrap1.innerHTML = '<div id="body-checkin-limit-msg" class="derived-inline-msg" role="status">' + esc(bodyCheckinNotice) + '</div>';
             triggerHaptic("warning");
             return;
           }
           if (isNaN(bwVal) && isNaN(wstVal)) {
-            bodyCheckinNotice = "Enter weight (1–400 kg) or waist (1–300 cm)";
+            var bwEmptyBounds = bodyWeightDisplayBounds();
+            bodyCheckinNotice = "Enter weight (" + bwEmptyBounds.minDisp + "–" + bwEmptyBounds.maxDisp + " " + bwEmptyBounds.unit + ") or waist (" + wstBoundsSave.minDisp + "–" + wstBoundsSave.maxDisp + " " + wstBoundsSave.unit + ")";
             var bwWrap2 = document.getElementById("body-checkin-limit-wrap");
             if (bwWrap2) bwWrap2.innerHTML = '<div id="body-checkin-limit-msg" class="derived-inline-msg" role="status">' + esc(bodyCheckinNotice) + '</div>';
             triggerHaptic("warning");
@@ -25714,28 +25795,32 @@
         }
         if (inp && (inp.id === "body-weight-inp" || inp.id === "body-waist-inp")) {
           var isBwField = inp.id === "body-weight-inp";
-          var bMax = isBwField ? MAX_BODY_WEIGHT_KG : MAX_BODY_WAIST_CM;
+          var bBounds = isBwField ? bodyWeightDisplayBounds() : waistDisplayBounds();
+          var bMax = bBounds.maxNum;
+          var bMin = bBounds.minNum;
+          var bMaxTxt = bBounds.maxDisp;
+          var bMinTxt = bBounds.minDisp;
           var bFilt = filterDecimalInputProgress(inp.value, 2);
-          var bUnit = isBwField ? "kg" : "cm";
+          var bUnit = bBounds.unit;
           var bWrap = document.getElementById("body-checkin-limit-wrap");
           if (bFilt.hadMinus) {
             inp.value = "";
-            bodyCheckinNotice = "Min 1 " + bUnit;
+            bodyCheckinNotice = "Min " + bMinTxt + " " + bUnit;
           } else {
             var bTxt = bFilt.text;
             if (bTxt === "") {
-              bodyCheckinNotice = bFilt.hadInvalidChar ? ("Min 1 " + bUnit) : "";
+              bodyCheckinNotice = bFilt.hadInvalidChar ? ("Min " + bMinTxt + " " + bUnit) : "";
             } else if (bTxt === ".") {
-              bodyCheckinNotice = "Min 1 " + bUnit;
+              bodyCheckinNotice = "Min " + bMinTxt + " " + bUnit;
             } else {
               var bNum = parseFloat(bTxt);
               if (!isNaN(bNum) && bNum > bMax) {
-                bTxt = String(bMax);
-                bodyCheckinNotice = "Max " + bMax + " " + bUnit + " — set to " + bMax + " " + bUnit;
-              } else if (!isNaN(bNum) && bNum < 1) {
-                bodyCheckinNotice = "Min 1 " + bUnit;
+                bTxt = bMaxTxt;
+                bodyCheckinNotice = "Max " + bMaxTxt + " " + bUnit + " — set to " + bMaxTxt + " " + bUnit;
+              } else if (!isNaN(bNum) && bNum < bMin) {
+                bodyCheckinNotice = "Min " + bMinTxt + " " + bUnit;
               } else {
-                bodyCheckinNotice = bFilt.hadInvalidChar ? ("Min 1 " + bUnit) : "";
+                bodyCheckinNotice = bFilt.hadInvalidChar ? ("Min " + bMinTxt + " " + bUnit) : "";
               }
             }
             if (inp.value !== bTxt) inp.value = bTxt;
@@ -25752,33 +25837,35 @@
             state.profile = { heightCm: null, birthYear: null, sex: null };
           }
           if (inp.id === "profile-height-inp") {
-            var hFilt = filterDecimalInputProgress(inp.value, 1);
+            var hB = heightDisplayBounds();
+            var hRangeTxt = "Min " + hB.minDisp + " " + hB.unit + " (range " + hB.minDisp + "–" + hB.maxDisp + " " + hB.unit + ")";
+            var hFilt = filterDecimalInputProgress(inp.value, 2);
             var hWrap = document.getElementById("profile-height-limit-wrap");
             if (hFilt.hadMinus) {
               inp.value = "";
               state.profile.heightCm = null;
-              profileHeightNotice = "Min 80 cm (range 80–260 cm)";
+              profileHeightNotice = hRangeTxt;
             } else {
               var hTxt = hFilt.text;
               if (hTxt === "") {
                 state.profile.heightCm = null;
-                profileHeightNotice = hFilt.hadInvalidChar ? "Min 80 cm (range 80–260 cm)" : "";
+                profileHeightNotice = hFilt.hadInvalidChar ? hRangeTxt : "";
               } else if (hTxt === ".") {
                 state.profile.heightCm = null;
-                profileHeightNotice = "Min 80 cm (range 80–260 cm)";
+                profileHeightNotice = hRangeTxt;
               } else {
-                var hVal = parseFloat(hTxt);
-                if (hVal > MAX_PROFILE_HEIGHT_CM) {
-                  hTxt = String(MAX_PROFILE_HEIGHT_CM);
+                var hCm = displayValueToCm(hTxt);
+                if (hCm > MAX_PROFILE_HEIGHT_CM) {
+                  hTxt = cmToDisplayValue(MAX_PROFILE_HEIGHT_CM);
                   state.profile.heightCm = MAX_PROFILE_HEIGHT_CM;
-                  profileHeightNotice = "Max 260 cm — set to 260 cm";
-                } else if (hVal < MIN_PROFILE_HEIGHT_CM) {
+                  profileHeightNotice = "Max " + hB.maxDisp + " " + hB.unit + " — set to " + hB.maxDisp + " " + hB.unit;
+                } else if (hCm < MIN_PROFILE_HEIGHT_CM) {
                   // a typed value is never discarded: keep it, and let the sentence speak
-                  state.profile.heightCm = Math.round(hVal * 10) / 10;
-                  profileHeightNotice = "Min 80 cm (range 80–260 cm)";
+                  state.profile.heightCm = Math.round(hCm * 100) / 100;
+                  profileHeightNotice = hRangeTxt;
                 } else {
-                  state.profile.heightCm = Math.round(hVal * 10) / 10;
-                  profileHeightNotice = hFilt.hadInvalidChar ? "Min 80 cm (range 80–260 cm)" : "";
+                  state.profile.heightCm = Math.round(hCm * 100) / 100;
+                  profileHeightNotice = hFilt.hadInvalidChar ? hRangeTxt : "";
                 }
               }
               if (inp.value !== hTxt) inp.value = hTxt;
@@ -26223,18 +26310,22 @@
         }
         if (inp && (inp.id === "body-weight-inp" || inp.id === "body-waist-inp")) {
           var isBwChg = inp.id === "body-weight-inp";
-          var bMaxChg = isBwChg ? MAX_BODY_WEIGHT_KG : MAX_BODY_WAIST_CM;
-          var bUnitChg = isBwChg ? "kg" : "cm";
+          var bBoundsChg = isBwChg ? bodyWeightDisplayBounds() : waistDisplayBounds();
+          var bMaxChg = bBoundsChg.maxNum;
+          var bMinChg = bBoundsChg.minNum;
+          var bMaxTxtChg = bBoundsChg.maxDisp;
+          var bMinTxtChg = bBoundsChg.minDisp;
+          var bUnitChg = bBoundsChg.unit;
           var bfChg = filterDecimalInputProgress(inp.value, 2);
           if (bfChg.hadMinus) {
             inp.value = "";
-            bodyCheckinNotice = "Min 1 " + bUnitChg;
+            bodyCheckinNotice = "Min " + bMinTxtChg + " " + bUnitChg;
           } else if (bfChg.text !== "") {
             var settledBody = finalizeDecimalString(bfChg.text, 2);
             var sbNum = parseFloat(settledBody);
             if (!isNaN(sbNum) && sbNum > bMaxChg) {
-              settledBody = String(bMaxChg);
-              bodyCheckinNotice = "Max " + bMaxChg + " " + bUnitChg + " — set to " + bMaxChg + " " + bUnitChg;
+              settledBody = bMaxTxtChg;
+              bodyCheckinNotice = "Max " + bMaxTxtChg + " " + bUnitChg + " — set to " + bMaxTxtChg + " " + bUnitChg;
             }
             if (inp.value !== settledBody) inp.value = settledBody;
           }
@@ -26250,27 +26341,26 @@
           if (!state.profile || typeof state.profile !== "object") {
             state.profile = { heightCm: null, birthYear: null, sex: null };
           }
-          var hfChg = filterDecimalInputProgress(inp.value, 1);
+          var hBoundsChg = heightDisplayBounds();
+          var hfChg = filterDecimalInputProgress(inp.value, 2);
           var hWrapChg = document.getElementById("profile-height-limit-wrap");
           if (hfChg.hadMinus) {
             inp.value = "";
             state.profile.heightCm = null;
-            profileHeightNotice = "Min 80 cm (range 80–260 cm)";
+            profileHeightNotice = "Min " + hBoundsChg.minDisp + " " + hBoundsChg.unit + " (range " + hBoundsChg.minDisp + "–" + hBoundsChg.maxDisp + " " + hBoundsChg.unit + ")";
           } else if (hfChg.text !== "") {
-            var settledH = finalizeDecimalString(hfChg.text, 1);
-            var shNum = parseFloat(settledH);
-            if (!isNaN(shNum) && shNum > MAX_PROFILE_HEIGHT_CM) {
-              settledH = String(MAX_PROFILE_HEIGHT_CM);
+            var settledH = finalizeDecimalString(hfChg.text, 2);
+            var shCm = displayValueToCm(settledH);
+            if (!isNaN(shCm) && shCm > MAX_PROFILE_HEIGHT_CM) {
               state.profile.heightCm = MAX_PROFILE_HEIGHT_CM;
-              profileHeightNotice = "Max 260 cm — set to 260 cm";
-            } else if (!isNaN(shNum) && shNum < MIN_PROFILE_HEIGHT_CM) {
+              settledH = cmToDisplayValue(MAX_PROFILE_HEIGHT_CM);
+              profileHeightNotice = "Max " + hBoundsChg.maxDisp + " " + hBoundsChg.unit + " — set to " + hBoundsChg.maxDisp + " " + hBoundsChg.unit;
+            } else if (!isNaN(shCm) && shCm < MIN_PROFILE_HEIGHT_CM) {
               // the typed height stays in the field and in state, with the sentence explaining the range
-              state.profile.heightCm = Math.round(shNum * 10) / 10;
-              settledH = String(state.profile.heightCm);
-              profileHeightNotice = "Min 80 cm (range 80–260 cm)";
-            } else if (!isNaN(shNum)) {
-              state.profile.heightCm = Math.round(shNum * 10) / 10;
-              settledH = String(state.profile.heightCm);
+              state.profile.heightCm = Math.round(shCm * 100) / 100;
+              profileHeightNotice = "Min " + hBoundsChg.minDisp + " " + hBoundsChg.unit + " (range " + hBoundsChg.minDisp + "–" + hBoundsChg.maxDisp + " " + hBoundsChg.unit + ")";
+            } else if (!isNaN(shCm)) {
+              state.profile.heightCm = Math.round(shCm * 100) / 100;
             }
             if (inp.value !== settledH) inp.value = settledH;
           }
@@ -26639,7 +26729,9 @@
         }
         var id = el.id || "";
         if (id === "body-weight-inp" || id === "body-waist-inp") {
-          bodyCheckinNotice = id === "body-weight-inp" ? "Min 1 kg" : "Min 1 cm";
+          var bwBlurB = bodyWeightDisplayBounds();
+          var wstBlurB = waistDisplayBounds();
+          bodyCheckinNotice = id === "body-weight-inp" ? ("Min " + bwBlurB.minDisp + " " + bwBlurB.unit) : ("Min " + wstBlurB.minDisp + " " + wstBlurB.unit);
           var bwWrap = document.getElementById("body-checkin-limit-wrap");
           if (bwWrap) bwWrap.innerHTML = '<div id="body-checkin-limit-msg" class="derived-inline-msg" role="status">' + esc(bodyCheckinNotice) + '</div>';
           return;
@@ -28831,7 +28923,7 @@
           parts.push(prof.sex);
         }
         if (prof.heightCm !== null) {
-          parts.push(formatCleanNumber(prof.heightCm) + " cm");
+          parts.push(cmToDisplayValue(prof.heightCm) + " " + measureDisplayUnit());
         }
         if (!parts.length) return "Profile: not set.";
         return "Profile: " + parts.join(", ") + ".";
@@ -29153,7 +29245,7 @@
               '</div>' +
             '</div>' +
             '<p class="coach-feed-body">' + esc(rev.review) + '</p>' +
-            (rev.target ? ('<p class="coach-feed-next"><strong>Next time:</strong> ' + esc(rev.target) + '</p>') : '') +
+            (displayTargetText(rev.target) ? ('<p class="coach-feed-next"><strong>Next time:</strong> ' + esc(displayTargetText(rev.target)) + '</p>') : '') +
           '</div>';
       }
 
@@ -30223,9 +30315,9 @@
     "interval-work-inp": { kind: "int", floor: 5, ceiling: 3600, unit: " s", required: true },
     "interval-rest-inp": { kind: "int", floor: 0, ceiling: 1800, unit: " s", required: true },
     "interval-rounds-inp": { kind: "int", floor: 1, ceiling: 99, unit: " rounds", singularUnit: " round", required: true },
-    "body-weight-inp": { kind: "dec", floor: 1, ceiling: 400, unit: " kg" },
-    "body-waist-inp": { kind: "dec", floor: 1, ceiling: 300, unit: " cm" },
-    "profile-height-inp": { kind: "dec", floor: 80, ceiling: 260, unit: " cm" },
+    "body-weight-inp": { kind: "dec", floor: 1, ceiling: 400, unit: " kg", floorLb: 2.2, ceilingLb: 881.8 },
+    "body-waist-inp": { kind: "dec", floor: 1, ceiling: 300, unit: " cm", floorLb: 0.4, ceilingLb: 118.1, unitIn: " in" },
+    "profile-height-inp": { kind: "dec", floor: 80, ceiling: 260, unit: " cm", floorLb: 31.5, ceilingLb: 102.4, unitIn: " in" },
     "profile-birthyear-inp": { kind: "int", floor: 1920, ceiling: 2016, unit: "" }
   };
 
@@ -30390,6 +30482,19 @@
     };
   }
 
+  // A field can declare the same limit in a second display unit; body weight is capped at
+  // 400 kg, which is 881.8 lb, and the sentence has to quote the unit the field is showing.
+  function policyBoundsFor(pol, el) {
+    var lb = !!(el && el.getAttribute && el.getAttribute("data-unit") === "lb");
+    if (lb && pol.ceilingLb !== undefined) {
+      return {
+        floor: pol.floorLb !== undefined ? pol.floorLb : pol.floor,
+        ceiling: pol.ceilingLb
+      };
+    }
+    return { floor: pol.floor, ceiling: pol.ceiling };
+  }
+
   function unitFor(pol, n, el) {
     if (n === 1 && pol.singularUnit !== undefined) return pol.singularUnit;
     var u = pol.unit || "";
@@ -30462,15 +30567,16 @@
     }
     var num = parseFloat(v);
     if (!isFinite(num)) return "";
-    if (num > pol.ceiling) {
-      var cu = unitFor(pol, pol.ceiling, el);
-      return "Max " + pol.ceiling + cu + " — set to " + pol.ceiling + cu + ".";
+    var bounds = policyBoundsFor(pol, el);
+    if (num > bounds.ceiling) {
+      var cu = unitFor(pol, bounds.ceiling, el);
+      return "Max " + bounds.ceiling + cu + " — set to " + bounds.ceiling + cu + ".";
     }
-    if (num < pol.floor) {
-      var fu = unitFor(pol, pol.floor, el);
-      var cu2 = unitFor(pol, pol.ceiling, el);
-      var acceptLow = (pol.singularUnit !== undefined && pol.floor === 1) ? (pol.floor + fu) : String(pol.floor);
-      return "Min " + pol.floor + fu + " — this field accepts " + acceptLow + " to " + pol.ceiling + cu2 + ".";
+    if (num < bounds.floor) {
+      var fu = unitFor(pol, bounds.floor, el);
+      var cu2 = unitFor(pol, bounds.ceiling, el);
+      var acceptLow = (pol.singularUnit !== undefined && bounds.floor === 1) ? (bounds.floor + fu) : String(bounds.floor);
+      return "Min " + bounds.floor + fu + " — this field accepts " + acceptLow + " to " + bounds.ceiling + cu2 + ".";
     }
     return "";
   }
@@ -30522,7 +30628,8 @@
     }
     var num = parseFloat(v);
     if (!isFinite(num)) return false;
-    return num >= pol.floor && num <= pol.ceiling;
+    var bounds = policyBoundsFor(pol, el);
+    return num >= bounds.floor && num <= bounds.ceiling;
   }
 
   function slotFor(h) {
@@ -30550,7 +30657,7 @@
     // The message line is reserved whether or not it is speaking.
     if (h.host.closest && h.host.closest(".modal-card")) {
       slot.setAttribute("data-num-reserve", "1");
-      if (!slot.style.minHeight) slot.style.minHeight = "46px";
+      if (!slot.style.minHeight) slot.style.minHeight = "54px";
     }
     if (h.after && h.after.parentElement === h.host) {
       // the row keeps its own lines together and in field order: a line is anchored to
@@ -30936,10 +31043,11 @@
       }
       if (out !== raw) el.value = out;
       var num = parseFloat(out);
-      if (isFinite(num) && num > pol.ceiling) {
-        el.value = String(pol.ceiling);
-        var cu = unitFor(pol, pol.ceiling, el);
-        refused = "Max " + pol.ceiling + cu + " — set to " + pol.ceiling + cu + ".";
+      var liveBounds = policyBoundsFor(pol, el);
+      if (isFinite(num) && num > liveBounds.ceiling) {
+        el.value = String(liveBounds.ceiling);
+        var cu = unitFor(pol, liveBounds.ceiling, el);
+        refused = "Max " + liveBounds.ceiling + cu + " — set to " + liveBounds.ceiling + cu + ".";
         clampNote[key] = { msg: refused, value: String(el.value) };
       } else if (pol.maxLen && out.length > pol.maxLen) {
         el.value = out.slice(0, pol.maxLen);
