@@ -350,16 +350,23 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.3',
+    version: '1.11.4',
     groups: [
+      {
+        key: 'features',
+        label: 'Features',
+        items: [
+          'Guided setup now starts with your training goal — Build muscle, Lose fat, Get stronger, General fitness, or Sport performance — editable anytime in Settings so Atlas coaches to your priorities.',
+          'Low-Fatigue Day replaces the shift track for any day you are run down, travelling, or short of sleep, swapping heavy free-weight lifts to spine- and nervous-system-friendly machines per session.',
+          'The Health flags card in Body & profile can now be skipped and restored anytime from Settings, and Auto-scroll to Last Set can be turned off alongside Auto-fill Sets from Target.',
+        ],
+      },
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'The four-second welcome screen is restored; tapping to skip finishes cleanly while the reopen scroll glides to your last set, without leaking taps to controls underneath.',
-          'Every confirmation and warning now opens as a centred pop-up card with side-by-side buttons over a gently dimmed screen rather than a bottom sheet.',
-          'Set numbers, Ask Atlas, close buttons, notification dismiss, scroll-to-top, the deload switch and post-lift cardio controls all meet the 44-point touch-target floor.',
-          "Asking Atlas about rest between sets on today's workout leads with the exact rest printed on that exercise's card, and the 840-pixel paused bar stays on one row.",
+          'Pausing a session keeps every quick-strip icon visible, styles Reset as a full pill matching its neighbours, and holds a single uncut row at 840 pixels wide both idle and paused.',
+          'Set numbers, Ask Atlas, prescription pills, and confirmation buttons draw full 44-point boxes across every card, and reopening after finishing a workout starts at the top of the next workout.',
         ],
       },
     ],
@@ -805,7 +812,7 @@ test('[67] every pill and chip contains its own content, and the quick strip hol
       expect(r.bad, unit + ' ' + w + ': ' + JSON.stringify(r.bad)).toEqual([]);
       expect(r.rows, unit + ' ' + w + ': the strip must hold one row').toBe(1);
       expect(r.stripOver, unit + ' ' + w + ': the strip must not overflow').toBeLessThanOrEqual(1);
-      if (w === 390) expect(r.labels.join('|')).toBe('Start|Fresh Track|Warm-Up');
+      if (w === 390) expect(r.labels.join('|')).toBe('Start|Low-Fatigue|Warm-Up');
       // the Deload control lives in the cycle card's panel as the app's own switch
       await page.click('#trig-workout');
       await page.waitForTimeout(500);

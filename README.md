@@ -1,4 +1,4 @@
-# Atlas (`v1.11.3`)
+# Atlas (`v1.11.4`)
 
 Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, a Cloudflare Worker (`worker/worker.js`) for Atlas Coach and Gemini vision photo matching, and a Playwright QA gate (`qa/`).
 
@@ -9,20 +9,20 @@ Coach & photo-match Worker: `https://ppl-coach.ahmedkassab2009.workers.dev/`
 
 | File | Key | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.11.3` |
-| `worker/worker.js` | `service: "ppl-coach", version` | `1.11.3` |
-| `.github/workflows/ios.yml` | `APP_VERSION` | `1.11.3` |
-| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `71` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `8a7a1845a938ce453bcd1700d0c69c99195a0ee25fa61d810452ca005c8dd13e` |
-| `widget/Info.plist` | `CFBundleShortVersionString` | `1.11.3` |
-| `widget/Info.plist` | `CFBundleVersion` | `71` |
+| `index.html` | `<meta id="meta-app-version">` | `1.11.4` |
+| `worker/worker.js` | `service: "ppl-coach", version` | `1.11.4` |
+| `.github/workflows/ios.yml` | `APP_VERSION` | `1.11.4` |
+| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `72` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `fe0b939ce2961298436e5a400a540810c19f4eedaae10a5151928ca06784e53f` |
+| `widget/Info.plist` | `CFBundleShortVersionString` | `1.11.4` |
+| `widget/Info.plist` | `CFBundleVersion` | `72` |
 | `android/app/build.gradle` | `applicationId` / `namespace` | `com.ahmedkassab.atlas` / `com.ahmedkassab.pplrecomp` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `1.11.3` / `64` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.11.3` / `64` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `1.11.4` / `65` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.11.4` / `65` |
 
 ## Repository layout
 
-- `index.html` — Complete single-file web application (10 training programmes, Fresh & Post-12h Shift tracks, linear and 5/3/1 wave progression, 2011 Compendium Cardio logger, Zone 2 LISS finisher synced to Cardio, closed-set and open-set photo identification, Tools suite, Backup Vault, and single-writer numeric field engine). Persists state locally under `ppl_ab_recomp_state_v8`.
+- `index.html` — Complete single-file web application (10 training programmes, Standard & Low-Fatigue Day tracks, linear and 5/3/1 wave progression, 2011 Compendium Cardio logger, Zone 2 LISS finisher synced to Cardio, closed-set and open-set photo identification, Tools suite, Backup Vault, and single-writer numeric field engine). Persists state locally under `ppl_ab_recomp_state_v8`.
 - `worker/worker.js` — Deployed ES module Cloudflare Worker (`ppl-coach`) serving verified exercise illustrations (`media`), closed-set exercise & cardio photo matching (`identify`), LISS equipment naming (`identify-machine`), live set notes (`note`), coach chat, and scrubbed client error telemetry (`error` / `GET /errors`).
 - `coach-shell.swift`, `capacitor.config.json`, `App.entitlements`, `widget/` — iOS Capacitor 9 bridge (`CoachBridgeViewController`) and WidgetKit Live Activity extension (`AtlasWidgetExtension`). `coach-shell.swift` is locked at `27,313` bytes (SHA-256 `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd`) and registers `pplCoachProxy`, `atlasRest`, `atlasIcon`, `atlasHaptics`, and `atlasWidget`.
 - `android/` — Kotlin WebView wrapper (`compileSdk 36`, `minSdk 24`, `targetSdk 34`) registering `AtlasAndroid` and `AtlasHealthNative` (`HealthBridge.kt`) backed by `androidx.health.connect:connect-client:1.1.0` for on-device heart rate, calories, distance, and workout reads.

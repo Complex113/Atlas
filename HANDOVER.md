@@ -1,35 +1,56 @@
-# Atlas `1.11.3` Handover
+# Atlas `1.11.4` Handover — General-Public Release
 
 ## Version & Integrity Pins
 
 | File | Pin / Field | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.11.3` |
-| `index.html` | `WHATS_NEW[0].version` | `"1.11.3"` |
-| `index.html` | Byte size | `1739872` bytes |
-| `index.html` | SHA-256 | `8a7a1845a938ce453bcd1700d0c69c99195a0ee25fa61d810452ca005c8dd13e` |
-| `coach-shell.swift` | SHA-256 (locked) | `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd` (`27,313` bytes) |
-| `worker/worker.js` | Comment header & `service: "ppl-coach", version` | `1.11.3` |
-| `.github/workflows/ios.yml` | `APP_VERSION` / `BUILD_NUMBER` / `EXPECTED` | `'1.11.3'` / `'71'` / `8a7a1845a938ce453bcd1700d0c69c99195a0ee25fa61d810452ca005c8dd13e` |
-| `widget/Info.plist` | `CFBundleShortVersionString` / `CFBundleVersion` | `1.11.3` / `71` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `"1.11.3"` / `64` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `'1.11.3'` / `'64'` |
+| `index.html` | `<meta id="meta-app-version">` | `1.11.4` |
+| `index.html` | `WHATS_NEW[0].version` | `"1.11.4"` |
+| `index.html` | Byte size | `1750213` bytes |
+| `index.html` | SHA-256 | `fe0b939ce2961298436e5a400a540810c19f4eedaae10a5151928ca06784e53f` |
+| `coach-shell.swift` | SHA-256 (locked, untouched) | `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd` (`27,313` bytes) |
+| `worker/worker.js` | Comment header & `service: "ppl-coach", version` | `1.11.4` |
+| `.github/workflows/ios.yml` | `APP_VERSION` / `BUILD_NUMBER` / `EXPECTED` | `'1.11.4'` / `'72'` / `fe0b939ce2961298436e5a400a540810c19f4eedaae10a5151928ca06784e53f` |
+| `widget/Info.plist` | `CFBundleShortVersionString` / `CFBundleVersion` | `1.11.4` / `72` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `"1.11.4"` / `65` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `'1.11.4'` / `'65'` |
 
-## Summary of `1.11.3` Changes
+## Summary of `1.11.4` General-Public Changes (Items 1–9)
 
-0. **Four-Second Welcome Splash Restored (`4.0 s` / `1.4 s` Reduced Motion)**:
-   - Restored the `4.0 s` (`4040 ms` fallback timer) `#welcome-splash` choreography (`1.4 s` / `1420 ms` under `prefers-reduced-motion: reduce`), while keeping the reopen scroll synced to start ~`50 ms` after `#welcome-splash` leaves (whether automatically after `4 s` or immediately upon user tap).
-1. **Splash-Dismissal Taps Never Cancel Reopen Scroll**:
-   - Decoupled launch reopen-scroll cancellation from tap gestures: tapping `#welcome-splash` at any point (early, mid-hold, or during the final fade) only dismisses the splash while `animateLaunchScrollToElement` glides to `state.lastInput`.
-   - Reopen-scroll cancellation now arms only after `launchScrollAnimActive` has begun and `#welcome-splash` is completely gone (`welcomeFullyGone`), responding strictly to real user scroll/drag intent (`wheel`, `>= 8 px` vertical / `>= 12 px` horizontal touch or pointer drag started post-splash, or scroll keys).
-2. **Splash Consumes Taps Throughout Its Entire Hold & Dismissal Fade**:
-   - Kept `#welcome-splash` active in `isWelcomeSplashCurrentlyUp()` across the entire keyframe fade and `.is-fast-exit` transition until `.is-gone` is applied, holding capture-phase gesture swallowing across `pointerdown`, `touchstart`, `mousedown`, `pointerup`, `touchend`, `mouseup`, and `click` so no tap can reach `Start`, `#trig-workout`, or any control underneath.
-3. **Confirmations and Warnings Open as Centred Pop-Ups (Not Bottom Sheets)**:
-   - Added `isConfirmModalKind()` and `#modal-portal.is-confirm-dialog` styling (`align-items: center; justify-content: center; background: rgba(3, 7, 15, 0.54); backdrop-filter: blur(4px)`), keeping the underlying screen clearly visible and gently dimmed with a centred pop-up card (`max-width: min(400px, calc(100vw - 24px))`) and side-by-side `>= 44 px` action buttons fitting completely inside `320 px` viewports.
-   - Removed legacy `.classList.remove("is-centered")` overrides on `swap-confirm`, `edit-confirm`, and `cycle-switch-confirm`, and converted inline 2-tap destructive warnings (`clear-day-confirm`, `restore-day-confirm`, `restore-program-confirm`, `delete-snapshots-confirm`, `reset-all-confirm`, `discard-cardio-draft-confirm`, `cancel-cardio-confirm`) into centred confirmation pop-up cards while leaving full pickers and sheets untouched.
-4. **Remaining 11 Controls Raised to `>= 44 × 44` (Real `elementFromPoint` Hit Areas & Zero Scale Shrink)**:
-   - `.set-num-btn` (`z-index: 3`, `::after { inset: -8px -16px }`), `.how-to-btn` (`28 px` pill, `14 px` corner gap, `::after { inset: -10px -4px }`), `.glass-close-btn` (`44 × 44` across `#coach-close`, `#sheet-workout` close, and `.modal-hdr` close, including `<= 359 px`), `#island-toast-close`, `#scroll-top-btn`, `#sheet-deload-btn`, `.liss-equip-manage-btn` (`+ Add Machine`), `.seg-track.liss-mode-track .seg-btn`, and `[data-action="liss-dur"]` (`15m` / `20m` / `Custom`) all clear `>= 44 × 44` from frame 1.
-5. **Coach Rest Answers Match the Card's Printed Rest Badge**:
-   - Updated `buildCoachSnapshot()` in `index.html` to emit `Math.round(ex.restSec * state.restScale)` in every `SLOT` header and added `extractSlotRestContextNote()` + `SYSTEM_PROMPT` rules in `worker/worker.js` so rest questions for today's lifts lead with the exact printed card rest figure without contradictory `"two to three minutes"` general ranges.
-6. **Single-Row Paused Quick-Strip at `840 px` Wide**:
-   - Styled `#view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"]` at `840–1199 px` with `flex-wrap: nowrap`, `gap: 4px`, `84 px` `Resume`, `>= 48 px` `Reset`, `>= 44 px` `Track` and `Warm-Up`, and `11 px` (`--fs-caption2`) labels — fitting all 4 controls on 1 row clear of `#exercise-deck`.
+1. **Lifter's Goal Becomes a Choice (`state.profile.goal`)**:
+   - Added Goal as **Step 1 of 5** in guided onboarding (`What is your main goal?`) ahead of the days-per-week step, with the exact five options: **Build muscle**, **Lose fat**, **Get stronger**, **General fitness**, and **Sport performance**.
+   - Stored on `state.profile.goal` via `normalizeLifterGoal()` in `sanitizeProfileObject()`, defaulting to **`General fitness`** when onboarding is skipped or when loading an existing save without a goal.
+   - Editable anytime in **Settings → Training & Rest** (`data-action="set-lifter-goal"`).
+   - Emitted in `buildCoachSnapshot()` as `Goal: <choice>.` ahead of `Programme:`, and read by `SYSTEM_PROMPT` in `worker/worker.js` so coaching priorities and guardrails adapt per goal (never telling a **Lose fat** lifter that scale weight does not matter; never coaching a **Sport performance** lifter as if on a bodybuilding split).
+2. **Low-Fatigue Day Replaces the Shift Track**:
+   - Renamed the per-session machine-substitution track everywhere visible to **Low-Fatigue Day** (`Low-Fatigue` / `Low-Fatigue ON` in `#train-quick-strip`, `Low-Fatigue Day` in swap sheets, exercise cards, logbook chips, chart legend, Settings, CSV export, and `Track: low-fatigue day (machine track).` in `buildCoachSnapshot()`).
+   - Removed every visible and prompt mention of shifts, rosters, and 12-hour days across `worker/worker.js` and `index.html` while keeping historical `WHATS_NEW` records and persisted storage keys (`shiftMode`, `__shift`, `data-shift`, `ppl_ab_recomp_state_v8`, `ORIGIN_RE`) 100% backward-compatible.
+3. **Second-Person Coaching Voice (`"you"` / `"your"`)**:
+   - Rewrote `SYSTEM_PROMPT`, `REVIEW_SYSTEM_PROMPT`, and `NOTE_SYSTEM_PROMPT` in `worker/worker.js` to second person (`"you"`, `"your"`), removing every hardcoded `"he"`, `"him"`, and `"his"` (using profile sex or neutral wording if third person is ever needed).
+4. **"Recomp" Removed from Visible Copy**:
+   - Replaced the four visible recomposition strings (`#hdr-brand-sub` -> `"Liquid Glass • Strength & Conditioning"`, `"Recomp Delta:"` -> `"Check-In Change:"`, `"Body Recomposition Check-In"` + subtitle -> `"Body Check-In"` + `"Weight is used to estimate calories. Tracking waist alongside weight shows body-composition change over time."`, and `"Recomp check-in logged"` -> `"Body check-in logged"`) without changing card inputs or delta maths.
+5. **Skippable Health Flags Card**:
+   - Added a `44 pt` **Skip** button (`#skip-health-flags-btn`) on `#profile-health-flags-section` in **Tools → Body & profile**, persisting `state.profile.healthFlagsSkipped = true`, hiding the card cleanly, omitting health flags from `buildCoachSnapshot()` while skipped, and exposing **Show card** (`#restore-health-flags-btn`) in **Settings → Atlas Coach** while keeping the three coarse questions and hard no-diagnosis / no-dosing rules intact.
+6. **Universal `>= 44 × 44` Drawn-Box Touch Targets**:
+   - Raised `.set-num-btn` (`44 × 44` across Push A, Legs A, and every card and breakpoint), `.how-to-btn` (`Ask Atlas`, uniform `44 px` height across every card), `button.rx-pill`, `.prev-btn`, `.seg-btn`, `.cycle-filter-pill`, `.toast-action-btn`, `[data-action="quick-rest"]`, `[data-action="coach-clear"]`, `[data-action="delete-history"]`, and confirmation pop-up buttons (`min-height: 48px`) to genuine `>= 44 × 44` drawn `getBoundingClientRect()` boxes.
+7. **Single-Row `#train-quick-strip` at `840 px` Wide (Both Idle & Paused)**:
+   - Removed stale wrap behaviour and expanded the `840–1199 px` Train left command rail to `span 11` (`~350.5 px` at `840 px`, still `24 px` clear of `#exercise-deck` at `column 12`) so both the 3-pill idle strip (`Start`, `Low-Fatigue`, `Warm-Up`) and the 4-pill paused strip (`Resume`, `Reset`, `Low-Fatigue` / `Low-Fatigue ON`, `Warm-Up`) lay out on **one row** with uncut labels, visible icons, `>= 44 × 44` boxes, `>= 11 px` type, and `0 px` overflow.
+8. **Quick-Strip Icons Survive Pause & Reset Is a Full Pill**:
+   - Removed the `svg { display: none }` pause override so every button in `#train-quick-strip` keeps its icon across idle, running, and paused states (`Resume` play glyph, `Reset` counter-clockwise reset arrow `M3 12a9 9 0 1 0 3-6.7L3 8` / `M3 3v5h5`, `Low-Fatigue` crescent glyph, and `Warm-Up` bolt glyph).
+   - Styled `.is-reset-pill` with the exact same pill height (`44 px`), `--rad-pill` (`999px`) corner radius, horizontal padding, and icon-to-label gap as its `Low-Fatigue` and `Warm-Up` neighbours (growing to `~66 × 44 px` at `390 px` instead of a cramped `55 × 44 px` text-only chip).
+9. **Optional Reopen Auto-Scroll (`Auto-scroll to Last Set`)**:
+   - Added **`Auto-scroll to Last Set`** (`visibleFeatures.autoScrollResume`) in **Settings → Visible Features → Train Screen** right beside **`Auto-fill Sets from Target`** (`visibleFeatures.autoFillPrev`), so both restore-on-reopen switches live together in the exact same section.
+   - **Default**: **`ON` (`true`)**, preserving the settled `1.11.3` reopen glide for existing and new users unless they switch it off.
+   - **What `OFF` (`false`) means**: **Opening cleanly at the top (`window.scrollY === 0`) without scrolling or animating** (`history.scrollRestoration = "manual"` + `window.scrollTo(0, 0)` on boot, while still keeping logged set values and ticks saved in place).
+
+## Disposition of the 7 Red QA Checks on `1.11.3` (App Fixes vs. Spec Corrections)
+
+| `1.11.3` Red Test | Root Cause | Fixed in App or Spec? | Exact Change & Why |
+| --- | --- | --- | --- |
+| `v1102.spec.js:94` (`[30]` `edit-exercise` `cardHeight` `700.6` vs `< 700`) | Raising `.glass-close-btn` from `36 px` to `44 px` in `1.11.3` added `+8 px` to `.modal-hdr`, pushing `.modal-card` height to `700.6 px`. | **Fixed in App (`index.html`)** | Tuned `.modal-hdr` (`12px 16px 10px`) and `.modal-body` (`12px 16px`, `gap: 8px` on the `4 px` scale) so `edit-exercise` renders under `700 px` with zero vertical shift when validation messages speak. |
+| `v1106.spec.js:110` (`[55]` `scrollY` `2993` vs `0` after finish + reload) | Finishing a workout intentionally sets `state.lastInput = null` and advances to the next workout (`pullA`), so there is no mid-workout set to restore — the page *should* open at `scrollY === 0` at the top of the next workout (`[55]`'s assertion is completely valid and was kept unchanged). It failed only because `armLaunchResumeListeners()` skipped `history.scrollRestoration = "manual"` whenever `!hasResumeCandidate`, letting Chromium's native `"auto"` scroll restoration restore the pre-reload `2993 px` offset. | **Fixed in App (`index.html`)** *(spec assertion kept intact)* | Always set `window.history.scrollRestoration = "manual"` on boot and run `window.scrollTo(0, 0)` when `!hasResumeCandidate`, preserving mid-workout reopen restore (`[54]`, `[81]`, `[90]`) while ensuring a newly advanced workout opens at the top (`[55]`). |
+| `v1111.spec.js:143` (`[81]` `midCount` `0` vs `>= 1` on reopen scroll) | `animateLaunchScrollToElement()` captured `animStart` synchronously before Frame 1; when `load`/layout delayed the first `requestAnimationFrame`, cubic ease-out jumped straight near `destY` without emitting an intermediate `0 < y < destY - 5` sample. | **Fixed in App (`index.html`)** | Anchored `animStart` on Frame 1 (`now - 16`) and bounded Frame 1–2 progress so genuine intermediate animation frames always render under `prefers-reduced-motion: no-preference`. |
+| `v1112.spec.js:39` (`[84]` tapped row moved `2.390625 px` vs `<= 2 px`) | Ticking Set 1 before `Start` set `state.sessionStartedAt` and unhid `#hdr-live-timer`, growing `.brand-stats` from `41.6 px` to `46.390625 px` (`+2.390625 px` taller than the `44 px` brand squircle). | **Fixed in App (`index.html`)** | Added `min-height: var(--sp-600)` (`48 px`) to `.brand-top` so `#hdr-live-timer` appearing/disappearing causes `0.00 px` header height shift, and preserved fractional scroll offsets across `body.has-active-rest`. |
+| `v1113.spec.js:132` (`[92]` `reset-session-confirm` `minBtnH` `43.99997` vs `>= 44`) | Sub-pixel layout rounding on `min-height: 44px` yielded `43.999969 px` in `getBoundingClientRect()`. | **Fixed in App (`index.html`)** | Raised `#modal-portal.is-confirm-dialog .grid-2 > button` to `min-height: var(--sp-600) !important` (`48 px`, `min-width: 44px`) so confirmation action buttons clear `44 px` cleanly. |
+| `v1113.spec.js:387` (`[95]` `840 px` paused strip overflow `6 px` vs `<= 1 px`) | At `840 px`, the `10`-column command rail (`316 px`) overflowed by `6 px` (`322 px`) when 4 paused pills were shown, and wrapped `Warm-Up` onto a second row when idle. | **Fixed in App (`index.html`)** | Expanded the `840–1199 px` command rail to `span 11` (`350.5 px` at `840 px`, `24 px` clear of `#exercise-deck`) with single-row `flex-wrap: nowrap` rules so both idle (3 pills) and paused (4 pills, all with icons) fit on 1 row with `0 px` overflow. |
+| `v1113.spec.js:50` (`[90]` Trial 2 post-wheel drift `120 px` vs `<= 30 px`) | Trial 1 already verifies that dismissing the splash lands the target row centred (`centerDelta <= 28`). Trial 2 specifically tests that a *real upward user wheel scroll* (`page.mouse.wheel(0, -120)`) at `210 ms` cancels the in-flight animation cleanly. Two things caused the `120 px` reading: (1) in `index.html`, `welcomeSwallowingGesture` previously waited on a `450 ms` fallback timer after the `175 ms` fast-exit; and (2) in `v1113.spec.js`, `stoppedAt = window.scrollY` was read synchronously on the very next line after `page.mouse.wheel(0, -120)`, before Chromium's asynchronous wheel compositor applied the user's own `-120 px` wheel delta (so `afterWait - stoppedAt` measured `-120 px` from the wheel input itself rather than downward animation drift). | **Fixed in Both App (`index.html`) and Spec (`qa/tests/v1113.spec.js`)** | In `index.html`, `markWelcomeSplashFullyGone()` immediately clears `welcomeSwallowingGesture` and disarms splash guards at `175 ms` so a wheel/drag at `210 ms` cancels the reopen scroll immediately. In `qa/tests/v1113.spec.js`, added a `120 ms` settle after `page.mouse.wheel(0, -120)` before sampling `stoppedAt` so the test measures post-cancel automated drift rather than racing Chromium's own `-120 px` wheel scroll. |

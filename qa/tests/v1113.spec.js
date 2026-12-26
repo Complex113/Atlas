@@ -44,6 +44,7 @@ test('[90] tapping to dismiss #welcome-splash at any point during its 4s hold or
   await page.mouse.click(195, 420);
   await page.waitForTimeout(210); // splash .is-gone (175ms) and animation in flight
   await page.mouse.wheel(0, -120);
+  await page.waitForTimeout(120); // let Chromium's own -120px wheel scroll settle before checking post-cancel drift
   const stoppedAt = await page.evaluate(() => window.scrollY);
   await page.waitForTimeout(420);
   const afterWait = await page.evaluate(() => window.scrollY);
@@ -228,17 +229,18 @@ test('[93] all 11 remaining controls meet >=44x44pt and compact hit areas return
     };
   });
 
-  // 1 & 2: .set-num-btn and .how-to-btn (compact drawn boxes with real >=44x44 hit areas outside their drawn boxes)
+  // 1 & 2: .set-num-btn and .how-to-btn (full >=44x44 drawn boxes in 1.11.4)
   const setNum = await measureRealHit('.set-num-btn');
+  expect(setNum.drawnW).toBeGreaterThanOrEqual(44);
+  expect(setNum.drawnH).toBeGreaterThanOrEqual(44);
   expect(setNum.hitW).toBeGreaterThanOrEqual(44);
   expect(setNum.hitH).toBeGreaterThanOrEqual(44);
-  expect(setNum.ownsOutsideX).toBe(true);
-  expect(setNum.ownsOutsideY).toBe(true);
 
   const askAtlas = await measureRealHit('.how-to-btn');
+  expect(askAtlas.drawnW).toBeGreaterThanOrEqual(44);
+  expect(askAtlas.drawnH).toBeGreaterThanOrEqual(44);
   expect(askAtlas.hitW).toBeGreaterThanOrEqual(44);
   expect(askAtlas.hitH).toBeGreaterThanOrEqual(44);
-  expect(askAtlas.ownsOutsideY).toBe(true);
 
   // 9, 10, 11: Cardio chips, cardio presets (15m/20m/Custom), and + Add Machine
   for (const sel of ['.seg-track.liss-mode-track .seg-btn', '[data-action="liss-dur"]', '#liss-equip-btn']) {
@@ -371,7 +373,12 @@ test('[95] at 840px wide, paused #train-quick-strip keeps Resume, Reset, Track, 
       const rects = pills.map((p) => p.getBoundingClientRect());
       const tops = rects.map((r) => Math.round(r.top));
       const fonts = pills.map((p) => parseFloat(getComputedStyle(p).fontSize));
+      const iconsVisible = pills.every((p) => {
+        const svg = p.querySelector('svg');
+        return Boolean(svg && getComputedStyle(svg).display !== 'none' && svg.getBoundingClientRect().width >= 10);
+      });
       return {
+        iconsVisible,
         count: pills.length,
         rows: new Set(tops).size,
         over: strip.scrollWidth - strip.clientWidth,
@@ -383,6 +390,7 @@ test('[95] at 840px wide, paused #train-quick-strip keeps Resume, Reset, Track, 
       };
     });
     expect(layout.count).toBe(4);
+    expect(layout.iconsVisible, `840px shift=${shiftOn} icons survive pause`).toBe(true);
     expect(layout.rows, `840px shift=${shiftOn} single row`).toBe(1);
     expect(layout.over, `840px shift=${shiftOn} no strip overflow`).toBeLessThanOrEqual(1);
     expect(layout.minW, `840px shift=${shiftOn} >=44w`).toBeGreaterThanOrEqual(44);

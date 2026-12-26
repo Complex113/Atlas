@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.11.3" />
+  <meta id="meta-app-version" name="app-version" content="1.11.4" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -827,6 +827,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      min-height: var(--sp-600);
     }
     .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .brand-icon-squircle {
@@ -945,38 +946,17 @@
       display: flex;
       flex-wrap: nowrap;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
     }
-    /* a pill is never narrower than its own content and the row never wraps: four pills fit
-       a 390 row on their content alone, measured at 390, 375 and 320 */
+    /* Every pill keeps its icon and full label on one row; Reset shares the exact pill treatment of its neighbours */
     .quick-strip > * { flex: 0 0 auto; min-width: max-content; }
-    .quick-strip { justify-content: space-between; }
-    /* the session pill keeps one width in all three states; the three secondary pills take the slack */
     .quick-strip > .is-session-pill { flex: 0 0 auto; width: 96px; min-width: 96px; }
     .quick-pill, .quick-pill > span { white-space: nowrap; }
-    .quick-strip[data-cols="4"] {
-      grid-template-columns: auto minmax(0, 1.08fr) minmax(0, 1.02fr) auto;
-    }
-    .quick-strip[data-cols="3"][data-has-start="1"] {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-    }
-    .quick-strip[data-cols="3"][data-has-start="0"] {
-      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.02fr) auto;
-    }
-    .quick-strip[data-cols="2"] {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    @media (max-width: 374px) {
-      .quick-strip,
-      .quick-strip[data-cols="4"],
-      .quick-strip[data-cols="3"][data-has-start="1"],
-      .quick-strip[data-cols="3"][data-has-start="0"] {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
     .quick-pill {
       height: var(--tap-min);
       min-height: var(--tap-min);
+      min-width: var(--tap-min);
       border-radius: var(--rad-pill);
       padding: 0 10px;
       display: flex;
@@ -986,7 +966,6 @@
       font-size: 11.5px;
       font-weight: 700;
       color: var(--text-secondary);
-      min-width: 0;
       white-space: nowrap;
     }
     .quick-pill svg { flex-shrink: 0; }
@@ -1000,60 +979,61 @@
       justify-content: center;
     }
     #train-quick-strip .is-reset-pill {
-      min-width: 58px;
-      padding: 0 10px;
       color: #fecaca;
       border-color: rgba(248, 113, 113, 0.34);
       background: linear-gradient(180deg, rgba(248, 113, 113, 0.16), rgba(239, 68, 68, 0.06));
     }
     #train-quick-strip[data-paused="1"] {
-      gap: 4px;
+      gap: var(--sp-050);
     }
     #train-quick-strip[data-paused="1"] > .quick-pill:not(.is-session-pill) {
       min-width: var(--tap-min);
-      padding: 0 8px;
-      gap: 4px;
-    }
-    #train-quick-strip[data-paused="1"] .is-reset-pill {
-      min-width: 52px;
-      padding: 0 8px;
-    }
-    #train-quick-strip[data-paused="1"] .quick-pill:not(.is-session-pill) svg {
-      display: none;
+      padding: 0 var(--sp-100);
+      gap: var(--sp-050);
+      font-size: var(--fs-caption2);
     }
     @media (max-width: 389px) {
-      #train-quick-strip[data-paused="1"] > .is-session-pill {
-        width: 84px;
-        min-width: 84px;
-        padding: 0 8px;
-      }
-      #train-quick-strip[data-paused="1"] .is-reset-pill {
-        min-width: 48px;
-        padding: 0 8px;
-      }
-      #train-quick-strip[data-paused="1"] .quick-pill {
-        font-size: 11px;
-      }
-    }
-    @media (max-width: 359px) {
       #train-quick-strip[data-paused="1"] {
         gap: 3px;
       }
       #train-quick-strip[data-paused="1"] > .is-session-pill {
-        width: 72px;
-        min-width: 72px;
-        padding: 0 6px;
+        width: 80px;
+        min-width: 80px;
+        padding: 0 7px;
       }
-      #train-quick-strip[data-paused="1"] .is-reset-pill {
-        min-width: 44px;
-        padding: 0 6px;
-      }
-      #train-quick-strip[data-paused="1"] > .quick-pill:not(.is-session-pill):not(.is-reset-pill) {
-        min-width: 44px;
-        padding: 0 6px;
+      #train-quick-strip[data-paused="1"] > .quick-pill:not(.is-session-pill) {
+        padding: 0 7px;
+        gap: 3px;
       }
       #train-quick-strip[data-paused="1"] .quick-pill {
-        font-size: 10px;
+        font-size: 11px;
+      }
+      #train-quick-strip[data-paused="1"] .quick-pill svg {
+        width: 11px;
+        height: 11px;
+      }
+    }
+    @media (max-width: 359px) {
+      #train-quick-strip[data-paused="1"] {
+        gap: 2px;
+      }
+      #train-quick-strip[data-paused="1"] > .is-session-pill {
+        width: 68px;
+        min-width: 68px;
+        padding: 0 5px;
+      }
+      #train-quick-strip[data-paused="1"] > .quick-pill:not(.is-session-pill) {
+        min-width: 44px;
+        padding: 0 5px;
+        gap: 2px;
+      }
+      #train-quick-strip[data-paused="1"] .quick-pill {
+        font-size: 9.5px;
+        letter-spacing: -0.015em;
+      }
+      #train-quick-strip[data-paused="1"] .quick-pill svg {
+        width: 10px;
+        height: 10px;
       }
     }
     .sheet-deload-row {
@@ -1122,8 +1102,9 @@
     .seg-btn {
       position: relative;
       z-index: 1;
-      height: 36px;
-      min-height: 36px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      min-width: var(--tap-min);
       font-size: var(--fs-caption1);
       font-weight: 700;
       color: var(--text-muted);
@@ -1265,7 +1246,7 @@
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 14px;
+      gap: var(--sp-100);
       flex-shrink: 0;
     }
     .card-corner-top {
@@ -1319,26 +1300,22 @@
     .how-to-btn {
       position: relative;
       z-index: 3;
-      height: 28px;
-      min-height: 28px;
-      padding: 0 var(--sp-100);
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      min-width: var(--tap-min);
+      padding: 0 var(--sp-150);
       border-radius: var(--rad-pill);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 10px;
-      font-weight: 600;
+      font-size: var(--fs-caption2);
+      font-weight: 700;
       letter-spacing: -0.005em;
       white-space: nowrap;
-      color: rgba(203, 213, 225, 0.76);
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid rgba(255, 255, 255, 0.105);
+      color: rgba(226, 232, 240, 0.88);
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       transition: transform 0.18s var(--spring-bounce), background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-    }
-    .how-to-btn::after {
-      content: "";
-      position: absolute;
-      inset: -10px -4px;
     }
     .how-to-btn:active {
       transform: scale(0.95);
@@ -1360,6 +1337,9 @@
     }
     button.rx-pill {
       min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      height: var(--tap-min);
+      padding: 0 var(--sp-150);
       justify-content: center;
     }
     .rx-pill.is-rest { color: #bae6fd; }
@@ -1370,11 +1350,7 @@
       background: rgba(255, 255, 255, 0.07);
       cursor: pointer;
     }
-    button.rx-pill::after {
-      content: "";
-      position: absolute;
-      inset: -11px 0;
-    }
+
     .rx-pill.is-tool.has-note {
       border-color: rgba(var(--accent-rgb), 0.45);
       color: var(--accent-hex);
@@ -1445,7 +1421,7 @@
     .set-table { margin-top: var(--sp-150); display: flex; flex-direction: column; gap: var(--sp-100); }
     .set-hdr {
       display: grid;
-      grid-template-columns: 20px minmax(72px, 1fr) 66px 50px 44px;
+      grid-template-columns: 44px minmax(56px, 1fr) 64px 48px 44px;
       gap: 6px;
       padding: 0 6px;
       font-size: 10px;
@@ -1458,10 +1434,10 @@
     }
     .set-row {
       display: grid;
-      grid-template-columns: 20px minmax(72px, 1fr) 66px 50px 44px;
+      grid-template-columns: 44px minmax(56px, 1fr) 64px 48px 44px;
       gap: 6px;
       align-items: center;
-      padding: 5px 6px;
+      padding: 4px 6px;
       border-radius: 16px;
       transition: background 0.2s ease, border-color 0.2s ease;
     }
@@ -1472,9 +1448,12 @@
     .set-num-btn {
       position: relative;
       z-index: 3;
-      height: 32px;
-      border-radius: var(--rad-sm);
-      font-size: 11.5px;
+      width: var(--tap-min);
+      min-width: var(--tap-min);
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      border-radius: var(--rad-md);
+      font-size: 12px;
       font-weight: 800;
       text-align: center;
       color: #cbd5e1;
@@ -1483,11 +1462,6 @@
       align-items: center;
       justify-content: center;
       line-height: 1.05;
-    }
-    .set-num-btn::after {
-      content: "";
-      position: absolute;
-      inset: -8px -16px;
     }
     .set-row.is-done .set-num-btn { color: var(--accent-hex); }
     .set-tag-micro {
@@ -1500,20 +1474,20 @@
 
     .prev-btn {
       position: relative;
-      height: 36px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      min-width: var(--tap-min);
       border-radius: var(--rad-sm);
-      padding: 0 6px;
-      font-size: 10px;
+      padding: 0 4px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-secondary);
       text-align: center;
       width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       transition: background 0.18s ease, color 0.18s ease;
-    }
-    button.prev-btn::after {
-      content: "";
-      position: absolute;
-      inset: -5px 0;
     }
     .prev-btn.has-prev:active { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
 
@@ -2802,7 +2776,8 @@
     .cycle-filter-strip::-webkit-scrollbar { display: none; }
     .cycle-filter-pill {
       position: relative;
-      height: 36px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
       min-width: var(--tap-min);
       padding: 0 var(--sp-150);
       border-radius: var(--rad-pill);
@@ -3165,7 +3140,7 @@
 
     @media (max-width: 389px) {
       .set-hdr, .set-row {
-        grid-template-columns: 18px minmax(68px, 1fr) 62px 46px 44px;
+        grid-template-columns: 44px minmax(52px, 1fr) 60px 46px 44px;
         gap: 5px;
         padding-left: 4px;
         padding-right: 4px;
@@ -3190,7 +3165,6 @@
       .onboard-heading { font-size: 19.5px; }
       .onboard-days-grid { gap: 6px; }
       .quick-strip {
-        grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.04fr) auto;
         gap: 5px;
       }
       .quick-pill {
@@ -3208,13 +3182,14 @@
       }
       .slot-badge { width: 30px; height: 30px; border-radius: 10px; font-size: 11px; }
       .ex-title { font-size: 14.5px; }
-      .card-corner-actions { gap: 12px; }
+      .card-corner-actions { gap: 8px; }
       .swap-btn, .edit-ex-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; }
-      .how-to-btn { height: 28px; min-height: 28px; padding: 0 8px; font-size: 9.5px; }
-      .rx-row { gap: 5px; }
-      .rx-pill { padding: 3.5px 8px; font-size: 10.5px; }
+      .how-to-btn { height: 44px; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 11px; }
+      .rx-row { gap: 6px; }
+      .rx-pill { padding: 4px 10px; font-size: 11px; }
+      button.rx-pill { height: 44px; min-height: 44px; min-width: 44px; padding: 0 10px; }
       .set-hdr, .set-row {
-        grid-template-columns: 16px minmax(64px, 1fr) 58px 42px 44px;
+        grid-template-columns: 44px minmax(46px, 1fr) 54px 44px 44px;
         gap: 4px;
         padding-left: 3px;
         padding-right: 3px;
@@ -3248,7 +3223,7 @@
       #island-toast { left: 10px; right: 10px; }
       #island-toast.has-scroll-top { right: 58px; }
       .toast-pill { padding: 8px 10px; gap: 7px; }
-      .toast-action-btn { height: 27px; padding: 0 10px; font-size: 11px; }
+      .toast-action-btn { height: 44px; min-height: 44px; min-width: 44px; padding: 0 10px; font-size: 11px; }
       .cycle-track-sub { font-size: 11px; }
       .popover-sheet { width: calc(100vw - var(--safe-left) - var(--safe-right) - 16px); padding: 12px; }
       .cycle-grid-3 { gap: 6px; }
@@ -3259,7 +3234,7 @@
       #coach-panel { padding-left: 10px; padding-right: 10px; }
       .coach-head { gap: 6px; padding-left: 0; padding-right: 0; }
       .coach-sub { font-size: 10px; letter-spacing: -0.015em; }
-      [data-action="coach-clear"] { height: 32px !important; padding: 0 8px !important; font-size: 10px !important; }
+      [data-action="coach-clear"] { height: 44px !important; min-height: 44px !important; min-width: 44px !important; padding: 0 10px !important; font-size: 11px !important; }
       #coach-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
       .coach-turn-group { max-width: 94%; }
       .coach-inst-card { width: 100%; }
@@ -3381,17 +3356,17 @@
       scale: 1;
       transition: translate var(--mo-rise);
     }
-    .modal-hdr { flex-shrink: 0; padding: 15px 16px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.11); }
+    .modal-hdr { flex-shrink: 0; padding: 12px 16px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.11); }
     .modal-body {
       flex: 1 1 auto;
       min-height: 0;
-      padding: 14px 16px calc(max(var(--safe-bottom), 16px) + 14px);
+      padding: 12px 16px calc(max(var(--safe-bottom), 16px) + 12px);
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: var(--sp-100);
     }
     #modal-portal.is-centered .modal-body {
       padding-bottom: 16px;
@@ -3406,7 +3381,8 @@
       align-items: stretch;
     }
     #modal-portal.is-confirm-dialog .grid-2 > button {
-      min-height: 44px !important;
+      min-height: var(--sp-600) !important;
+      min-width: var(--tap-min) !important;
       height: auto !important;
       padding: 8px 10px;
       font-size: 12px;
@@ -3498,9 +3474,9 @@
     }
     .toast-action-btn {
       position: relative;
-      height: 36px;
-      min-height: 36px;
-      min-width: 44px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      min-width: var(--tap-min);
       padding: 0 var(--sp-150);
       border-radius: var(--rad-pill);
       font-size: var(--fs-caption1);
@@ -4347,7 +4323,7 @@
       #rest-dock {
         right: max(24px, calc((100vw - 1032px) / 2));
       }
-      /* Train Tab: 24-column Split Workspace (Left 10-col Command Rail + Right 14-col Workout Deck) */
+      /* Train Tab: 24-column Split Workspace (Left 11-col Command Rail + Right 13-col Workout Deck) */
       #view-train.is-active {
         display: grid;
         grid-template-columns: repeat(24, minmax(0, 1fr));
@@ -4356,37 +4332,49 @@
         align-items: start;
       }
       #view-train.is-active > .train-command-stack {
-        grid-column: 1 / span 10;
+        grid-column: 1 / span 11;
         margin-bottom: 0;
         min-width: 0;
       }
       #view-train.is-active .train-command-stack #train-quick-strip {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         justify-content: space-between;
-        row-gap: var(--sp-100);
+        gap: var(--sp-100);
         max-width: 100%;
       }
-      @media (max-width: 1199px) {
-        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] {
-          flex-wrap: nowrap;
-          gap: var(--sp-050);
-        }
-        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] > .is-session-pill {
-          width: 84px;
-          min-width: 84px;
-          padding: 0 var(--sp-100);
-        }
-        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] .is-reset-pill {
-          min-width: 48px;
-          padding: 0 var(--sp-100);
-        }
-        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] > .quick-pill:not(.is-session-pill):not(.is-reset-pill) {
-          min-width: var(--tap-min);
-          padding: 0 var(--sp-100);
-        }
-        #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] .quick-pill {
-          font-size: var(--fs-caption2);
-        }
+      #view-train.is-active .train-command-stack #train-quick-strip > .quick-pill:not(.is-session-pill) {
+        flex: 1 1 auto;
+        min-width: var(--tap-min);
+        padding: 0 var(--sp-100);
+        font-size: var(--fs-caption2);
+        justify-content: center;
+      }
+      #view-train.is-active .train-command-stack #train-quick-strip > .is-session-pill {
+        flex: 0 0 auto;
+        width: 80px;
+        min-width: 80px;
+        padding: 0 var(--sp-100);
+        font-size: var(--fs-caption2);
+      }
+      #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] {
+        gap: var(--sp-050);
+      }
+      #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] > .is-session-pill {
+        width: 72px;
+        min-width: 72px;
+        padding: 0 6px;
+        gap: 3px;
+      }
+      #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] > .quick-pill:not(.is-session-pill) {
+        flex: 0 1 auto;
+        min-width: var(--tap-min);
+        padding: 0 6px;
+        gap: 3px;
+        font-size: var(--fs-caption2);
+      }
+      #view-train.is-active .train-command-stack #train-quick-strip[data-paused="1"] .quick-pill svg {
+        width: 11px;
+        height: 11px;
       }
       #view-train.is-active > #storage-full-slot,
       #view-train.is-active > #deload-session-slot,
@@ -4395,7 +4383,7 @@
       #view-train.is-active > #coach-review-slot,
       #view-train.is-active > #liss-deck,
       #view-train.is-active > #finish-storage-full-slot {
-        grid-column: 1 / span 10;
+        grid-column: 1 / span 11;
         min-width: 0;
       }
       #view-train.is-active > #storage-full-slot:empty,
@@ -4407,7 +4395,7 @@
         display: none;
       }
       #view-train.is-active > #exercise-deck {
-        grid-column: 11 / -1;
+        grid-column: 12 / -1;
         grid-row: 1 / span 10;
         min-width: 0;
       }
@@ -4450,10 +4438,10 @@
       #view-train.is-active > #coach-review-slot,
       #view-train.is-active > #liss-deck,
       #view-train.is-active > #finish-storage-full-slot {
-        grid-column: 1 / span 8;
+        grid-column: 1 / span 9;
       }
       #view-train.is-active > #exercise-deck {
-        grid-column: 9 / -1;
+        grid-column: 10 / -1;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--sp-200);
@@ -4549,7 +4537,7 @@
                 <h1 class="brand-title">Atlas</h1>
                 <span id="pwa-badge" class="pwa-pill">PWA</span>
               </div>
-              <p id="hdr-brand-sub" class="brand-sub truncate">Liquid Glass • Shift-Synced Recomp</p>
+              <p id="hdr-brand-sub" class="brand-sub truncate">Liquid Glass • Strength &amp; Conditioning</p>
             </div>
           </div>
           <div class="brand-stats tabular">
@@ -4585,7 +4573,7 @@
               <span id="hdr-workout-title" class="cycle-name">Push A</span>
               <span id="hdr-next-badge" class="next-badge glass-btn-accent">NEXT UP</span>
             </div>
-            <p id="hdr-workout-tracks" class="cycle-track-sub tabular"><span class="track-tally-active">Fresh 0 sets</span><span class="track-tally-sep" aria-hidden="true"> • </span><span class="track-tally-other">Shift 0 sets</span></p>
+            <p id="hdr-workout-tracks" class="cycle-track-sub tabular"><span class="track-tally-active">Standard 0 sets</span><span class="track-tally-sep" aria-hidden="true"> • </span><span class="track-tally-other">Low-Fatigue 0 sets</span></p>
             <p id="hdr-workout-sub" class="cycle-sub truncate">Upper/Mid Chest, Front/Side Delts, Triceps &amp; Upper Abs</p>
           </div>
           <span class="chev-circle glass-pill" aria-hidden="true">
@@ -4655,7 +4643,7 @@
   <aside id="rest-dock" class="popover-glass is-compact" aria-label="Rest Timer">
     <span class="idle-dot"></span>
     <span style="font-size:12px;font-weight:700;color:#e2e8f0;">Rest</span>
-    <button type="button" data-action="quick-rest" data-sec="90" class="glass-btn-accent tabular" style="height:28px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:800;">90s</button>
+    <button type="button" data-action="quick-rest" data-sec="90" class="glass-btn-accent tabular" style="height:44px;min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:800;">90s</button>
   </aside>
 
   <!-- Floating Liquid Glass Bottom Bar: Train | Cardio | Atlas | Tools | Settings -->
@@ -4694,7 +4682,7 @@
           <div id="coach-sub" class="coach-sub">Reads your live log</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" data-action="coach-clear" class="glass-pill" style="height:36px;min-width:44px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;color:#e2e8f0;">Clear</button>
+          <button type="button" data-action="coach-clear" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;color:#e2e8f0;">Clear</button>
           <button id="coach-close" type="button" class="glass-close-btn" aria-label="Close Atlas">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
@@ -4795,8 +4783,13 @@
         if (welcomeFullyGone) return;
         welcomeFullyGone = true;
         welcomeGoneAtMs = nowPerfMs();
+        if (welcomeSwallowResetTimer) {
+          clearTimeout(welcomeSwallowResetTimer);
+          welcomeSwallowResetTimer = 0;
+        }
+        welcomeSwallowingGesture = false;
         if (sp) sp.classList.add("is-gone");
-        if (!welcomeSwallowingGesture) disarmWelcomeSplashGuards();
+        disarmWelcomeSplashGuards();
       }
       function notifyWelcomeSplashDone() {
         if (welcomeSplashDone) return;
@@ -5050,6 +5043,14 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.11.4", date: "December 26, 2026", features: [
+          "Guided setup now starts with your training goal — Build muscle, Lose fat, Get stronger, General fitness, or Sport performance — editable anytime in Settings so Atlas coaches to your priorities.",
+          "Low-Fatigue Day replaces the shift track for any day you are run down, travelling, or short of sleep, swapping heavy free-weight lifts to spine- and nervous-system-friendly machines per session.",
+          "The Health flags card in Body & profile can now be skipped and restored anytime from Settings, and Auto-scroll to Last Set can be turned off alongside Auto-fill Sets from Target."
+        ], fixes: [
+          "Pausing a session keeps every quick-strip icon visible, styles Reset as a full pill matching its neighbours, and holds a single uncut row at 840 pixels wide both idle and paused.",
+          "Set numbers, Ask Atlas, prescription pills, and confirmation buttons draw full 44-point boxes across every card, and reopening after finishing a workout starts at the top of the next workout."
+        ] },
         { version: "1.11.3", date: "December 26, 2026", fixes: [
           "The four-second welcome screen is restored; tapping to skip finishes cleanly while the reopen scroll glides to your last set, without leaking taps to controls underneath.",
           "Every confirmation and warning now opens as a centred pop-up card with side-by-side buttons over a gently dimmed screen rather than a bottom sheet.",
@@ -6180,9 +6181,35 @@
         return out;
       }
 
+      var LIFTER_GOALS = [
+        "Build muscle",
+        "Lose fat",
+        "Get stronger",
+        "General fitness",
+        "Sport performance"
+      ];
+      var DEFAULT_LIFTER_GOAL = "General fitness";
+
+      function normalizeLifterGoal(rawGoal) {
+        var g = typeof rawGoal === "string" ? rawGoal.trim() : "";
+        for (var i = 0; i < LIFTER_GOALS.length; i++) {
+          if (LIFTER_GOALS[i].toLowerCase() === g.toLowerCase()) return LIFTER_GOALS[i];
+        }
+        return DEFAULT_LIFTER_GOAL;
+      }
+
       function sanitizeProfileObject(rawProf) {
-        var out = { heightCm: null, birthYear: null, sex: null, healthFlags: createDefaultHealthFlags() };
+        var out = {
+          goal: DEFAULT_LIFTER_GOAL,
+          heightCm: null,
+          birthYear: null,
+          sex: null,
+          healthFlagsSkipped: false,
+          healthFlags: createDefaultHealthFlags()
+        };
         if (!rawProf || typeof rawProf !== "object" || Array.isArray(rawProf)) return out;
+        out.goal = normalizeLifterGoal(rawProf.goal);
+        out.healthFlagsSkipped = rawProf.healthFlagsSkipped === true;
         var hNum = Number(rawProf.heightCm);
         if (!isNaN(hNum) && isFinite(hNum) && hNum > 0 && hNum <= 260) {
           // a typed height is kept even under the floor: the field keeps showing it and
@@ -6192,7 +6219,7 @@
         var curYr = new Date().getFullYear();
         var bYr = parseInt(rawProf.birthYear, 10);
         if (!isNaN(bYr) && bYr >= 0 && bYr <= curYr) {
-          // kept even out of range, so the field shows what he typed; every derived
+          // kept even out of range, so the field shows what was typed; every derived
           // figure checks the range for itself
           out.birthYear = bYr;
         }
@@ -6648,7 +6675,7 @@
       var VARIANT_KEYS = ["standard", "shift", "alt1", "alt2", "alt3"];
       var VARIANT_LABELS = {
         standard: "Primary",
-        shift: "Post-12h Shift",
+        shift: "Low-Fatigue Day",
         alt1: "Alt 1",
         alt2: "Alt 2",
         alt3: "Alt 3"
@@ -6983,7 +7010,7 @@
           exercises: [
             S("1", 4, 150, "1–2 RIR", "Mid-Sternal Pecs Heavy Compound", null, [
               ["pb_1_std", "Flat Dumbbell Bench Press", "Dumbbells", "6–8", "Plant feet, tuck elbows ~45°, lower deep beside chest and drive up smoothly."],
-              ["pb_1_shf", "Converging Chest Press", "Machine", "8–10", "Plate-loaded converging fixed arc loads mid-sternal pecs safely when post-shift stabilizers tire."],
+              ["pb_1_shf", "Converging Chest Press", "Machine", "8–10", "Plate-loaded converging fixed arc loads mid-sternal pecs safely when stabilizers are fatigued."],
               ["pb_1_bsy", "Flat Barbell Bench Press", "Barbell", "6–8", "Retract scapulae, touch lower-mid sternum lightly under control, press evenly."],
               ["pb_1_a2", "Flat Smith Bench Press", "Smith", "8–10", "Set safety stops at chest depth so you can push safely within 1 rep of failure."],
               ["pb_1_a3", "Seated Pin-Loaded Press", "Machine", "8–10", "Align handles with mid-chest and control a full 2s eccentric without stack slam."]
@@ -7083,7 +7110,7 @@
           exercises: [
             S("1", 4, 150, "1–2 RIR", "Back-Supported Quad & Glute Compound", null, [
               ["lb_1_std", "45° Plate-Loaded Leg Press", "Machine", "8–10", "Keep sacrum glued to pad and lower sled deep until hamstrings meet calves."],
-              ["lb_1_shf", "Belt Squat", "Machine", "8–10", "On belt-squat machine or low cable, load hangs directly from hips—zero spinal axial compression post-12h shift."],
+              ["lb_1_shf", "Belt Squat", "Machine", "8–10", "On belt-squat machine or low cable, load hangs directly from hips—zero spinal axial compression on low-fatigue days."],
               ["lb_1_bsy", "Machine Hack Squat", "Machine", "8–10", "Back-supported quad compound allowing full knee flexion with zero lumbar shear."],
               ["lb_1_a2", "Horizontal Leg Press", "Machine", "10–12", "On pin-loaded horizontal sled, set carriage close for deep knee travel and push evenly through midfoot."],
               ["lb_1_a3", "Barbell Front / Safety-Bar Squat", "Barbell", "6–8", "Upright torso geometry shifts mechanical demand strongly onto quadriceps."]
@@ -7440,7 +7467,7 @@
             ]),
             S("2", 4, 150, "1–2 RIR", "Hip-Hinge Hamstrings & Glutes", null, [
               ["loa_2_std", "Barbell RDL", "Barbell", "6–10", "Unlock knees slightly, push hips straight back shaving thighs, and stop when hips finish moving."],
-              ["loa_2_shf", "Smith RDL", "Smith", "8–10", "Fixed vertical bar path lets you hinge deep into hamstring tension after a long shift."],
+              ["loa_2_shf", "Smith RDL", "Smith", "8–10", "Fixed vertical bar path lets you hinge deep into hamstring tension when systemic fatigue is high."],
               ["loa_2_a1", "DB RDL", "Dumbbells", "8–10", "Slide dumbbells along outer thighs with lats packed tight and neutral lumbar spine."],
               ["loa_2_a2", "45° Glute-Ham Extension", "Machine", "8–10", "Set pad below hip crease, hug plate to chest, and extend hips without hyperextending back."],
               ["loa_2_a3", "Pull-Through / Trap-Bar RDL", "Cable", "8–10", "Sit hips far back toward low pulley and finish by squeezing glutes to tall posture."]
@@ -7629,7 +7656,7 @@
           exercises: [
             S("1", 4, 150, "1–2 RIR", "Hip-Dominant Main Hinge", null, [
               ["fbb_1_std", "Barbell RDL", "Barbell", "6–8", "Pack lats, push hips straight back with soft knees, and reverse from deep hamstring stretch."],
-              ["fbb_1_shf", "Smith RDL", "Smith", "8–10", "Guided vertical path lets you load hamstrings and glutes securely post-shift."],
+              ["fbb_1_shf", "Smith RDL", "Smith", "8–10", "Guided vertical path lets you load hamstrings and glutes securely on a low-fatigue day."],
               ["fbb_1_a1", "Trap-Bar Deadlift", "Barbell", "6–8", "Stand centered inside handles, brace core hard, and drive evenly through whole foot."],
               ["fbb_1_a2", "DB RDL", "Dumbbells", "8–10", "Trace dumbbells down outer thighs with flat back and pause briefly at bottom stretch."],
               ["fbb_1_a3", "45° Glute-Ham Extension", "Machine", "8–10", "Hug plate at sternum and drive hips into pad using hamstrings and glutes."]
@@ -8168,7 +8195,7 @@
           exercises: [
             S("1", 4, 150, "1–2 RIR", "Vertical Barbell Press Lead", null, [
               ["asb_1_std", "Standing Barbell Press", "Barbell", "6–8", "Brace glutes and abs tight, press bar close past chin, and lock directly overhead."],
-              ["asb_1_shf", "Machine Shoulder Press", "Machine", "8–10", "Seated pad support lets you push overhead delt volume safely after shift days."],
+              ["asb_1_shf", "Machine Shoulder Press", "Machine", "8–10", "Seated pad support lets you push overhead delt volume safely on low-fatigue days."],
               ["asb_1_a1", "Seated DB Shoulder Press", "Dumbbells", "8–10", "Control dumbbells smoothly to ear level and press upward without rib flare."],
               ["asb_1_a2", "Seated Smith Press", "Smith", "8–10", "Fixed track lets you focus on pure anterior and medial delt drive."],
               ["asb_1_a3", "Cable Shoulder Press", "Cable", "10–12", "Smooth continuous cable resistance from ear level to overhead lockout."]
@@ -8217,7 +8244,7 @@
           exercises: [
             S("1", 4, 180, "1–2 RIR", "Floor Pull Posterior Lead", null, [
               ["alb_1_std", "Barbell Deadlift", "Barbell", "5–6", "Brace lats and abs tight, pull slack out of bar, and drive floor away smoothly."],
-              ["alb_1_shf", "Trap-Bar Deadlift", "Barbell", "6–8", "Neutral handles closer to center of mass reduce lower-back shear after shifts."],
+              ["alb_1_shf", "Trap-Bar Deadlift", "Barbell", "6–8", "Neutral handles closer to center of mass reduce lower-back shear on low-fatigue days."],
               ["alb_1_a1", "Smith Rack Pull", "Smith", "6–8", "Pull from just below knee height to load glutes, hamstrings, and erectors safely."],
               ["alb_1_a2", "Dumbbell RDL", "Dumbbells", "8–10", "Controlled deep hip hinge with dumbbells tracking close along your shins."],
               ["alb_1_a3", "Back Extension Machine", "Machine", "10–12", "Supported hinge against padded roller builds posterior chain without axial load."]
@@ -8266,7 +8293,7 @@
           exercises: [
             S("1", 4, 180, "1–2 RIR", "Heavy Horizontal Press", null, [
               ["phu_1_std", "Barbell Bench Press", "Barbell", "3–5", "Set tight arch and leg drive, control bar to lower sternum, and press explosively."],
-              ["phu_1_shf", "Machine Chest Press", "Machine", "5–8", "Heavy supported chest pressing when post-shift CNS fatigue calls for guided rails."],
+              ["phu_1_shf", "Machine Chest Press", "Machine", "5–8", "Heavy supported chest pressing when systemic fatigue calls for guided rails."],
               ["phu_1_a1", "Flat DB Bench Press", "Dumbbells", "5–8", "Kick heavy bells back safely, control 2s descent, and drive straight over chest."],
               ["phu_1_a2", "Flat Smith Press", "Smith", "4–6", "Safety catches set at chest height allow confident heavy 4–6 rep pressing."],
               ["phu_1_a3", "Converging Chest Press", "Machine", "5–8", "Plate-loaded leverage arms let you move heavy horizontal loads cleanly."]
@@ -8476,7 +8503,7 @@
             ]),
             S("3", 3, 180, "1–2 RIR", "Heavy Horizontal Press", null, [
               ["ptu_3_std", "Flat DB Bench Press", "Dumbbells", "3–5", "Set shoulder blades tight, lower heavy bells under control, and drive straight up."],
-              ["ptu_3_shf", "Machine Chest Press", "Machine", "5–8", "Heavy guided horizontal press when post-shift recovery favors machine safety."],
+              ["ptu_3_shf", "Machine Chest Press", "Machine", "5–8", "Heavy guided horizontal press when recovery calls for stable machine support."],
               ["ptu_3_a1", "Barbell Bench Press", "Barbell", "3–5", "Plant feet, touch lower chest cleanly, and drive bar powerfully to lockout."],
               ["ptu_3_a2", "Flat Smith Press", "Smith", "4–6", "Safety stops set at chest height allow confident low-rep chest overload."],
               ["ptu_3_a3", "Converging Chest Press", "Machine", "5–8", "Plate-loaded converging press delivers heavy mid-chest mechanical tension."]
@@ -8763,7 +8790,7 @@
           exercises: [
             S("1", 5, 180, "1–2 RIR", "5×5 Squat", null, [
               ["sla_1_std", "Barbell Back Squat", "Barbell", "5", "Brace abs hard before every rep, hit full below-parallel depth, and drive straight up."],
-              ["sla_1_shf", "Hack Squat Machine", "Machine", "5", "Five heavy controlled sets on supported hack sled when post-shift fatigue is high."],
+              ["sla_1_shf", "Hack Squat Machine", "Machine", "5", "Five heavy controlled sets on supported hack sled when systemic fatigue is high."],
               ["sla_1_a1", "45° Leg Press", "Machine", "5", "Full controlled sled depth keeping hips planted securely in seat."],
               ["sla_1_a2", "Smith Back Squat", "Smith", "5", "Five crisp sets of five on guided rails with safety stops engaged."],
               ["sla_1_a3", "Goblet DB Squat", "Dumbbells", "5", "Upright deep five-rep squat sets holding heavy dumbbell at chest."]
@@ -9167,7 +9194,7 @@
         "la_5a_std": { oldCue: "Keep knees straight and hold a strict 2-second pause in the bottom stretch every rep.", newCue: "On standing calf machine, keep knees straight and hold a strict 2-second pause in the bottom stretch every rep." },
         "la_5a_shf": { oldCue: "Place balls of feet on lower sled edge with straight knees; 2s bottom stretch.", newCue: "Place balls of feet on lower 45° leg-press sled edge with straight knees; 2s bottom stretch." },
         "la_5a_a2": { oldCue: "Brace shoulders under pads and press balls of feet off lower lip with 2s pause.", newCue: "Brace shoulders under hack-squat machine pads and press balls of feet off lower lip with 2s pause." },
-        "pb_1_shf": { oldCue: "Converging fixed arc loads mid-sternal pecs safely when post-shift stabilizers tire.", newCue: "Plate-loaded converging fixed arc loads mid-sternal pecs safely when post-shift stabilizers tire." },
+        "pb_1_shf": { oldPrefix: "Plate-loaded converging fixed arc loads mid-sternal pecs safely when ", newCue: "Plate-loaded converging fixed arc loads mid-sternal pecs safely when stabilizers are fatigued." },
         "pb_3_bsy": { oldCue: "Keep torso angled forward and elbows slightly flared to target costal chest.", newCue: "On assisted dip machine, keep torso angled forward and elbows slightly flared to target costal chest." },
         "pb_3_a3": { oldCue: "Focus on driving upper arms inward across clavicles on every concentric.", newCue: "Set 30° incline for upper chest and drive upper arms inward across clavicles on every concentric." },
         "pb_4_std": { oldCue: "Hold post and lean away ~15° to load medial deltoid through full arc.", newCue: "Hold post with free hand and lean away ~15° to load working-arm medial deltoid through full arc." },
@@ -9190,7 +9217,7 @@
         "plb_4_a1": { oldCue: "Lie prone on 45° bench and retract/elevate scapulae for upper-mid traps.", newCue: "Lie prone on 45° incline bench and retract/elevate scapulae for upper-mid traps." },
         "plb_5a_shf": { oldCue: "Keep palms facing inward throughout range to thicken brachialis and forearm.", newCue: "Alternate dumbbells seated with palms facing inward throughout range to thicken brachialis and forearm." },
         "plb_5b_a1": { oldCue: "Curl ribcage diagonally toward opposite hip at top of crunch (/side).", newCue: "Hold plate at chest on decline bench and curl ribcage diagonally toward opposite hip at top (/side)." },
-        "lb_1_shf": { oldCue: "Load hangs directly from hips—zero spinal axial compression post-12h shift.", newCue: "On belt-squat machine or low cable, load hangs directly from hips—zero spinal axial compression post-12h shift." },
+        "lb_1_shf": { oldPrefix: "On belt-squat machine or low cable, load hangs directly from hips", newCue: "On belt-squat machine or low cable, load hangs directly from hips—zero spinal axial compression on low-fatigue days." },
         "lb_1_a2": { oldCue: "Set carriage close for deep knee travel and push evenly through midfoot.", newCue: "On pin-loaded horizontal sled, set carriage close for deep knee travel and push evenly through midfoot." },
         "lb_3_shf": { oldCue: "Eliminate bilateral leg dominance and control a 2s lowering phase (/leg).", newCue: "On leg-extension machine, eliminate bilateral dominance and control a 2s lowering phase (/leg)." },
         "lb_4_std": { oldCue: "3-second eccentric into full inner-thigh stretch, then squeeze pads smoothly.", newCue: "On hip-adduction machine, take a 3-second eccentric into full inner-thigh stretch, then squeeze pads smoothly." },
@@ -9521,10 +9548,26 @@
                 if (Object.prototype.hasOwnProperty.call(SEED_NAME_RENAMES, rvo.name)) {
                   rvo.name = SEED_NAME_RENAMES[rvo.name];
                   var cueUpd = SEED_CUE_UPDATES[rvo.id];
-                  if (cueUpd && rvo.cue === cueUpd.oldCue) {
+                  if (cueUpd && (rvo.cue === cueUpd.oldCue || (cueUpd.oldPrefix && typeof rvo.cue === "string" && rvo.cue.indexOf(cueUpd.oldPrefix) === 0))) {
                     rvo.cue = cueUpd.newCue;
                   }
                 }
+              }
+            }
+          }
+        }
+        for (var cdi = 0; cdi < cleanDays.length; cdi++) {
+          var cdObj = cleanDays[cdi];
+          if (!cdObj || !Array.isArray(cdObj.exercises)) continue;
+          for (var cei = 0; cei < cdObj.exercises.length; cei++) {
+            var ceObj = cdObj.exercises[cei];
+            if (!ceObj || !ceObj.variants) continue;
+            for (var cvi = 0; cvi < VARIANT_KEYS.length; cvi++) {
+              var cvObj = ceObj.variants[VARIANT_KEYS[cvi]];
+              if (!cvObj) continue;
+              var pUpd = SEED_CUE_UPDATES[cvObj.id];
+              if (pUpd && pUpd.oldPrefix && typeof cvObj.cue === "string" && cvObj.cue !== pUpd.newCue && cvObj.cue.indexOf(pUpd.oldPrefix) === 0) {
+                cvObj.cue = pUpd.newCue;
               }
             }
           }
@@ -9557,6 +9600,7 @@
         { key: "warmupChecklist", group: "Train Screen", title: "Warm-Up Checklist Pill", desc: "Workout-specific joint prep checklist shortcut in the quick strip" },
         { key: "restCapsule", group: "Train Screen", title: "Floating Rest Timer & Quick-Rest", desc: "Auto-rest countdown dock, Live Activity bridge, and quick-rest pill" },
         { key: "autoFillPrev", group: "Train Screen", title: "Auto-fill Sets from Target", desc: "Checking an empty set fills load and reps from the grey target" },
+        { key: "autoScrollResume", group: "Train Screen", title: "Auto-scroll to Last Set", desc: "Reopening mid-workout glides back to centre the last set you logged" },
         { key: "setTags", group: "Train Screen", title: "Set Type Tags", desc: "Tap set numbers (S1, S2…) to cycle WARM, DROP, and FAIL tags" },
         { key: "exerciseNotes", group: "Train Screen", title: "Pinned Setup Notes", desc: "+ Note button and pinned seat/cable setup notes on exercise cards" },
         { key: "toolStats", group: "Tools Menu", title: "Statistics & Logbook", desc: "Volume progression, muscle audit, e1RM board, and Training Timeline" },
@@ -9581,6 +9625,7 @@
           warmupChecklist: true,
           restCapsule: true,
           autoFillPrev: true,
+          autoScrollResume: true,
           setTags: true,
           exerciseNotes: true,
           toolStats: true,
@@ -12032,8 +12077,10 @@
 
       function createDefaultOnboardingDraft() {
         var seedDays = [2, 3, 4, 5, 6].indexOf(Number(state && state.weeklyGoal)) >= 0 ? Number(state.weeklyGoal) : 4;
+        var seedGoal = sanitizeProfileObject(state && state.profile).goal;
         return {
           step: 1,
+          goal: seedGoal,
           weeklyGoal: seedDays,
           exp: "months",
           equip: "both",
@@ -12082,8 +12129,8 @@
         host.classList.add("is-open");
         setElementInertHidden(host, false);
 
-        var stepLbl = "Step " + ob.step + " of 4";
-        var dotsHTML = [1, 2, 3, 4].map(function (sIdx) {
+        var stepLbl = "Step " + ob.step + " of 5";
+        var dotsHTML = [1, 2, 3, 4, 5].map(function (sIdx) {
           var cls = sIdx === ob.step ? "is-active" : (sIdx < ob.step ? "is-done" : "");
           return '<span class="onboard-dot ' + cls + '"></span>';
         }).join("");
@@ -12099,9 +12146,32 @@
 
         var stepBodyHTML = "";
         if (ob.step === 1) {
+          var goalRows = [
+            { val: "Build muscle", sub: "Hypertrophy, full-range tension, and steady weekly volume" },
+            { val: "Lose fat", sub: "Hold strength on the bar while weight and waist trend down" },
+            { val: "Get stronger", sub: "Heavy primary lifts, crisp bar speed, and full recovery" },
+            { val: "General fitness", sub: "Consistent strength, joint health, and aerobic conditioning" },
+            { val: "Sport performance", sub: "Force and work capacity that leave you fresh for your sport" }
+          ];
           stepBodyHTML =
             '<div class="onboard-shell onboard-step-enter">' +
               '<span class="studio-kicker">Guided Setup</span>' +
+              '<h1 id="onboard-step-heading" tabindex="-1" class="onboard-heading">What is your main goal?</h1>' +
+              '<p class="onboard-lead">Shapes how Atlas coaches your sessions. You can change this anytime in Settings.</p>' +
+              goalRows.map(function (r) {
+                var picked = normalizeLifterGoal(ob.goal) === r.val;
+                return (
+                  '<button type="button" data-action="onboard-pick-goal" data-goal="' + esc(r.val) + '" class="onboard-opt-btn vibrancy-tile' + (picked ? ' is-picked' : '') + '">' +
+                    '<span style="font-size:14.5px;font-weight:800;color:#ffffff;">' + esc(r.val) + '</span>' +
+                    '<span style="font-size:12px;color:#94a3b8;">' + esc(r.sub) + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (ob.step === 2) {
+          stepBodyHTML =
+            '<div class="onboard-shell onboard-step-enter">' +
+              '<span class="studio-kicker">' + esc(normalizeLifterGoal(ob.goal)) + '</span>' +
               '<h1 id="onboard-step-heading" tabindex="-1" class="onboard-heading">How many days a week do you train?</h1>' +
               '<p class="onboard-lead">Pick the schedule you can stick to consistently.</p>' +
               '<div class="onboard-days-grid tabular">' +
@@ -12115,8 +12185,9 @@
                   );
                 }).join("") +
               '</div>' +
+              '<button type="button" data-action="onboard-back" class="onboard-back-btn glass-btn-neutral">← Back</button>' +
             '</div>';
-        } else if (ob.step === 2) {
+        } else if (ob.step === 3) {
           var expRows = [
             { val: "new", title: "New to this", sub: "3 sets on main lifts · 2–3 reps in reserve" },
             { val: "months", title: "A few months", sub: "Balanced volume · 1–2 reps in reserve" },
@@ -12138,7 +12209,7 @@
               }).join("") +
               '<button type="button" data-action="onboard-back" class="onboard-back-btn glass-btn-neutral">← Back</button>' +
             '</div>';
-        } else if (ob.step === 3) {
+        } else if (ob.step === 4) {
           var eqRows = [
             { val: "machines", title: "Machines and cables", sub: "Puts machine and cable movements first on each slot" },
             { val: "free", title: "Free weights", sub: "Puts barbell and dumbbell movements first on each slot" },
@@ -12178,7 +12249,7 @@
                 '</div>' +
                 '<p id="onboard-chosen-reason" style="margin:0;font-size:13.5px;line-height:1.5;color:#f1f5f9;">' + esc(reasonLine) + '</p>' +
                 '<div class="tabular" style="font-size:11.5px;color:#94a3b8;padding-top:8px;border-top:1px solid rgba(255,255,255,0.10);">' +
-                  esc(ob.weeklyGoal + " days/wk · " + expSummary + " · " + eqSummary) +
+                  esc(normalizeLifterGoal(ob.goal) + " · " + ob.weeklyGoal + " days/wk · " + expSummary + " · " + eqSummary) +
                 '</div>' +
               '</div>' +
               '<button id="onboard-start-btn" type="button" data-action="onboard-start" class="onboard-cta-btn glass-btn-accent">Start ' + esc(recMeta.name) + '</button>' +
@@ -12223,6 +12294,8 @@
           closeOnboardingScreen();
           return;
         }
+        state.profile = sanitizeProfileObject(state.profile);
+        state.profile.goal = DEFAULT_LIFTER_GOAL;
         state.weeklyGoal = 4;
         if (!state.programs || typeof state.programs !== "object") {
           state.programs = { ppl: buildDefaultProgram("ppl") };
@@ -12257,6 +12330,8 @@
         }
         var shouldSnapBefore = !!(payload.isReopen && state.programs && state.programs[targetCycle]);
         var preSetupStateClone = shouldSnapBefore ? JSON.parse(JSON.stringify(state)) : null;
+        state.profile = sanitizeProfileObject(state.profile);
+        state.profile.goal = normalizeLifterGoal(payload.goal);
         state.weeklyGoal = [2, 3, 4, 5, 6].indexOf(Number(payload.weeklyGoal)) >= 0 ? Number(payload.weeklyGoal) : 4;
         if (!state.programs || typeof state.programs !== "object") {
           state.programs = { ppl: buildDefaultProgram("ppl") };
@@ -12300,6 +12375,7 @@
         var targetCycle = normalizeCycleId(cycleIdOverride || draft.chosenCycle || cycleForWeeklyDays(draft.weeklyGoal));
         var payload = {
           targetCycle: targetCycle,
+          goal: normalizeLifterGoal(draft.goal),
           weeklyGoal: Math.min(6, Math.max(2, parseInt(draft.weeklyGoal, 10) || 4)),
           exp: draft.exp,
           equip: draft.equip,
@@ -14862,7 +14938,7 @@
               ? ("Stalled: " + topSt[0].shortName + ", two weeks")
               : ("Stalled: " + topSt[0].shortName + " + " + topSt[1].shortName + ", two weeks");
             var stParts = topSt.map(function (sl) {
-              var trkTag = sl.shiftMode ? "Shift" : "Fresh";
+              var trkTag = sl.shiftMode ? "Low-Fatigue" : "Standard";
               var slUnit = resolveEffectiveUnitByVariantId(sl.variantId);
               return sl.shortName + " (" + trkTag + "): " + formatE1rmInUnit(sl.recentBest, slUnit, true) + " e1RM (" + sl.recentDate + ", " + plural(sl.recentCount, "session") + " in 14d) vs " + formatE1rmInUnit(sl.prevBest, slUnit, true) + " (" + sl.prevDate + ", " + plural(sl.prevCount, "session") + " prior 14d).";
             });
@@ -14914,7 +14990,7 @@
           var recent3 = datedHist.slice(0, 3);
           var recentShift = recent3.filter(function (x) { return !!x.h.shiftMode; }).length;
           if (recentShift >= 2) {
-            readiness = { status: "Heavy Shift Week — Protect Recovery", tone: "#fcd34d", detail: "2+ of your last 3 sessions were Post-12h Shift. Prioritize sleep block first and keep compounds at 1–2 RIR." };
+            readiness = { status: "High-Fatigue Week — Protect Recovery", tone: "#fcd34d", detail: "2+ of your last 3 sessions ran on Low-Fatigue Day. Prioritize sleep first and keep compounds at 1–2 RIR." };
           }
         }
 
@@ -15212,7 +15288,7 @@
           if (barEl) barEl.style.transform = "scaleX(" + (pct / 100) + ")";
 
           if (subEl) {
-            subEl.textContent = wk.shortTitle + " • " + (activeIsShift ? "12h-Shift Track" : "Fresh Track");
+            subEl.textContent = wk.shortTitle + " • " + (activeIsShift ? "Low-Fatigue Day" : "Standard Track");
           }
         }
         paintSessionLiveTimerNow();
@@ -15235,8 +15311,8 @@
         if (cycTag) cycTag.textContent = "CYCLE " + wk.cycle;
         if (wTitle) wTitle.textContent = wk.title;
         if (wTracks) {
-          var activeTrackLbl = (activeIsShift ? "Shift " : "Fresh ") + formatSetCountText(st.done);
-          var otherTrackLbl = (activeIsShift ? "Fresh " : "Shift ") + formatSetCountText(otherSt.done);
+          var activeTrackLbl = (activeIsShift ? "Low-Fatigue " : "Standard ") + formatSetCountText(st.done);
+          var otherTrackLbl = (activeIsShift ? "Standard " : "Low-Fatigue ") + formatSetCountText(otherSt.done);
           wTracks.innerHTML =
             '<span id="hdr-active-track-tally" class="track-tally-active">' + esc(activeTrackLbl) + '</span>' +
             '<span class="track-tally-sep" aria-hidden="true"> • </span>' +
@@ -15274,7 +15350,7 @@
                 '<span>Resume</span>' +
               '</button>';
             resetPillHTML = '<button id="train-reset-btn" type="button" data-action="open-reset-session" aria-label="Reset session clock" class="quick-pill glass-pill is-reset-pill">' +
-                '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>' +
+                '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>' +
                 '<span>Reset</span>' +
               '</button>';
           } else {
@@ -15306,9 +15382,9 @@
           qs.innerHTML =
             startPillHTML +
             resetPillHTML +
-            '<button type="button" data-action="quick-toggle-shift" class="quick-pill glass-pill ' + (state.shiftMode ? "is-shift-on" : "") + '">' +
+            '<button type="button" data-action="quick-toggle-shift" aria-pressed="' + (state.shiftMode ? "true" : "false") + '" title="Low-Fatigue Day: swap free-weight lifts to spine- and nervous-system-friendly machines for this session" class="quick-pill glass-pill ' + (state.shiftMode ? "is-shift-on" : "") + '">' +
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' +
-              '<span>' + (state.shiftMode ? "12h-Shift ON" : "Fresh Track") + '</span>' +
+              '<span>' + (state.shiftMode ? "Low-Fatigue ON" : "Low-Fatigue") + '</span>' +
             '</button>' +
             wuPillHTML +
             '';
@@ -15808,7 +15884,7 @@
 
           var effUnit = resolveEffectiveVariantUnit(v);
           var tagsHTML = (displayTargetText(ex.target) ? '<span class="target-label">' + esc(displayTargetText(ex.target)) + '</span>' : '') + '<span class="mini-tag">' + esc(v.equipment) + '</span>';
-          if (v.mode === "shift" && !singleVar) tagsHTML += '<span class="mini-tag is-shift">12h-Shift</span>';
+          if (v.mode === "shift" && !singleVar) tagsHTML += '<span class="mini-tag is-shift">Low-Fatigue Day</span>';
           else if (v.mode !== "standard" && !singleVar) tagsHTML += '<span class="mini-tag is-alt">' + esc(VARIANT_LABELS[v.mode]) + '</span>';
           if (prHit) tagsHTML += '<span class="mini-tag is-pr">★ NEW PR</span>';
 
@@ -18028,7 +18104,7 @@
           presentLogCycles.forEach(function (c) { logFilterOpts.push({ val: c.id, label: c.short }); });
         }
         if (an.shiftCount > 0 && an.freshCount > 0) {
-          logFilterOpts.push({ val: "shift", label: "Shift" });
+          logFilterOpts.push({ val: "shift", label: "Low-Fatigue" });
         }
         if (!logFilterOpts.some(function (o) { return o.val === logFilter; })) {
           logFilter = "all";
@@ -18128,9 +18204,9 @@
                   '<span class="kpi-foot">' + plural(Object.keys(state.benchmarks).length, "lift") + ' benchmarked</span>' +
                 '</div>' +
                 '<div class="kpi-tile vibrancy-tile">' +
-                  '<span class="kpi-label">Shift &amp; Zone 2 Split</span>' +
+                  '<span class="kpi-label">Track &amp; Zone 2 Split</span>' +
                   '<span class="kpi-val">' + an.sessions + ' <span style="font-size:12px;font-weight:700;color:#94a3b8;">' + (an.sessions === 1 ? 'log' : 'logs') + '</span></span>' +
-                  '<span class="kpi-foot">' + an.freshCount + ' Fresh • ' + an.shiftCount + ' Shift • ' + an.lissPct + '% LISS</span>' +
+                  '<span class="kpi-foot">' + an.freshCount + ' Standard • ' + an.shiftCount + ' Low-Fatigue • ' + an.lissPct + '% LISS</span>' +
                 '</div>' +
               '</div>' +
             '</div>' +
@@ -18297,12 +18373,12 @@
                             (resolveHistoryCycleId(h) !== normalizeCycleId(state.activeCycle)
                               ? '<span class="mini-tag logbook-cycle-tag">' + esc(getCycleMeta(resolveHistoryCycleId(h)).short) + '</span>'
                               : '') +
-                            (h.shiftMode ? '<span class="mini-tag is-shift">12h-Shift</span>' : '') +
+                            (h.shiftMode ? '<span class="mini-tag is-shift">Low-Fatigue Day</span>' : '') +
                             (h.durationMin ? '<span class="mini-tag">' + h.durationMin + 'm</span>' : '') +
                           '</div>' +
                           '<div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">' +
                             '<span style="font-size:11px;color:#94a3b8;">' + esc(formatShortDate(h.timestamp)) + '</span>' +
-                            '<button type="button" data-action="delete-history" data-id="' + esc(String(h.id)) + '" aria-label="Delete ' + esc(h.workoutName || h.workoutId) + ' session" class="glass-pill" style="height:25px;min-width:25px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:800;color:#94a3b8;">×</button>' +
+                            '<button type="button" data-action="delete-history" data-id="' + esc(String(h.id)) + '" aria-label="Delete ' + esc(h.workoutName || h.workoutId) + ' session" class="glass-pill cardio-del-btn">×</button>' +
                           '</div>' +
                         '</div>' +
                         '<div style="font-size:11.5px;color:#e2e8f0;">Sets: <strong>' + h.completedSets + '/' + h.totalSets + '</strong> • Volume: <strong style="color:var(--accent-hex);">' + esc(formatSessionTonnage(h.tonnageKg || 0)) + '</strong> • ' + (h.lissCompleted ? (resolveHistoryLissName(h) ? ('Zone 2 LISS (' + esc(resolveHistoryLissName(h)) + ') ✓') : "Zone 2 LISS ✓") : "No LISS") + '</div>' +
@@ -18824,7 +18900,7 @@
           if (dW !== null || dWaist !== null) {
             recompDeltaHTML =
               '<div class="overload-banner tabular" style="margin-top:2px;">' +
-                '<span><strong>Recomp Delta:</strong> ' +
+                '<span><strong>Check-In Change:</strong> ' +
                   (dW !== null ? 'Weight ' + (dW > 0 ? "+" : "") + formatCleanNumber(dW) + ' ' + bodyDispUnit : '') +
                   (dW !== null && dWaist !== null ? ' • ' : '') +
                   (dWaist !== null ? 'Waist ' + (dWaist > 0 ? "+" : "") + dWaist + ' cm' : '') +
@@ -19209,9 +19285,9 @@
               renderToolsBackBar("Body & profile") +
               '<div class="studio-card glass-panel" id="body-checkin-section">' +
                 '<div>' +
-                  '<span class="studio-kicker">Body Recomposition Check-In</span>' +
+                  '<span class="studio-kicker">Body Check-In</span>' +
                   '<h2 class="studio-title">Weight &amp; Waist</h2>' +
-                  '<p class="studio-sub" style="margin-top:3px;">Weight is used to estimate calories. During body recomposition, scale weight often holds steady while waist drops.</p>' +
+                  '<p class="studio-sub" style="margin-top:3px;">Weight is used to estimate calories. Tracking waist alongside weight shows body-composition change over time.</p>' +
                 '</div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;" class="tabular">' +
                   '<div>' +
@@ -19281,16 +19357,20 @@
               '</div>' +
 
               (function () {
+                if (profP.healthFlagsSkipped) return "";
                 var hf = sanitizeHealthFlagsObject(profP.healthFlags);
                 var cholIdx = hf.cholesterolHigh === false ? 1 : (hf.cholesterolHigh === true ? 2 : 0);
                 var vitIdx = hf.vitaminDLow === false ? 1 : (hf.vitaminDLow === true ? 2 : 0);
                 var medIdx = hf.medications === "none" ? 1 : (hf.medications === "prescribed" ? 2 : 0);
                 return (
                   '<div class="studio-card glass-panel" id="profile-health-flags-section">' +
-                    '<div>' +
-                      '<span class="studio-kicker">Coach Context</span>' +
-                      '<h3 class="studio-title" style="font-size:16px;">Health flags</h3>' +
-                      '<p class="studio-sub" style="margin-top:3px;">Sent to Atlas when Share my details is on, and never used to diagnose or give a dose.</p>' +
+                    '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">' +
+                      '<div style="min-width:0;">' +
+                        '<span class="studio-kicker">Coach Context</span>' +
+                        '<h3 class="studio-title" style="font-size:16px;">Health flags</h3>' +
+                        '<p class="studio-sub" style="margin-top:3px;">Optional context sent to Atlas when Share my details is on, and never used to diagnose or give a dose.</p>' +
+                      '</div>' +
+                      '<button type="button" id="skip-health-flags-btn" data-action="skip-health-flags" class="glass-pill" style="height:44px;min-height:44px;min-width:56px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:700;color:#cbd5e1;flex-shrink:0;">Skip</button>' +
                     '</div>' +
                     '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                       '<span class="section-cap" style="margin:0;">Elevated cholesterol</span>' +
@@ -19414,7 +19494,7 @@
         if (settingsPage === "menu") {
           var appVer = resolveAppBuildVersion();
           var appSub = presetObj.name + " • " + (state.glass.charAt(0).toUpperCase() + state.glass.slice(1)) + " • " + iconObj.name + " icon";
-          var trainSub = (state.shiftMode ? "Post-12h Shift" : "Fresh Track") + " • " + (state.density === "pro" ? "Pro Logger" : "Minimal") + " • " + state.restScale + "× rest";
+          var trainSub = sanitizeProfileObject(state.profile).goal + " • " + (state.shiftMode ? "Low-Fatigue Day" : "Standard Track") + " • " + state.restScale + "× rest";
           var activeFb = [];
           if (state.haptics) activeFb.push("Haptics");
           if (wakeSentinel) activeFb.push("Awake");
@@ -19526,6 +19606,20 @@
                 '<div id="settings-atlas-coach-group" style="display:flex;flex-direction:column;gap:8px;">' +
                   coachRowsHTML +
                 '</div>' +
+                (function () {
+                  var profCoach = sanitizeProfileObject(state.profile);
+                  return (
+                    '<div class="glass-well" id="settings-health-flags-row" style="padding:12px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
+                      '<div style="min-width:0;flex:1;">' +
+                        '<div class="sheet-label">Health flags card</div>' +
+                        '<div class="sheet-desc">' + (profCoach.healthFlagsSkipped ? "Skipped and hidden from Body & profile. Restore it whenever you want to answer or edit those three optional flags." : "Shown in Tools → Body & profile. You can skip and hide it at any time.") + '</div>' +
+                      '</div>' +
+                      (profCoach.healthFlagsSkipped
+                        ? '<button type="button" id="restore-health-flags-btn" data-action="restore-health-flags" class="glass-btn-accent" style="height:44px;min-height:44px;min-width:76px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:800;flex-shrink:0;">Show card</button>'
+                        : '<button type="button" id="hide-health-flags-settings-btn" data-action="skip-health-flags" class="glass-pill" style="height:44px;min-height:44px;min-width:64px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:700;color:#cbd5e1;flex-shrink:0;">Skip</button>') +
+                    '</div>'
+                  );
+                })() +
               '</div>' +
             '</div>';
           return;
@@ -19673,11 +19767,21 @@
                 '</div>' +
 
                 '<div>' +
-                  '<span class="section-cap">Shift Readiness (Auto Spine/CNS Machine Track)</span>' +
+                  '<span class="section-cap">Training goal</span>' +
+                  '<div id="settings-goal-grid" style="display:flex;flex-wrap:wrap;gap:8px;">' +
+                    LIFTER_GOALS.map(function (gOpt) {
+                      var isGoalSel = sanitizeProfileObject(state.profile).goal === gOpt;
+                      return '<button type="button" data-action="set-lifter-goal" data-goal="' + esc(gOpt) + '" aria-pressed="' + (isGoalSel ? "true" : "false") + '" class="' + (isGoalSel ? "glass-btn-accent" : "glass-pill") + '" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:800;">' + esc(gOpt) + '</button>';
+                    }).join("") +
+                  '</div>' +
+                '</div>' +
+
+                '<div>' +
+                  '<span class="section-cap">Low-Fatigue Day (Spine &amp; Nervous-System Machine Track)</span>' +
                   '<div class="seg-track" data-cols="2">' +
                     '<div class="seg-thumb" style="--idx:' + (state.shiftMode ? 1 : 0) + ';"></div>' +
-                    '<button type="button" data-action="set-shift" data-val="false" class="seg-btn ' + (!state.shiftMode ? "is-active" : "") + '">Fresh / Off-Day</button>' +
-                    '<button type="button" data-action="set-shift" data-val="true" class="seg-btn ' + (state.shiftMode ? "is-active" : "") + '">Post-12h Shift</button>' +
+                    '<button type="button" data-action="set-shift" data-val="false" class="seg-btn ' + (!state.shiftMode ? "is-active" : "") + '">Standard</button>' +
+                    '<button type="button" data-action="set-shift" data-val="true" class="seg-btn ' + (state.shiftMode ? "is-active" : "") + '">Low-Fatigue Day</button>' +
                   '</div>' +
                 '</div>' +
 
@@ -19691,7 +19795,7 @@
                 '</div>' +
 
                 '<div>' +
-                  '<span class="section-cap">Weekly Session Target (Rotating Shift Goal)</span>' +
+                  '<span class="section-cap">Weekly Session Target</span>' +
                   '<div class="seg-track" data-cols="3">' +
                     '<div class="seg-thumb" style="--idx:' + wgIdx + ';"></div>' +
                     '<button type="button" data-action="set-weekly-goal" data-val="3" class="seg-btn ' + (wgIdx === 0 ? "is-active" : "") + '">3 Days / Wk</button>' +
@@ -19963,15 +20067,15 @@
             var shHost = document.getElementById("app-shell");
             if (nextHasRest) {
               var winYBefore = !bodyScrollLocked
-                ? Math.max(0, Math.round(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0))
-                : Math.max(0, Math.round(savedScrollY || 0));
+                ? Math.max(0, Number(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0))
+                : Math.max(0, Number(savedScrollY || 0));
               document.body.classList.add("has-active-rest");
               if (shHost) shHost.scrollTop = winYBefore;
               if (!bodyScrollLocked && winYBefore > 0) {
                 try { window.scrollTo(0, 0); } catch (e0) {}
               }
             } else {
-              var shellYBefore = shHost ? Math.max(0, Math.round(shHost.scrollTop || 0)) : 0;
+              var shellYBefore = shHost ? Math.max(0, Number(shHost.scrollTop || 0)) : 0;
               if (shHost) shHost.scrollTop = 0;
               document.body.classList.remove("has-active-rest");
               if (bodyScrollLocked) {
@@ -21459,7 +21563,7 @@
                 return (
                   '<div class="glass-well cycle-session-row">' +
                     '<span style="font-weight:700;color:#ffffff;min-width:0;">' + esc(lineTxt) + '</span>' +
-                    (s.shiftMode ? '<span class="mini-tag is-shift" style="flex-shrink:0;">12h-Shift</span>' : '') +
+                    (s.shiftMode ? '<span class="mini-tag is-shift" style="flex-shrink:0;">Low-Fatigue Day</span>' : '') +
                   '</div>'
                 );
               }).join("") +
@@ -21593,7 +21697,7 @@
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#94a3b8;padding:0 2px;">' +
                 '<span style="display:inline-flex;align-items:center;gap:5px;">' +
                   '<span style="width:8px;height:8px;border-radius:50%;border:2px solid #fbbf24;background:#0b1220;display:inline-block;flex-shrink:0;"></span>' +
-                  '<span>Amber = logged after a 12h shift</span>' +
+                  '<span>Amber = logged on a Low-Fatigue Day</span>' +
                 '</span>' +
                 (pData.plotted.some(function (x) { return x.isPR; })
                   ? '<span style="color:var(--accent-hex);font-weight:700;">★ e1RM PR</span>'
@@ -21615,7 +21719,7 @@
                     '<div class="glass-well lift-recent-row" style="padding:9px 11px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;">' +
                       '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
                         '<strong style="color:#ffffff;">' + esc(formatShortDate(s.timestamp)) + '</strong>' +
-                        (s.shiftMode ? '<span class="mini-tag is-shift">12h-Shift</span>' : '') +
+                        (s.shiftMode ? '<span class="mini-tag is-shift">Low-Fatigue Day</span>' : '') +
                         (s.isPR ? '<span style="color:var(--accent-hex);font-weight:800;">★</span>' : '') +
                       '</div>' +
                       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;color:#e2e8f0;">' +
@@ -23846,7 +23950,7 @@
       }
 
       function exportCSV() {
-        var lines = ["Date,Cycle,Workout,ShiftMode,DurationMin,CompletedSets,TotalSets,TonnageKg,LISS,OverloadUnlocks,Exercises,Type,CardioExercise,CardioMinutes,CardioKcal,KcalSource,AvgHr"];
+        var lines = ["Date,Cycle,Workout,Track,DurationMin,CompletedSets,TotalSets,TonnageKg,LISS,OverloadUnlocks,Exercises,Type,CardioExercise,CardioMinutes,CardioKcal,KcalSource,AvgHr"];
         var combined = [];
         (Array.isArray(state.history) ? state.history : []).forEach(function (h) {
           if (h) combined.push({ kind: "lift", ts: new Date(h.timestamp).getTime() || 0, item: h });
@@ -23865,7 +23969,7 @@
               h.timestamp,
               '"' + String(cycName).replace(/"/g, '""') + '"',
               '"' + String(h.workoutName || h.workoutId).replace(/"/g, '""') + '"',
-              h.shiftMode ? "Post-12h" : "Fresh",
+              h.shiftMode ? "Low-Fatigue Day" : "Standard",
               h.durationMin || "",
               h.completedSets,
               h.totalSets,
@@ -24451,6 +24555,37 @@
             saveState();
             renderToolsView();
           });
+          return;
+        }
+        if (act === "set-lifter-goal") {
+          var nextGoal = normalizeLifterGoal(btn.getAttribute("data-goal"));
+          state.profile = sanitizeProfileObject(state.profile);
+          if (state.profile.goal === nextGoal) return;
+          state.profile.goal = nextGoal;
+          triggerHaptic("selection");
+          saveState();
+          renderAll();
+          showToast("Goal set to " + nextGoal, false);
+          return;
+        }
+        if (act === "skip-health-flags") {
+          state.profile = sanitizeProfileObject(state.profile);
+          state.profile.healthFlagsSkipped = true;
+          triggerHaptic("light");
+          saveState();
+          renderToolsView();
+          renderSettingsView();
+          showToast("Health flags hidden — restore anytime in Settings → Atlas Coach", false);
+          return;
+        }
+        if (act === "restore-health-flags") {
+          state.profile = sanitizeProfileObject(state.profile);
+          state.profile.healthFlagsSkipped = false;
+          triggerHaptic("selection");
+          saveState();
+          renderToolsView();
+          renderSettingsView();
+          showToast("Health flags restored in Body & profile", false);
           return;
         }
         if (act === "set-health-flag") {
@@ -25112,12 +25247,21 @@
           return;
         }
 
+        if (act === "onboard-pick-goal") {
+          if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
+          onboardingDraft.goal = normalizeLifterGoal(btn.getAttribute("data-goal"));
+          onboardingDraft.step = 2;
+          triggerHaptic("selection");
+          renderOnboardingScreen();
+          return;
+        }
+
         if (act === "onboard-pick-days") {
           if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
           var pickedDays = parseInt(btn.getAttribute("data-days"), 10) || 4;
           onboardingDraft.weeklyGoal = pickedDays;
           onboardingDraft.chosenCycle = cycleForWeeklyDays(pickedDays);
-          onboardingDraft.step = 2;
+          onboardingDraft.step = 3;
           triggerHaptic("selection");
           renderOnboardingScreen();
           return;
@@ -25127,7 +25271,7 @@
           if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
           var pickedExp = btn.getAttribute("data-exp") || "months";
           onboardingDraft.exp = (pickedExp === "new" || pickedExp === "year") ? pickedExp : "months";
-          onboardingDraft.step = 3;
+          onboardingDraft.step = 4;
           triggerHaptic("selection");
           renderOnboardingScreen();
           return;
@@ -25137,7 +25281,7 @@
           if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
           var pickedEq = btn.getAttribute("data-equip") || "both";
           onboardingDraft.equip = (pickedEq === "machines" || pickedEq === "free") ? pickedEq : "both";
-          onboardingDraft.step = 4;
+          onboardingDraft.step = 5;
           triggerHaptic("selection");
           renderOnboardingScreen();
           return;
@@ -25362,7 +25506,7 @@
           saveState();
           cascadeCards = true;
           renderAll();
-          showToast(state.shiftMode ? "Post-12h Shift Machine Track ON" : "Fresh / Off-Day Standard Track", false);
+          showToast(state.shiftMode ? "Low-Fatigue Day Machine Track ON" : "Standard Track", false);
           return;
         }
 
@@ -25387,7 +25531,7 @@
             saveState();
             cascadeCards = true;
             renderAll();
-            showToast(nextShift ? "Post-12h Shift Machine Track ON" : "Fresh / Off-Day Standard Track", false);
+            showToast(nextShift ? "Low-Fatigue Day Machine Track ON" : "Standard Track", false);
           });
           return;
         }
@@ -25849,7 +25993,7 @@
           if (!saveState()) return;
           triggerHaptic("success");
           renderToolsView();
-          showToast("Recomp check-in logged", false);
+          showToast("Body check-in logged", false);
           return;
         }
         if (act === "del-body-log") {
@@ -30726,6 +30870,7 @@
       function buildHealthFlagsSnapshotLine(stObj) {
         var ref = stObj || state;
         var prof = sanitizeProfileObject(ref && ref.profile);
+        if (prof.healthFlagsSkipped) return "";
         var hf = sanitizeHealthFlagsObject(prof.healthFlags);
         var known = [];
         if (hf.cholesterolHigh === true) known.push("elevated cholesterol");
@@ -30852,6 +30997,8 @@
         lines.push(coachUnit === "lb"
           ? "Units: American. Every load, distance and speed below is already written in the unit printed beside it; quote those numbers exactly as written, never convert them, and never use kilograms, kilometres or km/h in the answer."
           : "Units: Metric. Every load, distance and speed below is already written in the unit printed beside it; quote those numbers exactly as written, never convert them, and never use pounds, miles or mph in the answer.");
+        var snapGoal = sanitizeProfileObject(state && state.profile).goal;
+        lines.push("Goal: " + sanitizeSnapshotField(snapGoal, 40) + ".");
         lines.push(
           "Programme: " + sanitizeSnapshotField(cycMeta.name, 60) +
           " (" + formatCycleCountLabel(cycMeta) + "; " + totalDays + " distinct " + (totalDays === 1 ? "workout" : "workouts") +
@@ -30900,9 +31047,10 @@
         lines.push(computeCoachCardio14dSnapshotLine(state));
         if (sharePersonal) {
           lines.push(buildProfileSnapshotLine(state));
-          lines.push(buildHealthFlagsSnapshotLine(state));
+          var hfSnapLine = buildHealthFlagsSnapshotLine(state);
+          if (hfSnapLine) lines.push(hfSnapLine);
         }
-        lines.push("Track: " + (state.shiftMode ? "post-12h shift (machine track)" : "fresh / off-day (standard track)"));
+        lines.push("Track: " + (state.shiftMode ? "low-fatigue day (machine track)" : "standard track") + ".");
         lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + formatSessionTonnage(st.vol, state) + " tonnage, about " + st.remMin + " min left.");
         lines.push(
           "Weekly hard sets (7d): Chest " + (wSets[0] || 0) +
@@ -32330,7 +32478,8 @@
           return;
         }
         var durationMs = 450;
-        var animStart = (window.performance && typeof window.performance.now === "function") ? window.performance.now() : Date.now();
+        var animStart = 0;
+        var frameIdx = 0;
         launchScrollAnimActive = true;
         var tick = function () {
           launchScrollAnimRaf = 0;
@@ -32340,7 +32489,12 @@
             return;
           }
           var now = (window.performance && typeof window.performance.now === "function") ? window.performance.now() : Date.now();
-          var t = Math.min(1, Math.max(0, (now - animStart) / durationMs));
+          if (!animStart) {
+            animStart = now - 16;
+          }
+          frameIdx++;
+          var rawT = Math.min(1, Math.max(0.04, (now - animStart) / durationMs));
+          var t = (frameIdx === 1 && rawT > 0.35) ? 0.22 : ((frameIdx === 2 && rawT > 0.72) ? 0.58 : rawT);
           // Cubic ease-out: fast start, smooth settle onto the centred target row
           var eased = 1 - Math.pow(1 - t, 3);
           var liveDestY = (targetEl && targetEl.isConnected) ? computeCenteredScrollTopForElement(targetEl) : destY;
@@ -32359,6 +32513,11 @@
       function runBoundedLaunchResumeScroll() {
         if (launchResumeHandled) return;
         stopLaunchSplashObserver();
+        if (!isFeatureVisible("autoScrollResume")) {
+          launchResumeHandled = true;
+          disarmLaunchCancelListeners();
+          return;
+        }
         if (launchUserTouched) {
           launchResumeHandled = true;
           disarmLaunchCancelListeners();
@@ -32411,14 +32570,15 @@
       }
 
       function armLaunchResumeListeners() {
-        var hasResumeCandidate = Boolean(validateLaunchResumeCandidate());
+        var hasResumeCandidate = Boolean(isFeatureVisible("autoScrollResume") && validateLaunchResumeCandidate());
         var needsOnboardingAfterSplash = Boolean(state && state.onboardingSeen !== true);
-        if (hasResumeCandidate) {
-          try {
-            if (window.history && "scrollRestoration" in window.history) {
-              window.history.scrollRestoration = "manual";
-            }
-          } catch (e) {}
+        try {
+          if (window.history && "scrollRestoration" in window.history) {
+            window.history.scrollRestoration = "manual";
+          }
+        } catch (e) {}
+        if (!hasResumeCandidate) {
+          try { window.scrollTo(0, 0); } catch (eTop) {}
         }
         if (!launchCancelListenersArmed && hasResumeCandidate) {
           launchCancelListenersArmed = true;

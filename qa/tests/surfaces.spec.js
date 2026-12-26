@@ -49,6 +49,9 @@ test('[S3] first-run onboarding asks, then gets out of the way', async ({ browse
   const page = await ctx.newPage();
   await page.goto(`${BASE_URL}/index.html`, { waitUntil: 'load' });
   await page.waitForSelector('#onboarding-screen.is-open', { timeout: 15000 });
+  expect(await page.locator('#onboard-step-heading').innerText()).toContain('What is your main goal');
+  expect(await page.locator('[data-action="onboard-pick-goal"]').count()).toBe(5);
+  await page.click('[data-action="onboard-pick-goal"][data-goal="Build muscle"]');
   expect(await page.locator('#onboard-step-heading').innerText()).toContain('How many days a week');
   expect(await page.locator('[data-action="onboard-pick-days"]').count()).toBe(5);
   await page.click('#onboard-skip-btn');
