@@ -925,6 +925,30 @@ test('[69] the review card renders its loads in the current unit from stored num
   expect(metric).toContain('40 kg');
   expect(metric).not.toMatch(/\blb\b/i);
 
+  // A word must never be welded to the number that follows it, in either branch of the sentence
+  await page.evaluate(({ k, sid }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.unitSystem = 'lb';
+    st.coachReview = {
+      sessionId: sid, at: sid, workoutName: 'Push A',
+      review: 'Barbell Bench Press moved 40 kg x 8 alongside 50 kg for reps not logged.',
+      target: 'Hold the bench at 50 kg.',
+      reviewParts: [
+        { t: 't', v: 'Barbell Bench Press moved' }, { t: 'kg', v: 40 }, { t: 't', v: ' x 8 alongside ' },
+        { t: 'kg', v: 50 }, { t: 't', v: ' for reps not logged.' }
+      ],
+      targetParts: [{ t: 't', v: 'Hold the bench at ' }, { t: 'kg', v: 50 }, { t: 't', v: '.' }]
+    };
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY, sid: SID });
+  await reloadAndClearSplash(page);
+  const glued = await cardText();
+  expect(glued, 'review card missing on the glued-word seed').toMatch(/atlas review/i);
+  expect(glued, 'a word is welded to the number after it').not.toMatch(/[A-Za-z]\d/);
+  expect(glued).toContain('moved 88.2 lb');
+  expect(glued).toContain('alongside 110.2 lb');
+  expect(glued).toContain('bench at 110.2 lb');
+
   // Legacy prose has no stored numbers, so it is shown exactly as it was written, never rewritten
   await seedReview(false, 'lb');
   const legacy = await cardText();
@@ -1209,4 +1233,91 @@ test('[74] the coach never calls a Prev number a target, on repeated asks in Ame
     expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed load|no target load|do not have a prescribed)/i);
     expect(answer, `${label} quoted kilograms`).not.toMatch(/\\bkg\\b/i);
   }
+});
+
+test('[75] the review card appears on its own once the answer lands, without a reload', async ({ page }, info) => {
+  cover(info, ['view:train', 'region:review']);
+
+  await page.route('https://ppl-coach.ahmedkassab2009.workers.dev/', async (route) => {
+    const req = route.request();
+    let body = {};
+    try { body = JSON.parse(req.postData() || '{}'); } catch (e) {}
+    if (body.action === 'review') {
+      await route.fulfill({
+        status: 200,
+        headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ ok: true, review: 'Bench moved to 40 kg x 8 today.', target: 'Hold 40 kg for 8.', reviewParts: [{ t: 't', v: 'Bench moved to ' }, { t: 'kg', v: 40 }, { t: 't', v: ' x 8 today.' }], targetParts: [{ t: 't', v: 'Hold ' }, { t: 'kg', v: 40 }, { t: 't', v: ' for 8.' }] })
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, reply: 'Noted.' }) });
+  });
+
+  await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.onboardingSeen = true;
+    st.unitSystem = 'lb';
+    st.logs = {};
+    st.benchmarks = {};
+    st.history = [];
+    st.coachReview = null;
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY });
+  await reloadAndClearSplash(page);
+
+  const row = page.locator('#exercise-deck .exercise-card').first().locator('.set-row').first();
+  await row.locator('input[data-input-field="kg"]').fill('40');
+  await row.locator('input[data-input-field="reps"]').fill('8');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(300);
+  await row.locator('[data-action="toggle-set"]').click();
+  await page.waitForTimeout(400);
+  await page.click('#finish-session-btn');
+  await page.waitForTimeout(700);
+  const confirm = await page.$('#confirm-finish-session-btn');
+  expect(confirm, 'finish confirm did not open').toBeTruthy();
+  await confirm.click();
+
+  let appeared = false;
+  for (let i = 0; i < 12 && !appeared; i++) {
+    await page.waitForTimeout(400);
+    appeared = await page.evaluate(() => !!document.getElementById('coach-review-card'));
+  }
+  expect(appeared, 'the review card only appeared after a reload').toBe(true);
+  const text = await page.evaluate(() => (document.getElementById('coach-review-card') || {}).innerText || '');
+  expect(text).toMatch(/88\.2 lb/);
+});
+
+test('[76] the snapshot keeps last time\'s sets apart, one line per set, exactly as recorded', async ({ page }, info) => {
+  cover(info, ['view:atlas', 'input:coach']);
+
+  const captured = { snapshot: '' };
+  await page.route('https://ppl-coach.ahmedkassab2009.workers.dev/', async (route) => {
+    const req = route.request();
+    try { captured.snapshot = (JSON.parse(req.postData() || '{}') || {}).snapshot || ''; } catch (e) {}
+    await route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ reply: 'Stub.' }) });
+  });
+
+  await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.onboardingSeen = true;
+    st.unitSystem = 'kg';
+    st.history = [];
+    st.coachReview = null;
+    st.logs = {};
+    st.benchmarks = { pa_1_std: [{ kg: '', reps: '6' }, { kg: '20', reps: '' }, { kg: '20', reps: '8' }] };
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY });
+  await reloadAndClearSplash(page);
+  await page.locator('[data-action="coach-open"]').first().click();
+  await page.waitForTimeout(700);
+  await page.locator('#coach-input').first().fill('What did I do on set one last time?');
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 20 && !captured.snapshot; i++) await page.waitForTimeout(400);
+
+  const snap = captured.snapshot;
+  expect(snap, 'no snapshot captured').toBeTruthy();
+  expect(snap, 'set 1 history lost its reps-only wording').toMatch(/set 1: 6 reps, no load logged/);
+  expect(snap, 'set 2 history lost its load-only wording').toMatch(/set 2: 20 kg for reps not logged/);
+  expect(snap, 'set 3 history lost its full set').toMatch(/set 3: 20 kg x 8/);
 });
