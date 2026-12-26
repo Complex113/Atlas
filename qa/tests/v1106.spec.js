@@ -954,7 +954,7 @@ test('[70] the coach answers in the unit system on the screen and never mixes th
     await route.fulfill({ status: res.status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: text });
   });
 
-  const ask = async (unit) => {
+  const ask = async (unit, question) => {
     captured.unit = '';
     captured.reply = '';
     await page.evaluate(({ k, u }) => {
@@ -963,14 +963,14 @@ test('[70] the coach answers in the unit system on the screen and never mixes th
       st.unitSystem = u;
       st.history = [];
       st.coachReview = null;
-      st.benchmarks = { pa_1_std: [{ kg: '22.5', reps: '8' }] };
+      st.benchmarks = { pa_1_std: [{ kg: '22.5', reps: '8' }, { kg: '61.235', reps: '8' }] };
       st.logs = { pa_1_std: [{ kg: '25', reps: '6', done: true }] };
       localStorage.setItem(k, JSON.stringify(st));
     }, { k: APP_STATE_KEY, u: unit });
     await reloadAndClearSplash(page);
     await page.locator('[data-action="coach-open"]').first().click();
     await page.waitForTimeout(800);
-    await page.locator('#coach-input').first().fill('What did I lift last time on the incline dumbbell press?');
+    await page.locator('#coach-input').first().fill(question || 'What did I lift last time on the incline dumbbell press?');
     await page.keyboard.press('Enter');
     for (let i = 0; i < 40 && !captured.reply; i++) await page.waitForTimeout(500);
     return captured.reply;
@@ -987,4 +987,172 @@ test('[70] the coach answers in the unit system on the screen and never mixes th
   expect(american, 'no coach answer in American').toBeTruthy();
   expect(american, 'American coach answer quotes kilograms').not.toMatch(/(\bkg\b|\bkilogram|\bkilometre|\bkilometer|km\/h)/i);
   expect(american, 'American coach answer quotes no load at all').toMatch(/\d+(\.\d+)?\s*lb\b/i);
+
+  // The stored e1RM has to reach the coach: 61.235 kg for 8 reps is 77.6 kg, 171.1 lb on the Statistics screen
+  const kgE1rm = await ask('kg', 'What is my best estimated one-rep max on the incline dumbbell press?');
+  expect(kgE1rm, 'no Metric answer for the e1RM question').toBeTruthy();
+  expect(kgE1rm, 'the Metric coach answer gave no e1RM').toMatch(/77\.6\s*kg/i);
+  expect(kgE1rm, 'the Metric coach answer gave a zero e1RM').not.toMatch(/(^|\s)0(\.0)?\s*kg\b/);
+
+  const lbE1rm = await ask('lb', 'What is my best estimated one-rep max on the incline dumbbell press?');
+  expect(lbE1rm, 'no American answer for the e1RM question').toBeTruthy();
+  expect(lbE1rm, 'the American coach answer gave no e1RM').toMatch(/171(\.\d)?\s*lb/i);
+  expect(lbE1rm, 'the American coach answer gave a zero e1RM').not.toMatch(/(^|\s)0(\.0)?\s*lb\b/);
+});
+
+test('[72] the coach never calls a Prev number a target, on repeated asks in both systems', async ({ page }, info) => {
+  cover(info, ['view:atlas', 'input:coach']);
+
+  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  const captured = { reply: '' };
+  await page.route(ENDPOINT, async (route) => {
+    const req = route.request();
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://ppl-recomp.pages.dev' },
+      body: req.postData() || ''
+    });
+    const text = await res.text();
+    try { captured.reply = (JSON.parse(text) || {}).reply || ''; } catch (e) {}
+    await route.fulfill({ status: res.status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: text });
+  });
+
+  const ask = async (unit, question) => {
+    captured.reply = '';
+    await page.evaluate(({ k, u }) => {
+      const st = JSON.parse(localStorage.getItem(k) || '{}');
+      st.onboardingSeen = true;
+      st.unitSystem = u;
+      st.history = [];
+      st.coachReview = null;
+      st.benchmarks = { pa_1_std: [{ kg: '45', reps: '8' }] };
+      st.logs = {};
+      localStorage.setItem(k, JSON.stringify(st));
+    }, { k: APP_STATE_KEY, u: unit });
+    await reloadAndClearSplash(page);
+    await page.locator('[data-action="coach-open"]').first().click();
+    await page.waitForTimeout(700);
+    await page.locator('#coach-input').first().fill(question);
+    await page.keyboard.press('Enter');
+    for (let i = 0; i < 40 && !captured.reply; i++) await page.waitForTimeout(500);
+    return captured.reply;
+  };
+
+  for (const unit of ['kg', 'lb']) {
+    for (let run = 0; run < 3; run++) {
+      const answer = await ask(unit, 'What is my target load for set 1 of the incline dumbbell press?');
+      const label = `${unit} run ${run + 1}`;
+      expect(answer, `no answer for the ${label} target question`).toBeTruthy();
+      expect(answer, `${label} called a Prev number today's target`).not.toMatch(/target (load )?is\s*\d/i);
+      expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed load|no target load|do not have a prescribed)/i);
+    }
+  }
+
+  const tickAnswer = await ask('kg', 'If I tick a blank set row that has history, does it fill or is it refused?');
+  expect(tickAnswer, 'no answer for the blank row question').toBeTruthy();
+  expect(tickAnswer, 'the coach said a blank row with history fills nothing').not.toMatch(/(does nothing|nothing happens|will not fill|won't fill)/i);
+  expect(tickAnswer, 'the coach did not say the row fills').toMatch(/\bfill/i);
+});
+
+test('[71] an armed deload keeps a visible banner with a one-tap cancel, before and after a reload', async ({ page }, info) => {
+  cover(info, ['view:train', 'action:cancel-session-deload']);
+
+  const arm = async () => {
+    await page.click('#trig-workout');
+    await page.waitForTimeout(700);
+    await page.locator('#sheet-deload-btn').first().click({ force: true });
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { const sc = document.getElementById('popover-scrim'); if (sc) sc.click(); });
+    await page.waitForTimeout(700);
+  };
+  const banner = () => page.evaluate(() => {
+    const el = document.getElementById('deload-session-banner');
+    const cancel = document.getElementById('cancel-deload-btn');
+    return { present: !!el, text: el ? el.innerText.replace(/\s+/g, ' ').trim() : '', cancel: !!cancel, cancelVisible: cancel ? cancel.getBoundingClientRect().height > 20 : false };
+  });
+
+  await arm();
+  const armed = await banner();
+  expect(armed.present, 'deload banner missing after arming').toBe(true);
+  expect(armed.text).toMatch(/deload session/i);
+  expect(armed.text).toMatch(/60%/);
+  expect(armed.cancel, 'deload banner has no cancel control').toBe(true);
+  expect(armed.cancelVisible, 'cancel control is not tappable').toBe(true);
+
+  await reloadAndClearSplash(page);
+  const afterReload = await banner();
+  expect(afterReload.present, 'deload banner did not survive a reload').toBe(true);
+
+  await page.click('#cancel-deload-btn');
+  await page.waitForTimeout(800);
+  const cleared = await banner();
+  expect(cleared.present, 'deload banner stayed after cancel').toBe(false);
+  const pending = await page.evaluate(({ k }) => !!JSON.parse(localStorage.getItem(k) || '{}').deloadPending, { k: APP_STATE_KEY });
+  expect(pending, 'deload still armed after cancel').toBe(false);
+});
+
+test('[73] Prev shows exactly what the set recorded and a pounds value reads back unchanged', async ({ page }, info) => {
+  cover(info, ['view:train', 'input:kg', 'action:copy-prev']);
+
+  // 1. a pounds load typed on screen comes back as the same number after a save and a reload
+  await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.onboardingSeen = true;
+    st.unitSystem = 'lb';
+    st.logs = {};
+    st.benchmarks = {};
+    st.history = [];
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY });
+  await reloadAndClearSplash(page);
+  const firstKg = page.locator('#exercise-deck .exercise-card').first().locator('.set-row').first().locator('input[data-input-field="kg"]');
+  await firstKg.fill('135');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(700);
+  await reloadAndClearSplash(page);
+  const shownAfterReload = await page.locator('#exercise-deck .exercise-card').first().locator('.set-row').first().locator('input[data-input-field="kg"]').inputValue();
+  expect(shownAfterReload, 'a typed 135 lb did not read back as 135').toBe('135');
+
+  // 2. a reps-only set on a lift with loaded history shows the reps alone, never a borrowed load
+  await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.unitSystem = 'lb';
+    st.logs = {};
+    st.history = [];
+    st.benchmarks = { pa_1_std: [{ kg: '27.216', reps: '7' }, { kg: '27.216', reps: '7' }] };
+    // with auto-fill off, a set he types as reps only must record reps only
+    st.features = Object.assign({}, st.features, { autoFillPrev: false });
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY });
+  await reloadAndClearSplash(page);
+  const row = page.locator('#exercise-deck .exercise-card').first().locator('.set-row').first();
+  await row.locator('input[data-input-field="reps"]').fill('7');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(400);
+  await row.locator('[data-action="toggle-set"]').click();
+  await page.waitForTimeout(500);
+  await page.click('#finish-session-btn');
+  await page.waitForTimeout(700);
+  const confirm = await page.$('#confirm-finish-session-btn');
+  if (confirm) { await confirm.click(); await page.waitForTimeout(1600); }
+  const stored = await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    return ((st.benchmarks || {}).pa_1_std || [])[0] || null;
+  }, { k: APP_STATE_KEY });
+  expect(stored, 'no benchmark row stored for the set').toBeTruthy();
+  expect(String(stored.kg), 'the reps-only set borrowed a load into the stored benchmark').toBe('');
+  expect(String(stored.reps)).toBe('7');
+
+  await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.activeWorkoutId = 'pushA';
+    if (st.cyclePositions && st.cyclePositions.ppl) st.cyclePositions.ppl.activeWorkoutId = 'pushA';
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY });
+  await reloadAndClearSplash(page);
+  const prevText = await page.evaluate(() => {
+    const r = document.querySelector('#exercise-deck .exercise-card .set-row');
+    return r ? r.children[1].textContent.trim() : '';
+  });
+  expect(prevText, 'Prev borrowed a load for a reps-only set').toBe('7');
 });
