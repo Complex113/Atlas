@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.10.4" />
+  <meta id="meta-app-version" name="app-version" content="1.10.5" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4252,7 +4252,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
-        { version: "1.10.4", date: "December 26, 2026", fixes: [
+        { version: "1.10.5", date: "December 26, 2026", fixes: [
+          "The cardio distance field names the unit you are using.",
+          "A distance typed in miles is stored as the miles you typed, not as kilometres."
+        ] },
+        { version: "1.10.4", date: "December 26, 2026", features: [
           "One setting switches every measurement in the app between metric and American.",
           "Distance, speed and pace follow it, and the erg split stays per 500 metres.",
           "A lift set to kilograms keeps kilogram plates even in an American app."
@@ -4263,22 +4267,29 @@
           "A swapped exercise no longer shows an internal note in its target.",
           "The edit sheet no longer shifts when a message appears."
         ] },
-        { version: "1.10.2", date: "December 25, 2026", fixes: [
-          "Pounds can be set as the default, and any exercise can override it.",
-          "Empty sheets no longer hold blank lines, and the workout no longer ends in a gap.",
-          "A photo swap carries the target with it, and a name you already use is refused.",
-          "The photo limit says when it resets instead of telling you to wait a minute."
-        ] },
+        { version: "1.10.2", date: "December 25, 2026",
+          features: [
+            "Pounds can be set as the default, and any exercise can override it."
+          ],
+          fixes: [
+            "Empty sheets no longer hold blank lines, and the workout no longer ends in a gap.",
+            "A photo swap carries the target with it, and a name you already use is refused.",
+            "The photo limit says when it resets instead of telling you to wait a minute."
+          ] },
         { version: "1.10.1", date: "December 25, 2026", fixes: [
           "A generated cue now follows the sets it describes; a cue you wrote yourself is left alone.",
           "The rest timer can no longer sit over a set's Done button.",
           "The page behind a small sheet is no longer readable through it."
         ] },
-        { version: "1.10.0", date: "December 25, 2026", fixes: [
-          "A capped number keeps its sentence, and the rest timer stops when you uncheck its set.",
-          "Change exercise waits until you type, and onboarding counts its four steps.",
-          "The LISS finisher logs cardio, and a photo can name a machine or pick the exercise to swap in."
-        ] },
+        { version: "1.10.0", date: "December 25, 2026",
+          features: [
+            "The LISS finisher logs cardio.",
+            "A photo can name a machine or pick the exercise to swap in."
+          ],
+          fixes: [
+            "A capped number keeps its sentence, and the rest timer stops when you uncheck its set.",
+            "Change exercise waits until you type, and onboarding counts its four steps."
+          ] },
         { version: "1.9.18", date: "December 25, 2026", fixes: [
           "A photo match now shows the exercise name once, with no second title under the picture.",
           "The chips and the Loop or Form badge stay exactly where they were.",
@@ -4363,25 +4374,31 @@
           "A cardio session survives a reload, with a card to resume it.",
           "Rest timers clear when a session ends, and missing calories say so."
         ] },
-        { version: "1.8", date: "December 23, 2026", fixes: [
-          "Cardio opens on a calm start screen with one-tap start and 22 activities.",
-          "A live session fits one screen, with effort tiers and honest calorie maths.",
-          "Body and profile share one screen, and Tools adds timer, pace and zone guides.",
-          "Storage upgrades to v8 after an automatic snapshot, and old backups restore.",
-          "Warnings clear the moment they are resolved, and every control is 44pt."
-        ] },
+        { version: "1.8", date: "December 23, 2026",
+          features: [
+            "Cardio opens on a calm start screen with one-tap start and 22 activities.",
+            "A live session fits one screen, with effort tiers and honest calorie maths.",
+            "Body and profile share one screen, and Tools adds timer, pace and zone guides."
+          ],
+          fixes: [
+            "Storage upgrades to v8 after an automatic snapshot, and old backups restore.",
+            "Warnings clear the moment they are resolved, and every control is 44pt."
+          ] },
         { version: "1.7.1", date: "December 23, 2026", fixes: [
           "Start cardio is one full-width button that opens a running session.",
           "Every catalogue row starts a session on one tap.",
           "A running session counts up live with pause and calorie updates."
         ] },
-        { version: "1.7", date: "December 23, 2026", fixes: [
-          "Cardio has its own tab with 22 activities, search and a live session timer.",
-          "Tools became a clean menu holding Stats, plates, 1RM, body and profile.",
-          "On Android, Health Connect brings real heart rate and calories.",
-          "Coach cue cards cover five more patterns, and pictures render sharp on every device.",
-          "Empty PREV cells are plain labels, and warm-up reset sits in the sheet header."
-        ] },
+        { version: "1.7", date: "December 23, 2026",
+          features: [
+            "Cardio has its own tab with 22 activities, search and a live session timer.",
+            "Tools became a clean menu holding Stats, plates, 1RM, body and profile.",
+            "On Android, Health Connect brings real heart rate and calories."
+          ],
+          fixes: [
+            "Coach cue cards cover five more patterns, and pictures render sharp on every device.",
+            "Empty PREV cells are plain labels, and warm-up reset sits in the sheet header."
+          ] },
         { version: "1.6.4", date: "December 23, 2026", fixes: [
           "Coach cue cards cover knee extension, leg press, shrug and dip press.",
           "Unfamiliar movements show only badges earned from the name."
@@ -4390,24 +4407,30 @@
           "Pull-ups read as vertical pulls and rack pulls as hinges.",
           "Movement patterns come from one name, and a mismatch is labelled."
         ] },
-        { version: "1.6.2", date: "December 22, 2026", fixes: [
-          "Every exercise you ask the coach about gets a cue card with a pattern diagram.",
-          "Cards carry the primary muscle, equipment, setup and execution cues.",
-          "The coach header names your real progression mode and current week.",
-          "Deload cards state one reference basis, a 5-rep target and rounded percentages."
-        ] },
+        { version: "1.6.2", date: "December 22, 2026",
+          features: [
+            "Every exercise you ask the coach about gets a cue card with a pattern diagram.",
+            "Cards carry the primary muscle, equipment, setup and execution cues."
+          ],
+          fixes: [
+            "The coach header names your real progression mode and current week.",
+            "Deload cards state one reference basis, a 5-rep target and rounded percentages."
+          ] },
         { version: "1.6.1", date: "December 22, 2026", fixes: [
           "Coach pictures appear only when the image matches your card.",
           "Detection covers all ten programmes and survives a rename.",
           "Deload shows your held week and training max."
         ] },
-        { version: "1.6", date: "December 22, 2026", fixes: [
-          "The coach knows your programme, day and lap, next workout and progression.",
-          "Illustrations match movements across all ten programmes.",
-          "Backup Vault imports CSV history from Strong, Hevy and StrongLifts, with undo.",
-          "Top notifications no longer block taps on the set row underneath.",
-          "Removing a custom cardio machine clears its Done state and keeps your log."
-        ] },
+        { version: "1.6", date: "December 22, 2026",
+          features: [
+            "The coach knows your programme, day and lap, next workout and progression.",
+            "Illustrations match movements across all ten programmes.",
+            "Backup Vault imports CSV history from Strong, Hevy and StrongLifts, with undo."
+          ],
+          fixes: [
+            "Top notifications no longer block taps on the set row underneath.",
+            "Removing a custom cardio machine clears its Done state and keeps your log."
+          ] },
         { version: "1.5.3", date: "December 22, 2026", fixes: [
           "Close buttons work on the first tap, with no banner blocking them.",
           "Every button registers on the first tap, on iPhone and Android.",
@@ -4823,7 +4846,7 @@
         if (t === "" || t === ".") return NaN;
         var n = parseFloat(t);
         if (!isFinite(n) || n < 0) return NaN;
-        return Math.round((isAmericanSystem() ? n * KM_PER_MILE : n) * 100) / 100;
+        return Math.round((isAmericanSystem() ? n * KM_PER_MILE : n) * 1000) / 1000;
       }
 
       function maxDistanceDisplay() {
@@ -5401,7 +5424,7 @@
         }
 
         var distNum = (raw.distanceKm !== null && raw.distanceKm !== undefined && raw.distanceKm !== "") ? Number(raw.distanceKm) : NaN;
-        var cleanDist = (!isNaN(distNum) && isFinite(distNum) && distNum > 0 && distNum <= 500) ? (Math.round(distNum * 100) / 100) : null;
+        var cleanDist = (!isNaN(distNum) && isFinite(distNum) && distNum > 0 && distNum <= 500) ? (Math.round(distNum * 1000) / 1000) : null;
         if (!CARDIO_DISTANCE_FAMILIES[fam]) cleanDist = null;
 
         var avgHrNum = (raw.avgHr !== null && raw.avgHr !== undefined && raw.avgHr !== "") ? parseInt(raw.avgHr, 10) : NaN;
@@ -8712,7 +8735,7 @@
         { key: "toolPlate", group: "Tools Menu", title: "Olympic Plate Calculator", desc: "Per-side barbell loader in Tools and Plates shortcut on exercise cards" },
         { key: "toolOrm", group: "Tools Menu", title: "1RM & Rep-Max Matrix", desc: "Epley/Brzycki 1RM estimator and percentage load table" },
         { key: "toolIntervals", group: "Tools Menu", title: "Interval & EMOM Timer", desc: "Offline Tabata, EMOM, Norwegian 4×4, and custom work/rest timer" },
-        { key: "toolPace", group: "Tools Menu", title: "Pace & Erg Split Calculator", desc: "Offline km/h speed, min/km pace, and 500m erg split + watts converter" },
+        { key: "toolPace", group: "Tools Menu", title: "Pace & Erg Split Calculator", desc: function () { return "Offline " + speedUnitLabel() + " speed, min/" + distanceUnitLabel() + " pace, and 500m erg split + watts converter"; } },
         { key: "toolHrZones", group: "Tools Menu", title: "Heart-Rate Zone Guide", desc: "Offline 5-zone aerobic table from Tanaka ceiling and optional resting HR" }
       ];
 
@@ -15359,7 +15382,7 @@
             accumulatedSec: acc,
             running: running,
             paused: !running,
-            distanceStr: typeof p.distanceStr === "string" ? (function (ds) { var fd = finalizeDecimalString(ds, 2); var dn = parseFloat(fd); return (!isNaN(dn) && dn >= 0) ? String(Math.min(MAX_CARDIO_DISTANCE_KM, dn)) : ""; })(p.distanceStr) : "",
+            distanceStr: typeof p.distanceStr === "string" ? (function (ds) { var fd = finalizeDecimalString(ds, 3); var dn = parseFloat(fd); return (!isNaN(dn) && dn >= 0) ? String(Math.min(MAX_CARDIO_DISTANCE_KM, dn)) : ""; })(p.distanceStr) : "",
             avgHrStr: typeof p.avgHrStr === "string" ? p.avgHrStr.replace(/[^0-9]/g, "").slice(0, 3) : "",
             maxHr: (typeof p.maxHr === "number" && isFinite(p.maxHr)) ? Math.round(p.maxHr) : null,
             hrSource: (p.hrSource === "measured" || p.hrSource === "manual") ? p.hrSource : null,
@@ -16248,13 +16271,13 @@
         } else if (cardioDraft.kcalStr !== "" && cardioDraft.kcalStr !== null) {
           rawKcal = Number(cardioDraft.kcalStr);
         }
-        var settledDistStr = finalizeDecimalString(cardioDraft.distanceStr, 2);
+        var settledDistStr = finalizeDecimalString(cardioDraft.distanceStr, 3);
         cardioDraft.distanceStr = settledDistStr;
         var rawDist = null;
         if (CARDIO_DISTANCE_FAMILIES[entry.family] && settledDistStr !== "") {
           var candDist = Number(settledDistStr);
           if (!isNaN(candDist) && candDist > 0) {
-            rawDist = Math.min(MAX_CARDIO_DISTANCE_KM, Math.round(candDist * 100) / 100);
+            rawDist = Math.min(MAX_CARDIO_DISTANCE_KM, Math.round(candDist * 1000) / 1000);
           }
         }
         if (cardioDraft.avgHrStr !== "") {
@@ -16530,7 +16553,7 @@
               '</div>' +
               (showDist
                 ? '<div class="glass-well tabular" id="cardio-distance-block" style="padding:10px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
-                    '<label for="cardio-dist-input" class="section-cap" style="margin:0;">Distance (km, optional)</label>' +
+                    '<label for="cardio-dist-input" class="section-cap" style="margin:0;">Distance (' + distanceUnitLabel() + ', optional)</label>' +
                     '<input id="cardio-dist-input" type="text" inputmode="decimal" data-unit="' + distanceUnitLabel() + '" placeholder="Optional ' + distanceUnitLabel() + '" value="' + esc(d.distanceStr ? kmToDistanceDisplay(d.distanceStr) : "") + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
                     '<div id="cardio-dist-limit-wrap">' +
                       (d.distanceLimitMsg ? '<div id="cardio-dist-limit-msg" class="derived-inline-msg" role="status">' + esc(d.distanceLimitMsg) + '</div>' : '') +
@@ -17530,7 +17553,7 @@
           var ip = tPrefs.intervals;
           var intSub = ip.workSec + "s work / " + ip.restSec + "s rest × " + plural(ip.rounds, "round");
           var pp = tPrefs.pace;
-          var paceSub = pp.speedKmh + " km/h • " + formatDurationSecondsPretty(pp.splitSec) + " /500m";
+          var paceSub = speedKmhToDisplay(pp.speedKmh) + " " + speedUnitLabel() + " • " + formatDurationSecondsPretty(pp.splitSec) + " /500m";
           var prof = sanitizeProfileObject(state.profile);
           var maxEstMenu = computeEstimatedMaxHr(prof.birthYear);
           var hrzSub = maxEstMenu ? ("Zone 2: " + Math.round(maxEstMenu * 0.60) + "–" + Math.round(maxEstMenu * 0.70) + " bpm • ceiling " + Math.round(maxEstMenu) + " bpm") : "Set birth year for 5 aerobic zones";
@@ -17821,7 +17844,7 @@
                     '</div>' +
                     '<div id="pace-split-limit-wrap">' + (paceSplitNotice ? '<div id="pace-split-limit-msg" class="derived-inline-msg" role="status" style="margin-top:6px;">' + esc(paceSplitNotice) + '</div>' : '') + '</div>' +
                     '<div style="font-size:11px;color:#94a3b8;margin-top:5px;">Concept2 ergometer equation: W = 2.80 ÷ (seconds per metre)³</div>' +
-                    '<div style="font-size:11px;color:#94a3b8;line-height:1.4;margin-top:3px;">The 500m erg split is an equivalent-effort estimate paired with running speed via the Concept2 power curve, not half your 1 km running pace — the two machines do not measure the same mechanical work.</div>' +
+                    '<div style="font-size:11px;color:#94a3b8;line-height:1.4;margin-top:3px;">The 500m erg split is an equivalent-effort estimate paired with running speed via the Concept2 power curve, not half your 1 ' + distanceUnitLabel() + ' running pace — the two machines do not measure the same mechanical work.</div>' +
                   '</div>' +
                 '</div>' +
                 '<div>' +
@@ -18189,7 +18212,7 @@
                 '<div class="feat-row-main">' +
                   '<div style="min-width:0;flex:1;">' +
                     '<div class="sheet-label">' + esc(def.title) + '</div>' +
-                    '<div class="sheet-desc">' + esc(def.desc) + '</div>' +
+                    '<div class="sheet-desc">' + esc(typeof def.desc === "function" ? def.desc() : def.desc) + '</div>' +
                   '</div>' +
                   '<button type="button" data-action="toggle-visible-feature" data-feat="' + esc(def.key) + '" role="switch" aria-checked="' + (isOn ? "true" : "false") + '" aria-disabled="false" aria-label="Toggle ' + esc(def.title) + '" class="feat-switch-hit">' +
                     '<span class="ios-switch ' + (isOn ? "is-on" : "") + '"><span class="ios-knob"></span></span>' +
@@ -18233,7 +18256,7 @@
                   '<div class="feat-row-main">' +
                     '<div style="min-width:0;flex:1;">' +
                       '<div class="sheet-label">' + esc(def.title) + '</div>' +
-                      '<div class="sheet-desc">' + esc(def.desc) + '</div>' +
+                      '<div class="sheet-desc">' + esc(typeof def.desc === "function" ? def.desc() : def.desc) + '</div>' +
                     '</div>' +
                     '<button type="button" data-action="toggle-visible-feature" data-feat="' + esc(def.key) + '" role="switch" aria-checked="' + (isOn ? "true" : "false") + '" aria-disabled="' + (isBlocked ? "true" : "false") + '" aria-label="Toggle ' + esc(def.title) + '" class="feat-switch-hit" style="' + (isBlocked ? "opacity:0.46;cursor:default;" : "") + '">' +
                       '<span class="ios-switch ' + (isOn ? "is-on" : "") + '"><span class="ios-knob"></span></span>' +
@@ -18441,15 +18464,19 @@
                   '<h2 class="studio-title">What\'s New</h2>' +
                 '</div>' +
                 WHATS_NEW.map(function (item) {
+                  var hasFeatures = Array.isArray(item.features) && item.features.length > 0;
                   var hasFixes = Array.isArray(item.fixes) && item.fixes.length > 0;
-                  var bodyListsHTML = hasFixes
-                    ? ('<div class="whats-new-group" data-whats-new-group="fixes">' +
-                        '<div class="whats-new-group-label">Bug fixes</div>' +
+                  var groupHTML = function (key, label, list) {
+                    return '<div class="whats-new-group" data-whats-new-group="' + key + '">' +
+                        '<div class="whats-new-group-label">' + label + '</div>' +
                         '<ul class="whats-new-list">' +
-                          item.fixes.map(function (ln) { return '<li>' + esc(ln) + '</li>'; }).join("") +
+                          list.map(function (ln) { return '<li>' + esc(ln) + '</li>'; }).join("") +
                         '</ul>' +
-                      '</div>')
-                    : "";
+                      '</div>';
+                  };
+                  var bodyListsHTML =
+                    (hasFeatures ? groupHTML("features", "Features", item.features) : "") +
+                    (hasFixes ? groupHTML("fixes", "Bug fixes", item.fixes) : "");
                   return (
                     '<div class="glass-well whats-new-entry" data-version="' + esc(item.version) + '" style="padding:12px 13px;border-radius:16px;display:flex;flex-direction:column;gap:6px;">' +
                       '<div class="tabular" style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">' +
@@ -22831,7 +22858,7 @@
               updatedAny = true;
             }
             if (distRes && typeof distRes.distanceKm === "number" && distRes.distanceKm > 0) {
-              cardioDraft.distanceStr = String(Math.round(distRes.distanceKm * 100) / 100);
+              cardioDraft.distanceStr = String(Math.round(distRes.distanceKm * 1000) / 1000);
               updatedAny = true;
             }
             if (updatedAny) persistActiveCardioDraft();
@@ -25512,7 +25539,7 @@
             paceRunNotice = "";
             var totPaceSec = isAmericanSystem() ? ((pmV * 60 + psV) / KM_PER_MILE) : (pmV * 60 + psV);
             if (totPaceSec < 90) {
-              paceRunNotice = "Fastest pace is " + formatDurationSecondsPretty(paceSecPerDisplayUnit(40)) + " /" + paceUnitLabel() + " (40 km/h)";
+              paceRunNotice = "Fastest pace is " + formatDurationSecondsPretty(paceSecPerDisplayUnit(40)) + " /" + paceUnitLabel() + " (" + speedKmhToDisplay(40) + " " + speedUnitLabel() + ")";
             } else if (totPaceSec > 3600) {
               if (inp.id === "pace-sec-inp") {
                 pmV = 59;
@@ -25527,7 +25554,7 @@
                 if (psEl) psEl.value = "00";
                 tpP.speedKmh = 1;
                 tpP.splitSec = ergSplitSecFromSpeedKmh(1);
-                paceRunNotice = "Slowest pace is " + formatDurationSecondsPretty(paceSecPerDisplayUnit(1)) + " /" + paceUnitLabel() + " (1 km/h) — set to " + formatDurationSecondsPretty(paceSecPerDisplayUnit(1));
+                paceRunNotice = "Slowest pace is " + formatDurationSecondsPretty(paceSecPerDisplayUnit(1)) + " /" + paceUnitLabel() + " (" + speedKmhToDisplay(1) + " " + speedUnitLabel() + ") — set to " + formatDurationSecondsPretty(paceSecPerDisplayUnit(1));
                 paceSpeedNotice = "";
                 paceSplitNotice = "";
               }
@@ -26363,18 +26390,19 @@
           if (cdFilt.hadMinus) {
             inp.value = "";
             cardioDraft.distanceStr = "";
-            cardioDraft.distanceLimitMsg = "Min 0 km";
+            cardioDraft.distanceLimitMsg = "Min 0 " + distanceUnitLabel();
           } else {
             var settledDist = finalizeDecimalString(cdFilt.text, 2);
-            if (settledDist !== "") {
-              var dNum = parseFloat(settledDist);
-              if (dNum > MAX_CARDIO_DISTANCE_KM) {
-                settledDist = String(MAX_CARDIO_DISTANCE_KM);
-                cardioDraft.distanceLimitMsg = "Max " + MAX_CARDIO_DISTANCE_KM + " km";
-              }
+            // the field shows the unit you are using and the draft holds kilometres,
+            // so a typed distance is converted here, exactly as the input path does
+            var settledKm = settledDist === "" ? NaN : distanceDisplayToKm(settledDist);
+            if (settledDist !== "" && !isNaN(settledKm) && settledKm > MAX_CARDIO_DISTANCE_KM) {
+              settledKm = MAX_CARDIO_DISTANCE_KM;
+              settledDist = maxDistanceDisplay();
+              cardioDraft.distanceLimitMsg = "Max " + maxDistanceDisplay() + " " + distanceUnitLabel();
             }
             if (inp.value !== settledDist) inp.value = settledDist;
-            cardioDraft.distanceStr = settledDist;
+            cardioDraft.distanceStr = (settledDist === "" || isNaN(settledKm)) ? "" : String(settledKm);
           }
           var cdWrap = document.getElementById("cardio-dist-limit-wrap");
           if (cdWrap) {
@@ -26847,7 +26875,7 @@
           return;
         }
         if (id === "pace-speed-inp") {
-          paceSpeedNotice = "Min 1 km/h";
+          paceSpeedNotice = "Min 1 " + speedUnitLabel();
           var psW = document.getElementById("pace-speed-limit-wrap");
           if (psW) psW.innerHTML = '<div id="pace-speed-limit-msg" class="derived-inline-msg" role="status">' + esc(paceSpeedNotice) + '</div>';
           return;
@@ -26887,7 +26915,7 @@
             return;
           }
           if (id === "cardio-dist-input") {
-            cardioDraft.distanceLimitMsg = "Min 0 km";
+            cardioDraft.distanceLimitMsg = "Min 0 " + distanceUnitLabel();
             var cdW = document.getElementById("cardio-dist-limit-wrap");
             if (cdW) cdW.innerHTML = '<div id="cardio-dist-limit-msg" class="derived-inline-msg" role="status">' + esc(cardioDraft.distanceLimitMsg) + '</div>';
             return;
@@ -30381,13 +30409,13 @@
     "cardio-min-input": { kind: "int", floor: 0, ceiling: 1440, unit: " min" },
     "cardio-sec-input": { kind: "int", floor: 0, ceiling: 59, unit: " s", maxLen: 2 },
     "cardio-kcal-input": { kind: "int", floor: 0, ceiling: 20000, unit: " kcal" },
-    "cardio-dist-input": { kind: "dec", floor: 0, ceiling: 500, unit: " km" },
+    "cardio-dist-input": { kind: "dec", floor: 0, ceiling: 500, unit: " km", ceilingMi: 310.69, unitMi: " mi" },
     "cardio-hr-input": { kind: "int", floor: 30, ceiling: 240, unit: " bpm" },
     "liss-custom-input": { kind: "int", floor: 1, ceiling: 99, unit: " min", required: true, maxLen: 2 },
     "tool-plate-input": { kind: "dec", floor: 1, ceiling: KG_MAX, unit: " kg" },
     "tool-orm-kg": { kind: "dec", floor: 1, ceiling: KG_MAX, unit: " kg" },
     "tool-orm-reps": { kind: "int", floor: 1, ceiling: 36, unit: " reps", singularUnit: " rep", required: true },
-    "pace-speed-inp": { kind: "dec", floor: 1, ceiling: 40, unit: " km/h", required: true },
+    "pace-speed-inp": { kind: "dec", floor: 1, ceiling: 40, unit: " km/h", ceilingMph: 24.85, unitMph: " mph", required: true },
     "pace-min-inp": { kind: "int", floor: 0, ceiling: 60, unit: " min" },
     "pace-sec-inp": { kind: "int", floor: 0, ceiling: 59, unit: " s", maxLen: 2 },
     "pace-split-min-inp": { kind: "int", floor: 0, ceiling: 10, unit: " min" },
@@ -30566,11 +30594,25 @@
   // A field can declare the same limit in a second display unit; body weight is capped at
   // 400 kg, which is 881.8 lb, and the sentence has to quote the unit the field is showing.
   function policyBoundsFor(pol, el) {
-    var lb = !!(el && el.getAttribute && el.getAttribute("data-unit") === "lb");
-    if (lb && pol.ceilingLb !== undefined) {
+    var du = (el && el.getAttribute && el.getAttribute("data-unit")) || "";
+    if (du === "lb" && pol.ceilingLb !== undefined) {
       return {
         floor: pol.floorLb !== undefined ? pol.floorLb : pol.floor,
         ceiling: pol.ceilingLb
+      };
+    }
+    // distance is held in km and shown in miles, so the ceiling speaks in miles too
+    if (du === "mi" && pol.ceilingMi !== undefined) {
+      return {
+        floor: pol.floorMi !== undefined ? pol.floorMi : pol.floor,
+        ceiling: pol.ceilingMi
+      };
+    }
+    // speed is held in km/h and shown in mph on the same terms
+    if (du === "mph" && pol.ceilingMph !== undefined) {
+      return {
+        floor: pol.floorMph !== undefined ? pol.floorMph : pol.floor,
+        ceiling: pol.ceilingMph
       };
     }
     return { floor: pol.floor, ceiling: pol.ceiling };
@@ -30583,6 +30625,15 @@
       var du = el.getAttribute("data-unit");
       if (du === "lb") return " lb";
       if (du === "kg") return " kg";
+    }
+    if (u === " km" && el && el.getAttribute) {
+      var dmi = el.getAttribute("data-unit");
+      if (dmi === "mi" && pol.unitMi) return pol.unitMi;
+      if (dmi === "km") return " km";
+    }
+    if (u === " km/h" && el && el.getAttribute) {
+      var dsp = el.getAttribute("data-unit");
+      if (dsp === "mph" && pol.unitMph) return pol.unitMph;
     }
     return u;
   }
