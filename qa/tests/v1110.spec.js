@@ -112,7 +112,14 @@ test('[78] all interactive controls meet >=44x44pt effective touch area and all 
     ['tools-stats', async () => { await toolsPage(page, 'stats'); }],
     ['tools-profile', async () => { await toolsPage(page, 'profile'); }],
     ['settings-training', async () => { await settingsPage(page, 'training'); }],
-    ['settings-vault', async () => { await settingsPage(page, 'vault'); }],
+    ['settings-vault', async () => {
+      await settingsPage(page, 'vault');
+      const snapBtn = page.locator('[data-action="save-snapshot-manual"]');
+      if (await snapBtn.count()) {
+        await snapBtn.click();
+        await page.waitForTimeout(250);
+      }
+    }],
   ]) {
     await go();
     const res = await auditActiveSurface(label);

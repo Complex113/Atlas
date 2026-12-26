@@ -350,16 +350,17 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.1',
+    version: '1.11.2',
     groups: [
       {
-        key: 'features',
-        label: 'Features',
+        key: 'fixes',
+        label: 'Bug fixes',
         items: [
-          'Pausing a session adds a Reset control beside Resume to clear the session clock after confirmation without touching logged sets.',
-          'Reopening mid-workout smoothly scrolls the set row you were on to the centre of the screen.',
-          'Auto-fill Sets from Target fills empty fields from the grey prescribed target rather than last time.',
-          'The post-session review card is now written directly by the app in your active unit system.',
+          'Ticking or unticking a set and showing or clearing the rest timer now hold your exact scroll position on the exercise list.',
+          'Tapping the welcome screen dismisses it cleanly without triggering Start or any control underneath.',
+          'Set numbers, Swap, Edit, notification dismiss, rest-timer controls and snapshot restore rows all carry full 44-point tap areas.',
+          'The paused session bar fits on one row down to 320-pixel screens, and the 840-pixel tablet split keeps the command rail clear of the exercise cards.',
+          'Reopening mid-workout begins scrolling to your last set immediately as the welcome screen clears.',
         ],
       },
     ],

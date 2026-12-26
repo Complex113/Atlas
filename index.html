@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.11.1" />
+  <meta id="meta-app-version" name="app-version" content="1.11.2" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -348,12 +348,14 @@
       pointer-events: none !important;
     }
 
-    /* ================= Native Launch Welcome Screen (4.0s Choreographed Naked Mark, Non-Blocking) ================= */
+    /* ================= Native Launch Welcome Screen (Tap-Swallowing While Up, Prompt Auto-Clear) ================= */
     #welcome-splash {
       position: fixed;
       inset: 0;
       z-index: 9980;
-      pointer-events: none !important;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -361,7 +363,7 @@
       background-color: var(--bg-base);
       background-image:
         radial-gradient(75% 48% at 50% 44%, rgba(var(--accent-rgb), 0.14) 0%, rgba(var(--accent-2-rgb), 0.05) 42%, transparent 74%);
-      animation: welcomeAutoClear 4.0s var(--spring-fluid) forwards;
+      animation: welcomeAutoClear 1.15s var(--spring-fluid) forwards;
     }
     #welcome-splash * {
       pointer-events: none !important;
@@ -373,6 +375,7 @@
     }
     #welcome-splash.is-gone {
       display: none !important;
+      pointer-events: none !important;
     }
     .welcome-aura {
       position: absolute;
@@ -383,7 +386,7 @@
       filter: blur(26px);
       opacity: 0;
       transform: translate3d(0, -18px, 0) scale(0.72);
-      animation: welcomeAuraBloom 2.8s var(--spring-fluid) 0.05s forwards;
+      animation: welcomeAuraBloom 0.90s var(--spring-fluid) 0.02s forwards;
     }
     .welcome-inner {
       position: relative;
@@ -393,7 +396,7 @@
       align-items: center;
       text-align: center;
       gap: 0;
-      animation: welcomeStageLift 4.0s var(--spring-fluid) forwards;
+      animation: welcomeStageLift 1.15s var(--spring-fluid) forwards;
     }
     .welcome-mark-stage {
       width: 108px;
@@ -417,19 +420,19 @@
       stroke-dasharray: 246;
       stroke-dashoffset: 246;
       opacity: 0;
-      animation: welcomeArcDraw 1.18s var(--spring-fluid) 0.14s forwards;
+      animation: welcomeArcDraw 0.48s var(--spring-fluid) 0.04s forwards;
     }
     .welcome-arc-filament {
       stroke-dasharray: 232;
       stroke-dashoffset: 232;
       opacity: 0;
-      animation: welcomeFilamentDraw 1.05s var(--spring-fluid) 0.42s forwards;
+      animation: welcomeFilamentDraw 0.44s var(--spring-fluid) 0.12s forwards;
     }
     .welcome-a-glyph {
       opacity: 0;
       transform-origin: 90px 102px;
       transform: translate3d(0, 14px, 0) scale(0.90);
-      animation: welcomeMonogramRise 0.94s var(--spring-fluid) 0.80s forwards;
+      animation: welcomeMonogramRise 0.40s var(--spring-fluid) 0.20s forwards;
     }
     .welcome-wordmark {
       font-size: 26px;
@@ -439,7 +442,7 @@
       margin: 0;
       opacity: 0;
       transform: translate3d(0, 10px, 0) scaleX(1.04);
-      animation: welcomeWordmarkSettle 0.76s var(--spring-fluid) 1.56s forwards;
+      animation: welcomeWordmarkSettle 0.34s var(--spring-fluid) 0.34s forwards;
     }
     .welcome-horizon {
       width: 40px;
@@ -449,7 +452,7 @@
       background: linear-gradient(90deg, transparent 0%, var(--accent-hex) 50%, transparent 100%);
       opacity: 0;
       transform: scaleX(0.15);
-      animation: welcomeHorizonExpand 0.68s var(--spring-fluid) 1.94s forwards;
+      animation: welcomeHorizonExpand 0.30s var(--spring-fluid) 0.44s forwards;
     }
     .welcome-tagline {
       margin: 0;
@@ -459,7 +462,7 @@
       color: rgba(226, 232, 240, 0.84);
       opacity: 0;
       transform: translate3d(0, 8px, 0);
-      animation: welcomeTaglineReveal 0.72s var(--spring-fluid) 2.22s forwards;
+      animation: welcomeTaglineReveal 0.32s var(--spring-fluid) 0.52s forwards;
     }
     @keyframes welcomeAuraBloom {
       0% { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.72); }
@@ -502,7 +505,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #welcome-splash {
-        animation: welcomeReducedClear 1.4s ease forwards;
+        animation: welcomeReducedClear 0.65s ease forwards;
       }
       .welcome-aura {
         opacity: 0.55 !important;
@@ -1004,8 +1007,17 @@
     #train-quick-strip[data-paused="1"] {
       gap: 4px;
     }
-    #train-quick-strip[data-paused="1"] .quick-pill:not(.is-session-pill) {
+    #train-quick-strip[data-paused="1"] > .quick-pill:not(.is-session-pill) {
+      min-width: var(--tap-min);
       padding: 0 8px;
+      gap: 4px;
+    }
+    #train-quick-strip[data-paused="1"] .is-reset-pill {
+      min-width: 52px;
+      padding: 0 8px;
+    }
+    #train-quick-strip[data-paused="1"] .quick-pill:not(.is-session-pill) svg {
+      display: none;
     }
     @media (max-width: 389px) {
       #train-quick-strip[data-paused="1"] > .is-session-pill {
@@ -1014,7 +1026,7 @@
         padding: 0 8px;
       }
       #train-quick-strip[data-paused="1"] .is-reset-pill {
-        min-width: 50px;
+        min-width: 48px;
         padding: 0 8px;
       }
       #train-quick-strip[data-paused="1"] .quick-pill {
@@ -1031,17 +1043,15 @@
         padding: 0 6px;
       }
       #train-quick-strip[data-paused="1"] .is-reset-pill {
-        min-width: 46px;
+        min-width: 44px;
         padding: 0 6px;
       }
-      #train-quick-strip[data-paused="1"] .quick-pill:not(.is-session-pill):not(.is-reset-pill) {
+      #train-quick-strip[data-paused="1"] > .quick-pill:not(.is-session-pill):not(.is-reset-pill) {
+        min-width: 44px;
         padding: 0 6px;
       }
       #train-quick-strip[data-paused="1"] .quick-pill {
         font-size: 10px;
-      }
-      #train-quick-strip[data-paused="1"] .quick-pill:not(.is-session-pill) svg {
-        display: none;
       }
     }
     .sheet-deload-row {
@@ -1260,13 +1270,14 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 10px;
+      gap: var(--sp-100);
     }
     .swap-btn,
     .edit-ex-btn {
-      width: 36px;
-      height: 36px;
-      min-width: 36px;
+      width: var(--tap-min);
+      height: var(--tap-min);
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
       padding: 0;
       border-radius: 999px;
       display: inline-flex;
@@ -1281,7 +1292,7 @@
     .edit-ex-btn::after {
       content: "";
       position: absolute;
-      inset: -6px;
+      inset: -2px;
       border-radius: 999px;
     }
     .swap-count {
@@ -1471,7 +1482,7 @@
     .set-num-btn::after {
       content: "";
       position: absolute;
-      inset: -7px -14px;
+      inset: -8px -15px;
     }
     .set-row.is-done .set-num-btn { color: var(--accent-hex); }
     .set-tag-micro {
@@ -3180,8 +3191,8 @@
       }
       .slot-badge { width: 30px; height: 30px; border-radius: 10px; font-size: 11px; }
       .ex-title { font-size: 14.5px; }
-      .card-corner-actions { gap: 11px; }
-      .swap-btn, .edit-ex-btn { width: 36px; height: 36px; min-width: 36px; padding: 0; }
+      .card-corner-actions { gap: 8px; }
+      .swap-btn, .edit-ex-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; }
       .how-to-btn { height: 24px; padding: 0 7.5px; font-size: 9.5px; }
       .rx-row { gap: 5px; }
       .rx-pill { padding: 3.5px 8px; font-size: 10.5px; }
@@ -3210,13 +3221,13 @@
         padding: 0 8px;
         gap: 6px;
       }
-      #rest-dock .rest-ring-btn { width: 36px !important; height: 36px !important; }
-      #rest-dock .rest-ring-btn svg { width: 36px; height: 36px; }
-      #rest-dock #rest-clock-txt { font-size: 16px !important; }
-      #rest-dock .rest-sub-lbl { max-width: 96px !important; font-size: 9.5px !important; }
-      #rest-dock .rest-adj-btn { height: 29px !important; padding: 0 6px !important; font-size: 10px !important; }
-      #rest-dock .rest-min-btn { width: 28px !important; height: 28px !important; }
-      #rest-dock .glass-close-btn { width: 28px !important; height: 28px !important; }
+      #rest-dock .rest-ring-btn { width: 44px !important; height: 44px !important; }
+      #rest-dock .rest-ring-btn svg { width: 40px; height: 40px; }
+      #rest-dock #rest-clock-txt { font-size: 15.5px !important; }
+      #rest-dock .rest-sub-lbl { max-width: 78px !important; font-size: 9.5px !important; }
+      #rest-dock .rest-adj-btn { height: 44px !important; min-height: 44px !important; min-width: 44px !important; padding: 0 6px !important; font-size: 10px !important; }
+      #rest-dock .rest-min-btn { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
+      #rest-dock .glass-close-btn { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
       #island-toast { left: 10px; right: 10px; }
       #island-toast.has-scroll-top { right: 58px; }
       .toast-pill { padding: 8px 10px; gap: 7px; }
@@ -3404,7 +3415,7 @@
       max-width: 440px;
       width: 100%;
       border-radius: 999px;
-      padding: 9px 12px 9px 14px;
+      padding: 4px 6px 4px 14px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .toast-body,
@@ -3416,12 +3427,20 @@
     #island-toast.is-visible .toast-close-btn {
       pointer-events: auto !important;
     }
+    #island-toast .toast-close-btn {
+      width: 44px !important;
+      height: 44px !important;
+      min-width: 44px !important;
+      min-height: 44px !important;
+    }
     #island-toast .toast-close-btn::before {
       display: none !important;
     }
     .toast-action-btn {
       position: relative;
-      height: 32px;
+      height: 36px;
+      min-height: 36px;
+      min-width: 44px;
       padding: 0 var(--sp-150);
       border-radius: var(--rad-pill);
       font-size: var(--fs-caption1);
@@ -4121,7 +4140,7 @@
     [data-action="rest-adj"]::after {
       content: "";
       position: absolute;
-      inset: -6px -6px;
+      inset: -4px -4px;
     }
     [data-action="move-exercise-up"]::after,
     [data-action="move-exercise-down"]::after,
@@ -4268,7 +4287,7 @@
       #rest-dock {
         right: max(24px, calc((100vw - 1032px) / 2));
       }
-      /* Train Tab: 24-column Split Workspace (Left 9-col Command Rail + Right 15-col Workout Deck) */
+      /* Train Tab: 24-column Split Workspace (Left 10-col Command Rail + Right 14-col Workout Deck) */
       #view-train.is-active {
         display: grid;
         grid-template-columns: repeat(24, minmax(0, 1fr));
@@ -4277,8 +4296,15 @@
         align-items: start;
       }
       #view-train.is-active > .train-command-stack {
-        grid-column: 1 / span 9;
+        grid-column: 1 / span 10;
         margin-bottom: 0;
+        min-width: 0;
+      }
+      #view-train.is-active .train-command-stack #train-quick-strip {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        row-gap: var(--sp-100);
+        max-width: 100%;
       }
       #view-train.is-active > #storage-full-slot,
       #view-train.is-active > #deload-session-slot,
@@ -4287,7 +4313,8 @@
       #view-train.is-active > #coach-review-slot,
       #view-train.is-active > #liss-deck,
       #view-train.is-active > #finish-storage-full-slot {
-        grid-column: 1 / span 9;
+        grid-column: 1 / span 10;
+        min-width: 0;
       }
       #view-train.is-active > #storage-full-slot:empty,
       #view-train.is-active > #deload-session-slot:empty,
@@ -4298,8 +4325,9 @@
         display: none;
       }
       #view-train.is-active > #exercise-deck {
-        grid-column: 10 / -1;
+        grid-column: 11 / -1;
         grid-row: 1 / span 10;
+        min-width: 0;
       }
       /* Stats Dashboard: 24-column Multi-Panel Analytics Grid */
       #view-tools .studio-stack.is-stats-grid {
@@ -4411,7 +4439,7 @@
       </div>
       <button id="island-toast-action" type="button" data-action="toast-undo" class="toast-action-btn glass-btn-accent hidden">Undo</button>
       <span class="toast-spacer" style="flex:1 1 auto;min-width:4px;" aria-hidden="true"></span>
-      <button id="island-toast-close" type="button" class="glass-close-btn toast-close-btn" data-action="close-overlay" data-close-kind="toast" aria-label="Dismiss notification" style="width:28px;height:28px;">
+      <button id="island-toast-close" type="button" class="glass-close-btn toast-close-btn" data-action="close-overlay" data-close-kind="toast" aria-label="Dismiss notification" style="width:44px;height:44px;min-width:44px;min-height:44px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
@@ -4644,10 +4672,37 @@
     (function () {
       "use strict";
 
-      // Fail-safe Welcome Splash controller (isolated at top of script so nothing can ever block or stick it)
+      // Fail-safe Welcome Splash controller (swallows the dismissing tap while up, then detaches completely once gone)
       var welcomeCleared = false;
       var welcomeSplashDone = false;
+      var welcomeSwallowingGesture = false;
+      var welcomeSwallowResetTimer = 0;
       var onWelcomeSplashFinished = null;
+      function isWelcomeSplashCurrentlyUp() {
+        var sp = document.getElementById("welcome-splash");
+        if (!sp || !sp.parentNode) return false;
+        if (sp.classList.contains("is-gone")) return false;
+        try {
+          var cs = window.getComputedStyle ? window.getComputedStyle(sp) : null;
+          if (cs && (cs.display === "none" || cs.visibility === "hidden")) return false;
+        } catch (e) {}
+        return true;
+      }
+      function disarmWelcomeSplashGuards() {
+        welcomeSwallowingGesture = false;
+        if (welcomeSwallowResetTimer) {
+          clearTimeout(welcomeSwallowResetTimer);
+          welcomeSwallowResetTimer = 0;
+        }
+        window.removeEventListener("pointerdown", onWelcomeCaptureInput, true);
+        window.removeEventListener("touchstart", onWelcomeCaptureInput, true);
+        window.removeEventListener("mousedown", onWelcomeCaptureInput, true);
+        window.removeEventListener("pointerup", onWelcomeSwallowFollowUp, true);
+        window.removeEventListener("touchend", onWelcomeSwallowFollowUp, true);
+        window.removeEventListener("mouseup", onWelcomeSwallowFollowUp, true);
+        window.removeEventListener("click", onWelcomeSwallowFollowUp, true);
+        window.removeEventListener("keydown", onWelcomeCaptureKey, true);
+      }
       function notifyWelcomeSplashDone() {
         if (welcomeSplashDone) return;
         welcomeSplashDone = true;
@@ -4660,31 +4715,88 @@
         welcomeCleared = true;
         try {
           var sp = document.getElementById("welcome-splash");
-          if (!sp) {
+          if (!sp || !sp.parentNode) {
+            disarmWelcomeSplashGuards();
             notifyWelcomeSplashDone();
             return;
           }
           if (fast) {
             sp.classList.add("is-fast-exit");
+            notifyWelcomeSplashDone();
             setTimeout(function () {
               if (sp) sp.classList.add("is-gone");
-              notifyWelcomeSplashDone();
+              if (!welcomeSwallowingGesture) disarmWelcomeSplashGuards();
             }, 170);
           } else {
             sp.classList.add("is-gone");
+            if (!welcomeSwallowingGesture) disarmWelcomeSplashGuards();
             notifyWelcomeSplashDone();
           }
         } catch (e) {
+          disarmWelcomeSplashGuards();
           notifyWelcomeSplashDone();
+        }
+      }
+      function armWelcomeGestureSwallow() {
+        welcomeSwallowingGesture = true;
+        if (welcomeSwallowResetTimer) clearTimeout(welcomeSwallowResetTimer);
+        welcomeSwallowResetTimer = setTimeout(function () {
+          welcomeSwallowingGesture = false;
+          welcomeSwallowResetTimer = 0;
+          if (!isWelcomeSplashCurrentlyUp()) disarmWelcomeSplashGuards();
+        }, 420);
+      }
+      function swallowWelcomeEvent(ev) {
+        if (!ev) return;
+        try { if (ev.cancelable) ev.preventDefault(); } catch (e1) {}
+        try { ev.stopPropagation(); } catch (e2) {}
+        try { if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation(); } catch (e3) {}
+      }
+      function onWelcomeCaptureInput(ev) {
+        if (!welcomeCleared && isWelcomeSplashCurrentlyUp()) {
+          armWelcomeGestureSwallow();
+          swallowWelcomeEvent(ev);
+          dismissWelcomeSplash(true);
+          return;
+        }
+        if (welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) {
+          swallowWelcomeEvent(ev);
+        }
+      }
+      function onWelcomeSwallowFollowUp(ev) {
+        if (!welcomeSwallowingGesture && !isWelcomeSplashCurrentlyUp()) {
+          disarmWelcomeSplashGuards();
+          return;
+        }
+        swallowWelcomeEvent(ev);
+        if (ev && ev.type === "click") {
+          welcomeSwallowingGesture = false;
+          if (!isWelcomeSplashCurrentlyUp()) disarmWelcomeSplashGuards();
+        }
+      }
+      function onWelcomeCaptureKey(ev) {
+        if (!welcomeCleared && isWelcomeSplashCurrentlyUp()) {
+          swallowWelcomeEvent(ev);
+          dismissWelcomeSplash(true);
         }
       }
       try {
         var prefersReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-        setTimeout(function () { dismissWelcomeSplash(false); }, prefersReduced ? 1420 : 4040);
-        var clearOnFirstTouch = function () { dismissWelcomeSplash(true); };
-        window.addEventListener("pointerdown", clearOnFirstTouch, { once: true, capture: true, passive: true });
-        window.addEventListener("touchstart", clearOnFirstTouch, { once: true, capture: true, passive: true });
-        window.addEventListener("keydown", clearOnFirstTouch, { once: true, capture: true, passive: true });
+        setTimeout(function () { dismissWelcomeSplash(false); }, prefersReduced ? 660 : 1160);
+        var spBoot = document.getElementById("welcome-splash");
+        if (spBoot) {
+          spBoot.addEventListener("animationend", function (ev) {
+            if (!ev || ev.target === spBoot) dismissWelcomeSplash(false);
+          });
+        }
+        window.addEventListener("pointerdown", onWelcomeCaptureInput, { capture: true, passive: false });
+        window.addEventListener("touchstart", onWelcomeCaptureInput, { capture: true, passive: false });
+        window.addEventListener("mousedown", onWelcomeCaptureInput, { capture: true, passive: false });
+        window.addEventListener("pointerup", onWelcomeSwallowFollowUp, { capture: true, passive: false });
+        window.addEventListener("touchend", onWelcomeSwallowFollowUp, { capture: true, passive: false });
+        window.addEventListener("mouseup", onWelcomeSwallowFollowUp, { capture: true, passive: false });
+        window.addEventListener("click", onWelcomeSwallowFollowUp, { capture: true, passive: false });
+        window.addEventListener("keydown", onWelcomeCaptureKey, { capture: true, passive: false });
       } catch (e) {
         dismissWelcomeSplash(false);
       }
@@ -4845,6 +4957,13 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.11.2", date: "December 26, 2026", fixes: [
+          "Ticking or unticking a set and showing or clearing the rest timer now hold your exact scroll position on the exercise list.",
+          "Tapping the welcome screen dismisses it cleanly without triggering Start or any control underneath.",
+          "Set numbers, Swap, Edit, notification dismiss, rest-timer controls and snapshot restore rows all carry full 44-point tap areas.",
+          "The paused session bar fits on one row down to 320-pixel screens, and the 840-pixel tablet split keeps the command rail clear of the exercise cards.",
+          "Reopening mid-workout begins scrolling to your last set immediately as the welcome screen clears."
+        ] },
         { version: "1.11.1", date: "December 26, 2026", features: [
           "Pausing a session adds a Reset control beside Resume to clear the session clock after confirmation without touching logged sets.",
           "Reopening mid-workout smoothly scrolls the set row you were on to the centre of the screen.",
@@ -13195,7 +13314,7 @@
       }
 
       function closeBtnHTML(kind, label, compact, extraCls) {
-        var sizeStyle = compact ? ' style="width:31px;height:31px;"' : "";
+        var sizeStyle = compact ? ' style="width:44px;height:44px;min-width:44px;min-height:44px;"' : "";
         var cls = "glass-close-btn" + (extraCls ? (" " + String(extraCls).trim()) : "");
         return (
           '<button type="button" class="' + esc(cls) + '" data-action="close-overlay" data-close-kind="' + esc(kind) + '" aria-label="' + esc(label || "Close") + '"' + sizeStyle + '>' +
@@ -13210,10 +13329,36 @@
         return !!(openMenu || activeModal || onboardingOpen || (typeof coachOpen !== "undefined" && coachOpen));
       }
 
+      function getPrimaryVerticalScrollTop() {
+        var sh = document.getElementById("app-shell");
+        if (document.body && document.body.classList && document.body.classList.contains("has-active-rest") && sh) {
+          return Math.max(0, Math.round(sh.scrollTop || 0));
+        }
+        return Math.max(0, Math.round(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0));
+      }
+
+      function scrollPrimaryToTop(behavior) {
+        var sh = document.getElementById("app-shell");
+        var mode = behavior || "auto";
+        if (document.body && document.body.classList && document.body.classList.contains("has-active-rest") && sh) {
+          try {
+            if (typeof sh.scrollTo === "function") sh.scrollTo({ top: 0, behavior: mode });
+            else sh.scrollTop = 0;
+          } catch (e) { sh.scrollTop = 0; }
+        }
+        try {
+          window.scrollTo({ top: 0, behavior: mode });
+        } catch (e2) {
+          window.scrollTo(0, 0);
+        }
+      }
+
       function syncBodyScrollLock() {
         var shouldLock = isAnyOverlayOpen();
         if (shouldLock && !bodyScrollLocked) {
-          savedScrollY = Math.max(0, Math.round(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0));
+          var shLock = document.getElementById("app-shell");
+          var inRestShell = !!(document.body && document.body.classList && document.body.classList.contains("has-active-rest") && shLock);
+          savedScrollY = inRestShell ? 0 : Math.max(0, Math.round(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0));
           var docEl = document.documentElement;
           var sbw = Math.max(0, (window.innerWidth || 0) - ((docEl && docEl.clientWidth) || window.innerWidth || 0));
           bodyScrollLocked = true;
@@ -15402,7 +15547,7 @@
           slot.innerHTML =
             '<div id="deload-session-banner" class="deload-session-banner glass-well" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
               '<span style="flex:1;min-width:195px;">Deload session · loads at ~60% ' + basisBannerPhrase + ' (rounded to 2.5 kg / 2 kg DB). Type over any cell.</span>' +
-              '<button id="cancel-deload-btn" type="button" data-action="cancel-session-deload" class="glass-pill" style="height:28px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:800;color:#f1f5f9;flex-shrink:0;">Cancel deload</button>' +
+              '<button id="cancel-deload-btn" type="button" data-action="cancel-session-deload" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:800;color:#f1f5f9;flex-shrink:0;">Cancel deload</button>' +
             '</div>';
         } else {
           slot.innerHTML = "";
@@ -15422,8 +15567,8 @@
             '<div id="data-notice-banner" class="deload-session-banner glass-well" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
               '<span style="flex:1;min-width:190px;font-weight:600;">Your training lives on this phone, not on a server. Export a backup from Settings, Backup Vault whenever you like.</span>' +
               '<span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
-                '<button type="button" data-action="safety-backup-now" class="glass-btn-accent" style="height:28px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:800;">Back up now</button>' +
-                '<button type="button" data-action="dismiss-data-notice" class="glass-pill" aria-label="Dismiss storage notice" style="width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#cbd5e1;">×</button>' +
+                '<button type="button" data-action="safety-backup-now" class="glass-btn-accent" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:800;">Back up now</button>' +
+                '<button type="button" data-action="dismiss-data-notice" class="glass-pill" aria-label="Dismiss storage notice" style="width:44px;height:44px;min-width:44px;min-height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#cbd5e1;">×</button>' +
               '</span>' +
             '</div>';
           return;
@@ -15438,8 +15583,8 @@
             '<div id="backup-reminder-banner" class="deload-session-banner glass-well" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
               '<span style="flex:1;min-width:190px;font-weight:600;">' + esc(copyTxt) + '</span>' +
               '<span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
-                '<button type="button" data-action="safety-backup-now" class="glass-btn-accent" style="height:28px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:800;">Back up now</button>' +
-                '<button type="button" data-action="snooze-backup-reminder" class="glass-pill" style="height:28px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:700;color:#cbd5e1;">Later</button>' +
+                '<button type="button" data-action="safety-backup-now" class="glass-btn-accent" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:800;">Back up now</button>' +
+                '<button type="button" data-action="snooze-backup-reminder" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:700;color:#cbd5e1;">Later</button>' +
               '</span>' +
             '</div>';
           if (!backupReminderShownThisLoad) {
@@ -19525,7 +19670,7 @@
                 '<div class="sheet-row vibrancy-tile">' +
                   '<div><div class="sheet-label">Silent-Mode Edge Strobe</div><div class="sheet-desc">Luminous border pulse when rest timer finishes</div></div>' +
                   '<div style="display:flex;align-items:center;gap:8px;">' +
-                    '<button type="button" data-action="test-strobe" class="glass-pill" style="height:28px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:var(--accent-hex);">Test</button>' +
+                    '<button type="button" data-action="test-strobe" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:700;color:var(--accent-hex);">Test</button>' +
                     '<button type="button" data-action="toggle-strobe" class="ios-switch ' + (state.strobe ? "is-on" : "") + '" aria-label="Toggle Strobe"><span class="ios-knob"></span></button>' +
                   '</div>' +
                 '</div>' +
@@ -19545,7 +19690,7 @@
               var sCountLbl = s.sessionCount === 1 ? "1 session" : (s.sessionCount + " sessions");
               var rowText = s.reason + " · " + sCountLbl + " · " + formatSnapshotRowTimestamp(s.takenAt);
               return (
-                '<button type="button" data-action="open-snapshot-restore" data-snap-slot="' + s.slot + '" class="vibrancy-tile tabular" style="width:100%;text-align:left;padding:10px 12px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#f1f5f9;">' +
+                '<button type="button" data-action="open-snapshot-restore" data-snap-slot="' + s.slot + '" class="vibrancy-tile tabular" style="width:100%;min-height:44px;text-align:left;padding:10px 12px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#f1f5f9;">' +
                   '<span style="font-weight:700;min-width:0;" class="truncate">' + esc(rowText) + '</span>' +
                   '<span style="font-size:10.5px;font-weight:700;color:var(--accent-hex);flex-shrink:0;">Restore</span>' +
                 '</button>'
@@ -19678,7 +19823,34 @@
           notifyNativeRestEnd();
         }
         if (document.body && document.body.classList) {
-          document.body.classList.toggle("has-active-rest", !!(restActive && capsuleAllowed));
+          var nextHasRest = !!(restActive && capsuleAllowed);
+          var prevHasRest = document.body.classList.contains("has-active-rest");
+          if (nextHasRest !== prevHasRest) {
+            var shHost = document.getElementById("app-shell");
+            if (nextHasRest) {
+              var winYBefore = !bodyScrollLocked
+                ? Math.max(0, Math.round(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0))
+                : Math.max(0, Math.round(savedScrollY || 0));
+              document.body.classList.add("has-active-rest");
+              if (shHost) shHost.scrollTop = winYBefore;
+              if (!bodyScrollLocked && winYBefore > 0) {
+                try { window.scrollTo(0, 0); } catch (e0) {}
+              }
+            } else {
+              var shellYBefore = shHost ? Math.max(0, Math.round(shHost.scrollTop || 0)) : 0;
+              if (shHost) shHost.scrollTop = 0;
+              document.body.classList.remove("has-active-rest");
+              if (bodyScrollLocked) {
+                savedScrollY = shellYBefore;
+                if (document.body.style) document.body.style.top = (-savedScrollY) + "px";
+              } else {
+                var docElR = document.documentElement;
+                if (docElR && docElR.style) docElR.style.scrollBehavior = "auto";
+                try { window.scrollTo(0, shellYBefore); } catch (e1) {}
+                if (docElR && docElR.style) docElR.style.scrollBehavior = "";
+              }
+            }
+          }
         }
 
         if (!restActive || !capsuleAllowed) {
@@ -19709,7 +19881,7 @@
           dock.className = "popover-glass is-compact is-running-pill";
           dock.innerHTML =
             '<span class="idle-dot is-running"></span>' +
-            '<button type="button" data-action="rest-expand" class="tabular" style="font-size:13px;font-weight:800;color:#ffffff;display:flex;align-items:center;gap:7px;flex:1;justify-content:flex-end;">' +
+            '<button type="button" data-action="rest-expand" class="tabular" style="min-height:44px;height:44px;min-width:44px;font-size:13px;font-weight:800;color:#ffffff;display:flex;align-items:center;gap:7px;flex:1;justify-content:flex-end;">' +
               '<span id="rest-clock-txt">' + timeStr + '</span>' +
               '<span style="font-size:10px;font-weight:700;color:var(--accent-hex);">' + (restPaused ? "PAUSED" : "REST") + '</span>' +
             '</button>';
@@ -19739,9 +19911,9 @@
             '</div>' +
           '</div>' +
           '<div class="tabular" style="display:flex;align-items:center;gap:4px;flex-shrink:0;">' +
-            '<button type="button" data-action="rest-adj" data-sec="-15" class="glass-pill rest-adj-btn" style="height:33px;padding:0 8px;border-radius:10px;font-size:11px;font-weight:700;">-15s</button>' +
-            '<button type="button" data-action="rest-adj" data-sec="15" class="glass-pill rest-adj-btn" style="height:33px;padding:0 8px;border-radius:10px;font-size:11px;font-weight:700;">+15s</button>' +
-            '<button type="button" data-action="rest-collapse" aria-label="Minimize Timer" class="glass-pill rest-min-btn" style="width:31px;height:31px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;">↙</button>' +
+            '<button type="button" data-action="rest-adj" data-sec="-15" class="glass-pill rest-adj-btn" style="height:44px;min-height:44px;min-width:44px;padding:0 8px;border-radius:12px;font-size:11px;font-weight:700;">-15s</button>' +
+            '<button type="button" data-action="rest-adj" data-sec="15" class="glass-pill rest-adj-btn" style="height:44px;min-height:44px;min-width:44px;padding:0 8px;border-radius:12px;font-size:11px;font-weight:700;">+15s</button>' +
+            '<button type="button" data-action="rest-collapse" aria-label="Minimize Timer" class="glass-pill rest-min-btn" style="width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;">↙</button>' +
             closeBtnHTML("rest", "Stop and Close Rest Timer", true) +
           '</div>';
 
@@ -19861,9 +20033,9 @@
           });
         }
 
-        var curScrollY = window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0;
+        var curScrollY = getPrimaryVerticalScrollTop();
         if (curScrollY > 0) {
-          window.scrollTo({ top: 0, behavior: changed ? "smooth" : "auto" });
+          scrollPrimaryToTop(changed ? "smooth" : "auto");
         }
       }
 
@@ -20847,7 +21019,7 @@
                       '<span style="font-size:11px;font-weight:700;color:' + (isCurSel ? 'var(--accent-hex)' : '#cbd5e1') + ';">' +
                         (isCurSel ? 'Selected on ' + esc(wk.shortTitle) + ' ✓' : 'Custom machine') +
                       '</span>' +
-                      '<button type="button" data-action="remove-liss-equip" data-id="' + esc(cm.id) + '" aria-label="Remove ' + esc(cm.name) + '" class="glass-pill" style="height:26px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;color:#fca5a5;border-color:rgba(248,113,113,0.34);">Remove</button>' +
+                      '<button type="button" data-action="remove-liss-equip" data-id="' + esc(cm.id) + '" aria-label="Remove ' + esc(cm.name) + '" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:700;color:#fca5a5;border-color:rgba(248,113,113,0.34);">Remove</button>' +
                     '</div>' +
                     '<div style="display:flex;align-items:center;gap:7px;">' +
                       '<input type="text" data-liss-rename-id="' + esc(cm.id) + '" maxlength="28" value="' + esc(cm.name) + '" class="glass-input is-left" aria-label="Rename ' + esc(cm.name) + '" style="flex:1;min-width:0;height:44px;min-height:44px;border-radius:12px;padding:0 12px;font-size:16px;font-weight:700;" />' +
@@ -21691,12 +21863,12 @@
                 : '') +
               (!isChangeMode
                 ? '<div class="grid-2" style="margin-top:2px;">' +
-                    '<button id="move-ex-up-btn" type="button" data-action="move-exercise-up" class="glass-btn-neutral" aria-disabled="' + (!canMoveUp ? "true" : "false") + '" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;' + (!canMoveUp ? "opacity:0.42;" : "") + '">↑ Move up</button>' +
-                    '<button id="move-ex-down-btn" type="button" data-action="move-exercise-down" class="glass-btn-neutral" aria-disabled="' + (!canMoveDown ? "true" : "false") + '" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;' + (!canMoveDown ? "opacity:0.42;" : "") + '">↓ Move down</button>' +
+                    '<button id="move-ex-up-btn" type="button" data-action="move-exercise-up" class="glass-btn-neutral" aria-disabled="' + (!canMoveUp ? "true" : "false") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;' + (!canMoveUp ? "opacity:0.42;" : "") + '">↑ Move up</button>' +
+                    '<button id="move-ex-down-btn" type="button" data-action="move-exercise-down" class="glass-btn-neutral" aria-disabled="' + (!canMoveDown ? "true" : "false") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;' + (!canMoveDown ? "opacity:0.42;" : "") + '">↓ Move down</button>' +
                   '</div>' +
                   '<div class="grid-2">' +
-                    '<button id="change-exercise-btn" type="button" data-action="change-exercise" class="glass-btn-neutral" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;color:#bae6fd;">Change exercise</button>' +
-                    '<button id="remove-exercise-btn" type="button" data-action="remove-exercise" class="glass-btn-neutral" aria-disabled="' + (!canRemoveEx ? "true" : "false") + '" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (canRemoveEx ? "#fda4af" : "#64748b") + ';' + (!canRemoveEx ? "opacity:0.42;" : "") + '">Remove</button>' +
+                    '<button id="change-exercise-btn" type="button" data-action="change-exercise" class="glass-btn-neutral" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;color:#bae6fd;">Change exercise</button>' +
+                    '<button id="remove-exercise-btn" type="button" data-action="remove-exercise" class="glass-btn-neutral" aria-disabled="' + (!canRemoveEx ? "true" : "false") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (canRemoveEx ? "#fda4af" : "#64748b") + ';' + (!canRemoveEx ? "opacity:0.42;" : "") + '">Remove</button>' +
                   '</div>' +
                   '<div class="grid-2" style="margin-top:4px;">' +
                     '<button type="button" data-action="close-modal" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
@@ -21756,7 +21928,7 @@
                 '<h2 class="truncate" style="font-size:14.5px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(displayTargetText(ex.target)) + '</h2>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
-                '<button type="button" data-action="cycle-swap-next" data-slot="' + esc(ex.slotId) + '" class="glass-btn-accent" style="height:34px;padding:0 11px;border-radius:999px;font-size:11px;font-weight:700;">Next ↻</button>' +
+                '<button type="button" data-action="cycle-swap-next" data-slot="' + esc(ex.slotId) + '" class="glass-btn-accent" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:700;">Next ↻</button>' +
                 closeBtnHTML("modal", "Close Exercise Alternatives") +
               '</div>' +
             '</div>';
@@ -21886,7 +22058,7 @@
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
               '<h2 style="font-size:14.5px;font-weight:800;color:#ffffff;margin:0;">5-Min ' + esc(wk.title) + ' Dynamic Warm-Up</h2>' +
               '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
-                '<button type="button" data-action="reset-warmup" class="glass-pill" style="height:30px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:#cbd5e1;">Reset</button>' +
+                '<button type="button" data-action="reset-warmup" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:700;color:#cbd5e1;">Reset</button>' +
                 closeBtnHTML("modal", "Close Dynamic Warm-Up") +
               '</div>' +
             '</div>';
@@ -24080,7 +24252,7 @@
           }
           return;
         }
-        if (act === "scroll-top") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+        if (act === "scroll-top") { scrollPrimaryToTop("smooth"); return; }
 
         if (act === "open-add-exercise") {
           addExerciseDraft = createDefaultAddExerciseDraft();
@@ -25845,22 +26017,6 @@
               } else if (exT.restSec > 0) {
                 var effSec = Math.max(15, Math.round(exT.restSec * state.restScale));
                 startRest(effSec, vrT.name + " • S" + (tIdx + 1) + "/" + exT.sets, { variantId: vrT.id, setIndex: tIdx });
-                var dockNow = document.getElementById("rest-dock");
-                if (dockNow && !dockNow.classList.contains("is-hidden-dock") && btn.getBoundingClientRect && dockNow.getBoundingClientRect) {
-                  var btnRect = btn.getBoundingClientRect();
-                  var dockRect = dockNow.getBoundingClientRect();
-                  if (dockRect.height > 0 && btnRect.bottom > dockRect.top - 12) {
-                    var deltaScroll = Math.ceil(btnRect.bottom - (dockRect.top - 16));
-                    var scHost = restDockScrollHost();
-                    if (deltaScroll > 0) {
-                      if (scHost) {
-                        try { scHost.scrollBy({ top: deltaScroll, behavior: "smooth" }); } catch (scErr) { scHost.scrollTop += deltaScroll; }
-                      } else if (typeof window.scrollBy === "function") {
-                        try { window.scrollBy({ top: deltaScroll, behavior: "smooth" }); } catch (scErr2) { window.scrollBy(0, deltaScroll); }
-                      }
-                    }
-                  }
-                }
               }
             }
           } else {
@@ -28236,14 +28392,14 @@
         }
       });
 
-      window.addEventListener("scroll", function () {
+      function handlePrimaryScrollChange() {
         if (bodyScrollLocked) {
           if ((window.scrollY || window.pageYOffset || 0) !== 0) {
             window.scrollTo(0, 0);
           }
           var sbLocked = document.getElementById("scroll-top-btn");
           if (sbLocked) {
-            var showLocked = savedScrollY > 240;
+            var showLocked = Math.max(savedScrollY, getPrimaryVerticalScrollTop()) > 240;
             sbLocked.classList.toggle("is-visible", showLocked);
             setElementInertHidden(sbLocked, !showLocked);
             var toastLocked = document.getElementById("island-toast");
@@ -28253,14 +28409,20 @@
         }
         var sb = document.getElementById("scroll-top-btn");
         if (sb) {
-          var showSb = (window.scrollY || window.pageYOffset || 0) > 240;
+          var showSb = getPrimaryVerticalScrollTop() > 240;
           sb.classList.toggle("is-visible", showSb);
           setElementInertHidden(sb, !showSb);
           var toastLive = document.getElementById("island-toast");
           if (toastLive) toastLive.classList.toggle("has-scroll-top", showSb);
         }
         if (openMenu) positionPopover(openMenu);
-      }, { passive: true });
+      }
+
+      window.addEventListener("scroll", handlePrimaryScrollChange, { passive: true });
+      var appShellScrollEl = document.getElementById("app-shell");
+      if (appShellScrollEl) {
+        appShellScrollEl.addEventListener("scroll", handlePrimaryScrollChange, { passive: true });
+      }
 
       window.addEventListener("resize", function () {
         if (openMenu) {
@@ -30610,7 +30772,7 @@
             '<div class="coach-feed-head">' +
               '<span class="coach-feed-kicker">' + kickerHTML + '</span>' +
               '<div class="coach-feed-actions">' +
-                '<button type="button" data-action="dismiss-coach-review" aria-label="Dismiss session review" class="glass-pill" style="width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#cbd5e1;">×</button>' +
+                '<button type="button" data-action="dismiss-coach-review" aria-label="Dismiss session review" class="glass-pill" style="width:44px;height:44px;min-width:44px;min-height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#cbd5e1;">×</button>' +
               '</div>' +
             '</div>' +
             bodyHTML +
@@ -30774,8 +30936,8 @@
             '<div class="coach-feed-head">' +
               '<span class="coach-feed-kicker">Atlas note</span>' +
               '<div class="coach-feed-actions">' +
-                '<button type="button" data-action="suppress-coach-note" class="glass-pill" style="height:28px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;color:#cbd5e1;">Not now</button>' +
-                '<button type="button" data-action="dismiss-coach-note" aria-label="Dismiss coach note" class="glass-pill" style="width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#cbd5e1;">×</button>' +
+                '<button type="button" data-action="suppress-coach-note" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:700;color:#cbd5e1;">Not now</button>' +
+                '<button type="button" data-action="dismiss-coach-note" aria-label="Dismiss coach note" class="glass-pill" style="width:44px;height:44px;min-width:44px;min-height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#cbd5e1;">×</button>' +
               '</div>' +
             '</div>' +
             '<p class="coach-feed-body">' + esc(active.text) + '</p>' +
@@ -31675,8 +31837,9 @@
       }
 
       function onLaunchUserCancelInput(ev) {
-        // A tap or keypress while the welcome splash is still up is dismissing the splash, not scrolling the deck.
-        if (ev && (ev.type === "pointerdown" || ev.type === "touchstart" || ev.type === "keydown") && isWelcomeSplashBlockingScreen()) {
+        // A tap or keypress while the welcome splash is up (or swallowing its dismissing gesture) is clearing the splash, not cancelling the reopen scroll.
+        if (welcomeSwallowingGesture) return;
+        if (ev && (ev.type === "pointerdown" || ev.type === "touchstart" || ev.type === "mousedown" || ev.type === "keydown") && isWelcomeSplashBlockingScreen()) {
           return;
         }
         launchUserTouched = true;
