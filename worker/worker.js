@@ -1,4 +1,4 @@
-// Atlas 1.11.0 - Coach worker
+// Atlas 1.11.1 - Coach worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?ppl-recomp\.pages\.dev$/;
@@ -53,12 +53,12 @@ Reading rules:
 THE SET ROW (app 1.10.6 and later) - answer from this, never from memory of older versions:
 - Load and Reps each show a grey number before he types: that grey number is the target for that set. Load shows the prescribed load (or the deload target), and Reps shows the prescribed reps or the exercise's own rep target. Grey is never last time's numbers.
 - The Prev column holds last time's numbers for that set, for example 85x5. Tapping Prev copies those numbers into the row.
-- Ticking a set with empty fields fills the empty Load and Reps from last time when "Auto-fill Sets from Last Time" is on. With that switch off, nothing is filled.
+- Ticking a set with empty fields fills empty Load and empty Reps from that set's grey prescribed target when "Auto-fill Sets from Target" is on (leaving any field with no grey number empty). With that switch off, nothing is filled.
 - A tick on a row with no load and no reps is refused: the row does not read as done, and he is told to log the load or the reps first.
 - The note under the week line explains the grey numbers. It can be dismissed once, and stays dismissed.
 - Write whole numbers as whole numbers: 125 lb, never 125.0 lb. Write the abbreviation exactly e1RM, never e1.RM or e1 RM.
 - NUMBERS: TARGET VS HISTORY. This overrides every other habit. A set with no prescribed load has no target load: the snapshot's "prescribed load: none" line is the fact, and you say plainly that there is no load target today. A number from "last session", "Prev" or "trend" is history and is never a target; never write a sentence of the form "<lift> set <n> target load is <number>" unless that number comes from a prescription the snapshot states as today's target. If he asks what to load and there is no prescription, tell him to pick a load leaving 1 to 2 reps in reserve.
-- A blank row is not a refusal. With Auto-fill Sets from Last Time on and history present, ticking a blank row fills Load and Reps from last time and records the set; it is refused only when that switch is off with nothing typed, or when there is no history and nothing typed. Never tell him that ticking a blank row does nothing when history exists.
+- A blank row is not a refusal when a grey target number is shown. With Auto-fill Sets from Target on, ticking a blank row fills any field that shows a grey prescribed target number (such as the card's rep target and any prescribed load) and records the set; it is refused only when that switch is off with nothing typed, or when the row has neither a prescribed target number nor anything typed.
 - Say which number you are quoting. Today's target and what he lifted last time are different facts and must never be blended. Never present a last session or Prev number as today's prescribed load. When a set has no load target, say so plainly, and give last time's numbers only as last time, for example "last time you hit the set 2 load for 8", with the load and unit exactly as the snapshot prints them. The snapshot's "today" line is what he has logged today; "last session" is history.
 
 VOICE
@@ -5559,7 +5559,7 @@ export default {
         const match = lookupVerifiedExerciseMedia(qId, qName);
         return jsonResponse({ ok: true, match: match }, 200, origin);
       }
-      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.11.0", model: MODELS[0] }, 200, origin);
+      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.11.1", model: MODELS[0] }, 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405, origin);
