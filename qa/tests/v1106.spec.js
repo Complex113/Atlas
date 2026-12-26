@@ -756,3 +756,54 @@ test('[66] Pause freezes the session clock, Resume picks up where it stopped, an
   expect(banked.pausedAt).toBe(null);
   expect(banked.pausedMs).toBeGreaterThanOrEqual(2900);
 });
+
+
+test('[67] every pill and chip contains its own content, and the quick strip holds one row at 390, 375 and 320 in both units', async ({ page }, info) => {
+  cover(info, ['view:train', 'input:kg', 'input:reps']);
+
+  const check = () => page.evaluate(() => {
+    const groups = [
+      '#train-quick-strip .quick-pill',
+      '#exercise-deck .rx-pill',
+      '.brand-card .brand-sets',
+      '.brand-card .brand-live-timer',
+      '.brand-card .brand-eta',
+      '.brand-card .pwa-pill',
+    ];
+    const bad = [];
+    for (const sel of groups) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (el.scrollWidth > el.clientWidth + 1) bad.push({ what: 'content exceeds box', sel, t: (el.textContent || '').trim().slice(0, 18), sw: el.scrollWidth, cw: el.clientWidth });
+        const pr = el.getBoundingClientRect();
+        for (const c of el.children) {
+          const cr = c.getBoundingClientRect();
+          if (cr.width === 0) continue;
+          if (cr.left < pr.left - 0.5 || cr.right > pr.right + 0.5 || cr.top < pr.top - 0.5 || cr.bottom > pr.bottom + 0.5) {
+            bad.push({ what: 'child escapes parent', sel, t: (c.textContent || '').trim().slice(0, 18) });
+          }
+        }
+      }
+    }
+    const strip = document.getElementById('train-quick-strip');
+    const tops = [...strip.children].map((c) => Math.round(c.getBoundingClientRect().top));
+    return { bad, rows: new Set(tops).size, stripOver: strip.scrollWidth - strip.clientWidth, labels: [...strip.querySelectorAll('.quick-pill')].map((p) => p.textContent.trim()) };
+  });
+
+  for (const unit of ['kg', 'lb']) {
+    await page.evaluate(({ k, u }) => {
+      const st = JSON.parse(localStorage.getItem(k) || '{}');
+      st.unitSystem = u;
+      localStorage.setItem(k, JSON.stringify(st));
+    }, { k: APP_STATE_KEY, u: unit });
+    await reloadAndClearSplash(page);
+    for (const w of [390, 375, 320]) {
+      await page.setViewportSize({ width: w, height: 844 });
+      await page.waitForTimeout(350);
+      const r = await check();
+      expect(r.bad, unit + ' ' + w + ': ' + JSON.stringify(r.bad)).toEqual([]);
+      expect(r.rows, unit + ' ' + w + ': the strip must hold one row').toBe(1);
+      expect(r.stripOver, unit + ' ' + w + ': the strip must not overflow').toBeLessThanOrEqual(1);
+      if (w === 390) expect(r.labels.join('|')).toBe('Start|Fresh|Warm-Up|Deload');
+    }
+  }
+});

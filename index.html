@@ -895,10 +895,17 @@
 
     /* Quick Action Capsule Strip on Train View */
     .quick-strip {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1.08fr) minmax(0, 1.02fr) auto;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
       gap: 6px;
     }
+    /* a pill is never narrower than its own content and the row never wraps: four pills fit
+       a 390 row on their content alone, measured at 390, 375 and 320 */
+    .quick-strip > * { flex: 1 1 auto; min-width: max-content; }
+    /* the session pill keeps one width in all three states; the three secondary pills take the slack */
+    .quick-strip > .is-session-pill { flex: 0 0 auto; width: 96px; min-width: 96px; }
+    .quick-pill, .quick-pill > span { white-space: nowrap; }
     .quick-strip[data-cols="4"] {
       grid-template-columns: auto minmax(0, 1.08fr) minmax(0, 1.02fr) auto;
     }
@@ -14283,8 +14290,7 @@
           var showStartPill = true;
           var wuPillHTML = showWuPill
             ? ('<button type="button" data-action="open-modal" data-modal="warmup" class="quick-pill glass-pill">' +
-                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.3" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>' +
-                '<span>Warm-Up ' + wuDone + '/' + steps.length + '</span>' +
+                '<span>Warm-Up</span>' +
               '</button>')
             : '';
           var pillCols = 2 + 1 + (showWuPill ? 1 : 0);
@@ -14293,12 +14299,10 @@
           qs.innerHTML =
             startPillHTML +
             '<button type="button" data-action="quick-toggle-shift" class="quick-pill glass-pill ' + (state.shiftMode ? "is-shift-on" : "") + '">' +
-              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' +
-              '<span>' + (state.shiftMode ? "12h-Shift ON" : "Fresh Track") + '</span>' +
+              '<span>' + (state.shiftMode ? "12h-Shift ON" : "Fresh") + '</span>' +
             '</button>' +
             wuPillHTML +
             '<button id="quick-deload-btn" type="button" data-action="toggle-session-deload" aria-pressed="' + (state.deloadPending ? "true" : "false") + '" class="quick-pill glass-pill ' + (state.deloadPending ? "is-deload-on" : "") + '">' +
-              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M18 13l-6 6-6-6"/></svg>' +
               '<span>' + (state.deloadPending ? "Deload ON" : "Deload") + '</span>' +
             '</button>';
         }
