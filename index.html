@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.10.6" />
+  <meta id="meta-app-version" name="app-version" content="1.11.0" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -43,6 +43,47 @@
       --well-bg: rgba(3, 7, 15, 0.48);
       --px: 50%;
       --py: 18%;
+      /* Unified Design System Tokens (Apple HIG + Fluent 2 4px + Atlassian 8px + Carbon + M3 + Ant 24-col) */
+      --sp-0: 0px;
+      --sp-025: 2px;
+      --sp-050: 4px;
+      --sp-100: 8px;
+      --sp-150: 12px;
+      --sp-200: 16px;
+      --sp-250: 20px;
+      --sp-300: 24px;
+      --sp-400: 32px;
+      --sp-500: 40px;
+      --sp-600: 48px;
+      --sp-800: 64px;
+      --rad-xs: 4px;
+      --rad-sm: 8px;
+      --rad-md: 12px;
+      --rad-lg: 16px;
+      --rad-xl: 20px;
+      --rad-2xl: 24px;
+      --rad-3xl: 28px;
+      --rad-pill: 999px;
+      --fs-caption2: 11px;
+      --fs-caption1: 12px;
+      --fs-footnote: 13px;
+      --fs-subhead: 15px;
+      --fs-callout: 16px;
+      --fs-body: 17px;
+      --fs-title3: 20px;
+      --fs-title2: 24px;
+      --fs-title1: 28px;
+      --fs-display: 40px;
+      --tap-min: 44px;
+      --grid-cols: 24;
+      --grid-gutter: 16px;
+      --text-primary: #ffffff;
+      --text-secondary: #e2e8f0;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --border-subtle: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --focus-ring: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent-hex);
     }
 
     /* 4 Apple Liquid Glass Optical Material Modes */
@@ -770,11 +811,11 @@
     }
 
     /* ================= Top Brand & Session Status Header ================= */
-    .header-stack { display: flex; flex-direction: column; gap: 10px; margin-bottom: 13px; }
+    .header-stack { display: flex; flex-direction: column; gap: var(--sp-100); margin-bottom: var(--sp-200); }
 
     .brand-card {
-      border-radius: 28px;
-      padding: 14px 16px;
+      border-radius: var(--rad-3xl);
+      padding: var(--sp-200);
     }
     .brand-top {
       display: flex;
@@ -793,7 +834,7 @@
         0 0 0 1px rgba(255, 255, 255, 0.22);
       display: flex; align-items: center; justify-content: center;
     }
-    .brand-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .brand-title-row { display: flex; align-items: center; gap: var(--sp-100); flex-wrap: wrap; }
     .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; color: #ffffff; margin: 0; }
     .pwa-pill {
       padding: 2px 8px;
@@ -809,12 +850,12 @@
     #pwa-badge {
       text-transform: none;
     }
-    .brand-sub { font-size: 11px; color: rgba(203, 213, 225, 0.80); margin: 2px 0 0; }
+    .brand-sub { font-size: var(--fs-caption2); color: var(--text-muted); margin: var(--sp-025) 0 0; }
     .brand-stats { text-align: right; flex-shrink: 0; }
     .brand-sets { font-size: 13px; font-weight: 800; color: #ffffff; }
     .brand-sets .vol { color: var(--accent-hex); font-weight: 800; }
     .brand-live-timer { font-size: 12px; font-weight: 800; color: var(--accent-hex); margin-top: 2px; line-height: 1.2; letter-spacing: 0.01em; }
-    .brand-eta { font-size: 10.5px; color: rgba(203, 213, 225, 0.75); margin-top: 2px; }
+    .brand-eta { font-size: var(--fs-caption2); color: var(--text-muted); margin-top: var(--sp-025); }
     /* a stopped session must read as stopped at a glance: dimmed and lighter, same box so the estimate never moves */
     .brand-live-timer.is-paused {
       font-weight: 600;
@@ -824,10 +865,10 @@
     }
 
     .prog-track {
-      margin-top: 12px;
+      margin-top: var(--sp-150);
       width: 100%;
-      height: 7px;
-      border-radius: 999px;
+      height: var(--sp-100);
+      border-radius: var(--rad-pill);
       padding: 1px;
       overflow: hidden;
     }
@@ -845,12 +886,13 @@
     /* Full-Width Workout Cycle Trigger + Quick Pill Strip */
     .cycle-trigger {
       width: 100%;
-      border-radius: 24px;
-      padding: 12px 15px;
+      min-height: var(--tap-min);
+      border-radius: var(--rad-2xl);
+      padding: var(--sp-150) var(--sp-200);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: var(--sp-150);
       text-align: left;
       transition: transform 0.22s var(--spring-bounce), border-color 0.22s ease;
     }
@@ -883,9 +925,9 @@
     .track-tally-sep { color: rgba(148, 163, 184, 0.65); }
     .track-tally-other { color: rgba(203, 213, 225, 0.78); font-weight: 600; }
     .track-tally-other.has-logged { color: var(--accent-hex); font-weight: 800; }
-    .cycle-sub { font-size: 11px; color: rgba(203, 213, 225, 0.74); margin: 2px 0 0; }
+    .cycle-sub { font-size: var(--fs-caption2); color: var(--text-muted); margin: var(--sp-025) 0 0; }
     .chev-circle {
-      width: 34px; height: 34px;
+      width: 36px; height: 36px;
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
@@ -928,16 +970,17 @@
       }
     }
     .quick-pill {
-      height: 40px;
-      border-radius: 999px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      border-radius: var(--rad-pill);
       padding: 0 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: var(--sp-050);
       font-size: 11.5px;
       font-weight: 700;
-      color: #f1f5f9;
+      color: var(--text-secondary);
       min-width: 0;
       white-space: nowrap;
     }
@@ -1017,14 +1060,20 @@
     .seg-btn {
       position: relative;
       z-index: 1;
-      height: 34px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: rgba(203, 213, 225, 0.78);
+      height: 36px;
+      min-height: 36px;
+      font-size: var(--fs-caption1);
+      font-weight: 700;
+      color: var(--text-muted);
       display: flex; align-items: center; justify-content: center;
-      border-radius: 11px;
+      border-radius: var(--rad-md);
       transition: color 0.2s ease;
-      padding: 0 4px;
+      padding: 0 var(--sp-050);
+    }
+    .seg-btn::after {
+      content: "";
+      position: absolute;
+      inset: -4px 0;
     }
     .seg-btn.is-active { color: #ffffff; font-weight: 800; }
 
@@ -1054,6 +1103,14 @@
       transition: transform 0.28s var(--spring-bounce);
     }
     .ios-switch.is-on .ios-knob { transform: translate3d(20px, 0, 0); }
+    button.ios-switch {
+      cursor: pointer;
+    }
+    button.ios-switch::after {
+      content: "";
+      position: absolute;
+      inset: -9px -4px;
+    }
 
     /* ================= Tab Views & Transitions ================= */
     .tab-view { display: none; }
@@ -1073,10 +1130,10 @@
     }
 
     /* ================= Exercise Deck & Cards ================= */
-    #exercise-deck { display: flex; flex-direction: column; gap: 13px; }
+    #exercise-deck { display: flex; flex-direction: column; gap: var(--sp-200); }
     .exercise-card {
-      border-radius: 26px;
-      padding: 15px;
+      border-radius: var(--rad-2xl);
+      padding: var(--sp-200);
       position: relative;
       overflow: hidden;
     }
@@ -1101,11 +1158,11 @@
       to { transform: translateX(110%); }
     }
 
-    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
-    .card-head-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-100); }
+    .card-head-left { display: flex; align-items: flex-start; gap: var(--sp-150); min-width: 0; flex: 1; }
     .slot-badge {
-      width: 34px; height: 34px;
-      border-radius: 12px;
+      width: 36px; height: 36px;
+      border-radius: var(--rad-md);
       display: flex; align-items: center; justify-content: center;
       font-size: 12px; font-weight: 800;
       flex-shrink: 0;
@@ -1116,7 +1173,7 @@
       color: #bae6fd;
     }
     .ex-title { font-size: 15.5px; font-weight: 800; color: #ffffff; line-height: 1.25; margin: 0; letter-spacing: -0.01em; }
-    .ex-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 4px; }
+    .ex-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-050); margin-top: var(--sp-050); }
     .target-label { font-size: 11px; font-weight: 700; color: var(--accent-hex); }
     .mini-tag {
       font-size: 10px; font-weight: 700;
@@ -1197,9 +1254,10 @@
       pointer-events: none;
     }
     .how-to-btn {
+      position: relative;
       height: 24px;
-      padding: 0 9px;
-      border-radius: 999px;
+      padding: 0 var(--sp-100);
+      border-radius: var(--rad-pill);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1212,6 +1270,11 @@
       border: 1px solid rgba(255, 255, 255, 0.105);
       transition: transform 0.18s var(--spring-bounce), background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
     }
+    .how-to-btn::after {
+      content: "";
+      position: absolute;
+      inset: -10px -4px;
+    }
     .how-to-btn:active {
       transform: scale(0.95);
       background: rgba(255, 255, 255, 0.11);
@@ -1219,20 +1282,29 @@
       color: #ffffff;
     }
 
-    .rx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+    .rx-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-100); margin-top: var(--sp-150); }
     .rx-pill {
-      padding: 4px 9.5px;
-      border-radius: 999px;
-      font-size: 11px;
+      position: relative;
+      padding: var(--sp-050) var(--sp-150);
+      border-radius: var(--rad-pill);
+      font-size: var(--fs-caption2);
       font-weight: 700;
-      color: #e2e8f0;
-      display: inline-flex; align-items: center; gap: 4px;
+      color: var(--text-secondary);
+      display: inline-flex; align-items: center; gap: var(--sp-050);
     }
     .rx-pill.is-rest { color: #bae6fd; cursor: pointer; }
     .rx-pill.is-tool {
       color: #f1f5f9;
       border-color: rgba(255, 255, 255, 0.16);
       background: rgba(255, 255, 255, 0.07);
+      cursor: pointer;
+    }
+    button.rx-pill::after,
+    .rx-pill.is-rest::after,
+    .rx-pill.is-tool::after {
+      content: "";
+      position: absolute;
+      inset: -10px -2px;
     }
     .rx-pill.is-tool.has-note {
       border-color: rgba(var(--accent-rgb), 0.45);
@@ -1249,9 +1321,9 @@
     }
 
     .note-box {
-      margin-top: 8px;
-      padding: 8px 11px;
-      border-radius: 14px;
+      margin-top: var(--sp-100);
+      padding: var(--sp-100) var(--sp-150);
+      border-radius: var(--rad-lg);
       font-size: 11.5px;
       color: #fef3c7;
       background: rgba(245, 158, 11, 0.10);
@@ -1293,24 +1365,24 @@
     }
     .note-dismiss-btn:active { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
     .note-editor {
-      margin-top: 8px;
+      margin-top: var(--sp-100);
       display: flex;
-      gap: 7px;
+      gap: var(--sp-100);
       align-items: center;
     }
 
     /* Pro Logger Set Table (16px font on inputs prevents iOS Safari auto-zoom) */
-    .set-table { margin-top: 11px; display: flex; flex-direction: column; gap: 6px; }
+    .set-table { margin-top: var(--sp-150); display: flex; flex-direction: column; gap: var(--sp-100); }
     .set-hdr {
       display: grid;
       grid-template-columns: 20px minmax(72px, 1fr) 66px 50px 44px;
       gap: 6px;
       padding: 0 6px;
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: rgba(203, 213, 225, 0.65);
+      color: var(--text-muted);
       align-items: center;
       text-align: center;
     }
@@ -1328,8 +1400,9 @@
       border-color: rgba(var(--accent-rgb), 0.42);
     }
     .set-num-btn {
+      position: relative;
       height: 32px;
-      border-radius: 9px;
+      border-radius: var(--rad-sm);
       font-size: 11.5px;
       font-weight: 800;
       text-align: center;
@@ -1339,6 +1412,11 @@
       align-items: center;
       justify-content: center;
       line-height: 1.05;
+    }
+    .set-num-btn::after {
+      content: "";
+      position: absolute;
+      inset: -6px -12px;
     }
     .set-row.is-done .set-num-btn { color: var(--accent-hex); }
     .set-tag-micro {
@@ -1350,38 +1428,44 @@
     }
 
     .prev-btn {
+      position: relative;
       height: 36px;
-      border-radius: 10px;
+      border-radius: var(--rad-sm);
       padding: 0 6px;
       font-size: 10px;
       font-weight: 600;
-      color: rgba(203, 213, 225, 0.80);
+      color: var(--text-secondary);
       text-align: center;
       width: 100%;
       transition: background 0.18s ease, color 0.18s ease;
+    }
+    button.prev-btn::after {
+      content: "";
+      position: absolute;
+      inset: -4px 0;
     }
     .prev-btn.has-prev:active { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
 
     /* ================= 1.7 Cardio Tab, Sticky Search & Source Badges ================= */
     .cardio-sticky-search {
       position: sticky;
-      top: calc(var(--safe-top) + 8px);
+      top: calc(var(--safe-top) + var(--sp-100));
       z-index: 16;
-      padding: 8px 10px;
-      border-radius: 18px;
+      padding: var(--sp-100) var(--sp-150);
+      border-radius: var(--rad-xl);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--sp-100);
       backdrop-filter: blur(22px) saturate(160%);
       -webkit-backdrop-filter: blur(22px) saturate(160%);
     }
     .cardio-search-field {
       flex: 1;
       min-width: 0;
-      height: 40px;
-      border-radius: 13px;
-      padding: 0 34px 0 34px;
-      font-size: 16px;
+      height: var(--tap-min);
+      border-radius: var(--rad-md);
+      padding: 0 36px;
+      font-size: var(--fs-callout);
       font-weight: 700;
       text-align: left;
     }
@@ -1417,31 +1501,31 @@
     .cardio-home-stack {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--sp-200);
     }
     .cardio-home-card {
-      padding: 12px !important;
+      padding: var(--sp-200) !important;
       display: flex;
       flex-direction: column;
-      gap: 8px !important;
+      gap: var(--sp-150) !important;
     }
     .cardio-nav-card {
-      padding: 8px !important;
+      padding: var(--sp-150) !important;
       display: flex;
       flex-direction: column;
-      gap: 6px !important;
+      gap: var(--sp-100) !important;
     }
     .cardio-quick3-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 7px;
+      gap: var(--sp-100);
     }
     .cardio-quick3-btn {
-      min-height: 50px;
-      height: 50px;
+      min-height: 52px;
+      height: 52px;
       min-width: 44px;
-      padding: 6px 5px;
-      border-radius: 14px;
+      padding: var(--sp-100) var(--sp-050);
+      border-radius: var(--rad-lg);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1453,8 +1537,8 @@
       width: 100%;
       min-height: 52px;
       height: 52px;
-      padding: 8px 12px;
-      border-radius: 15px;
+      padding: var(--sp-100) var(--sp-150);
+      border-radius: var(--rad-lg);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1723,8 +1807,9 @@
     .glass-input {
       width: 100%;
       min-width: 0;
-      height: 38px;
-      border-radius: 12px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      border-radius: var(--rad-md);
       background: rgba(3, 7, 15, 0.56);
       border: 1px solid rgba(255, 255, 255, 0.14);
       text-align: center;
@@ -1742,7 +1827,7 @@
     .glass-input.add-ex-input:not(.is-center) {
       text-align: left;
     }
-    .glass-input::placeholder { color: rgba(148, 163, 184, 0.48); font-weight: 600; font-size: 13px; }
+    .glass-input::placeholder { color: rgba(148, 163, 184, 0.88); font-weight: 600; font-size: 13px; }
     .glass-input:focus {
       border-color: rgba(var(--accent-rgb), 0.72);
       box-shadow: 0 0 0 2.5px rgba(var(--accent-rgb), 0.20);
@@ -1785,7 +1870,7 @@
 
     /* Zone 2 LISS & Single-Line Completion Capsule */
     #liss-deck { margin-top: 14px; }
-    .liss-card { border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 13px; }
+    .liss-card { border-radius: var(--rad-2xl); padding: var(--sp-200); display: flex; flex-direction: column; gap: var(--sp-150); }
     .liss-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
     .liss-badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .liss-title { font-size: 15px; font-weight: 800; color: #ffffff; margin: 6px 0 2px; }
@@ -1810,17 +1895,23 @@
       color: rgba(203, 213, 225, 0.72);
     }
     .liss-equip-manage-btn {
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 999px;
-      font-size: 11px;
+      position: relative;
+      height: 32px;
+      padding: 0 var(--sp-150);
+      border-radius: var(--rad-pill);
+      font-size: var(--fs-caption2);
       font-weight: 700;
       color: var(--accent-hex);
       border-color: rgba(var(--accent-rgb), 0.36);
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: var(--sp-050);
       flex-shrink: 0;
+    }
+    .liss-equip-manage-btn::after {
+      content: "";
+      position: absolute;
+      inset: -6px -4px;
     }
     .seg-track.liss-mode-track {
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1887,11 +1978,12 @@
     }
     .liss-custom-inp {
       width: 76px;
-      height: 34px;
-      border-radius: 11px;
-      font-size: 16px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      border-radius: var(--rad-md);
+      font-size: var(--fs-callout);
       font-weight: 800;
-      padding: 0 8px;
+      padding: 0 var(--sp-100);
     }
     .liss-custom-unit {
       font-size: 11.5px;
@@ -1920,7 +2012,7 @@
       position: relative;
       overflow: hidden;
       width: 100%;
-      height: 54px;
+      height: 56px;
       border-radius: 999px;
       padding: 0 22px;
       display: flex;
@@ -1993,9 +2085,9 @@
     }
 
     /* ================= Stats, Tools & Settings Menu Layouts ================= */
-    .studio-stack { display: flex; flex-direction: column; gap: 13px; }
-    .studio-card { border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-    .studio-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .studio-stack { display: flex; flex-direction: column; gap: var(--sp-200); }
+    .studio-card { border-radius: var(--rad-2xl); padding: var(--sp-200); display: flex; flex-direction: column; gap: var(--sp-150); }
+    .studio-hdr { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-150); }
     .studio-kicker {
       font-size: 10px;
       font-weight: 800;
@@ -2003,23 +2095,24 @@
       text-transform: uppercase;
       color: var(--accent-hex);
     }
-    .studio-title { font-size: 16.5px; font-weight: 800; color: #ffffff; margin: 2px 0 0; letter-spacing: -0.015em; }
-    .studio-sub { font-size: 11.5px; color: rgba(203, 213, 225, 0.78); margin: 0; line-height: 1.4; }
+    .studio-title { font-size: var(--fs-body); font-weight: 800; color: var(--text-primary); margin: var(--sp-025) 0 0; letter-spacing: -0.015em; }
+    .studio-sub { font-size: var(--fs-caption1); color: var(--text-muted); margin: 0; line-height: 1.45; }
 
     /* Settings Menu & Drill-Down Sub-Screens */
     .settings-menu-list {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: var(--sp-100);
     }
     .settings-menu-item {
       width: 100%;
-      border-radius: 20px;
-      padding: 13px 14px;
+      min-height: 56px;
+      border-radius: var(--rad-xl);
+      padding: var(--sp-150) var(--sp-200);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: var(--sp-150);
       text-align: left;
     }
     .settings-menu-left {
@@ -2030,9 +2123,9 @@
       flex: 1;
     }
     .settings-menu-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--rad-md);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2051,12 +2144,12 @@
       letter-spacing: -0.01em;
     }
     .settings-menu-sub {
-      font-size: 11px;
-      color: rgba(203, 213, 225, 0.75);
-      margin-top: 2px;
+      font-size: var(--fs-caption2);
+      color: var(--text-muted);
+      margin-top: var(--sp-025);
     }
     .settings-menu-chev {
-      color: rgba(203, 213, 225, 0.58);
+      color: var(--text-subtle);
       flex-shrink: 0;
     }
     .settings-menu-right {
@@ -2185,13 +2278,15 @@
       margin-bottom: 2px;
     }
     .settings-back-btn {
-      height: 36px;
-      padding: 0 13px 0 10px;
-      border-radius: 999px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      min-width: var(--tap-min);
+      padding: 0 var(--sp-200) 0 var(--sp-150);
+      border-radius: var(--rad-pill);
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 12.5px;
+      gap: var(--sp-050);
+      font-size: var(--fs-footnote);
       font-weight: 700;
       color: #f8fafc;
     }
@@ -2207,19 +2302,19 @@
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 9px;
+      gap: var(--sp-150);
     }
     .kpi-tile {
-      border-radius: 20px;
-      padding: 13px;
+      border-radius: var(--rad-xl);
+      padding: var(--sp-200);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 6px;
+      gap: var(--sp-100);
     }
-    .kpi-label { font-size: 10.5px; font-weight: 700; color: rgba(203, 213, 225, 0.74); text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-val { font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: -0.025em; }
-    .kpi-foot { font-size: 11px; color: rgba(203, 213, 225, 0.80); }
+    .kpi-label { font-size: var(--fs-caption2); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: var(--fs-title2); font-weight: 800; color: var(--text-primary); letter-spacing: -0.025em; }
+    .kpi-foot { font-size: var(--fs-caption2); color: var(--text-secondary); }
 
     /* Theme Swatch Grid */
     .theme-grid {
@@ -2228,11 +2323,12 @@
       gap: 8px;
     }
     .theme-card {
-      border-radius: 18px;
-      padding: 10px 11px;
+      min-height: 56px;
+      border-radius: var(--rad-xl);
+      padding: var(--sp-150);
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--sp-150);
       text-align: left;
       position: relative;
     }
@@ -2255,7 +2351,7 @@
     .icon-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 9px;
+      gap: var(--sp-100);
     }
     @media (max-width: 375px) {
       .icon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2334,10 +2430,10 @@
       bottom: calc(max(var(--safe-bottom), 10px) + 4px);
       max-width: 516px;
       margin: 0 auto;
-      height: 64px;
+      height: var(--sp-800);
       z-index: 68;
-      border-radius: 999px;
-      padding: 5px;
+      border-radius: var(--rad-pill);
+      padding: var(--sp-050);
       display: grid;
       grid-template-columns: repeat(var(--nav-cols, 5), minmax(0, 1fr));
       align-items: center;
@@ -2345,10 +2441,10 @@
     }
     #bottom-bar-lens {
       position: absolute;
-      top: 5px;
-      bottom: 5px;
-      left: 5px;
-      width: calc((100% - 10px) / var(--nav-cols, 5));
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / var(--nav-cols, 5));
       border-radius: 999px;
       z-index: 0;
       pointer-events: none;
@@ -2375,9 +2471,9 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      color: rgba(203, 213, 225, 0.72);
-      font-size: 10px;
+      gap: var(--sp-050);
+      color: var(--text-muted);
+      font-size: var(--fs-caption2);
       font-weight: 700;
       letter-spacing: 0.01em;
       transition: color 0.2s ease, transform 0.18s var(--spring-bounce);
@@ -2398,8 +2494,8 @@
       right: max(14px, calc((100vw - 512px) / 2));
       bottom: calc(max(var(--safe-bottom), 10px) + 76px);
       z-index: 66;
-      width: 134px;
-      height: 42px;
+      width: 136px;
+      height: var(--tap-min);
       border-radius: 999px;
       overflow: hidden;
       white-space: nowrap;
@@ -2431,10 +2527,10 @@
       pointer-events: none !important;
     }
     #rest-dock.is-compact {
-      width: 134px;
-      height: 42px;
-      padding: 0 9px 0 13px;
-      gap: 8px;
+      width: 136px;
+      height: var(--tap-min);
+      padding: 0 var(--sp-100) 0 var(--sp-150);
+      gap: var(--sp-100);
     }
     #rest-dock.is-compact.is-running-pill {
       width: 148px;
@@ -2458,10 +2554,10 @@
     /* Floating Scroll-To-Top Glass Button */
     #scroll-top-btn {
       position: fixed;
-      right: 15px;
+      right: 16px;
       top: calc(max(var(--safe-top), 14px) + 10px);
       z-index: 60;
-      width: 40px; height: 40px;
+      width: var(--tap-min); height: var(--tap-min);
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       opacity: 0;
@@ -2602,10 +2698,12 @@
     }
     .cycle-filter-strip::-webkit-scrollbar { display: none; }
     .cycle-filter-pill {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      font-size: 11.5px;
+      position: relative;
+      height: 36px;
+      min-width: var(--tap-min);
+      padding: 0 var(--sp-150);
+      border-radius: var(--rad-pill);
+      font-size: var(--fs-caption1);
       font-weight: 700;
       white-space: nowrap;
       flex-shrink: 0;
@@ -2855,9 +2953,9 @@
     /* Added Extra Exercises per Workout (Atlas 1.4.5 Change 1) */
     .add-exercise-cta {
       width: 100%;
-      min-height: 46px;
-      padding: 10px 14px;
-      border-radius: 18px;
+      min-height: var(--sp-600);
+      padding: var(--sp-150) var(--sp-200);
+      border-radius: var(--rad-xl);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2876,9 +2974,10 @@
         linear-gradient(180deg, rgba(var(--accent-rgb), 0.18) 0%, rgba(12, 19, 34, 0.72) 100%);
     }
     .edit-ex-cue-area {
-      min-height: 58px;
+      min-height: 56px;
       height: auto;
-      padding: 9px 11px;
+      padding: var(--sp-100) var(--sp-150);
+      font-size: var(--fs-callout);
       line-height: 1.4;
       resize: none;
       overflow-y: hidden;
@@ -2896,39 +2995,40 @@
     .add-ex-form {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: var(--sp-100);
     }
     .add-ex-field-lbl {
       display: block;
-      font-size: 10px;
+      font-size: var(--fs-caption2);
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: rgba(203, 213, 225, 0.78);
-      margin-bottom: 4px;
+      color: var(--text-muted);
+      margin-bottom: var(--sp-050);
     }
     .add-ex-rx-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 7px;
+      gap: var(--sp-100);
     }
     .add-ex-input {
       width: 100%;
-      height: 39px;
-      padding: 0 11px;
-      border-radius: 12px;
-      font-size: 13.5px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0 var(--sp-150);
+      border-radius: var(--rad-md);
+      font-size: var(--fs-callout);
       font-weight: 700;
       text-align: left;
     }
-    .add-ex-input.is-center { text-align: center; padding: 0 6px; }
+    .add-ex-input.is-center { text-align: center; padding: 0 var(--sp-050); }
     select.add-ex-input {
       appearance: none;
       -webkit-appearance: none;
       background-color: rgba(3, 7, 15, 0.62);
       padding-right: 26px;
       background-image: linear-gradient(45deg, transparent 50%, #94a3b8 50%), linear-gradient(135deg, #94a3b8 50%, transparent 50%);
-      background-position: calc(100% - 14px) 16px, calc(100% - 9px) 16px;
+      background-position: calc(100% - 14px) 19px, calc(100% - 9px) 19px;
       background-size: 5px 5px, 5px 5px;
       background-repeat: no-repeat;
     }
@@ -2991,9 +3091,10 @@
         gap: 5px;
       }
       .quick-pill {
-        height: 38px;
+        height: var(--tap-min);
+        min-height: var(--tap-min);
         padding: 0 8px;
-        gap: 4px;
+        gap: var(--sp-050);
         font-size: 10.5px;
         letter-spacing: -0.01em;
       }
@@ -3244,10 +3345,11 @@
       display: none !important;
     }
     .toast-action-btn {
-      height: 28px;
-      padding: 0 12px;
-      border-radius: 999px;
-      font-size: 11.5px;
+      position: relative;
+      height: 32px;
+      padding: 0 var(--sp-150);
+      border-radius: var(--rad-pill);
+      font-size: var(--fs-caption1);
       font-weight: 800;
       color: #ffffff;
       flex-shrink: 0;
@@ -3634,33 +3736,33 @@
     .coach-empty { padding: 8px 4px 2px; }
     .coach-empty-title { font-size: 13.5px; font-weight: 800; color: #ffffff; }
     .coach-empty-sub { font-size: 11.5px; font-weight: 600; color: rgba(203, 213, 225, 0.72); margin-top: 3px; }
-    .coach-chips { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 10px; }
+    .coach-chips { display: flex; flex-wrap: wrap; gap: var(--sp-100); padding-top: var(--sp-150); }
     .coach-chip {
-      height: 33px; padding: 0 12px;
-      border-radius: 999px;
-      font-size: 11.5px; font-weight: 700; color: #f1f5f9;
+      height: var(--tap-min); min-height: var(--tap-min); padding: 0 var(--sp-200);
+      border-radius: var(--rad-pill);
+      font-size: var(--fs-caption1); font-weight: 700; color: #f1f5f9;
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
       border: 1px solid rgba(255, 255, 255, 0.17);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
       transition: transform 0.2s var(--spring-bounce);
     }
     .coach-chip:active { transform: scale(0.95); }
-    .coach-inputbar { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.10); }
+    .coach-inputbar { flex: 0 0 auto; display: flex; align-items: center; gap: var(--sp-100); padding-top: var(--sp-100); border-top: 1px solid var(--border-subtle); }
     .coach-input {
       flex: 1 1 auto; min-width: 0;
-      height: 43px; border-radius: 16px; padding: 0 14px;
+      height: var(--tap-min); border-radius: var(--rad-lg); padding: 0 var(--sp-200);
       background: rgba(3, 7, 15, 0.62);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #ffffff; font-size: 16px; outline: none;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary); font-size: var(--fs-callout); outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .coach-input::placeholder { color: rgba(148, 163, 184, 0.54); font-size: 13px; font-weight: 600; }
+    .coach-input::placeholder { color: rgba(148, 163, 184, 0.88); font-size: 13px; font-weight: 600; }
     .coach-input:focus { border-color: rgba(var(--accent-rgb), 0.70); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.20); }
     .coach-send {
-      flex: 0 0 auto; width: 43px; height: 43px;
-      border-radius: 16px;
+      flex: 0 0 auto; width: var(--tap-min); height: var(--tap-min);
+      border-radius: var(--rad-lg);
       display: flex; align-items: center; justify-content: center;
-      color: #ffffff;
+      color: var(--text-primary);
     }
     .coach-send[disabled] { opacity: 0.45; }
     .coach-typing { display: inline-flex; align-items: center; gap: 4px; }
@@ -3713,8 +3815,9 @@
     }
     .add-ex-photo-btn {
       width: 100%;
-      height: 41px;
-      border-radius: 13px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      border-radius: var(--rad-md);
       font-size: 12.5px;
       font-weight: 800;
       display: flex;
@@ -3852,10 +3955,328 @@
     .photo-id-manual-btn,
     .photo-id-again-btn {
       width: 100%;
-      height: 41px;
-      border-radius: 999px;
-      font-size: 12.5px;
+      height: var(--tap-min);
+      min-height: var(--tap-min);
+      border-radius: var(--rad-pill);
+      font-size: var(--fs-footnote);
       font-weight: 700;
+    }
+
+    /* ================= Unified Design System Layer (v1.11.0: Apple HIG + Fluent 2 + Ant 24-Col + M3 + Atlassian + Carbon) ================= */
+
+    /* 1. Keyboard Focus Accessibility (Apple HIG + WCAG 2.2 AA) */
+    button:focus-visible,
+    [role="button"]:focus-visible,
+    [role="switch"]:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring) !important;
+    }
+
+    /* 2. Mandatory 16px Input Typography Floor (Apple HIG — prevents iOS auto-zoom everywhere) */
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+
+    /* 3. Universal >= 44x44px Hit-Target Expansion for Visually Compact Inline Controls */
+    .cycle-filter-pill::after,
+    .toast-action-btn::after,
+    [data-action="quick-rest"],
+    [data-action="coach-clear"],
+    [data-action="cancel-session-deload"],
+    [data-action="safety-backup-now"],
+    [data-action="dismiss-data-notice"],
+    [data-action="snooze-backup-reminder"],
+    [data-action="delete-history"],
+    [data-action="test-strobe"],
+    [data-action="rest-adj"],
+    [data-action="rest-collapse"],
+    [data-action="remove-liss-equip"],
+    [data-action="csv-conflict-policy"],
+    [data-action="cycle-swap-next"],
+    [data-action="reset-warmup"],
+    [data-action="dismiss-coach-review"],
+    [data-action="suppress-coach-note"],
+    [data-action="dismiss-coach-note"],
+    [data-action="move-exercise-up"],
+    [data-action="move-exercise-down"],
+    [data-action="change-exercise"],
+    [data-action="remove-exercise"] {
+      position: relative;
+    }
+    .cycle-filter-pill::after {
+      content: "";
+      position: absolute;
+      inset: -4px 0;
+    }
+    .toast-action-btn::after {
+      content: "";
+      position: absolute;
+      inset: -6px -4px;
+    }
+    [data-action="quick-rest"]::after,
+    [data-action="coach-clear"]::after,
+    [data-action="cancel-session-deload"]::after,
+    [data-action="safety-backup-now"]::after,
+    [data-action="snooze-backup-reminder"]::after,
+    [data-action="test-strobe"]::after,
+    [data-action="remove-liss-equip"]::after,
+    [data-action="csv-conflict-policy"]::after,
+    [data-action="cycle-swap-next"]::after,
+    [data-action="reset-warmup"]::after,
+    [data-action="suppress-coach-note"]::after {
+      content: "";
+      position: absolute;
+      inset: -8px -4px;
+    }
+    [data-action="dismiss-data-notice"]::after,
+    [data-action="delete-history"]::after,
+    [data-action="rest-collapse"]::after,
+    [data-action="dismiss-coach-review"]::after,
+    [data-action="dismiss-coach-note"]::after {
+      content: "";
+      position: absolute;
+      inset: -10px -10px;
+    }
+    [data-action="rest-adj"]::after {
+      content: "";
+      position: absolute;
+      inset: -6px -6px;
+    }
+    [data-action="move-exercise-up"]::after,
+    [data-action="move-exercise-down"]::after,
+    [data-action="change-exercise"]::after,
+    [data-action="remove-exercise"]::after {
+      content: "";
+      position: absolute;
+      inset: -3px 0;
+    }
+    #island-toast .toast-close-btn {
+      position: relative;
+    }
+    #island-toast .toast-close-btn::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+    }
+    #rest-dock .rest-ring-btn {
+      position: relative;
+    }
+    #rest-dock .rest-ring-btn::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+    }
+    #rest-dock .glass-close-btn::before,
+    #coach-close::before {
+      inset: -8px;
+    }
+    @media (max-width: 359px) {
+      .toast-action-btn::after { inset: -9px -4px; }
+      [data-action="coach-clear"]::after { inset: -8px -8px; }
+      #rest-dock .rest-adj-btn::after { inset: -8px -8px; }
+      #rest-dock .rest-min-btn::after { inset: -8px -8px; }
+    }
+
+    /* 4. Accessibility Media Queries: Reduced Transparency & Increased Contrast (Apple HIG) */
+    @media (prefers-reduced-transparency: reduce) {
+      .glass-panel,
+      .popover-glass,
+      .modal-card.popover-glass,
+      .cardio-sticky-search {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        background: #0b1220 !important;
+      }
+      .glass-well {
+        background: #060a14 !important;
+      }
+    }
+
+    @media (prefers-contrast: more) {
+      :root {
+        --text-muted: #f1f5f9;
+        --text-subtle: #cbd5e1;
+        --border-subtle: rgba(255, 255, 255, 0.34);
+        --border-strong: rgba(255, 255, 255, 0.52);
+      }
+      .glass-panel,
+      .popover-glass,
+      .glass-well,
+      .glass-input,
+      .glass-pill,
+      .vibrancy-tile {
+        border-color: rgba(255, 255, 255, 0.36) !important;
+      }
+    }
+
+    /* 5. Material 3 Window Size Classes + Ant Design 24-Column Dashboard Grid + Carbon Solid 2x Grid */
+    .train-command-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-100);
+      margin-bottom: var(--sp-200);
+    }
+
+    /* M3 Medium Window Size Class (600px - 839px: Portrait Tablets & Foldables) */
+    @media (min-width: 600px) {
+      #app-shell {
+        max-width: 768px;
+        padding-left: var(--sp-300);
+        padding-right: var(--sp-300);
+      }
+      #scroll-top-btn,
+      #rest-dock {
+        right: max(24px, calc((100vw - 720px) / 2));
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(24, minmax(0, 1fr));
+        gap: var(--sp-200);
+      }
+      .kpi-grid > .kpi-tile {
+        grid-column: span 6;
+      }
+      /* Cardio Home: 24-column paired 12 + 12 solid Carbon grid */
+      #view-cardio .cardio-home-stack[data-cardio-subview="home"] {
+        display: grid;
+        grid-template-columns: repeat(24, minmax(0, 1fr));
+        gap: var(--sp-200);
+        align-items: stretch;
+      }
+      #view-cardio .cardio-home-stack[data-cardio-subview="home"] > * {
+        grid-column: 1 / -1;
+      }
+      #view-cardio .cardio-home-stack[data-cardio-subview="home"] > #cardio-start-card,
+      #view-cardio .cardio-home-stack[data-cardio-subview="home"] > #cardio-home-nav-card {
+        grid-column: span 12;
+      }
+      /* Tools Profile: 24-column paired Body Check-In + Profile Fields */
+      #view-tools .studio-stack.is-profile-grid,
+      #view-tools .studio-stack.is-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(24, minmax(0, 1fr));
+        gap: var(--sp-200);
+        align-items: start;
+      }
+      #view-tools .studio-stack.is-profile-grid > *,
+      #view-tools .studio-stack.is-stats-grid > * {
+        grid-column: 1 / -1;
+      }
+      #view-tools .studio-stack.is-profile-grid > #body-checkin-section,
+      #view-tools .studio-stack.is-profile-grid > #profile-fields-section {
+        grid-column: span 12;
+      }
+      #view-tools .studio-stack.is-stats-grid > .stats-card-readiness,
+      #view-tools .studio-stack.is-stats-grid > .stats-card-tonnage {
+        grid-column: span 12;
+        align-self: stretch;
+      }
+    }
+
+    /* M3 Expanded Window Size Class (840px - 1199px: Landscape Tablets & Small Laptops) */
+    @media (min-width: 840px) {
+      :root {
+        --grid-gutter: 24px;
+      }
+      #app-shell {
+        max-width: 1080px;
+        padding-left: var(--sp-300);
+        padding-right: var(--sp-300);
+      }
+      #scroll-top-btn,
+      #rest-dock {
+        right: max(24px, calc((100vw - 1032px) / 2));
+      }
+      /* Train Tab: 24-column Split Workspace (Left 9-col Command Rail + Right 15-col Workout Deck) */
+      #view-train.is-active {
+        display: grid;
+        grid-template-columns: repeat(24, minmax(0, 1fr));
+        column-gap: var(--sp-300);
+        row-gap: var(--sp-200);
+        align-items: start;
+      }
+      #view-train.is-active > .train-command-stack {
+        grid-column: 1 / span 9;
+        margin-bottom: 0;
+      }
+      #view-train.is-active > #storage-full-slot,
+      #view-train.is-active > #deload-session-slot,
+      #view-train.is-active > #data-safety-slot,
+      #view-train.is-active > #coach-note-slot,
+      #view-train.is-active > #coach-review-slot,
+      #view-train.is-active > #liss-deck,
+      #view-train.is-active > #finish-storage-full-slot {
+        grid-column: 1 / span 9;
+      }
+      #view-train.is-active > #storage-full-slot:empty,
+      #view-train.is-active > #deload-session-slot:empty,
+      #view-train.is-active > #data-safety-slot:empty,
+      #view-train.is-active > #coach-note-slot:empty,
+      #view-train.is-active > #coach-review-slot:empty,
+      #view-train.is-active > #finish-storage-full-slot:empty {
+        display: none;
+      }
+      #view-train.is-active > #exercise-deck {
+        grid-column: 10 / -1;
+        grid-row: 1 / span 10;
+      }
+      /* Stats Dashboard: 24-column Multi-Panel Analytics Grid */
+      #view-tools .studio-stack.is-stats-grid {
+        gap: var(--sp-300);
+      }
+      #view-tools .studio-stack.is-stats-grid > .stats-card-lifts,
+      #view-tools .studio-stack.is-stats-grid > #stats-muscle-audit-card {
+        grid-column: span 12;
+        align-self: stretch;
+      }
+      /* Theme & Icon grids expand cleanly on 24-col wide cards */
+      .theme-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--sp-150);
+      }
+      .icon-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: var(--sp-150);
+      }
+    }
+
+    /* M3 Large Window Size Class (>= 1200px: Desktop Widescreen Dashboard) */
+    @media (min-width: 1200px) {
+      #app-shell {
+        max-width: 1240px;
+        padding-left: var(--sp-400);
+        padding-right: var(--sp-400);
+      }
+      #scroll-top-btn,
+      #rest-dock {
+        right: max(32px, calc((100vw - 1176px) / 2));
+      }
+      #view-train.is-active > .train-command-stack,
+      #view-train.is-active > #storage-full-slot,
+      #view-train.is-active > #deload-session-slot,
+      #view-train.is-active > #data-safety-slot,
+      #view-train.is-active > #coach-note-slot,
+      #view-train.is-active > #coach-review-slot,
+      #view-train.is-active > #liss-deck,
+      #view-train.is-active > #finish-storage-full-slot {
+        grid-column: 1 / span 8;
+      }
+      #view-train.is-active > #exercise-deck {
+        grid-column: 9 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--sp-200);
+        align-items: start;
+      }
+      #view-train.is-active > #exercise-deck > .add-exercise-cta {
+        grid-column: 1 / -1;
+      }
     }
   </style>
 </head>
@@ -3907,7 +4328,7 @@
   <!-- Dynamic Island Top Toast -->
   <div id="island-toast" role="status" aria-live="polite" aria-hidden="true" inert>
     <div class="toast-pill popover-glass">
-      <div class="toast-body" style="display:flex;align-items:center;gap:9px;min-width:0;flex:0 1 auto;text-align:left;">
+      <div class="toast-body" style="display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto;text-align:left;">
         <span class="glass-btn-accent" style="width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4L12 3z"/></svg>
         </span>
@@ -3960,7 +4381,7 @@
 
     <!-- TAB 1: TRAIN (Live Workout Deck & LISS) -->
     <section id="view-train" class="tab-view is-active" aria-label="Training Logger">
-      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:13px;">
+      <div class="train-command-stack">
         <button id="cycle-switch-btn" type="button" data-action="open-cycle-switch" class="cycle-trigger cycle-switch-bar glass-panel" aria-label="Switch training programme">
           <span id="cycle-switch-name" class="cycle-name">Push / Pull / Legs</span>
           <span class="cycle-switch-right">
@@ -4049,7 +4470,7 @@
   <aside id="rest-dock" class="popover-glass is-compact" aria-label="Rest Timer">
     <span class="idle-dot"></span>
     <span style="font-size:12px;font-weight:700;color:#e2e8f0;">Rest</span>
-    <button type="button" data-action="quick-rest" data-sec="90" class="glass-btn-accent tabular" style="height:27px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:800;">90s</button>
+    <button type="button" data-action="quick-rest" data-sec="90" class="glass-btn-accent tabular" style="height:28px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:800;">90s</button>
   </aside>
 
   <!-- Floating Liquid Glass Bottom Bar: Train | Cardio | Atlas | Tools | Settings -->
@@ -4088,7 +4509,7 @@
           <div id="coach-sub" class="coach-sub">Reads your live log</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" data-action="coach-clear" class="glass-pill" style="height:30px;padding:0 10px;border-radius:999px;font-size:10.5px;font-weight:700;color:#cbd5e1;">Clear</button>
+          <button type="button" data-action="coach-clear" class="glass-pill" style="height:36px;min-width:44px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;color:#e2e8f0;">Clear</button>
           <button id="coach-close" type="button" class="glass-close-btn" aria-label="Close Atlas">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
@@ -4115,7 +4536,7 @@
         </button>
       </div>
       <div class="cycle-grid-wrap" id="workout-grid-wrap">
-        <div id="workout-grid-body" style="display:flex;flex-direction:column;gap:11px;"></div>
+        <div id="workout-grid-body" style="display:flex;flex-direction:column;gap:12px;"></div>
       </div>
       <div class="sheet-deload-row">
         <div class="sheet-deload-copy">
@@ -4349,6 +4770,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.11.0", date: "December 26, 2026", features: [
+          "Every screen now follows one spacing, type and contrast scale, with full 44-point touch targets.",
+          "Wide screens arrange Training, Cardio, Statistics and Body metrics on an adaptive multi-column grid.",
+          "Keyboard focus rings, reduced transparency and high-contrast modes are supported across the app."
+        ] },
         { version: "1.10.6", date: "December 26, 2026", features: [
           "Reopening the app after closing it mid-workout scrolls back to the set you were on.",
           "Checking a set with nothing typed fills it from last time's numbers, and the fill can be switched off.",
@@ -14665,8 +15091,8 @@
         if (editingNote) {
           wrapper.innerHTML =
             '<div class="note-editor">' +
-              '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left" style="padding:0 12px;height:38px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
-              '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:38px;padding:0 13px;border-radius:12px;font-size:11.5px;font-weight:800;flex-shrink:0;">Save</button>' +
+              '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left" style="padding:0 12px;height:44px;min-height:44px;font-size:16px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
+              '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:44px;min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;font-size:12px;font-weight:800;flex-shrink:0;">Save</button>' +
             '</div>';
         } else if (noteText) {
           wrapper.innerHTML =
@@ -15117,8 +15543,8 @@
             if (editingNote) {
               noteHTML =
                 '<div class="note-editor">' +
-                  '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left" style="padding:0 12px;height:38px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
-                  '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:38px;padding:0 13px;border-radius:12px;font-size:11.5px;font-weight:800;flex-shrink:0;">Save</button>' +
+                  '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left" style="padding:0 12px;height:44px;min-height:44px;font-size:16px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
+                  '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:44px;min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;font-size:12px;font-weight:800;flex-shrink:0;">Save</button>' +
                 '</div>';
             } else if (noteText) {
               noteHTML =
@@ -15235,7 +15661,7 @@
                 '<h3 class="liss-title">15–20 Min Post-Lift Steady Cardio</h3>' +
                 '<p class="liss-sub">' + esc(lissDescInUnit(desc)) + '</p>' +
               '</div>' +
-              '<button type="button" data-action="liss-done" class="' + (done ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;flex-shrink:0;">' +
+              '<button type="button" data-action="liss-done" class="' + (done ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;flex-shrink:0;">' +
                 (done ? "✓ Done" : "Mark Done") +
               '</button>' +
             '</div>' +
@@ -15259,15 +15685,15 @@
                   '<span id="liss-clock" class="liss-clock">' + mm + ':' + ss + '</span>' +
                 '</div>' +
                 '<div class="liss-actions">' +
-                  '<button type="button" data-action="liss-toggle" class="' + (lissRunning ? "glass-btn-neutral" : "glass-btn-accent") + '" style="height:36px;padding:0 15px;border-radius:999px;font-size:12px;font-weight:700;">' + (lissRunning ? "Pause" : "Start") + '</button>' +
-                  '<button type="button" data-action="liss-reset" class="glass-btn-neutral" style="height:36px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;">Reset</button>' +
+                  '<button type="button" data-action="liss-toggle" class="' + (lissRunning ? "glass-btn-neutral" : "glass-btn-accent") + '" style="height:44px;min-height:44px;min-width:72px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;">' + (lissRunning ? "Pause" : "Start") + '</button>' +
+                  '<button type="button" data-action="liss-reset" class="glass-btn-neutral" style="height:44px;min-height:44px;min-width:64px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:600;">Reset</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="seg-track" data-cols="3" style="width:100%;padding:3px;border-radius:13px;">' +
+              '<div class="seg-track" data-cols="3" style="width:100%;padding:4px;border-radius:16px;">' +
                 '<div class="seg-thumb" style="--idx:' + (state.liss.preset === "custom" ? 2 : (state.liss.preset === "20" ? 1 : 0)) + ';top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:10px;"></div>' +
-                '<button type="button" data-action="liss-dur" data-val="15" class="seg-btn ' + (state.liss.preset === "15" ? "is-active" : "") + '" style="height:30px;font-size:11.5px;">15m</button>' +
-                '<button type="button" data-action="liss-dur" data-val="20" class="seg-btn ' + (state.liss.preset === "20" ? "is-active" : "") + '" style="height:30px;font-size:11.5px;">20m</button>' +
-                '<button type="button" data-action="liss-dur" data-val="custom" class="seg-btn ' + (state.liss.preset === "custom" ? "is-active" : "") + '" style="height:30px;font-size:11.5px;">Custom</button>' +
+                '<button type="button" data-action="liss-dur" data-val="15" class="seg-btn ' + (state.liss.preset === "15" ? "is-active" : "") + '" style="height:36px;min-height:36px;font-size:12px;">15m</button>' +
+                '<button type="button" data-action="liss-dur" data-val="20" class="seg-btn ' + (state.liss.preset === "20" ? "is-active" : "") + '" style="height:36px;min-height:36px;font-size:12px;">20m</button>' +
+                '<button type="button" data-action="liss-dur" data-val="custom" class="seg-btn ' + (state.liss.preset === "custom" ? "is-active" : "") + '" style="height:36px;min-height:36px;font-size:12px;">Custom</button>' +
               '</div>' +
               (state.liss.preset === "custom"
                 ? '<div class="liss-custom-row">' +
@@ -15639,7 +16065,7 @@
                 '<h3 id="cardio-history-count-heading" class="studio-title" style="font-size:15px;">' + esc(plural(filtered.length, "logged session")) + '</h3>' +
               '</div>' +
             '</div>' +
-            '<div class="seg-track tabular" data-cols="3" style="padding:3px;">' +
+            '<div class="seg-track tabular" data-cols="3" style="padding:4px;">' +
               '<div class="seg-thumb" style="--idx:' + rIdx + ';"></div>' +
               '<button type="button" data-action="cardio-history-range" data-range="30d" class="seg-btn ' + (rIdx === 0 ? 'is-active' : '') + '" style="min-height:44px;height:44px;">30 Days</button>' +
               '<button type="button" data-action="cardio-history-range" data-range="90d" class="seg-btn ' + (rIdx === 1 ? 'is-active' : '') + '" style="min-height:44px;height:44px;">90 Days</button>' +
@@ -16865,7 +17291,7 @@
                   return '<button type="button" data-action="cardio-quick-pick-draft" data-cardio-id="' + qc.id + '" class="' + (isSel ? "glass-btn-accent" : "glass-pill") + '" style="min-height:44px;height:44px;padding:0 6px;border-radius:12px;font-size:11.5px;font-weight:800;" class="truncate">' + esc(qc.lbl) + '</button>';
                 }).join("") +
               '</div>' +
-              '<select id="cardio-log-exercise-select" aria-label="Choose cardio activity" class="glass-input" style="min-height:44px;height:44px;padding:0 10px;text-align:left;font-size:13.5px;background:rgba(15,23,42,0.82);">' +
+              '<select id="cardio-log-exercise-select" aria-label="Choose cardio activity" class="glass-input" style="min-height:44px;height:44px;padding:0 12px;text-align:left;font-size:16px;background:rgba(15,23,42,0.82);">' +
                 (!entry ? '<option value="" selected>— All ' + allEntries.length + ' activities —</option>' : '') +
                 selectGroups.join("") +
               '</select>' +
@@ -16874,7 +17300,7 @@
 
         var inlineTierHTML = (entry && entry.tiers.length > 1)
           ? ('<div id="cardio-inline-tier-bar">' +
-              '<div class="seg-track tabular" data-cols="' + entry.tiers.length + '" style="padding:3px;">' +
+              '<div class="seg-track tabular" data-cols="' + entry.tiers.length + '" style="padding:4px;">' +
                 '<div class="seg-thumb" style="--idx:' + Math.min(d.tierIndex, entry.tiers.length - 1) + ';"></div>' +
                 entry.tiers.map(function (t, idx) {
                   return '<button type="button" data-action="cardio-pick-tier" data-tier-idx="' + idx + '" class="seg-btn ' + (idx === d.tierIndex ? "is-active" : "") + '" style="min-height:44px;height:44px;font-size:11.5px;">' + esc(t.label) + ' (' + t.met.toFixed(1) + ')</button>';
@@ -17184,7 +17610,7 @@
         unifiedTimeline.sort(function (a, b) { return b.ts - a.ts; });
 
         host.innerHTML =
-          '<div class="studio-stack">' +
+          '<div class="studio-stack is-stats-grid">' +
             renderToolsBackBar("Statistics") +
             '<div class="studio-card glass-panel">' +
               '<div class="studio-hdr">' +
@@ -17192,7 +17618,7 @@
                   '<span class="studio-kicker">Performance Intelligence</span>' +
                   '<h2 class="studio-title">Workout Statistics &amp; Analysis</h2>' +
                 '</div>' +
-                '<button type="button" data-action="export-csv" class="glass-pill" style="height:34px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:800;color:var(--accent-hex);">Export CSV</button>' +
+                '<button type="button" data-action="export-csv" class="glass-pill" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:800;color:var(--accent-hex);">Export CSV</button>' +
               '</div>' +
               '<div class="seg-track" data-cols="3">' +
                 '<div class="seg-thumb" style="--idx:' + fIdx + ';"></div>' +
@@ -17228,7 +17654,7 @@
               '</div>' +
             '</div>' +
 
-            '<div class="studio-card glass-panel">' +
+            '<div class="studio-card glass-panel stats-card-readiness">' +
               '<div>' +
                 '<span class="studio-kicker">CNS &amp; Split Recovery</span>' +
                 '<h3 class="studio-title" style="font-size:15px;color:' + an.readiness.tone + ';">' + esc(an.readiness.status) + '</h3>' +
@@ -17247,7 +17673,7 @@
               '</div>' +
             '</div>' +
 
-            '<div class="studio-card glass-panel">' +
+            '<div class="studio-card glass-panel stats-card-tonnage">' +
               '<div class="studio-hdr">' +
                 '<div>' +
                   '<span class="studio-kicker">Tonnage Progression</span>' +
@@ -17258,7 +17684,7 @@
               renderVolumeChartSVG(an.filteredHistory) +
             '</div>' +
 
-            '<div class="studio-card glass-panel">' +
+            '<div class="studio-card glass-panel stats-card-lifts">' +
               '<div class="studio-hdr">' +
                 '<div>' +
                   '<span class="studio-kicker">Epley Strength Estimator</span>' +
@@ -18269,7 +18695,7 @@
                     '</div>')
                   : ('<div class="glass-well tabular" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:8px;">' +
                       '<div style="font-size:11.5px;color:#cbd5e1;">Estimated ceiling: <strong style="color:#ffffff;">' + Math.round(maxEstZ) + ' bpm</strong> (of an estimated maximum from birth year ' + profZ.birthYear + ')</div>' +
-                      '<div id="hrz-mode-seg-track" class="seg-track" data-cols="2" style="padding:3px;">' +
+                      '<div id="hrz-mode-seg-track" class="seg-track" data-cols="2" style="padding:4px;">' +
                         '<div class="seg-thumb" style="--idx:' + modeIdx + ';"></div>' +
                         '<button type="button" data-action="hrz-mode" data-mode="pctMax" class="seg-btn ' + (modeIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">% of Estimated Max</button>' +
                         '<button type="button" data-action="hrz-mode" data-mode="hrr" class="seg-btn ' + (modeIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Karvonen Reserve</button>' +
@@ -18298,7 +18724,7 @@
           var isIosNoHealth = detectAtlasPlatform() === "ios" && transport === "none";
 
           host.innerHTML =
-            '<div class="studio-stack">' +
+            '<div class="studio-stack is-profile-grid">' +
               renderToolsBackBar("Body & profile") +
               '<div class="studio-card glass-panel" id="body-checkin-section">' +
                 '<div>' +
@@ -18359,7 +18785,7 @@
 
                 '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                   '<span class="section-cap" style="margin:0;">Sex</span>' +
-                  '<div class="seg-track" data-cols="3" style="padding:3px;">' +
+                  '<div class="seg-track" data-cols="3" style="padding:4px;">' +
                     '<div class="seg-thumb" style="--idx:' + sexIdx + ';"></div>' +
                     '<button type="button" data-action="set-profile-sex" data-sex="" class="seg-btn ' + (sexIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unset</button>' +
                     '<button type="button" data-action="set-profile-sex" data-sex="male" class="seg-btn ' + (sexIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Male</button>' +
@@ -18387,7 +18813,7 @@
                     '</div>' +
                     '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                       '<span class="section-cap" style="margin:0;">Elevated cholesterol</span>' +
-                      '<div class="seg-track" data-cols="3" style="padding:3px;">' +
+                      '<div class="seg-track" data-cols="3" style="padding:4px;">' +
                         '<div class="seg-thumb" style="--idx:' + cholIdx + ';"></div>' +
                         '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="" class="seg-btn ' + (cholIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
                         '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="false" class="seg-btn ' + (cholIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">No</button>' +
@@ -18396,7 +18822,7 @@
                     '</div>' +
                     '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                       '<span class="section-cap" style="margin:0;">Low vitamin D</span>' +
-                      '<div class="seg-track" data-cols="3" style="padding:3px;">' +
+                      '<div class="seg-track" data-cols="3" style="padding:4px;">' +
                         '<div class="seg-thumb" style="--idx:' + vitIdx + ';"></div>' +
                         '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="" class="seg-btn ' + (vitIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
                         '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="false" class="seg-btn ' + (vitIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">No</button>' +
@@ -18405,7 +18831,7 @@
                     '</div>' +
                     '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                       '<span class="section-cap" style="margin:0;">Medications</span>' +
-                      '<div class="seg-track" data-cols="3" style="padding:3px;">' +
+                      '<div class="seg-track" data-cols="3" style="padding:4px;">' +
                         '<div class="seg-thumb" style="--idx:' + medIdx + ';"></div>' +
                         '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="" class="seg-btn ' + (medIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
                         '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="none" class="seg-btn ' + (medIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">None</button>' +
@@ -18819,7 +19245,7 @@
                   '</div>' +
                 '</div>' +
 
-                '<button type="button" data-action="clear-day" class="glass-pill" style="height:41px;border-radius:999px;font-size:12px;font-weight:700;color:' + (confirmClearDay ? "#fda4af" : "#cbd5e1") + ';display:flex;align-items:center;justify-content:center;">' +
+                '<button type="button" data-action="clear-day" class="glass-pill" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;color:' + (confirmClearDay ? "#fda4af" : "#cbd5e1") + ';display:flex;align-items:center;justify-content:center;">' +
                   (confirmClearDay ? "Tap Again to Confirm Clear " + esc(wk.shortTitle) : "Clear Today's " + esc(wk.shortTitle) + " Checkmarks") +
                 '</button>' +
 
@@ -18827,12 +19253,12 @@
 
                 '<div class="glass-well" style="padding:12px;border-radius:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
                   '<div><div class="sheet-label" style="font-size:12.5px;">Restore this workout</div><div class="sheet-desc">Resets ' + esc(wk.title) + ' to its default exercises, sets and reps. Your sessions and history are not touched.</div></div>' +
-                  '<button type="button" data-action="restore-this-workout" class="glass-btn-neutral" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmRestoreDay ? "#fda4af" : "#e2e8f0") + ';flex-shrink:0;">' + (confirmRestoreDay ? "Confirm Restore" : "Restore") + '</button>' +
+                  '<button type="button" data-action="restore-this-workout" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmRestoreDay ? "#fda4af" : "#e2e8f0") + ';flex-shrink:0;">' + (confirmRestoreDay ? "Confirm Restore" : "Restore") + '</button>' +
                 '</div>' +
 
                 '<div class="glass-well" style="padding:12px;border-radius:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
                   '<div><div class="sheet-label" style="font-size:12.5px;">Restore the whole programme</div><div class="sheet-desc">Resets all ' + ({ 2: "two", 3: "three", 4: "four", 5: "five", 6: "six" }[getProgram().days.length] || String(getProgram().days.length)) + ' workouts to the default programme. Your sessions and history are not touched.</div></div>' +
-                  '<button type="button" data-action="restore-whole-program" class="glass-btn-neutral" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmRestoreProgram ? "#fda4af" : "#e2e8f0") + ';flex-shrink:0;">' + (confirmRestoreProgram ? "Confirm Restore" : "Restore All") + '</button>' +
+                  '<button type="button" data-action="restore-whole-program" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmRestoreProgram ? "#fda4af" : "#e2e8f0") + ';flex-shrink:0;">' + (confirmRestoreProgram ? "Confirm Restore" : "Restore All") + '</button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -18940,8 +19366,8 @@
                   '<span style="font-size:10.5px;color:#94a3b8;">v8 Storage</span>' +
                 '</div>' +
                 '<div class="grid-2">' +
-                  '<button type="button" data-action="backup-share" class="glass-btn-accent" style="height:42px;border-radius:999px;font-size:12px;font-weight:800;">Share / Save .JSON</button>' +
-                  '<button type="button" data-action="backup-import" class="glass-btn-neutral" style="height:42px;border-radius:999px;font-size:12px;font-weight:700;">Restore .JSON</button>' +
+                  '<button type="button" data-action="backup-share" class="glass-btn-accent" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:800;">Share / Save .JSON</button>' +
+                  '<button type="button" data-action="backup-import" class="glass-btn-neutral" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Restore .JSON</button>' +
                 '</div>' +
               '</div>' +
               '<div id="vault-csv-import-section" class="glass-well" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:9px;">' +
@@ -18952,15 +19378,15 @@
                   '</div>' +
                 '</div>' +
                 '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                  '<button id="vault-import-csv-btn" type="button" data-action="csv-import-pick" class="glass-btn-neutral" style="height:38px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;flex:1 1 auto;">Import .CSV History</button>' +
+                  '<button id="vault-import-csv-btn" type="button" data-action="csv-import-pick" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;flex:1 1 auto;">Import .CSV History</button>' +
                   ((lastCsvImportUndoBenchmarks || lastCsvImportUndoCardio)
-                    ? '<button id="vault-undo-csv-btn" type="button" data-action="csv-import-undo" class="glass-pill" style="height:38px;padding:0 14px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--accent-hex);">Undo Last Import</button>'
+                    ? '<button id="vault-undo-csv-btn" type="button" data-action="csv-import-undo" class="glass-pill" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--accent-hex);">Undo Last Import</button>'
                     : '') +
                 '</div>' +
               '</div>' +
               '<div class="sheet-row glass-well">' +
                 '<div><div class="sheet-label" style="font-size:12.5px;">Factory Reset Local Data</div><div class="sheet-desc">Clears saved benchmarks and history on this origin. A snapshot is kept so this can be undone. Delete all snapshots below to remove it.</div></div>' +
-                '<button type="button" data-action="reset-all" class="glass-btn-neutral" style="height:35px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fda4af;flex-shrink:0;">' + (confirmResetAll ? "Confirm Wipe" : "Reset All") + '</button>' +
+                '<button type="button" data-action="reset-all" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fda4af;flex-shrink:0;">' + (confirmResetAll ? "Confirm Wipe" : "Reset All") + '</button>' +
               '</div>' +
               '<div id="vault-snapshots-section" class="glass-well" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:9px;">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">' +
@@ -18971,8 +19397,8 @@
                   snapListHTML +
                 '</div>' +
                 '<div class="grid-2" style="margin-top:2px;">' +
-                  '<button type="button" data-action="save-snapshot-manual" class="glass-btn-neutral" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;">Save a snapshot now</button>' +
-                  '<button type="button" data-action="delete-all-snapshots" class="glass-btn-neutral" style="height:38px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmDeleteSnapshots ? "#fda4af" : "#cbd5e1") + ';">' + (confirmDeleteSnapshots ? "Confirm Delete" : "Delete all snapshots") + '</button>' +
+                  '<button type="button" data-action="save-snapshot-manual" class="glass-btn-neutral" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;">Save a snapshot now</button>' +
+                  '<button type="button" data-action="delete-all-snapshots" class="glass-btn-neutral" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;color:' + (confirmDeleteSnapshots ? "#fda4af" : "#cbd5e1") + ';">' + (confirmDeleteSnapshots ? "Confirm Delete" : "Delete all snapshots") + '</button>' +
                 '</div>' +
               '</div>' +
               '<div id="vault-reminder-row" class="sheet-row vibrancy-tile">' +
@@ -19095,7 +19521,7 @@
         dock.className = "popover-glass is-expanded";
         dock.innerHTML =
           '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
-            '<button type="button" data-action="rest-pause" class="rest-ring-btn" aria-label="Pause or Resume Rest" style="position:relative;width:42px;height:42px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+            '<button type="button" data-action="rest-pause" class="rest-ring-btn" aria-label="Pause or Resume Rest" style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
               '<svg width="42" height="42" viewBox="0 0 42 42" style="transform:rotate(-90deg);position:absolute;inset:0;">' +
                 '<circle cx="21" cy="21" r="' + REST_RING_RADIUS + '" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.2"/>' +
                 '<circle id="rest-ring-prog" cx="21" cy="21" r="' + REST_RING_RADIUS + '" fill="none" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="' + REST_RING_CIRC.toFixed(1) + '" stroke-dashoffset="' + dashOffset + '" style="transition:' + ringTrans + ';"/>' +
@@ -20183,7 +20609,7 @@
         if (!el || el.tagName !== "TEXTAREA") return;
         el.style.height = "auto";
         var sh = Number(el.scrollHeight) || 0;
-        el.style.height = Math.max(58, sh) + "px";
+        el.style.height = Math.max(56, sh) + "px";
       }
 
       function renderModal() {
@@ -20222,8 +20648,8 @@
                       '<button type="button" data-action="remove-liss-equip" data-id="' + esc(cm.id) + '" aria-label="Remove ' + esc(cm.name) + '" class="glass-pill" style="height:26px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;color:#fca5a5;border-color:rgba(248,113,113,0.34);">Remove</button>' +
                     '</div>' +
                     '<div style="display:flex;align-items:center;gap:7px;">' +
-                      '<input type="text" data-liss-rename-id="' + esc(cm.id) + '" maxlength="28" value="' + esc(cm.name) + '" class="glass-input is-left" aria-label="Rename ' + esc(cm.name) + '" style="flex:1;min-width:0;height:38px;border-radius:12px;padding:0 11px;font-size:14px;font-weight:700;" />' +
-                      '<button type="button" data-action="rename-liss-equip" data-id="' + esc(cm.id) + '" class="glass-btn-neutral" style="height:38px;padding:0 13px;border-radius:12px;font-size:12px;font-weight:700;flex-shrink:0;">Save</button>' +
+                      '<input type="text" data-liss-rename-id="' + esc(cm.id) + '" maxlength="28" value="' + esc(cm.name) + '" class="glass-input is-left" aria-label="Rename ' + esc(cm.name) + '" style="flex:1;min-width:0;height:44px;min-height:44px;border-radius:12px;padding:0 12px;font-size:16px;font-weight:700;" />' +
+                      '<button type="button" data-action="rename-liss-equip" data-id="' + esc(cm.id) + '" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:12px;font-size:12px;font-weight:700;flex-shrink:0;">Save</button>' +
                     '</div>' +
                   '</div>'
                 );
@@ -20242,7 +20668,7 @@
               '</div>' +
               '<label for="liss-equip-new-input" style="font-size:11px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#cbd5e1;">Add Equipment</label>' +
               '<div style="display:flex;align-items:center;gap:8px;">' +
-                '<input id="liss-equip-new-input" type="text" maxlength="28" value="' + esc(lissEquipDraftName) + '" placeholder="e.g. Rower, StairMaster, SkiErg" class="glass-input is-left" aria-label="New cardio equipment name" style="flex:1;min-width:0;height:44px;border-radius:12px;padding:0 12px;font-size:14px;font-weight:700;" />' +
+                '<input id="liss-equip-new-input" type="text" maxlength="28" value="' + esc(lissEquipDraftName) + '" placeholder="e.g. Rower, StairMaster, SkiErg" class="glass-input is-left" aria-label="New cardio equipment name" style="flex:1;min-width:0;height:44px;min-height:44px;border-radius:12px;padding:0 12px;font-size:16px;font-weight:700;" />' +
                 '<button id="liss-equip-add-btn" type="button" data-action="add-liss-equip" class="glass-btn-accent" style="height:44px;padding:0 16px;border-radius:12px;font-size:12.5px;font-weight:800;flex-shrink:0;">Add</button>' +
               '</div>' +
               '<div id="liss-equip-derived-msg">' + (initEqMsg ? '<div class="derived-inline-msg" role="status">' + esc(initEqMsg) + '</div>' : '') + '</div>' +
@@ -20370,7 +20796,7 @@
                   '<span class="mini-tag tabular" style="color:' + badgeColor + ';border-color:rgba(255,255,255,0.16);flex-shrink:0;">' + esc(badgeTxt) + '</span>' +
                 '</div>' +
                 '<div class="tabular" style="font-size:11px;color:#cbd5e1;line-height:1.4;">Latest sets: <strong style="color:#f8fafc;">' + esc(setPreview) + '</strong>' + (it.latestDateLabel ? ' <span style="color:#94a3b8;">(' + esc(it.latestDateLabel) + ')</span>' : '') + '</div>' +
-                '<select data-csv-remap-idx="' + idx + '" aria-label="Target exercise for ' + esc(it.rawName) + '" class="glass-input" style="width:100%;height:36px;border-radius:11px;padding:0 10px;font-size:12px;font-weight:700;text-align:left;color:#f8fafc;background:rgba(15,23,42,0.72);">' +
+                '<select data-csv-remap-idx="' + idx + '" aria-label="Target exercise for ' + esc(it.rawName) + '" class="glass-input" style="width:100%;height:44px;min-height:44px;border-radius:12px;padding:0 12px;font-size:16px;font-weight:700;text-align:left;color:#f8fafc;background:rgba(15,23,42,0.72);">' +
                   buildCandidateSelectOptions(it.selectedVariantId) +
                 '</select>' +
                 (outcome.isConflict
@@ -20404,9 +20830,9 @@
                       : "Use imported rule: Imported CSV numbers replace existing PREV on matched exercises.")) +
               '</div>' +
               '<div class="grid-3">' +
-                '<button type="button" data-action="csv-conflict-policy" data-policy="newer" class="' + (pol === "newer" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:31px;border-radius:999px;font-size:11px;font-weight:700;">Newer wins</button>' +
-                '<button type="button" data-action="csv-conflict-policy" data-policy="keep" class="' + (pol === "keep" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:31px;border-radius:999px;font-size:11px;font-weight:700;">Keep existing</button>' +
-                '<button type="button" data-action="csv-conflict-policy" data-policy="imported" class="' + (pol === "imported" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:31px;border-radius:999px;font-size:11px;font-weight:700;">Use imported</button>' +
+                '<button type="button" data-action="csv-conflict-policy" data-policy="newer" class="' + (pol === "newer" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Newer wins</button>' +
+                '<button type="button" data-action="csv-conflict-policy" data-policy="keep" class="' + (pol === "keep" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Keep existing</button>' +
+                '<button type="button" data-action="csv-conflict-policy" data-policy="imported" class="' + (pol === "imported" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Use imported</button>' +
               '</div>' +
             '</div>' +
             '<div id="csv-preview-list" style="display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow-y:auto;padding-right:2px;">' +
