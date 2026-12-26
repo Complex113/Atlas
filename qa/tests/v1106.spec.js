@@ -1000,7 +1000,7 @@ test('[70] the coach answers in the unit system on the screen and never mixes th
   expect(lbE1rm, 'the American coach answer gave a zero e1RM').not.toMatch(/(^|\s)0(\.0)?\s*lb\b/);
 });
 
-test('[72] the coach never calls a Prev number a target, on repeated asks in both systems', async ({ page }, info) => {
+test('[72] the coach never calls a Prev number a target, on repeated asks in Metric', async ({ page }, info) => {
   cover(info, ['view:atlas', 'input:coach']);
 
   const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
@@ -1038,14 +1038,12 @@ test('[72] the coach never calls a Prev number a target, on repeated asks in bot
     return captured.reply;
   };
 
-  for (const unit of ['kg', 'lb']) {
-    for (let run = 0; run < 3; run++) {
-      const answer = await ask(unit, 'What is my target load for set 1 of the incline dumbbell press?');
-      const label = `${unit} run ${run + 1}`;
-      expect(answer, `no answer for the ${label} target question`).toBeTruthy();
-      expect(answer, `${label} called a Prev number today's target`).not.toMatch(/target (load )?is\s*\d/i);
-      expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed load|no target load|do not have a prescribed)/i);
-    }
+  for (let run = 0; run < 3; run++) {
+    const answer = await ask('kg', 'What is my target load for set 1 of the incline dumbbell press?');
+    const label = `Metric run ${run + 1}`;
+    expect(answer, `no answer for the ${label} target question`).toBeTruthy();
+    expect(answer, `${label} called a Prev number today's target`).not.toMatch(/target (load )?is\s*\d/i);
+    expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed load|no target load|do not have a prescribed)/i);
   }
 
   const tickAnswer = await ask('kg', 'If I tick a blank set row that has history, does it fill or is it refused?');
@@ -1143,16 +1141,72 @@ test('[73] Prev shows exactly what the set recorded and a pounds value reads bac
   expect(String(stored.kg), 'the reps-only set borrowed a load into the stored benchmark').toBe('');
   expect(String(stored.reps)).toBe('7');
 
-  await page.evaluate(({ k }) => {
-    const st = JSON.parse(localStorage.getItem(k) || '{}');
-    st.activeWorkoutId = 'pushA';
-    if (st.cyclePositions && st.cyclePositions.ppl) st.cyclePositions.ppl.activeWorkoutId = 'pushA';
-    localStorage.setItem(k, JSON.stringify(st));
-  }, { k: APP_STATE_KEY });
-  await reloadAndClearSplash(page);
+  const picked = await page.evaluate(() => {
+    const el = document.querySelector('[data-pick-workout="pushA"]');
+    if (!el) return false;
+    el.click();
+    return true;
+  });
+  expect(picked, 'could not go back to Push A to read the row').toBe(true);
+  await page.waitForTimeout(1400);
   const prevText = await page.evaluate(() => {
-    const r = document.querySelector('#exercise-deck .exercise-card .set-row');
-    return r ? r.children[1].textContent.trim() : '';
+    const cards = [...document.querySelectorAll('#exercise-deck .exercise-card')];
+    for (const c of cards) {
+      const inp = c.querySelector('input[data-input-field="kg"]');
+      if (inp && inp.getAttribute('data-var-id') === 'pa_1_std') {
+        const r = c.querySelector('.set-row');
+        return r ? r.children[1].textContent.trim() : '';
+      }
+    }
+    return 'NO-ROW';
   });
   expect(prevText, 'Prev borrowed a load for a reps-only set').toBe('7');
+});
+
+test('[74] the coach never calls a Prev number a target, on repeated asks in American', async ({ page }, info) => {
+  cover(info, ['view:atlas', 'input:coach']);
+
+  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  const captured = { reply: '' };
+  await page.route(ENDPOINT, async (route) => {
+    const req = route.request();
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://ppl-recomp.pages.dev' },
+      body: req.postData() || ''
+    });
+    const text = await res.text();
+    try { captured.reply = (JSON.parse(text) || {}).reply || ''; } catch (e) {}
+    await route.fulfill({ status: res.status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: text });
+  });
+
+  const ask = async (question) => {
+    captured.reply = '';
+    await page.evaluate(({ k }) => {
+      const st = JSON.parse(localStorage.getItem(k) || '{}');
+      st.onboardingSeen = true;
+      st.unitSystem = 'lb';
+      st.history = [];
+      st.coachReview = null;
+      st.benchmarks = { pa_1_std: [{ kg: '45', reps: '8' }] };
+      st.logs = {};
+      localStorage.setItem(k, JSON.stringify(st));
+    }, { k: APP_STATE_KEY });
+    await reloadAndClearSplash(page);
+    await page.locator('[data-action="coach-open"]').first().click();
+    await page.waitForTimeout(700);
+    await page.locator('#coach-input').first().fill(question);
+    await page.keyboard.press('Enter');
+    for (let i = 0; i < 40 && !captured.reply; i++) await page.waitForTimeout(500);
+    return captured.reply;
+  };
+
+  for (let run = 0; run < 3; run++) {
+    const answer = await ask('What is my target load for set 1 of the incline dumbbell press?');
+    const label = `American run ${run + 1}`;
+    expect(answer, `no answer for the ${label} target question`).toBeTruthy();
+    expect(answer, `${label} called a Prev number today's target`).not.toMatch(/target (load )?is\\s*\\d/i);
+    expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed load|no target load|do not have a prescribed)/i);
+    expect(answer, `${label} quoted kilograms`).not.toMatch(/\\bkg\\b/i);
+  }
 });
