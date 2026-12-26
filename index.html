@@ -8993,8 +8993,12 @@
         for (var i = 0; i < parts.length; i++) {
           var part = parts[i];
           if (!part) continue;
-          if (part.t === "kg") out += formatKgAmountInUnit(part.v, unit, true);
-          else out += String(part.v || "");
+          var piece = part.t === "kg" ? formatKgAmountInUnit(part.v, unit, true) : String(part.v || "");
+          if (!piece) continue;
+          // never weld a word to the number that follows it: "moved" + "40 kg" reads "moved 40 kg"
+          if (out && /[A-Za-z0-9]$/.test(out) && /^[0-9]/.test(piece)) out += " ";
+          else if (out && /[0-9]$/.test(out) && /^[A-Za-z]/.test(piece)) out += " ";
+          out += piece;
         }
         return out.replace(/\s+/g, " ").trim();
       }
@@ -21328,23 +21332,25 @@
           candSt.performed.forEach(function (p) {
             var revUnit = resolveEffectiveVariantUnit(p.variant);
             var revIsBwLift = !!(BW_EQUIP[p.equipment] || (p.variant && BW_EQUIP[p.variant.equipment]));
-            var doneStrings = (p.logs || []).slice(0, p.setsPrescribed).filter(function (s) { return s && s.done; }).map(function (s) {
+            // only a set with both a load and reps is a set. Anything half-logged is reported once,
+            // in plain words, so the review can never marry one set's load to another set's reps.
+            var fullSets = [];
+            var partialNotes = [];
+            (p.logs || []).slice(0, p.setsPrescribed).filter(function (s) { return s && s.done; }).forEach(function (s) {
               var kClean = (s.kg !== undefined && s.kg !== "") ? sanitizeKg(s.kg) : "";
               var kTxt = kClean !== "" ? formatKgAmountInUnit(kClean, revUnit, false) : (revIsBwLift ? "BW" : "");
               var hasReps = (s.reps !== undefined && s.reps !== "");
               var rTxt = hasReps ? sanitizeReps(s.reps) : "";
-              // say what was recorded and nothing more: a load with no reps is not a set of "6 kg x ?",
-              // and reps with no load are reps alone, never bodyweight
-              if (kTxt && hasReps) return kTxt + " x " + rTxt;
-              if (kTxt) return kTxt + " for reps not logged";
-              if (hasReps) return rTxt + " reps";
-              return "";
+              if (kTxt && hasReps) fullSets.push(kTxt + " x " + rTxt);
+              else if (hasReps) partialNotes.push("one set logged with " + rTxt + " reps and no load");
+              else if (kTxt) partialNotes.push("one set logged with " + kTxt + " and no reps");
             });
-            if (doneStrings.length) {
+            if (fullSets.length || partialNotes.length) {
               reviewLiftsSnapshot.push({
                 name: sanitizeSnapshotField(p.name, 42),
                 unit: revUnit,
-                sets: doneStrings.slice(0, 8).join(", "),
+                sets: fullSets.slice(0, 8).join(", "),
+                halfLogged: partialNotes.slice(0, 2).join("; "),
                 e1rm: Number(p.e1rm) > 0 ? formatE1rmInUnit(p.e1rm, revUnit, true) : (revIsBwLift ? "BW" : "")
               });
             }
@@ -24089,6 +24095,7 @@
           }
           triggerHaptic("medium");
           switchingWorkout = true;
+          pendingPickWorkoutId = pickId;
           var wgWrap = document.getElementById("workout-grid-wrap");
           if (wgWrap && wgWrap.querySelectorAll) {
             var allTiles = wgWrap.querySelectorAll("[data-pick-workout]");
@@ -24140,6 +24147,12 @@
 
         if (act === "start-workout") {
           if (state.sessionStartedAt) return;
+          // a pick that is still animating has not landed in state yet; start the workout he is looking at
+          if (typeof pendingPickWorkoutId === "string" && pendingPickWorkoutId && pendingPickWorkoutId !== state.activeWorkoutId && getWorkoutById(pendingPickWorkoutId)) {
+            state.activeWorkoutId = pendingPickWorkoutId;
+            syncCurrentCyclePosition(null, computeDeliberatePickStamp(state.activeCycle, state.history));
+            pendingPickWorkoutId = "";
+          }
           state.sessionStartedAt = Date.now();
           state.sessionPausedAt = null;
           state.sessionPausedMs = 0;
@@ -29793,9 +29806,13 @@
             }
             var b = bm[i];
             if (b && (b.kg || b.reps)) {
-              prev.push(b.kg
-                ? (formatKgAmountInUnit(b.kg, slotU, false) + " x " + sanitizeSnapshotField(b.reps || "?", 8))
-                : ((sanitizeSnapshotField(b.reps || "?", 8)) + (snapIsBwLift ? " bodyweight reps" : " reps, no load logged")));
+              var prevLineTxt;
+              if (b.kg && b.reps) prevLineTxt = formatKgAmountInUnit(b.kg, slotU, false) + " x " + sanitizeSnapshotField(b.reps, 8);
+              else if (b.kg) prevLineTxt = formatKgAmountInUnit(b.kg, slotU, false) + " for reps not logged";
+              else prevLineTxt = sanitizeSnapshotField(b.reps || "", 8) + (snapIsBwLift ? " bodyweight reps" : " reps, no load logged");
+              prev.push("set " + (i + 1) + ": " + prevLineTxt);
+            } else {
+              prev.push("set " + (i + 1) + ": nothing logged last time");
             }
           }
           var entryLines = [];
@@ -29838,10 +29855,25 @@
               entryLines.push("  logged before swap: " + priorSwaps.join("; "));
             }
           }
-          entryLines.push("  Prev on his screen (last session, history only, never a target): " + (prev.length ? prev.join(", ") : "no history yet for this lift"));
+          if (prev.length) {
+            entryLines.push("  Prev on his screen, set by set (history only, never a target, never moved to another set):");
+            for (var pi = 0; pi < prev.length; pi++) entryLines.push("    " + prev[pi]);
+          } else {
+            entryLines.push("  Prev on his screen: no history yet for this lift");
+          }
           var slotBestE1rm = getVariantBestE1RM(bm);
-          entryLines.push("  best e1RM from saved history: " + (slotBestE1rm.e1rm > 0
-            ? formatE1rmInUnit(slotBestE1rm.e1rm, slotU, true)
+          var boardE1rm = 0;
+          if (anSnap && Array.isArray(anSnap.liftBoard)) {
+            for (var bi = 0; bi < anSnap.liftBoard.length; bi++) {
+              if (anSnap.liftBoard[bi] && anSnap.liftBoard[bi].variantId === v.id && Number(anSnap.liftBoard[bi].e1rm) > 0) {
+                boardE1rm = Number(anSnap.liftBoard[bi].e1rm);
+                break;
+              }
+            }
+          }
+          var shownE1rm = boardE1rm > 0 ? boardE1rm : slotBestE1rm.e1rm;
+          entryLines.push("  best e1RM, exactly as the Statistics screen shows it: " + (shownE1rm > 0
+            ? formatE1rmInUnit(shownE1rm, slotU, true)
             : "none recorded for this lift"));
           entryLines.push(computeVariantTrendInfo(v.id).line);
           var chunk = entryLines.join("\n");
@@ -29860,6 +29892,7 @@
       // 8B. POST-SESSION REVIEW CARD (#coach-review-slot) & PROACTIVE NOTES (#coach-note-slot)
       // =====================================================================
       var coachReviewInFlightId = null;
+      var pendingPickWorkoutId = "";
       var coachNoteInFlight = false;
 
       function renderCoachReviewSlot() {
@@ -29998,7 +30031,9 @@
             if (!cleanRev) return;
             state.coachReview = cleanRev;
             if (saveState()) {
+              // the card must appear as soon as the answer lands, not on the next reload
               renderCoachReviewSlot();
+              renderDeck();
             }
           }).catch(function () {
             clearTimeout(timerId);
@@ -30757,7 +30792,8 @@
           if (!out.ok || !out.data || typeof out.data.reply !== "string" || !out.data.reply) {
             throw new Error((out.data && (out.data.error || out.data.detail)) || "coach_error");
           }
-          var turnObj = { role: "assistant", content: out.data.reply };
+          var cleanReply = String(out.data.reply).replace(/\be1\s*[.,]?\s*RM\b/gi, "e1RM");
+          var turnObj = { role: "assistant", content: cleanReply };
           assistantMsgRef = turnObj;
           coachMessages.push(turnObj);
           triggerHaptic("success");
