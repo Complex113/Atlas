@@ -815,6 +815,13 @@
     .brand-sets .vol { color: var(--accent-hex); font-weight: 800; }
     .brand-live-timer { font-size: 12px; font-weight: 800; color: var(--accent-hex); margin-top: 2px; line-height: 1.2; letter-spacing: 0.01em; }
     .brand-eta { font-size: 10.5px; color: rgba(203, 213, 225, 0.75); margin-top: 2px; }
+    /* a stopped session must read as stopped at a glance: dimmed and lighter, same box so the estimate never moves */
+    .brand-live-timer.is-paused {
+      font-weight: 600;
+      color: rgba(203, 213, 225, 0.62);
+      opacity: 0.72;
+      letter-spacing: 0.06em;
+    }
 
     .prog-track {
       margin-top: 12px;
