@@ -173,7 +173,14 @@ test('[43] the workout ends just above the tab bar, and the dock still owns its 
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
-  await page.locator('[data-action="toggle-set"]').first().click();
+  // a tick now needs a value behind it, so log the set before ticking it
+  const firstRow = page.locator('.set-row').first();
+  const kgField = firstRow.locator('input[data-input-field="kg"]');
+  const rpField = firstRow.locator('input[data-input-field="reps"]');
+  if ((await kgField.inputValue()) === '') await kgField.fill('60');
+  if ((await rpField.inputValue()) === '') await rpField.fill('5');
+  await page.waitForTimeout(200);
+  await firstRow.locator('[data-action="toggle-set"]').click();
   await page.waitForTimeout(900);
   await expect(page.locator('#rest-dock')).toBeVisible();
   const up = await page.evaluate(() => {

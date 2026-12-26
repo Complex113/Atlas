@@ -113,7 +113,14 @@ test('[S6] the coach drawer opens without leaving the workout', async ({ page },
 test('[S7] checking a set marks it done and the header counts it', async ({ page }, info) => {
   cover(info, ['flow:set-check']);
   const before = await page.locator('#hdr-sets').innerText();
-  await page.locator('.exercise-card[data-slot-id="1"] [data-action="toggle-set"]').first().click();
+  // a tick now needs a value behind it, so log the set before ticking it
+  const row0 = page.locator('.exercise-card[data-slot-id="1"] .set-row').first();
+  const kg0 = row0.locator('input[data-input-field="kg"]');
+  const rp0 = row0.locator('input[data-input-field="reps"]');
+  if ((await kg0.inputValue()) === '') await kg0.fill('60');
+  if ((await rp0.inputValue()) === '') await rp0.fill('5');
+  await page.waitForTimeout(200);
+  await row0.locator('[data-action="toggle-set"]').click();
   await page.waitForTimeout(600);
   const after = await page.locator('#hdr-sets').innerText();
   expect(after).not.toBe(before);
