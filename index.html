@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.10.1" />
+  <meta id="meta-app-version" name="app-version" content="1.10.2" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -650,7 +650,7 @@
       padding-top: calc(max(var(--safe-top), 14px) + 10px);
       padding-left: 14px;
       padding-right: 14px;
-      padding-bottom: calc(max(var(--safe-bottom), 16px) + 174px);
+      padding-bottom: calc(max(var(--safe-bottom), 10px) + 78px);
       transition: transform 0.36s var(--spring-fluid);
       transform-origin: center top;
     }
@@ -2856,6 +2856,11 @@
       font-weight: 600;
       line-height: 1.4;
     }
+    #edit-ex-val-msg:empty,
+    #add-ex-val-msg:empty,
+    #add-ex-dup-banner-slot:empty {
+      display: none;
+    }
 
     /* While the rest dock is up, the shell stops above the dock band and scrolls inside that
        box, so no set row can ever sit under the dock and steal its DONE tap. */
@@ -4247,6 +4252,12 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.10.2", date: "December 25, 2026", fixes: [
+          "Pounds can be set as the default, and any exercise can override it.",
+          "Empty sheets no longer hold blank lines, and the workout no longer ends in a gap.",
+          "A photo swap carries the target with it, and a name you already use is refused.",
+          "The photo limit says when it resets instead of telling you to wait a minute."
+        ] },
         { version: "1.10.1", date: "December 25, 2026", fixes: [
           "A generated cue now follows the sets it describes; a cue you wrote yourself is left alone.",
           "The rest timer can no longer sit over a set's Done button.",
@@ -4529,6 +4540,228 @@
       var MAX_CARDIO_MINUTES = 1440;
       var CARDIO_SECONDS_IGNORED = "Longest session is 24 hours \u2014 seconds are ignored";
       var MAX_LOAD_KG = 9999;
+      var MAX_LOAD_DISPLAY = 9999;
+      var LB_PER_KG = 2.20462262185;
+
+      function normalizeUnitSystem(u) {
+        return u === "lb" ? "lb" : "kg";
+      }
+
+      function normalizeVariantUnitOverride(u) {
+        return (u === "kg" || u === "lb") ? u : "";
+      }
+
+      function resolveGlobalUnitSystem(stOverride) {
+        var st = stOverride || state;
+        return (st && st.unitSystem === "lb") ? "lb" : "kg";
+      }
+
+      function resolveEffectiveVariantUnit(variantLike, stOverride) {
+        if (variantLike && (variantLike.unit === "kg" || variantLike.unit === "lb")) {
+          return variantLike.unit;
+        }
+        return resolveGlobalUnitSystem(stOverride);
+      }
+
+      function resolveEffectiveUnitByVariantId(variantId, stOverride) {
+        var cleanId = baseAddedVariantId(variantId || "");
+        if (variantId && knownVariantMeta && knownVariantMeta[variantId] && (knownVariantMeta[variantId].unit === "kg" || knownVariantMeta[variantId].unit === "lb")) {
+          return knownVariantMeta[variantId].unit;
+        }
+        if (cleanId && knownVariantMeta && knownVariantMeta[cleanId] && (knownVariantMeta[cleanId].unit === "kg" || knownVariantMeta[cleanId].unit === "lb")) {
+          return knownVariantMeta[cleanId].unit;
+        }
+        return resolveGlobalUnitSystem(stOverride);
+      }
+
+      function kgNumToLbDisplayNum(kgNum) {
+        var n = Number(kgNum);
+        if (!isFinite(n) || n < 0) return 0;
+        if (n === 0) return 0;
+        var rawLb = n * LB_PER_KG;
+        var nearQuarter = Math.round(rawLb * 4) / 4;
+        if (Math.abs(rawLb - nearQuarter) <= 0.012) return Math.min(MAX_LOAD_DISPLAY, nearQuarter);
+        var nearHundredth = Math.round(rawLb * 100) / 100;
+        if (Math.abs(rawLb - nearHundredth) <= 0.0005) return Math.min(MAX_LOAD_DISPLAY, nearHundredth);
+        return Math.min(MAX_LOAD_DISPLAY, Math.round(rawLb * 10) / 10);
+      }
+
+      function formatKgValueInUnit(kgVal, unit) {
+        if (kgVal === undefined || kgVal === null || String(kgVal).trim() === "") return "";
+        var n = parseFloat(String(kgVal).trim());
+        if (!isFinite(n) || n < 0) return "";
+        if (unit === "lb") {
+          return formatCleanNumber(kgNumToLbDisplayNum(n));
+        }
+        return formatCleanNumber(Math.min(MAX_LOAD_DISPLAY, Math.round(n * 100) / 100));
+      }
+
+      function formatCleanWithCommas(numVal) {
+        var clean = formatCleanNumber(numVal);
+        if (!clean) return "0";
+        var parts = String(clean).split(".");
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        return parts.join(".");
+      }
+
+      function formatKgValueInUnitWithCommas(kgVal, unit) {
+        var n = Number(kgVal);
+        if (!isFinite(n) || n <= 0) return "0";
+        var conv = unit === "lb" ? kgNumToLbDisplayNum(n) : (Math.round(n * 100) / 100);
+        return formatCleanWithCommas(conv);
+      }
+
+      function formatKgAmountInUnit(kgVal, unit, withCommas) {
+        var u = unit === "lb" ? "lb" : "kg";
+        var n = Number(kgVal);
+        if (!isFinite(n) || n <= 0) return "0 " + u;
+        var numStr = withCommas ? formatKgValueInUnitWithCommas(n, u) : formatKgValueInUnit(n, u);
+        return (numStr || "0") + " " + u;
+      }
+
+      function formatSessionTonnage(tonKg, stOverride) {
+        return formatKgAmountInUnit(Number(tonKg) || 0, resolveGlobalUnitSystem(stOverride), true);
+      }
+
+      function formatCompactTonnageInGlobalUnit(tonKg, thresholdForTonnes, tonneJoiner, stOverride) {
+        var u = resolveGlobalUnitSystem(stOverride);
+        var n = Number(tonKg) || 0;
+        if (u === "lb") {
+          return formatKgAmountInUnit(n, "lb", true);
+        }
+        var thresh = Number(thresholdForTonnes) > 0 ? Number(thresholdForTonnes) : 1000;
+        var sep = tonneJoiner === undefined ? "" : tonneJoiner;
+        if (n >= thresh) {
+          return (n / 1000).toFixed(1) + sep + "t";
+        }
+        return formatCleanWithCommas(Math.round(n * 100) / 100) + " kg";
+      }
+
+      function formatE1rmInUnit(e1rmKg, unit, fixedOneDecimal) {
+        var u = unit === "lb" ? "lb" : "kg";
+        var n = Number(e1rmKg);
+        if (!isFinite(n) || n <= 0) return "0 " + u;
+        var val = u === "lb" ? kgNumToLbDisplayNum(n) : (Math.round(n * 10) / 10);
+        if (fixedOneDecimal) {
+          var fixedStr = val.toFixed(1);
+          var fParts = fixedStr.split(".");
+          fParts[0] = fParts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+          return fParts.join(".") + " " + u;
+        }
+        return formatCleanWithCommas(val) + " " + u;
+      }
+
+      function resolveEffectiveUnitByExerciseNameOrId(variantId, exName, stOverride) {
+        var cleanId = baseAddedVariantId(variantId || "");
+        if (variantId && knownVariantMeta && knownVariantMeta[variantId] && (knownVariantMeta[variantId].unit === "kg" || knownVariantMeta[variantId].unit === "lb")) {
+          return knownVariantMeta[variantId].unit;
+        }
+        if (cleanId && knownVariantMeta && knownVariantMeta[cleanId] && (knownVariantMeta[cleanId].unit === "kg" || knownVariantMeta[cleanId].unit === "lb")) {
+          return knownVariantMeta[cleanId].unit;
+        }
+        var targetName = String(exName || "").trim().toLowerCase();
+        if (targetName) {
+          var st = stOverride || state;
+          var prog = getProgram(st);
+          if (prog && Array.isArray(prog.days)) {
+            for (var di = 0; di < prog.days.length; di++) {
+              var day = prog.days[di];
+              if (!day || !Array.isArray(day.exercises)) continue;
+              for (var ei = 0; ei < day.exercises.length; ei++) {
+                var ex = day.exercises[ei];
+                if (!ex || !ex.variants) continue;
+                var curV = getSlotVariant(day.id, ex);
+                if (curV && String(curV.name || "").trim().toLowerCase() === targetName && (curV.unit === "kg" || curV.unit === "lb")) {
+                  return curV.unit;
+                }
+                for (var vi = 0; vi < VARIANT_KEYS.length; vi++) {
+                  var vo = ex.variants[VARIANT_KEYS[vi]];
+                  if (vo && String(vo.name || "").trim().toLowerCase() === targetName && (vo.unit === "kg" || vo.unit === "lb")) {
+                    return vo.unit;
+                  }
+                }
+              }
+            }
+          }
+        }
+        return resolveGlobalUnitSystem(stOverride);
+      }
+
+      function resolveEffectiveUnitForProgressionLift(cycleId, liftKey, stOverride) {
+        var st = stOverride || state;
+        var cid = normalizeCycleId(cycleId);
+        var meta = getCycleMeta(cid);
+        var prog = meta && meta.progression;
+        var cProg = st && st.programs && st.programs[cid];
+        if (prog && prog.slots && cProg && Array.isArray(cProg.days)) {
+          for (var di = 0; di < cProg.days.length; di++) {
+            var d = cProg.days[di];
+            var dSlots = d && prog.slots[d.id];
+            if (!dSlots || !Array.isArray(d.exercises)) continue;
+            for (var ei = 0; ei < d.exercises.length; ei++) {
+              var ex = d.exercises[ei];
+              if (ex && dSlots[ex.slotId] === liftKey) {
+                var curV = getSlotVariant(d.id, ex);
+                if (curV && (curV.unit === "kg" || curV.unit === "lb")) {
+                  return curV.unit;
+                }
+              }
+            }
+          }
+        }
+        return resolveGlobalUnitSystem(st);
+      }
+
+      function parseUnitInputToCanonicalKgString(rawStr, unit) {
+        var s = String(rawStr === undefined || rawStr === null ? "" : rawStr).trim();
+        if (s === "" || s === ".") return "";
+        var n = parseFloat(s);
+        if (!isFinite(n) || n < 0) return "";
+        var cappedDisp = Math.min(MAX_LOAD_DISPLAY, n);
+        if (unit === "lb") {
+          if (cappedDisp === 0) return "0";
+          var kgVal = Math.round((cappedDisp / LB_PER_KG) * 10000) / 10000;
+          return String(Math.min(MAX_LOAD_KG, kgVal));
+        }
+        return String(Math.min(MAX_LOAD_KG, Math.round(cappedDisp * 100) / 100));
+      }
+
+      function roundTo2p5LbInKg(kgVal) {
+        var n = Number(kgVal) || 0;
+        if (!(n > 0)) return 0;
+        var lbRounded = Math.round((n * LB_PER_KG) / 2.5) * 2.5;
+        if (!(lbRounded > 0)) lbRounded = 2.5;
+        lbRounded = Math.min(MAX_LOAD_DISPLAY, lbRounded);
+        return Math.round((lbRounded / LB_PER_KG) * 10000) / 10000;
+      }
+
+      function roundProgressionLoadForUnit(kgVal, unit) {
+        var n = Number(kgVal) || 0;
+        if (!(n > 0)) return 0;
+        if (unit === "lb") return roundTo2p5LbInKg(n);
+        return roundToHalfKg(n);
+      }
+
+      function stepProgressionLoadForUnit(baseKg, stepKg, unit) {
+        var b = Number(baseKg) || 0;
+        var st = Number(stepKg) || 2.5;
+        if (unit === "lb") {
+          var curLb = Math.round((b * LB_PER_KG) / 2.5) * 2.5;
+          var stepLb = Math.max(2.5, Math.round((st * LB_PER_KG) / 2.5) * 2.5);
+          var nextLb = Math.min(MAX_LOAD_DISPLAY, curLb + stepLb);
+          return Math.round((nextLb / LB_PER_KG) * 10000) / 10000;
+        }
+        return roundToHalfKg(b + st);
+      }
+
+      function formatProgressionStepInUnit(stepKg, unit) {
+        var st = Number(stepKg) || 2.5;
+        if (unit === "lb") {
+          var stepLb = Math.max(2.5, Math.round((st * LB_PER_KG) / 2.5) * 2.5);
+          return formatCleanNumber(stepLb);
+        }
+        return formatCleanNumber(st);
+      }
       var MAX_REPS = 999;
 
       function plural(n, singular, pluralWord) {
@@ -7795,6 +8028,7 @@
           cue: String(v.cue || "").trim().slice(0, 180)
         };
         if (v && v.cueAuto === true) out.cueAuto = true;
+        if (v && (v.unit === "kg" || v.unit === "lb")) out.unit = v.unit;
         return out;
       }
 
@@ -8174,6 +8408,7 @@
           cue: String(rawV.cue || "").replace(/[\r\n]+/g, " ").trim().slice(0, 180)
         };
         if (rawV.cueAuto === true) cleanV.cueAuto = true;
+        if (rawV.unit === "kg" || rawV.unit === "lb") cleanV.unit = rawV.unit;
         return cleanV;
       }
 
@@ -8212,7 +8447,7 @@
         if (isNaN(restNum)) restNum = 90;
         restNum = Math.min(600, Math.max(0, restNum));
 
-        var targetStr = String(rawEx.target || "").trim().slice(0, 80) || "Working Slot";
+        var targetStr = typeof rawEx.target === "string" ? rawEx.target.trim().slice(0, 80) : "Working Slot";
         var supVal = (rawEx.superset === "A" || rawEx.superset === "B") ? rawEx.superset : null;
 
         return {
@@ -8626,7 +8861,9 @@
           autoStartRest: true,
           restScale: 1,
           quickRestSec: 90,
+          unitSystem: "kg",
           barWeightKg: 20,
+          barWeightLb: 45,
           weeklyGoal: 4,
           timerCollapsed: false,
           slotModes: {},
@@ -8736,7 +8973,7 @@
       }
 
       function sanitizeKg(v) {
-        return clampNonNegativeDecimal(v, MAX_LOAD_KG, 2);
+        return clampNonNegativeDecimal(v, MAX_LOAD_KG, 4);
       }
 
       function sanitizeReps(v) {
@@ -8854,10 +9091,55 @@
         return "";
       }
 
+      function findOtherSlotDuplicateNameInWorkout(workoutId, candidateName, excludeSlotId) {
+        var cleanCand = String(candidateName || "").trim();
+        if (!cleanCand || !workoutId) return null;
+        var candExact = normalizeDuplicateExerciseKey(cleanCand, false);
+        if (!candExact) return null;
+        var wk = getWorkoutById(workoutId);
+        if (!wk || !Array.isArray(wk.exercises)) return null;
+        var labels = computeDayLabels(wk);
+        for (var i = 0; i < wk.exercises.length; i++) {
+          var ex = wk.exercises[i];
+          if (!ex) continue;
+          if (excludeSlotId !== undefined && excludeSlotId !== null && String(ex.slotId) === String(excludeSlotId)) continue;
+          var v = getSlotVariant(workoutId, ex);
+          if (!v || !v.name) continue;
+          var vExact = normalizeDuplicateExerciseKey(v.name, false);
+          if (candExact === vExact) {
+            return {
+              slot: labels[i] || ex.slotId,
+              slotId: ex.slotId,
+              name: v.name
+            };
+          }
+        }
+        return null;
+      }
+
+      function deriveEditExerciseDuplicateMessage(draft) {
+        if (!draft) return "";
+        var nm = String(draft.name || "").trim();
+        if (!nm) return "";
+        var wkId = draft.workoutId || (getActiveWorkout() && getActiveWorkout().id) || "";
+        var dup = findOtherSlotDuplicateNameInWorkout(wkId, nm, draft.slotId);
+        if (!dup) return "";
+        var wk = getWorkoutById(wkId);
+        var wkTitle = (wk && wk.title) ? wk.title : "this workout";
+        return dup.name + " is already in " + wkTitle + " (Slot " + dup.slot + "). Choose a different name.";
+      }
+
+      function resolveDraftEffectiveUnit(draft) {
+        if (draft && (draft.unit === "kg" || draft.unit === "lb")) return draft.unit;
+        return resolveGlobalUnitSystem();
+      }
+
       function deriveEditExerciseValidation(draft) {
         if (!draft) return "";
         var nm = String(draft.name || "").trim();
         if (!nm) return "Exercise name cannot be empty.";
+        var dupMsg = deriveEditExerciseDuplicateMessage(draft);
+        if (dupMsg) return dupMsg;
         var setsRaw = String(draft.sets === undefined ? "" : draft.sets).trim();
         if (!/^\d+$/.test(setsRaw) || parseInt(setsRaw, 10) < 1 || parseInt(setsRaw, 10) > 12) {
           return "Sets must be a whole number between 1 and 12.";
@@ -8870,18 +9152,19 @@
         if (!/^\d+$/.test(restRaw) || parseInt(restRaw, 10) < 0 || parseInt(restRaw, 10) > 600) {
           return "Rest must be a whole number between 0 and 600 s.";
         }
+        var effU = resolveDraftEffectiveUnit(draft);
         var loadRaw = String(draft.progLoad === undefined ? "" : draft.progLoad).trim();
         if (loadRaw !== "") {
           var loadNum = parseFloat(loadRaw);
-          if (!isFinite(loadNum) || loadNum < 0 || loadNum > MAX_LOAD_KG) {
-            return "Working load must be between 0 and " + MAX_LOAD_KG + " kg.";
+          if (!isFinite(loadNum) || loadNum < 0 || loadNum > MAX_LOAD_DISPLAY) {
+            return "Working load must be between 0 and " + MAX_LOAD_DISPLAY + " " + effU + ".";
           }
         }
         var tmRaw = String(draft.progTm === undefined ? "" : draft.progTm).trim();
         if (tmRaw !== "") {
           var tmNum = parseFloat(tmRaw);
-          if (!isFinite(tmNum) || tmNum < 0 || tmNum > MAX_LOAD_KG) {
-            return "Training max must be between 0 and " + MAX_LOAD_KG + " kg.";
+          if (!isFinite(tmNum) || tmNum < 0 || tmNum > MAX_LOAD_DISPLAY) {
+            return "Training max must be between 0 and " + MAX_LOAD_DISPLAY + " " + effU + ".";
           }
         }
         return "";
@@ -9165,7 +9448,9 @@
         base.autoStartRest = p.autoStartRest !== false;
         base.restScale = [0.75, 1, 1.25].indexOf(Number(p.restScale)) >= 0 ? Number(p.restScale) : 1;
         base.quickRestSec = [60, 90, 120, 150, 180].indexOf(Number(p.quickRestSec)) >= 0 ? Number(p.quickRestSec) : 90;
+        base.unitSystem = p.unitSystem === "lb" ? "lb" : "kg";
         base.barWeightKg = [0, 10, 15, 20].indexOf(Number(p.barWeightKg)) >= 0 ? Number(p.barWeightKg) : 20;
+        base.barWeightLb = [0, 25, 35, 45].indexOf(Number(p.barWeightLb)) >= 0 ? Number(p.barWeightLb) : 45;
         base.weeklyGoal = [2, 3, 4, 5, 6].indexOf(Number(p.weeklyGoal)) >= 0 ? Number(p.weeklyGoal) : 4;
         base.timerCollapsed = !!p.timerCollapsed;
 
@@ -9861,10 +10146,14 @@
                   sets: ex.sets,
                   repsText: opt.repsText,
                   maxReps: opt.maxReps,
-                  isSingleVariant: single
+                  isSingleVariant: single,
+                  unit: (opt.unit === "kg" || opt.unit === "lb") ? opt.unit : ""
                 };
                 BUILTIN_VARIANT_META[opt.id] = entry;
                 knownVariantMeta[opt.id] = entry;
+                if (single && vk === "standard") {
+                  knownVariantMeta[opt.id + "__shift"] = entry;
+                }
               }
             });
           });
@@ -10061,9 +10350,12 @@
       }
       function editExerciseValidationMessage() {
         if (!editExerciseDraft) return "";
-        if (editExerciseTouched.name && !String(editExerciseDraft.name || "").trim()) {
-          return "Exercise name cannot be empty.";
+        var nm = String(editExerciseDraft.name || "").trim();
+        if (!nm) {
+          return editExerciseTouched.name ? "Exercise name cannot be empty." : "";
         }
+        var dupMsg = deriveEditExerciseDuplicateMessage(editExerciseDraft);
+        if (dupMsg) return dupMsg;
         return "";
       }
       function renderEditExerciseNotices() {
@@ -10212,21 +10504,24 @@
       function resolveEffectiveLiftProgression(cycleId, workoutId, ex, curVariant) {
         var spec = getSlotProgressionSpec(cycleId, workoutId, ex, curVariant);
         if (!spec) return null;
+        var vOpt = curVariant || (ex.variants && ex.variants.standard);
+        var effUnit = resolveEffectiveVariantUnit(vOpt);
         var storedCyc = state && state.progression && state.progression[spec.cycleId];
         var storedLift = storedCyc && storedCyc.lifts && storedCyc.lifts[spec.liftKey];
         var step = Number(spec.liftMeta.step) || 2.5;
         if (spec.mode === "linear") {
-          var load = storedLift && Number(storedLift.load) > 0 ? roundToHalfKg(storedLift.load) : 0;
+          var load = storedLift && Number(storedLift.load) > 0
+            ? (effUnit === "lb" ? Math.round(Number(storedLift.load) * 10000) / 10000 : roundToHalfKg(storedLift.load))
+            : 0;
           var fails = storedLift ? (parseInt(storedLift.fails, 10) || 0) : 0;
           var seeded = false;
           if (load <= 0) {
             var bestE1 = findBestE1rmForProgressionLift(spec.cycleId, spec.liftKey);
             if (bestE1 > 0) {
-              load = roundTo2p5Kg(bestE1 * 0.9);
+              load = effUnit === "lb" ? roundTo2p5LbInKg(bestE1 * 0.9) : roundTo2p5Kg(bestE1 * 0.9);
               seeded = load > 0;
             }
           }
-          var vOpt = curVariant || (ex.variants && ex.variants.standard);
           var targetReps = parseLinearTargetReps(vOpt && vOpt.repsText, vOpt && vOpt.maxReps);
           return {
             mode: "linear",
@@ -10239,21 +10534,26 @@
             failLimit: spec.prog.failLimit || 3,
             deloadPct: spec.prog.deloadPct || 0.10,
             targetReps: targetReps,
-            seeded: seeded
+            seeded: seeded,
+            unit: effUnit
           };
         }
         if (spec.mode === "wave") {
-          var tm = storedLift && Number(storedLift.tm) > 0 ? roundToHalfKg(storedLift.tm) : 0;
+          var tm = storedLift && Number(storedLift.tm) > 0
+            ? (effUnit === "lb" ? Math.round(Number(storedLift.tm) * 10000) / 10000 : roundToHalfKg(storedLift.tm))
+            : 0;
           var weekNum = storedLift && storedLift.week >= 1 && storedLift.week <= 4 ? storedLift.week : 1;
           var waveFails = storedLift ? (parseInt(storedLift.fails, 10) || 0) : 0;
           var waveLastOutcome = storedLift && typeof storedLift.lastOutcome === "string" ? storedLift.lastOutcome : "";
           var waveLastReason = storedLift && typeof storedLift.lastReason === "string" ? storedLift.lastReason : "";
-          var wavePrevTm = storedLift && Number(storedLift.prevTm) > 0 ? roundToHalfKg(storedLift.prevTm) : 0;
+          var wavePrevTm = storedLift && Number(storedLift.prevTm) > 0
+            ? (effUnit === "lb" ? Math.round(Number(storedLift.prevTm) * 10000) / 10000 : roundToHalfKg(storedLift.prevTm))
+            : 0;
           var seededWave = false;
           if (tm <= 0) {
             var bestWaveE1 = findBestE1rmForProgressionLift(spec.cycleId, spec.liftKey);
             if (bestWaveE1 > 0) {
-              tm = roundTo2p5Kg(bestWaveE1 * 0.9);
+              tm = effUnit === "lb" ? roundTo2p5LbInKg(bestWaveE1 * 0.9) : roundTo2p5Kg(bestWaveE1 * 0.9);
               seededWave = tm > 0;
             }
           }
@@ -10268,7 +10568,7 @@
               repsLabel: repStr,
               minReps: minR,
               isAmrap: repStr.indexOf("+") >= 0,
-              kg: tm > 0 ? roundToHalfKg(tm * st.pct) : 0
+              kg: tm > 0 ? roundProgressionLoadForUnit(tm * st.pct, effUnit) : 0
             };
           });
           return {
@@ -10287,7 +10587,8 @@
             lastReason: waveLastReason,
             prevTm: wavePrevTm,
             setsRx: setsRx,
-            seeded: seededWave
+            seeded: seededWave,
+            unit: effUnit
           };
         }
         return null;
@@ -10323,31 +10624,33 @@
           var doneRows = rawLogs.filter(function (r) { return r && r.done; });
           if (!doneRows.length) return;
 
+          var effUnit = resolveEffectiveVariantUnit(curV);
+          var hitTol = effUnit === "lb" ? 0.02 : 1e-6;
           if (eff.mode === "linear") {
             var posKgs = doneRows.map(function (r) { return parseFloat(r.kg) || 0; }).filter(function (w) { return w > 0; });
             var rxLoad = eff.load;
             if (rxLoad <= 0) {
               if (doneRows.length >= ex.sets && posKgs.length === doneRows.length && doneRows.every(function (r) { return (parseInt(r.reps, 10) || 0) >= eff.targetReps; })) {
                 var minFirst = Math.min.apply(null, posKgs);
-                bucket[eff.liftKey] = { load: roundToHalfKg(minFirst + eff.step), fails: 0 };
+                bucket[eff.liftKey] = { load: stepProgressionLoadForUnit(minFirst, eff.step, effUnit), fails: 0 };
               } else if (posKgs.length > 0) {
                 var maxFirst = Math.max.apply(null, posKgs);
-                bucket[eff.liftKey] = { load: roundToHalfKg(maxFirst), fails: 1 };
+                bucket[eff.liftKey] = { load: roundProgressionLoadForUnit(maxFirst, effUnit), fails: 1 };
               }
               return;
             }
             var allHit = doneRows.length >= ex.sets && rawLogs.length >= ex.sets && rawLogs.every(function (r) {
-              return r && r.done && (parseInt(r.reps, 10) || 0) >= eff.targetReps && (parseFloat(r.kg) || 0) >= rxLoad - 1e-6;
+              return r && r.done && (parseInt(r.reps, 10) || 0) >= eff.targetReps && (parseFloat(r.kg) || 0) >= rxLoad - hitTol;
             });
             if (allHit) {
               var minUsed = Math.min.apply(null, rawLogs.map(function (r) { return parseFloat(r.kg) || rxLoad; }));
               var baseLoad = Math.max(rxLoad, minUsed);
-              bucket[eff.liftKey] = { load: roundToHalfKg(baseLoad + eff.step), fails: 0 };
+              bucket[eff.liftKey] = { load: stepProgressionLoadForUnit(baseLoad, eff.step, effUnit), fails: 0 };
             } else {
               var nextFails = (eff.fails || 0) + 1;
               if (nextFails >= eff.failLimit) {
                 bucket[eff.liftKey] = {
-                  load: roundToHalfKg(rxLoad * (1 - eff.deloadPct)),
+                  load: roundProgressionLoadForUnit(rxLoad * (1 - eff.deloadPct), effUnit),
                   fails: 0
                 };
               } else {
@@ -10362,13 +10665,13 @@
             var hadPrescribedTm = eff.tm > 0;
             if (curTm <= 0) {
               var bestSet = getVariantBestE1RM(doneRows);
-              if (bestSet.e1rm > 0) curTm = roundTo2p5Kg(bestSet.e1rm * 0.9);
+              if (bestSet.e1rm > 0) curTm = effUnit === "lb" ? roundTo2p5LbInKg(bestSet.e1rm * 0.9) : roundTo2p5Kg(bestSet.e1rm * 0.9);
             }
             var curWk = eff.week || 1;
             if (curWk >= 4) {
               // Week 4 is a prescribed 40/50/60% deload, not a test — completing it advances TM and starts Week 1.
               bucket[eff.liftKey] = {
-                tm: curTm > 0 ? roundToHalfKg(curTm + eff.step) : 0,
+                tm: curTm > 0 ? stepProgressionLoadForUnit(curTm, eff.step, effUnit) : 0,
                 week: 1,
                 fails: 0
               };
@@ -10388,8 +10691,8 @@
                 missReason = "skipped " + topRx.repsLabel + " top set";
               } else if (topReps < topRx.minReps) {
                 missReason = topReps + "/" + topRx.repsLabel + " reps on top set";
-              } else if (hadPrescribedTm && topRx.kg > 0 && topKg < topRx.kg - 1e-6) {
-                missReason = formatCleanNumber(topKg) + "/" + formatCleanNumber(topRx.kg) + " kg on " + topRx.repsLabel + " set";
+              } else if (hadPrescribedTm && topRx.kg > 0 && topKg < topRx.kg - hitTol) {
+                missReason = formatKgValueInUnit(topKg, effUnit) + "/" + formatKgValueInUnit(topRx.kg, effUnit) + " " + effUnit + " on " + topRx.repsLabel + " set";
               } else if (!hadPrescribedTm && topKg <= 0) {
                 missReason = "no weight logged on " + topRx.repsLabel + " set";
               }
@@ -10408,8 +10711,8 @@
                     missReason = wReps + "/" + stRx.minReps + " reps on set " + (wsi + 1);
                     break;
                   }
-                  if (hadPrescribedTm && stRx.kg > 0 && wKg < stRx.kg - 1e-6) {
-                    missReason = formatCleanNumber(wKg) + "/" + formatCleanNumber(stRx.kg) + " kg on set " + (wsi + 1);
+                  if (hadPrescribedTm && stRx.kg > 0 && wKg < stRx.kg - hitTol) {
+                    missReason = formatKgValueInUnit(wKg, effUnit) + "/" + formatKgValueInUnit(stRx.kg, effUnit) + " " + effUnit + " on set " + (wsi + 1);
                     break;
                   }
                 }
@@ -10425,7 +10728,7 @@
             } else {
               var nextWaveFails = (eff.fails || 0) + 1;
               if (nextWaveFails >= (eff.failLimit || 3)) {
-                var reducedTm = curTm > 0 ? roundToHalfKg(curTm * (1 - (eff.deloadPct || 0.10))) : 0;
+                var reducedTm = curTm > 0 ? roundProgressionLoadForUnit(curTm * (1 - (eff.deloadPct || 0.10)), effUnit) : 0;
                 bucket[eff.liftKey] = {
                   tm: reducedTm,
                   week: 1,
@@ -11296,7 +11599,22 @@
 
             if (!out.ok || !out.data || out.data.ok !== true) {
               if (out.status === 429) {
-                photoIdState.error = "Atlas is busy right now. Try again in a minute.";
+                if (out.data && out.data.error === "daily_cap") {
+                  var resetPhrase = "at 00:00 UTC";
+                  if (out.data.resetsAt) {
+                    var resetDate = new Date(out.data.resetsAt);
+                    if (!isNaN(resetDate.getTime())) {
+                      var localResetStr = "";
+                      try {
+                        localResetStr = resetDate.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                      } catch (tErr) {}
+                      resetPhrase = localResetStr ? ("at " + localResetStr + " (00:00 UTC)") : "at 00:00 UTC";
+                    }
+                  }
+                  photoIdState.error = "You have used today's photo limit. It resets " + resetPhrase + ".";
+                } else {
+                  photoIdState.error = "Atlas is busy right now. Try again in a minute.";
+                }
               } else if (out.status === 413 || (out.data && out.data.error === "photo_too_large")) {
                 photoIdState.error = "That photo is too large to send. Try one more.";
               } else {
@@ -11455,6 +11773,16 @@
           if (chInp2) chInp2.focus();
           return false;
         }
+        var chDupMsg = deriveEditExerciseDuplicateMessage(editExerciseDraft);
+        if (chDupMsg) {
+          editExerciseTouched.name = true;
+          triggerHaptic("warning");
+          var chValDomDup = document.getElementById("edit-ex-val-msg");
+          if (chValDomDup) chValDomDup.innerHTML = '<div class="derived-inline-msg" role="status">' + esc(chDupMsg) + '</div>';
+          var chInpDup = document.getElementById("edit-ex-name");
+          if (chInpDup) chInpDup.focus();
+          return false;
+        }
         var chParsedMax = tryParseRepRangeMax(editExerciseDraft.repsText);
         if (chParsedMax === null) {
           triggerHaptic("warning");
@@ -11479,6 +11807,11 @@
           maxReps: chParsedMax,
           cue: chCue
         };
+        if (editExerciseDraft.unit === "kg" || editExerciseDraft.unit === "lb") {
+          newVarObj.unit = editExerciseDraft.unit;
+        }
+        var hasSwapTarget = Object.prototype.hasOwnProperty.call(editExerciseDraft, "swapTarget");
+        var nextSlotTarget = hasSwapTarget ? String(editExerciseDraft.swapTarget || "").trim().slice(0, 80) : chEx.target;
 
         var curSlotLogs = Array.isArray(state.logs[chCurV.id]) ? state.logs[chCurV.id].slice(0, chEx.sets) : [];
         var chLoggedCnt = curSlotLogs.filter(function (r) { return r && r.done; }).length;
@@ -11494,6 +11827,8 @@
             fromVariantId: chCurV.id,
             fromName: chCurV.name,
             toVariantObj: newVarObj,
+            hasSwapTarget: hasSwapTarget,
+            toTarget: nextSlotTarget,
             loggedCount: chLoggedCnt,
             isShift: !!state.shiftMode
           };
@@ -11507,11 +11842,13 @@
         }
 
         var prevVariantsSnap = JSON.parse(JSON.stringify(chEx.variants));
+        var prevTargetSnap = chEx.target;
         if (isSingleVariantSlot(chEx)) {
           VARIANT_KEYS.forEach(function (vk) { chEx.variants[vk] = cloneProgramVariant(newVarObj); });
         } else {
           chEx.variants[chCurV.mode] = cloneProgramVariant(newVarObj);
         }
+        if (hasSwapTarget) chEx.target = nextSlotTarget;
         rebuildVariantMeta();
         if (!saveState()) return false;
         editExerciseDraft = null;
@@ -11526,6 +11863,7 @@
           actionLabel: "Undo",
           onUndo: function () {
             chEx.variants = prevVariantsSnap;
+            chEx.target = prevTargetSnap;
             rebuildVariantMeta();
             if (!saveState()) return;
             sheenSlot = chWk.id + "_" + chEx.slotId;
@@ -11553,11 +11891,26 @@
             closeModal();
             return;
           }
+          var nextTarget = row.target ? String(row.target).trim().slice(0, 80) : "";
           editExerciseDraft.name = row.name;
           editExerciseDraft.equipment = VALID_ADDED_EQUIP.indexOf(row.equipment) >= 0 ? row.equipment : "Machine";
           editExerciseDraft.repsText = row.repsText || editExerciseDraft.repsText || "10–12";
           editExerciseDraft.cue = String(row.cue || "").replace(/[\r\n]+/g, " ").trim().slice(0, 180);
           editExerciseDraft.cueEdited = true;
+          editExerciseDraft.target = nextTarget;
+          editExerciseDraft.swapTarget = nextTarget;
+          var swapDupMsg = deriveEditExerciseDuplicateMessage(editExerciseDraft);
+          if (swapDupMsg) {
+            resetPhotoIdState(false);
+            editModalMode = "change";
+            editExerciseTouched.name = true;
+            activeModal = "edit-exercise";
+            triggerHaptic("warning");
+            renderModal();
+            var dupNameInp = document.getElementById("edit-ex-name");
+            if (dupNameInp && dupNameInp.focus) dupNameInp.focus();
+            return;
+          }
           resetEditExerciseNotices();
           editModalMode = "change";
           commitChangeExerciseFromDraft();
@@ -11590,6 +11943,7 @@
       }
 
       var plateTargetKg = 80;
+      var plateUnitOverride = "";
       var plateInputNotice = "";
       var ormWeightKg = 60;
       var ormReps = 8;
@@ -12147,7 +12501,8 @@
             repsText: baseOpt.repsText,
             maxReps: baseOpt.maxReps,
             cue: baseOpt.cue,
-            cueAuto: baseOpt.cueAuto === true
+            cueAuto: baseOpt.cueAuto === true,
+            unit: (baseOpt.unit === "kg" || baseOpt.unit === "lb") ? baseOpt.unit : ""
           };
         }
         var key = getSlotModeKey(workoutId, ex.slotId, useShift);
@@ -12163,7 +12518,8 @@
           repsText: opt.repsText,
           maxReps: opt.maxReps,
           cue: opt.cue,
-          cueAuto: opt.cueAuto === true
+          cueAuto: opt.cueAuto === true,
+          unit: (opt.unit === "kg" || opt.unit === "lb") ? opt.unit : ""
         };
       }
 
@@ -12361,7 +12717,8 @@
               equipment: cand.opt.equipment,
               repsText: cand.opt.repsText,
               maxReps: cand.opt.maxReps,
-              cue: cand.opt.cue
+              cue: cand.opt.cue,
+              unit: (cand.opt.unit === "kg" || cand.opt.unit === "lb") ? cand.opt.unit : ""
             };
             var best = getVariantBestE1RM(doneSets);
             var onSlotId = getSlotVariantForTrack(workoutId, ex, cand.track === "shift").id;
@@ -12512,10 +12869,11 @@
           if (sCnt <= 0) continue;
           var nm = String(d.name || d.variantId || "Exercise");
           var hasTon = typeof d.tonnageKg === "number" && d.tonnageKg > 0;
+          var exU = resolveEffectiveUnitByExerciseNameOrId(d.variantId, d.name);
           if (forCsv) {
-            parts.push(nm + " (" + formatSetCountText(sCnt) + (hasTon ? ", " + d.tonnageKg + " kg" : "") + ")");
+            parts.push(nm + " (" + formatSetCountText(sCnt) + (hasTon ? ", " + formatKgAmountInUnit(d.tonnageKg, exU, false) : "") + ")");
           } else {
-            parts.push(nm + ": " + formatSetCountText(sCnt) + (hasTon ? " (" + d.tonnageKg.toLocaleString() + " kg)" : ""));
+            parts.push(nm + ": " + formatSetCountText(sCnt) + (hasTon ? " (" + formatKgAmountInUnit(d.tonnageKg, exU, true) + ")" : ""));
           }
         }
         return parts.join(forCsv ? "; " : " • ");
@@ -12525,12 +12883,14 @@
         return plural(n, "set");
       }
 
-      function getBenchmarkSummary(variantId) {
+      function getBenchmarkSummary(variantId, unitOpt) {
         var bm = state.benchmarks[variantId];
         if (!Array.isArray(bm)) return null;
+        var effU = (unitOpt === "kg" || unitOpt === "lb") ? unitOpt : resolveEffectiveUnitByVariantId(variantId);
         for (var i = 0; i < bm.length; i++) {
           if (bm[i] && (bm[i].kg || bm[i].reps)) {
-            return (bm[i].kg ? bm[i].kg + "kg" : "BW") + " × " + (bm[i].reps || "-");
+            var loadDisp = bm[i].kg ? (formatKgValueInUnit(bm[i].kg, effU) + effU) : "BW";
+            return loadDisp + " × " + (bm[i].reps || "-");
           }
         }
         return null;
@@ -12592,20 +12952,35 @@
         );
       }
 
-      function computePlateBreakdown(targetKg, barKg) {
-        var t = Math.max(0, parseFloat(targetKg) || 0);
-        var b = Math.max(0, parseFloat(barKg) || 0);
-        if (t <= b) return { perSide: [], loadedTotal: b, remainder: 0, belowBar: t < b };
+      function resolvePlateCalculatorUnit() {
+        if (plateUnitOverride === "kg" || plateUnitOverride === "lb") return plateUnitOverride;
+        return resolveGlobalUnitSystem();
+      }
+
+      function computePlateBreakdown(targetVal, barVal, unitOpt) {
+        var u = unitOpt === "lb" ? "lb" : "kg";
+        var t = Math.max(0, parseFloat(targetVal) || 0);
+        var b = Math.max(0, parseFloat(barVal) || 0);
+        if (t <= b) return { perSide: [], loadedTotal: b, remainder: 0, belowBar: t < b, unit: u };
         var side = (t - b) / 2;
-        var denoms = [
-          { kg: 25, color: "#e11d48", h: 74, w: 15 },
-          { kg: 20, color: "#2563eb", h: 72, w: 14 },
-          { kg: 15, color: "#ca8a04", h: 64, w: 13 },
-          { kg: 10, color: "#16a34a", h: 56, w: 12 },
-          { kg: 5,  color: "#475569", h: 46, w: 11 },
-          { kg: 2.5, color: "#334155", h: 38, w: 10 },
-          { kg: 1.25, color: "#94a3b8", h: 32, w: 9 }
-        ];
+        var denoms = u === "lb"
+          ? [
+              { kg: 45, color: "#2563eb", h: 74, w: 15 },
+              { kg: 35, color: "#ca8a04", h: 68, w: 14 },
+              { kg: 25, color: "#16a34a", h: 62, w: 13 },
+              { kg: 10, color: "#475569", h: 52, w: 12 },
+              { kg: 5,  color: "#334155", h: 42, w: 11 },
+              { kg: 2.5, color: "#94a3b8", h: 34, w: 9 }
+            ]
+          : [
+              { kg: 25, color: "#e11d48", h: 74, w: 15 },
+              { kg: 20, color: "#2563eb", h: 72, w: 14 },
+              { kg: 15, color: "#ca8a04", h: 64, w: 13 },
+              { kg: 10, color: "#16a34a", h: 56, w: 12 },
+              { kg: 5,  color: "#475569", h: 46, w: 11 },
+              { kg: 2.5, color: "#334155", h: 38, w: 10 },
+              { kg: 1.25, color: "#94a3b8", h: 32, w: 9 }
+            ];
         var list = [];
         var rem = Math.round(side * 100) / 100;
         for (var i = 0; i < denoms.length; i++) {
@@ -12617,7 +12992,7 @@
         }
         var loadedSide = list.reduce(function (acc, x) { return acc + x.kg; }, 0);
         var loadedTotal = Math.round((b + loadedSide * 2) * 100) / 100;
-        return { perSide: list, loadedTotal: loadedTotal, remainder: Math.round((t - loadedTotal) * 100) / 100, belowBar: false };
+        return { perSide: list, loadedTotal: loadedTotal, remainder: Math.round((t - loadedTotal) * 100) / 100, belowBar: false, unit: u };
       }
 
       function findAddedExerciseMetaById(variantId, stateOverride) {
@@ -13142,15 +13517,17 @@
               : ("Stalled: " + topSt[0].shortName + " + " + topSt[1].shortName + ", two weeks");
             var stParts = topSt.map(function (sl) {
               var trkTag = sl.shiftMode ? "Shift" : "Fresh";
-              return sl.shortName + " (" + trkTag + "): " + sl.recentBest.toFixed(1) + " kg e1RM (" + sl.recentDate + ", " + plural(sl.recentCount, "session") + " in 14d) vs " + sl.prevBest.toFixed(1) + " kg (" + sl.prevDate + ", " + plural(sl.prevCount, "session") + " prior 14d).";
+              var slUnit = resolveEffectiveUnitByVariantId(sl.variantId);
+              return sl.shortName + " (" + trkTag + "): " + formatE1rmInUnit(sl.recentBest, slUnit, true) + " e1RM (" + sl.recentDate + ", " + plural(sl.recentCount, "session") + " in 14d) vs " + formatE1rmInUnit(sl.prevBest, slUnit, true) + " (" + sl.prevDate + ", " + plural(sl.prevCount, "session") + " prior 14d).";
             });
             if (volumeSpikes.length > 0) {
               var v0 = volumeSpikes[0];
               stParts.push(v0.muscleName + " volume: " + plural(v0.curSets, "set") + " in 7d vs " + formatCleanNumber(v0.avgSets) + " avg (" + plural(v0.activeWeeks, "active wk", "active wks") + ").");
             }
             if (tonnageDrops.length >= 2) {
+              var tdGlobU1 = resolveGlobalUnitSystem();
               stParts.push("Tonnage down on " + tonnageDrops.slice(0, 2).map(function (d) {
-                return d.title + " (-" + d.dropPct + "%, " + d.prevTon + " to " + d.curTon + " kg)";
+                return d.title + " (-" + d.dropPct + "%, " + formatKgValueInUnitWithCommas(d.prevTon, tdGlobU1) + " to " + formatKgAmountInUnit(d.curTon, tdGlobU1, true) + ")";
               }).join(" and ") + ".");
             }
             var namedLiftsTxt = topSt.map(function (sl) { return sl.shortName; }).join(" and ");
@@ -13167,7 +13544,7 @@
             if (tonnageDrops.length >= 2) {
               var tdList = tonnageDrops.slice(0, 2);
               vsParts.push("Tonnage down on " + tdList.map(function (d) {
-                return d.title + " (-" + d.dropPct + "%, " + d.prevTon + " kg on " + d.prevDate + " to " + d.curTon + " kg on " + d.curDate + ")";
+                return d.title + " (-" + d.dropPct + "%, " + formatSessionTonnage(d.prevTon) + " on " + d.prevDate + " to " + formatSessionTonnage(d.curTon) + " on " + d.curDate + ")";
               }).join(" and ") + ".");
               vsParts.push("Hold " + topVs[0].muscleName + " at " + plural(topVs[0].holdSets, "set") + " next week and run half the sets at 75% load on " + tdList.map(function (d) { return d.title; }).join(" and ") + ".");
             } else if (topVs.length === 1) {
@@ -13180,7 +13557,7 @@
             var topTd = tonnageDrops.slice(0, 2);
             var tdHeadline = "Tonnage down: " + topTd.map(function (d) { return d.title; }).join(" + ");
             var tdParts = topTd.map(function (d) {
-              return d.title + " dropped " + d.dropPct + "% (" + d.prevTon + " kg on " + d.prevDate + " to " + d.curTon + " kg on " + d.curDate + ").";
+              return d.title + " dropped " + d.dropPct + "% (" + formatSessionTonnage(d.prevTon) + " on " + d.prevDate + " to " + formatSessionTonnage(d.curTon) + " on " + d.curDate + ").";
             });
             tdParts.push("Run half the sets at 75% load on " + topTd.map(function (d) { return d.title; }).join(" and ") + " for one week.");
             readiness = { status: tdHeadline, tone: "#fda4af", detail: tdParts.join(" ") };
@@ -13258,7 +13635,13 @@
             }
           }
           var ready = hasBm && hits >= sets;
-          var incTxt = equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
+          var lUnit = resolveEffectiveUnitByVariantId(vid);
+          var incTxt = lUnit === "lb"
+            ? (equipment === "Dumbbells" ? "+5 lb/hand" : "+5 lb")
+            : (equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg");
+          var nextTargetStr = lUnit === "lb"
+            ? (formatCleanNumber(Math.min(MAX_LOAD_DISPLAY, kgNumToLbDisplayNum(best.kg) + 5)) + " lb")
+            : (formatCleanNumber(best.kg + (equipment === "Dumbbells" ? 2 : 2.5)) + " kg");
           seenBoardIds[vid] = 1;
           liftBoard.push({
             variantId: vid,
@@ -13274,9 +13657,10 @@
             bestKg: best.kg,
             bestReps: best.reps,
             e1rm: best.e1rm,
+            unit: lUnit,
             topHits: hits,
             ready: ready,
-            nextAction: ready ? ("Add " + incTxt + " (" + (best.kg + (equipment === "Dumbbells" ? 2 : 2.5)) + " kg)") : ("Hold " + (best.kg ? best.kg + " kg" : "BW") + " • " + hits + "/" + sets + " at " + maxReps + " reps")
+            nextAction: ready ? ("Add " + incTxt + " (" + nextTargetStr + ")") : ("Hold " + (best.kg ? formatKgAmountInUnit(best.kg, lUnit, false) : "BW") + " • " + hits + "/" + sets + " at " + maxReps + " reps")
           });
         }
 
@@ -13424,7 +13808,7 @@
           if (subEl) subEl.textContent = "Cardio • 2011 Compendium";
         } else {
           if (setsEl) setsEl.textContent = st.done + " / " + st.total + (st.total === 1 ? " Set" : " Sets");
-          if (volEl) volEl.textContent = st.vol.toLocaleString() + " kg";
+          if (volEl) volEl.textContent = formatSessionTonnage(st.vol);
 
           var elapsedTxt = "";
           if (state.sessionStartedAt && st.done > 0) {
@@ -13697,6 +14081,7 @@
           }
         }
 
+        var cardEffUnit = resolveEffectiveVariantUnit(v);
         var platesBtn = card.querySelector('[data-action="jump-plates"]');
         if (platesBtn) {
           var seedKg = "";
@@ -13705,9 +14090,12 @@
             if (prev[k] && prev[k].kg) { seedKg = prev[k].kg; break; }
           }
           platesBtn.setAttribute("data-kg", seedKg || "60");
+          platesBtn.setAttribute("data-unit", cardEffUnit);
         }
 
-        var jumpStep = v.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
+        var jumpStep = cardEffUnit === "lb"
+          ? (v.equipment === "Dumbbells" ? "+5 lb/hand" : "+5 lb")
+          : (v.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg");
         var existingBanner = card.querySelector(".overload-banner");
         if (overload) {
           var bannerInner =
@@ -13791,7 +14179,7 @@
         var fSetsWord = document.getElementById("footer-sets-word");
         if (fSetsWord) fSetsWord.textContent = (st.total === 1 ? " set completed" : " sets completed");
         var fVol = document.getElementById("footer-vol-count");
-        if (fVol) fVol.textContent = st.vol > 0 ? " • " + st.vol.toLocaleString() + " kg" : "";
+        if (fVol) fVol.textContent = st.vol > 0 ? " • " + formatSessionTonnage(st.vol) : "";
         var fBtn = document.getElementById("finish-session-btn");
         if (fBtn) {
           fBtn.classList.toggle("is-empty-disabled", st.done === 0);
@@ -13992,7 +14380,8 @@
           var editingNote = openNoteVariantId === v.id;
           var draftNoteVal = Object.prototype.hasOwnProperty.call(unsavedNoteDrafts, v.id) ? unsavedNoteDrafts[v.id] : noteText;
 
-          var tagsHTML = '<span class="target-label">' + esc(ex.target) + '</span><span class="mini-tag">' + esc(v.equipment) + '</span>';
+          var effUnit = resolveEffectiveVariantUnit(v);
+          var tagsHTML = (ex.target ? '<span class="target-label">' + esc(ex.target) + '</span>' : '') + '<span class="mini-tag">' + esc(v.equipment) + '</span>';
           if (v.mode === "shift" && !singleVar) tagsHTML += '<span class="mini-tag is-shift">12h-Shift</span>';
           else if (v.mode !== "standard" && !singleVar) tagsHTML += '<span class="mini-tag is-alt">' + esc(VARIANT_LABELS[v.mode]) + '</span>';
           if (prHit) tagsHTML += '<span class="mini-tag is-pr">★ NEW PR</span>';
@@ -14005,25 +14394,26 @@
           var deloadHoldSuffix = state.deloadPending ? " · Held for deload" : "";
           var progLineHTML = "";
           if (displayProgRx) {
+            var dispStepStr = formatProgressionStepInUnit(displayProgRx.step, effUnit);
             if (displayProgRx.mode === "linear") {
               if (state.deloadPending) {
                 var linRef0 = resolveDeloadReferenceKgForSet(wk, ex, v, prev, 0);
                 if (linRef0.refKg > 0) {
                   var linDeloadKg = computeDeload60Kg(linRef0.refKg, v.equipment);
                   var linActualPct = Math.round(((parseFloat(linDeloadKg) || 0) / linRef0.refKg) * 100);
-                  var linBasisSrc = linRef0.bmKgStr ? (formatCleanNumber(linRef0.refKg) + " kg Prev") : (formatCleanNumber(linRef0.refKg) + " kg working load");
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Working Load · Held for deload</strong> · ' + esc(linDeloadKg) + ' kg (' + linActualPct + '%) × ' + displayProgRx.targetReps + ' reps (from ' + esc(linBasisSrc) + ')</div>';
+                  var linBasisSrc = linRef0.bmKgStr ? (formatKgValueInUnit(linRef0.refKg, effUnit) + " " + effUnit + " Prev") : (formatKgValueInUnit(linRef0.refKg, effUnit) + " " + effUnit + " working load");
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Working Load · Held for deload</strong> · ' + esc(formatKgValueInUnit(linDeloadKg, effUnit)) + ' ' + effUnit + ' (' + linActualPct + '%) × ' + displayProgRx.targetReps + ' reps (from ' + esc(linBasisSrc) + ')</div>';
                 } else {
                   progLineHTML = '<div class="rx-prog-line tabular"><strong>Linear Progression · Held for deload</strong> · ' + ex.sets + '×' + displayProgRx.targetReps + ' reps (enter light deload loads)</div>';
                 }
               } else if (displayProgRx.load > 0) {
-                var linLoadTxt = formatCleanNumber(displayProgRx.load) + " kg";
+                var linLoadTxt = formatKgValueInUnit(displayProgRx.load, effUnit) + " " + effUnit;
                 var linTailTxt = displayProgRx.fails > 0
-                  ? ("Retry (" + displayProgRx.fails + "/" + displayProgRx.failLimit + " misses) · +" + formatCleanNumber(displayProgRx.step) + " kg on " + ex.sets + "×" + displayProgRx.targetReps)
-                  : ("+" + formatCleanNumber(displayProgRx.step) + " kg next session");
+                  ? ("Retry (" + displayProgRx.fails + "/" + displayProgRx.failLimit + " misses) · +" + dispStepStr + " " + effUnit + " on " + ex.sets + "×" + displayProgRx.targetReps)
+                  : ("+" + dispStepStr + " " + effUnit + " next session");
                 progLineHTML = '<div class="rx-prog-line tabular">Working Load: <strong>' + esc(linLoadTxt) + '</strong> · ' + esc(linTailTxt) + '</div>';
               } else {
-                progLineHTML = '<div class="rx-prog-line tabular">Linear Progression: <strong>+' + esc(formatCleanNumber(displayProgRx.step)) + ' kg</strong> per completed ' + ex.sets + '×' + displayProgRx.targetReps + ' session</div>';
+                progLineHTML = '<div class="rx-prog-line tabular">Linear Progression: <strong>+' + esc(dispStepStr) + ' ' + effUnit + '</strong> per completed ' + ex.sets + '×' + displayProgRx.targetReps + ' session</div>';
               }
             } else if (displayProgRx.mode === "wave") {
               if (state.deloadPending) {
@@ -14036,8 +14426,8 @@
                   if (wRef.refKg > 0) {
                     var wDk = computeDeload60Kg(wRef.refKg, v.equipment);
                     var wPct = Math.round(((parseFloat(wDk) || 0) / wRef.refKg) * 100);
-                    wDeloadParts.push(wDk + " kg (" + wPct + "%)");
-                    wBasisParts.push(formatCleanNumber(wRef.refKg));
+                    wDeloadParts.push(formatKgValueInUnit(wDk, effUnit) + " " + effUnit + " (" + wPct + "%)");
+                    wBasisParts.push(formatKgValueInUnit(wRef.refKg, effUnit));
                     if (wRef.bmKgStr) wUsedPrev = true;
                     else wUsedWaveRx = true;
                   }
@@ -14046,22 +14436,22 @@
                   var wBasisKind = (wUsedWaveRx && !wUsedPrev)
                     ? ("Week " + displayProgRx.week + " sets")
                     : ((wUsedPrev && !wUsedWaveRx) ? "Prev sets" : "ref sets");
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held for deload</strong> · ' + esc(wDeloadParts.join(", ")) + ' × 5 reps (from ' + esc(wBasisParts.join(" / ")) + ' kg ' + esc(wBasisKind) + ')</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held for deload</strong> · ' + esc(wDeloadParts.join(", ")) + ' × 5 reps (from ' + esc(wBasisParts.join(" / ")) + ' ' + effUnit + ' ' + esc(wBasisKind) + ')</div>';
                 } else {
                   progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held for deload</strong> · 5 reps per set (set Training Max in Edit or enter light loads)</div>';
                 }
               } else if (displayProgRx.tm > 0) {
                 var waveSetsSummary = displayProgRx.setsRx.map(function (ws) {
-                  return formatCleanNumber(ws.kg) + "×" + ws.repsLabel;
+                  return formatKgValueInUnit(ws.kg, effUnit) + "×" + ws.repsLabel;
                 }).join(", ");
                 if (displayProgRx.fails > 0) {
                   var waveRetryReason = displayProgRx.lastReason ? (" — " + displayProgRx.lastReason) : "";
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held</strong> · Retry (' + displayProgRx.fails + '/' + displayProgRx.failLimit + ' misses' + esc(waveRetryReason) + ') · TM ' + esc(formatCleanNumber(displayProgRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · Held</strong> · Retry (' + displayProgRx.fails + '/' + displayProgRx.failLimit + ' misses' + esc(waveRetryReason) + ') · TM ' + esc(formatKgValueInUnit(displayProgRx.tm, effUnit)) + ' ' + effUnit + ' → ' + esc(waveSetsSummary) + ' ' + effUnit + '</div>';
                 } else if (displayProgRx.lastOutcome === "reset") {
-                  var prevTmPart = displayProgRx.prevTm > 0 ? (formatCleanNumber(displayProgRx.prevTm) + " → " + formatCleanNumber(displayProgRx.tm) + " kg") : (formatCleanNumber(displayProgRx.tm) + " kg");
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · TM −10%</strong> · Reset (' + esc(prevTmPart) + ' after ' + displayProgRx.failLimit + '/' + displayProgRx.failLimit + ' misses) → ' + esc(waveSetsSummary) + ' kg</div>';
+                  var prevTmPart = displayProgRx.prevTm > 0 ? (formatKgValueInUnit(displayProgRx.prevTm, effUnit) + " → " + formatKgValueInUnit(displayProgRx.tm, effUnit) + " " + effUnit) : (formatKgValueInUnit(displayProgRx.tm, effUnit) + " " + effUnit);
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ') · TM −10%</strong> · Reset (' + esc(prevTmPart) + ' after ' + displayProgRx.failLimit + '/' + displayProgRx.failLimit + ' misses) → ' + esc(waveSetsSummary) + ' ' + effUnit + '</div>';
                 } else {
-                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ')</strong> · TM ' + esc(formatCleanNumber(displayProgRx.tm)) + ' kg → ' + esc(waveSetsSummary) + ' kg</div>';
+                  progLineHTML = '<div class="rx-prog-line tabular"><strong>Week ' + displayProgRx.week + ' (' + esc(displayProgRx.weekName) + ')</strong> · TM ' + esc(formatKgValueInUnit(displayProgRx.tm, effUnit)) + ' ' + effUnit + ' → ' + esc(waveSetsSummary) + ' ' + effUnit + '</div>';
                 }
               } else {
                 var wavePctSummary = displayProgRx.setsRx.map(function (ws) {
@@ -14102,23 +14492,26 @@
               var s = logs[i] || { kg: "", reps: "", done: false };
               var p = prev[i];
               var hasPrev = !!(p && (p.kg || p.reps));
-              var prevTxt = hasPrev ? ((p.kg ? p.kg : "BW") + "×" + (p.reps || "-")) : "—";
-              var rxSetKg = "";
+              var prevLoadDisp = (p && p.kg) ? formatKgValueInUnit(p.kg, effUnit) : "BW";
+              var prevTxt = hasPrev ? (prevLoadDisp + "×" + (p.reps || "-")) : "—";
+              var rxSetDisp = "";
               var rxSetReps = "";
               if (progRx) {
                 if (progRx.mode === "linear") {
-                  if (progRx.load > 0) rxSetKg = formatCleanNumber(progRx.load);
+                  if (progRx.load > 0) rxSetDisp = formatKgValueInUnit(progRx.load, effUnit);
                   rxSetReps = String(progRx.targetReps);
                 } else if (progRx.mode === "wave" && progRx.setsRx[i]) {
-                  if (progRx.setsRx[i].kg > 0) rxSetKg = formatCleanNumber(progRx.setsRx[i].kg);
+                  if (progRx.setsRx[i].kg > 0) rxSetDisp = formatKgValueInUnit(progRx.setsRx[i].kg, effUnit);
                   rxSetReps = progRx.setsRx[i].repsLabel;
                 }
               }
               var deloadRowRef = (state.deloadPending && displayProgRx) ? resolveDeloadReferenceKgForSet(wk, ex, v, prev, i) : null;
-              var deloadRowKgPh = (deloadRowRef && deloadRowRef.refKg > 0) ? computeDeload60Kg(deloadRowRef.refKg, v.equipment) : "";
+              var deloadRowKgRaw = (deloadRowRef && deloadRowRef.refKg > 0) ? computeDeload60Kg(deloadRowRef.refKg, v.equipment) : "";
+              var deloadRowKgPh = deloadRowKgRaw ? formatKgValueInUnit(deloadRowKgRaw, effUnit) : "";
               var deloadRowRpPh = (state.deloadPending && displayProgRx) ? (displayProgRx.mode === "wave" ? "5" : String(displayProgRx.targetReps || v.maxReps)) : "";
-              var kgPh = rxSetKg || deloadRowKgPh || (p && p.kg ? p.kg : (isBw ? "BW/kg" : "kg"));
+              var kgPh = rxSetDisp || deloadRowKgPh || (p && p.kg ? formatKgValueInUnit(p.kg, effUnit) : (isBw ? ("BW/" + effUnit) : effUnit));
               var rpPh = rxSetReps || deloadRowRpPh || (p && p.reps ? p.reps : String(v.maxReps));
+              var dispLoadVal = s.kg !== "" ? formatKgValueInUnit(s.kg, effUnit) : "";
               var tagKey = v.id + "_" + i;
               var sTag = state.setTags[tagKey] || "";
 
@@ -14131,7 +14524,7 @@
                       '</button>')
                     : ('<span class="set-num-btn" style="cursor:default;"><span>S' + (i + 1) + '</span></span>')) +
                   (hasPrev ? '<button type="button" data-action="copy-prev" data-slot="' + esc(ex.slotId) + '" data-idx="' + i + '" class="prev-btn truncate has-prev" title="Tap to fill previous">' + esc(prevTxt) + '</button>' : '<span class="prev-btn truncate">' + esc(prevTxt) + '</span>') +
-                  '<input type="text" inputmode="decimal" aria-label="Set ' + (i + 1) + ' Load kg" data-input-field="kg" data-var-id="' + v.id + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(kgPh) + '" value="' + esc(s.kg) + '" class="glass-input" />' +
+                  '<input type="text" inputmode="decimal" aria-label="Set ' + (i + 1) + ' Load ' + effUnit + '" data-unit="' + effUnit + '" data-input-field="kg" data-var-id="' + v.id + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(kgPh) + '" value="' + esc(dispLoadVal) + '" class="glass-input" />' +
                   '<input type="text" inputmode="numeric" aria-label="Set ' + (i + 1) + ' Reps" data-input-field="reps" data-var-id="' + v.id + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(rpPh) + '" value="' + esc(s.reps) + '" class="glass-input" />' +
                   '<button type="button" data-action="toggle-set" data-slot="' + esc(ex.slotId) + '" data-idx="' + i + '" aria-label="Complete Set ' + (i + 1) + '" class="check-btn ' + (s.done ? "glass-btn-accent is-done" : "glass-pill") + '">' +
                     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
@@ -14140,7 +14533,7 @@
             }
             setsHTML =
               '<div class="set-table">' +
-                '<div class="set-hdr"><span>Set</span><span>Prev</span><span>Load (kg)</span><span>Reps</span><span>Done</span></div>' +
+                '<div class="set-hdr"><span>Set</span><span>Prev</span><span>Load (' + effUnit + ')</span><span>Reps</span><span>Done</span></div>' +
                 rows +
               '</div>';
           } else {
@@ -14156,7 +14549,9 @@
             setsHTML = '<div class="minimal-grid">' + bubbles + '</div>';
           }
 
-          var jumpStep = v.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
+          var jumpStep = effUnit === "lb"
+            ? (v.equipment === "Dumbbells" ? "+5 lb/hand" : "+5 lb")
+            : (v.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg");
           var overloadHTML = overload
             ? '<div class="overload-banner">' +
                 '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' +
@@ -14221,7 +14616,7 @@
                   : '<button type="button" data-action="manual-card-rest" data-sec="' + scaledRest + '" data-label="' + esc(v.name) + '" class="rx-pill glass-well is-rest">' + scaledRest + 's rest</button>') +
                 '<span class="rx-pill glass-well">' + esc(ex.rir) + '</span>' +
                 (showPlatesBtn
-                  ? '<button type="button" data-action="jump-plates" data-kg="' + esc(seedKg || "60") + '" data-equip="' + esc(v.equipment) + '" data-name="' + esc(v.name) + '" class="rx-pill is-tool">Plates</button>'
+                  ? '<button type="button" data-action="jump-plates" data-kg="' + esc(seedKg || "60") + '" data-unit="' + effUnit + '" data-equip="' + esc(v.equipment) + '" data-name="' + esc(v.name) + '" class="rx-pill is-tool">Plates</button>'
                   : '') +
                 (isFeatureVisible("exerciseNotes")
                   ? '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="rx-pill is-tool ' + (noteText ? "has-note" : "") + '">' + (noteText ? "Note ✓" : "+ Note") + '</button>'
@@ -14335,7 +14730,7 @@
 
             '<div class="finish-footer"' + (!showLissBody ? ' style="border-top:0;padding-top:0;margin-top:0;"' : '') + '>' +
               '<div class="finish-meta tabular">' +
-                '<span><strong id="footer-sets-count" style="color:#ffffff;">' + st.done + ' / ' + st.total + '</strong><span id="footer-sets-word">' + (st.total === 1 ? ' set completed' : ' sets completed') + '</span><span id="footer-vol-count">' + (st.vol > 0 ? ' • ' + st.vol.toLocaleString() + ' kg' : '') + '</span></span>' +
+                '<span><strong id="footer-sets-count" style="color:#ffffff;">' + st.done + ' / ' + st.total + '</strong><span id="footer-sets-word">' + (st.total === 1 ? ' set completed' : ' sets completed') + '</span><span id="footer-vol-count">' + (st.vol > 0 ? ' • ' + formatSessionTonnage(st.vol) : '') + '</span></span>' +
                 '<span>Up Next: <strong style="color:#ffffff;">' + esc(nxtWk.shortTitle) + ' →</strong></span>' +
               '</div>' +
               '<button id="finish-session-btn" type="button" data-action="finish-session" class="' + (st.done === 0 ? "is-empty-disabled" : "") + '" aria-disabled="' + (st.done === 0 ? "true" : "false") + '">' +
@@ -14461,7 +14856,7 @@
             .replace("Pull ", "Pl")
             .replace("Legs ", "Lg")
             .slice(0, 6);
-          var kLbl = ton >= 1000 ? (ton / 1000).toFixed(1) + "t" : ton + "";
+          var kLbl = formatCompactTonnageInGlobalUnit(ton, 1000, "");
           return (
             '<g>' +
               '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="6" fill="' + fill + '" fill-opacity="0.78" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>' +
@@ -16148,7 +16543,7 @@
         var an = computeAnalytics(statsFilterDays);
         var fIdx = statsFilterDays === 0 ? 0 : (statsFilterDays === 30 ? 1 : 2);
         var goalPct = Math.min(100, Math.round((an.thisWeekCount / Math.max(1, state.weeklyGoal)) * 100));
-        var tonFmt = an.totalTonnage >= 10000 ? (an.totalTonnage / 1000).toFixed(1) + " t" : an.totalTonnage.toLocaleString() + " kg";
+        var tonFmt = formatCompactTonnageInGlobalUnit(an.totalTonnage, 10000, " ");
 
         var presentLiftCycleMap = {};
         an.liftBoard.forEach(function (l) { presentLiftCycleMap[normalizeCycleId(l.cycleId)] = 1; });
@@ -16264,7 +16659,7 @@
                 '<div class="kpi-tile vibrancy-tile">' +
                   '<span class="kpi-label">Volume Lifted</span>' +
                   '<span class="kpi-val">' + esc(tonFmt) + '</span>' +
-                  '<span class="kpi-foot">Avg ' + an.avgTonnage.toLocaleString() + ' kg • Best ' + an.bestTonnage.toLocaleString() + ' kg</span>' +
+                  '<span class="kpi-foot">Avg ' + esc(formatSessionTonnage(an.avgTonnage)) + ' • Best ' + esc(formatSessionTonnage(an.bestTonnage)) + '</span>' +
                 '</div>' +
                 '<div class="kpi-tile vibrancy-tile">' +
                   '<span class="kpi-label">Overloads &amp; PRs</span>' +
@@ -16325,10 +16720,10 @@
                         '<div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:5px;">' +
                           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
                             '<strong class="truncate" style="font-size:13px;color:#ffffff;">' + esc(l.name) + '</strong>' +
-                            '<span style="font-size:12.5px;font-weight:800;color:var(--accent-hex);flex-shrink:0;">' + (l.e1rm > 0 ? l.e1rm + " kg e1RM" : "Bodyweight") + '</span>' +
+                            '<span style="font-size:12.5px;font-weight:800;color:var(--accent-hex);flex-shrink:0;">' + (l.e1rm > 0 ? esc(formatE1rmInUnit(l.e1rm, l.unit, false) + " e1RM") : "Bodyweight") + '</span>' +
                           '</div>' +
                           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#cbd5e1;">' +
-                            '<span>Best: <strong>' + (l.bestKg ? l.bestKg + " kg" : "BW") + ' × ' + l.bestReps + '</strong> (' + esc(l.workoutTitle) + ')</span>' +
+                            '<span>Best: <strong>' + (l.bestKg ? esc(formatKgAmountInUnit(l.bestKg, l.unit, false)) : "BW") + ' × ' + l.bestReps + '</strong> (' + esc(l.workoutTitle) + ')</span>' +
                             '<span style="color:' + (l.ready ? "#6ee7b7" : "#94a3b8") + ';font-weight:700;">' + esc(l.nextAction) + '</span>' +
                           '</div>' +
                           '<div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">' +
@@ -16449,7 +16844,7 @@
                             '<button type="button" data-action="delete-history" data-id="' + esc(String(h.id)) + '" aria-label="Delete ' + esc(h.workoutName || h.workoutId) + ' session" class="glass-pill" style="height:25px;min-width:25px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:800;color:#94a3b8;">×</button>' +
                           '</div>' +
                         '</div>' +
-                        '<div style="font-size:11.5px;color:#e2e8f0;">Sets: <strong>' + h.completedSets + '/' + h.totalSets + '</strong> • Volume: <strong style="color:var(--accent-hex);">' + (h.tonnageKg || 0).toLocaleString() + ' kg</strong> • ' + (h.lissCompleted ? (resolveHistoryLissName(h) ? ('Zone 2 LISS (' + esc(resolveHistoryLissName(h)) + ') ✓') : "Zone 2 LISS ✓") : "No LISS") + '</div>' +
+                        '<div style="font-size:11.5px;color:#e2e8f0;">Sets: <strong>' + h.completedSets + '/' + h.totalSets + '</strong> • Volume: <strong style="color:var(--accent-hex);">' + esc(formatSessionTonnage(h.tonnageKg || 0)) + '</strong> • ' + (h.lissCompleted ? (resolveHistoryLissName(h) ? ('Zone 2 LISS (' + esc(resolveHistoryLissName(h)) + ') ✓') : "Zone 2 LISS ✓") : "No LISS") + '</div>' +
                         (exSummary ? '<div class="logbook-ex-breakdown" style="font-size:10.5px;line-height:1.42;color:rgba(203,213,225,0.86);">' + esc(exSummary) + '</div>' : '') +
                         (h.overloads && h.overloads.length ? '<div style="font-size:10.5px;color:#a7f3d0;">Overload Unlocked: ' + esc(h.overloads.join(", ")) + '</div>' : '') +
                       '</div>'
@@ -16465,18 +16860,26 @@
       // =====================================================================
       // 5C. TOOLS TAB — STATS, PLATE, 1RM, INTERVALS, PACE/ERG, HR ZONES & MERGED BODY/PROFILE
       // =====================================================================
-      function derivePlateCalculatorMessage(targetKg, barKg, pb) {
-        if (targetKg > 0 && pb && pb.belowBar) {
-          return "Target (" + targetKg + " kg) is lighter than the selected " + barKg + " kg bar — choose a lighter bar or 0 kg Sled.";
+      function derivePlateCalculatorMessage(targetVal, barVal, pb, unitOpt) {
+        var u = unitOpt === "lb" ? "lb" : "kg";
+        var smallestPlate = u === "lb" ? "2.5 lb plates" : "1.25 kg micro-plates";
+        if (targetVal > 0 && pb && pb.belowBar) {
+          return "Target (" + targetVal + " " + u + ") is lighter than the selected " + barVal + " " + u + " bar — choose a lighter bar or 0 " + u + " Sled.";
         }
         if (pb && pb.remainder > 0) {
-          return "Closest loadable weight with 1.25 kg micro-plates is " + pb.loadedTotal + " kg (+" + pb.remainder + " kg unloaded).";
+          return "Closest loadable weight with " + smallestPlate + " is " + pb.loadedTotal + " " + u + " (+" + pb.remainder + " " + u + " unloaded).";
         }
         return "";
       }
 
       function buildToolsPlatePieces() {
-        var pb = computePlateBreakdown(plateTargetKg, state.barWeightKg);
+        var pUnit = resolvePlateCalculatorUnit();
+        var curTarget = plateTargetKg > 0
+          ? (pUnit === "lb" ? kgNumToLbDisplayNum(plateTargetKg) : (Math.round(plateTargetKg * 100) / 100))
+          : 0;
+        var curBar = pUnit === "lb" ? (Number(state.barWeightLb) >= 0 ? state.barWeightLb : 45) : state.barWeightKg;
+        var rampRound = pUnit === "lb" ? 5 : 2.5;
+        var pb = computePlateBreakdown(curTarget, curBar, pUnit);
         var discsHTML = pb.perSide.length
           ? pb.perSide.map(function (p) {
               return '<div class="plate-disc" style="background:' + p.color + ';height:' + p.h + 'px;width:' + p.w + 'px;">' + p.kg + '</div>';
@@ -16486,35 +16889,38 @@
         var plateSummary = {};
         pb.perSide.forEach(function (p) { plateSummary[p.kg] = (plateSummary[p.kg] || 0) + 1; });
         var platePills = Object.keys(plateSummary).sort(function (a, b) { return parseFloat(b) - parseFloat(a); }).map(function (k) {
-          return '<span class="rx-pill glass-btn-accent">' + plateSummary[k] + ' × ' + k + ' kg</span>';
+          return '<span class="rx-pill glass-btn-accent">' + plateSummary[k] + ' × ' + k + ' ' + pUnit + '</span>';
         }).join("");
 
         var pillsRowInner =
           '<span style="font-size:11px;font-weight:700;color:#94a3b8;">Per side:</span>' +
           (platePills || '<span style="font-size:11.5px;color:#cbd5e1;">No plates required</span>') +
-          (pb.remainder > 0 ? '<span class="mini-tag is-alt">Unloaded +' + pb.remainder + ' kg</span>' : '');
+          (pb.remainder > 0 ? '<span class="mini-tag is-alt">Unloaded +' + pb.remainder + ' ' + pUnit + '</span>' : '');
 
-        var derivedMsg = plateInputNotice || derivePlateCalculatorMessage(plateTargetKg, state.barWeightKg, pb);
+        var derivedMsg = plateInputNotice || derivePlateCalculatorMessage(curTarget, curBar, pb, pUnit);
         var derivedHTML = derivedMsg
           ? '<div class="derived-inline-msg" role="status">' + esc(derivedMsg) + '</div>'
           : '';
 
         var ramps = [0.5, 0.7, 0.85].map(function (pct, rIdx) {
           var reps = rIdx === 0 ? 8 : (rIdx === 1 ? 4 : 2);
-          var rawW = Math.max(state.barWeightKg, Math.round((plateTargetKg * pct) / 2.5) * 2.5);
-          var rPb = computePlateBreakdown(rawW, state.barWeightKg);
+          var rawW = Math.max(curBar, Math.round((curTarget * pct) / rampRound) * rampRound);
+          var rPb = computePlateBreakdown(rawW, curBar, pUnit);
           var sideStr = rPb.perSide.length ? rPb.perSide.map(function (x) { return x.kg; }).join(" + ") + " /side" : "Empty bar";
           return (
             '<div class="glass-well tabular" style="padding:8px 11px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;">' +
-              '<span><strong>' + Math.round(pct * 100) + '%</strong> • ' + rawW + ' kg × ' + reps + '</span>' +
+              '<span><strong>' + Math.round(pct * 100) + '%</strong> • ' + rawW + ' ' + pUnit + ' × ' + reps + '</span>' +
               '<span style="color:var(--accent-hex);font-weight:700;">' + esc(sideStr) + '</span>' +
             '</div>'
           );
         }).join("");
 
         return {
+          unit: pUnit,
+          targetVal: curTarget,
+          barVal: curBar,
           pb: pb,
-          totalText: "Total " + pb.loadedTotal + " kg",
+          totalText: "Total " + pb.loadedTotal + " " + pUnit,
           stageInner: '<div class="bar-sleeve"></div><div class="bar-collar"></div>' + discsHTML,
           pillsRowInner: pillsRowInner,
           derivedHTML: derivedHTML,
@@ -16523,6 +16929,7 @@
       }
 
       function buildToolsOrmPieces() {
+        var ormUnit = resolveGlobalUnitSystem();
         var epley = calcE1RM(ormWeightKg, ormReps);
         var avg1rm = 0;
         if (ormWeightKg > 0 && ormReps > 0) {
@@ -16535,6 +16942,9 @@
             avg1rm = epley;
           }
         }
+        var avgDispNum = avg1rm > 0
+          ? (ormUnit === "lb" ? kgNumToLbDisplayNum(avg1rm) : (Math.round(avg1rm * 10) / 10))
+          : 0;
         var pctRows = [
           { pct: 100, reps: "1RM" },
           { pct: 92, reps: "3RM" },
@@ -16545,11 +16955,16 @@
           { pct: 60, reps: "15RM" },
           { pct: 50, reps: "Warm-up" }
         ].map(function (row) {
-          var load = avg1rm > 0 ? (Math.round((avg1rm * (row.pct / 100)) / 0.5) * 0.5) : 0;
+          var load = 0;
+          if (avgDispNum > 0) {
+            load = row.pct === 100
+              ? avgDispNum
+              : (Math.round((avgDispNum * (row.pct / 100)) / 0.5) * 0.5);
+          }
           return (
             '<div class="glass-well tabular" style="padding:8px 10px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;">' +
               '<span style="color:#94a3b8;font-weight:700;">' + row.pct + '% (' + row.reps + ')</span>' +
-              '<strong style="color:#ffffff;">' + (load > 0 ? load + " kg" : "—") + '</strong>' +
+              '<strong style="color:#ffffff;">' + (load > 0 ? formatCleanWithCommas(load) + " " + ormUnit : "—") + '</strong>' +
             '</div>'
           );
         }).join("");
@@ -16557,8 +16972,9 @@
           ? '<div id="tool-orm-limit-msg" class="derived-inline-msg" role="status">' + esc(ormInputNotice) + '</div>'
           : '';
         return {
+          unit: ormUnit,
           avg1rm: avg1rm,
-          pillText: avg1rm > 0 ? (avg1rm + " kg 1RM") : "Enter set",
+          pillText: avgDispNum > 0 ? (formatCleanWithCommas(avgDispNum) + " " + ormUnit + " 1RM") : "Enter set",
           pctRows: pctRows,
           noticeHTML: ormNoticeHTML
         };
@@ -16916,24 +17332,30 @@
           return;
         }
 
-        var barOpts = [20, 15, 10, 0];
-        var barIdx = Math.max(0, barOpts.indexOf(state.barWeightKg));
         var platePieces = buildToolsPlatePieces();
+        var isPlateLb = platePieces.unit === "lb";
+        var barOpts = isPlateLb ? [45, 35, 25, 0] : [20, 15, 10, 0];
+        var barIdx = Math.max(0, barOpts.indexOf(platePieces.barVal));
         var ormPieces = buildToolsOrmPieces();
         var tPrefs = ensureToolPrefs();
 
         var bLog = Array.isArray(state.bodyLog) ? state.bodyLog : [];
+        var bodyDispUnit = resolveGlobalUnitSystem();
         var latestBody = bLog[0] || null;
         var oldestBody = bLog.length > 1 ? bLog[bLog.length - 1] : null;
         var recompDeltaHTML = "";
         if (latestBody && oldestBody) {
-          var dW = (latestBody.weightKg && oldestBody.weightKg) ? Math.round((latestBody.weightKg - oldestBody.weightKg) * 10) / 10 : null;
+          var dW = (latestBody.weightKg && oldestBody.weightKg)
+            ? (bodyDispUnit === "lb"
+                ? (Math.round((kgNumToLbDisplayNum(latestBody.weightKg) - kgNumToLbDisplayNum(oldestBody.weightKg)) * 10) / 10)
+                : (Math.round((latestBody.weightKg - oldestBody.weightKg) * 10) / 10))
+            : null;
           var dWaist = (latestBody.waistCm && oldestBody.waistCm) ? Math.round((latestBody.waistCm - oldestBody.waistCm) * 10) / 10 : null;
           if (dW !== null || dWaist !== null) {
             recompDeltaHTML =
               '<div class="overload-banner tabular" style="margin-top:2px;">' +
                 '<span><strong>Recomp Delta:</strong> ' +
-                  (dW !== null ? 'Weight ' + (dW > 0 ? "+" : "") + dW + ' kg' : '') +
+                  (dW !== null ? 'Weight ' + (dW > 0 ? "+" : "") + formatCleanNumber(dW) + ' ' + bodyDispUnit : '') +
                   (dW !== null && dWaist !== null ? ' • ' : '') +
                   (dWaist !== null ? 'Waist ' + (dWaist > 0 ? "+" : "") + dWaist + ' cm' : '') +
                 '</span>' +
@@ -16943,9 +17365,12 @@
 
         if (toolsPage === "menu") {
           var an = computeAnalytics(0);
-          var tonShort = an.totalTonnage >= 1000 ? (an.totalTonnage / 1000).toFixed(1) + "t" : an.totalTonnage + " kg";
+          var tonShort = formatCompactTonnageInGlobalUnit(an.totalTonnage, 1000, "");
           var statsSub = plural(an.sessions, "session") + " • " + tonShort + " • " + an.thisWeekCount + "/" + state.weeklyGoal + " this week";
-          var plateSub = state.barWeightKg + " kg bar • target " + plateTargetKg + " kg";
+          var menuPlateUnit = resolvePlateCalculatorUnit();
+          var menuPlateBar = menuPlateUnit === "lb" ? (Number(state.barWeightLb) >= 0 ? state.barWeightLb : 45) : state.barWeightKg;
+          var menuPlateTarget = plateTargetKg > 0 ? formatKgValueInUnit(plateTargetKg, menuPlateUnit) : "0";
+          var plateSub = menuPlateBar + " " + menuPlateUnit + " bar • target " + menuPlateTarget + " " + menuPlateUnit;
           var ormSub = ormPieces.pillText;
           var ip = tPrefs.intervals;
           var intSub = ip.workSec + "s work / " + ip.restSec + "s rest × " + plural(ip.rounds, "round");
@@ -16956,7 +17381,7 @@
           var hrzSub = maxEstMenu ? ("Zone 2: " + Math.round(maxEstMenu * 0.60) + "–" + Math.round(maxEstMenu * 0.70) + " bpm • ceiling " + Math.round(maxEstMenu) + " bpm") : "Set birth year for 5 aerobic zones";
 
           var bpParts = [];
-          if (latestBody && latestBody.weightKg) bpParts.push(latestBody.weightKg + " kg");
+          if (latestBody && latestBody.weightKg) bpParts.push(formatKgAmountInUnit(latestBody.weightKg, bodyDispUnit, false));
           if (latestBody && latestBody.waistCm) bpParts.push(latestBody.waistCm + " cm waist");
           if (prof.heightCm !== null && prof.heightCm >= MIN_PROFILE_HEIGHT_CM && prof.heightCm <= MAX_PROFILE_HEIGHT_CM) bpParts.push(prof.heightCm + " cm");
           if (prof.birthYear !== null && prof.birthYear >= 1920 && prof.birthYear <= new Date().getFullYear() - 10) bpParts.push(String(prof.birthYear));
@@ -17068,18 +17493,18 @@
                   '<span class="section-cap">Bar / Sled Base Weight</span>' +
                   '<div class="seg-track" data-cols="4">' +
                     '<div class="seg-thumb" style="--idx:' + barIdx + ';"></div>' +
-                    '<button type="button" data-action="set-bar-kg" data-val="20" class="seg-btn ' + (barIdx === 0 ? "is-active" : "") + '">20 kg Bar</button>' +
-                    '<button type="button" data-action="set-bar-kg" data-val="15" class="seg-btn ' + (barIdx === 1 ? "is-active" : "") + '">15 kg Bar</button>' +
-                    '<button type="button" data-action="set-bar-kg" data-val="10" class="seg-btn ' + (barIdx === 2 ? "is-active" : "") + '">10 kg EZ</button>' +
-                    '<button type="button" data-action="set-bar-kg" data-val="0" class="seg-btn ' + (barIdx === 3 ? "is-active" : "") + '">0 kg Sled</button>' +
+                    '<button type="button" data-action="set-bar-kg" data-val="' + barOpts[0] + '" class="seg-btn ' + (barIdx === 0 ? "is-active" : "") + '">' + barOpts[0] + ' ' + platePieces.unit + ' Bar</button>' +
+                    '<button type="button" data-action="set-bar-kg" data-val="' + barOpts[1] + '" class="seg-btn ' + (barIdx === 1 ? "is-active" : "") + '">' + barOpts[1] + ' ' + platePieces.unit + ' Bar</button>' +
+                    '<button type="button" data-action="set-bar-kg" data-val="' + barOpts[2] + '" class="seg-btn ' + (barIdx === 2 ? "is-active" : "") + '">' + barOpts[2] + ' ' + platePieces.unit + ' EZ</button>' +
+                    '<button type="button" data-action="set-bar-kg" data-val="0" class="seg-btn ' + (barIdx === 3 ? "is-active" : "") + '">0 ' + platePieces.unit + ' Sled</button>' +
                   '</div>' +
                 '</div>' +
                 '<div style="display:flex;align-items:center;gap:7px;" class="tabular">' +
-                  '<button type="button" data-action="step-plate-kg" data-delta="-5" class="glass-pill" style="height:44px;min-width:44px;padding:0 11px;border-radius:12px;font-size:12px;font-weight:800;">-5</button>' +
-                  '<button type="button" data-action="step-plate-kg" data-delta="-2.5" class="glass-pill" style="height:44px;min-width:44px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:800;">-2.5</button>' +
-                  '<input id="tool-plate-input" type="text" inputmode="decimal" value="' + esc(String(plateTargetKg)) + '" class="glass-input" style="height:44px;font-size:16px;flex:1;" aria-label="Target Weight kg" />' +
-                  '<button type="button" data-action="step-plate-kg" data-delta="2.5" class="glass-pill" style="height:44px;min-width:44px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:800;">+2.5</button>' +
-                  '<button type="button" data-action="step-plate-kg" data-delta="5" class="glass-pill" style="height:44px;min-width:44px;padding:0 11px;border-radius:12px;font-size:12px;font-weight:800;">+5</button>' +
+                  '<button type="button" data-action="step-plate-kg" data-delta="' + (isPlateLb ? "-10" : "-5") + '" class="glass-pill" style="height:44px;min-width:44px;padding:0 11px;border-radius:12px;font-size:12px;font-weight:800;">' + (isPlateLb ? "-10" : "-5") + '</button>' +
+                  '<button type="button" data-action="step-plate-kg" data-delta="' + (isPlateLb ? "-5" : "-2.5") + '" class="glass-pill" style="height:44px;min-width:44px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:800;">' + (isPlateLb ? "-5" : "-2.5") + '</button>' +
+                  '<input id="tool-plate-input" type="text" inputmode="decimal" data-unit="' + platePieces.unit + '" value="' + esc(String(platePieces.targetVal)) + '" class="glass-input" style="height:44px;font-size:16px;flex:1;" aria-label="Target Weight ' + platePieces.unit + '" />' +
+                  '<button type="button" data-action="step-plate-kg" data-delta="' + (isPlateLb ? "5" : "2.5") + '" class="glass-pill" style="height:44px;min-width:44px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:800;">' + (isPlateLb ? "+5" : "+2.5") + '</button>' +
+                  '<button type="button" data-action="step-plate-kg" data-delta="' + (isPlateLb ? "10" : "5") + '" class="glass-pill" style="height:44px;min-width:44px;padding:0 11px;border-radius:12px;font-size:12px;font-weight:800;">' + (isPlateLb ? "+10" : "+5") + '</button>' +
                 '</div>' +
                 '<div id="tool-plate-derived-msg">' + platePieces.derivedHTML + '</div>' +
                 '<div id="tool-plate-stage" class="barbell-stage glass-well">' +
@@ -17111,8 +17536,8 @@
                 '</div>' +
                 '<div class="grid-2 tabular">' +
                   '<div>' +
-                    '<span class="section-cap">Weight (kg)</span>' +
-                    '<input id="tool-orm-kg" type="text" inputmode="decimal" value="' + esc(String(ormWeightKg)) + '" class="glass-input" style="min-height:44px;height:44px;" aria-label="1RM Calculator Weight kg" />' +
+                    '<span class="section-cap">Weight (' + ormPieces.unit + ')</span>' +
+                    '<input id="tool-orm-kg" type="text" inputmode="decimal" data-unit="' + ormPieces.unit + '" value="' + esc(ormWeightKg > 0 ? formatKgValueInUnit(ormWeightKg, ormPieces.unit) : "") + '" class="glass-input" style="min-height:44px;height:44px;" aria-label="1RM Calculator Weight ' + ormPieces.unit + '" />' +
                   '</div>' +
                   '<div>' +
                     '<span class="section-cap">Reps Performed</span>' +
@@ -17336,7 +17761,7 @@
                       bLog.slice(0, 6).map(function (b) {
                         return (
                           '<div class="glass-well tabular" style="padding:6px 8px 6px 12px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">' +
-                            '<span><strong>' + esc(formatShortDate(b.date)) + '</strong> • ' + (b.weightKg ? b.weightKg + " kg" : "—") + (b.waistCm ? " • " + b.waistCm + " cm waist" : "") + '</span>' +
+                            '<span><strong>' + esc(formatShortDate(b.date)) + '</strong> • ' + (b.weightKg ? esc(formatKgAmountInUnit(b.weightKg, bodyDispUnit, false)) : "—") + (b.waistCm ? " • " + b.waistCm + " cm waist" : "") + '</span>' +
                             '<button type="button" data-action="del-body-log" data-id="' + esc(String(b.id)) + '" aria-label="Delete check-in" class="glass-pill cardio-del-btn">×</button>' +
                           '</div>'
                         );
@@ -17765,6 +18190,15 @@
                 '<div>' +
                   '<span class="studio-kicker">Programming &amp; Timers</span>' +
                   '<h2 class="studio-title">Training &amp; Rest</h2>' +
+                '</div>' +
+
+                '<div>' +
+                  '<span class="section-cap">Units</span>' +
+                  '<div class="seg-track" data-cols="2">' +
+                    '<div class="seg-thumb" style="--idx:' + (state.unitSystem === "lb" ? 1 : 0) + ';"></div>' +
+                    '<button type="button" data-action="set-unit-system" data-val="kg" aria-pressed="' + (state.unitSystem !== "lb" ? "true" : "false") + '" class="seg-btn ' + (state.unitSystem !== "lb" ? "is-active" : "") + '">Kilograms</button>' +
+                    '<button type="button" data-action="set-unit-system" data-val="lb" aria-pressed="' + (state.unitSystem === "lb" ? "true" : "false") + '" class="seg-btn ' + (state.unitSystem === "lb" ? "is-active" : "") + '">Pounds</button>' +
+                  '</div>' +
                 '</div>' +
 
                 '<div>' +
@@ -18564,7 +18998,8 @@
         var plottable = isBodyweightMode ? chronEntries.slice() : loadedEntries.slice();
         var skippedNoWeightCount = (!isBodyweightMode && chronEntries.length > 0) ? zeroLoadEntries.length : 0;
 
-        // Chronological PR detection across all plottable sessions (first session never gets a PR marker)
+        var liftUnit = resolveEffectiveUnitByExerciseNameOrId(variantId, name);
+        // Chronological PR detection across all plottable sessions in canonical kg (first session never gets a PR marker)
         var runningBest = 0;
         for (var pi = 0; pi < plottable.length; pi++) {
           var pt = plottable[pi];
@@ -18578,7 +19013,7 @@
             pt.isPR = true;
             pt.prLabel = isBodyweightMode
               ? ("BW × " + pt.bestReps)
-              : (formatCleanNumber(pt.bestKg) + " × " + pt.bestReps + " • " + pt.e1rm.toFixed(1));
+              : (formatKgAmountInUnit(pt.bestKg, liftUnit, false) + " × " + pt.bestReps + " • " + formatE1rmInUnit(pt.e1rm, liftUnit, true));
           }
         }
 
@@ -18597,6 +19032,7 @@
           slotLabel: slotLabel,
           theme: theme,
           prescribedSets: prescribedSets,
+          unit: liftUnit,
           bestKg: topBestKg,
           bestReps: topBestReps,
           e1rm: topE1rm,
@@ -18613,7 +19049,7 @@
 
       function renderLiftProgressionChartSVG(data) {
         var splitHex = data.theme === "pull" ? "#38bdf8" : (data.theme === "legs" ? "#a78bfa" : "#34d399");
-        var unit = data.isBodyweightMode ? "reps" : "kg";
+        var unit = data.isBodyweightMode ? "reps" : (data.unit === "lb" ? "lb" : "kg");
         var pts = data.plotted;
         var n = pts.length;
         if (n === 0) return "";
@@ -18627,7 +19063,7 @@
           var single = pts[0];
           var cx1 = Math.round(padL + plotW / 2);
           var cy1 = Math.round(padT + plotH / 2);
-          var yLbl1 = (data.isBodyweightMode ? Math.round(single.yVal) : formatCleanNumber(single.yVal)) + " " + unit;
+          var yLbl1 = (data.isBodyweightMode ? (Math.round(single.yVal) + " reps") : formatKgAmountInUnit(single.yVal, unit, false));
           var dot1 = single.shiftMode
             ? '<circle class="chart-pt is-shift-pt" cx="' + cx1 + '" cy="' + cy1 + '" r="4.8" fill="#0b1220" stroke="#fbbf24" stroke-width="2.2" />'
             : '<circle class="chart-pt is-fresh-pt" cx="' + cx1 + '" cy="' + cy1 + '" r="4.6" fill="' + splitHex + '" stroke="#0b1220" stroke-width="1.5" />';
@@ -18675,8 +19111,8 @@
         var botGridY = valSpan > 1e-6 ? (padT + plotH) : Math.round(padT + plotH * 0.75);
         var topGridVal = valSpan > 1e-6 ? topAxis : (topAxis + (data.isBodyweightMode ? 1 : 2));
         var botGridVal = valSpan > 1e-6 ? botAxis : Math.max(0, botAxis - (data.isBodyweightMode ? 1 : 2));
-        var topLbl = (data.isBodyweightMode ? Math.round(topGridVal) : formatCleanNumber(topGridVal)) + " " + unit;
-        var botLbl = (data.isBodyweightMode ? Math.round(botGridVal) : formatCleanNumber(botGridVal)) + " " + unit;
+        var topLbl = data.isBodyweightMode ? (Math.round(topGridVal) + " reps") : formatKgAmountInUnit(topGridVal, unit, false);
+        var botLbl = data.isBodyweightMode ? (Math.round(botGridVal) + " reps") : formatKgAmountInUnit(botGridVal, unit, false);
 
         var dateIndices = n === 2 ? [0, 1] : [0, Math.floor((n - 1) / 2), n - 1];
         var dateLabelsHTML = dateIndices.map(function (di, posIdx) {
@@ -18792,7 +19228,7 @@
             shortTitle: shortTitle,
             dateText: formatCycleDayDate(h && h.timestamp),
             tonnageKg: ton,
-            tonnageText: formatCommaInt(ton) + " kg",
+            tonnageText: formatSessionTonnage(ton),
             shiftMode: !!(h && h.shiftMode)
           };
         });
@@ -18828,10 +19264,11 @@
             var bMeta = BUILTIN_VARIANT_META[d.variantId] || findAddedExerciseMetaById(d.variantId);
             var exName = String(d.name || (bMeta && bMeta.name) || d.variantId);
             if (!blockBestByKey[key]) {
-              blockBestByKey[key] = { key: key, name: exName, e1rm: e1, order: orderSeq++ };
+              blockBestByKey[key] = { key: key, variantId: d.variantId, name: exName, e1rm: e1, order: orderSeq++ };
             } else if (e1 > blockBestByKey[key].e1rm) {
               blockBestByKey[key].e1rm = e1;
               blockBestByKey[key].name = exName;
+              blockBestByKey[key].variantId = d.variantId;
             }
           });
         });
@@ -18843,6 +19280,7 @@
           var cand = blockBestByKey[key];
           if (cand.e1rm > prevBest + 1e-6) {
             prHits.push({
+              variantId: cand.variantId || "",
               name: cand.name,
               e1rm: cand.e1rm,
               gain: cand.e1rm - prevBest,
@@ -18860,18 +19298,22 @@
           var failLim = actCycMeta.progression.failLimit || 3;
           Object.keys(actCycMeta.progression.lifts).forEach(function (lk) {
             var lMeta = actCycMeta.progression.lifts[lk];
+            var rlUnit = resolveEffectiveUnitForProgressionLift(actCycNorm, lk);
             var stEntry = rotStored && rotStored[lk];
-            var ld = stEntry && Number(stEntry.load) > 0 ? roundToHalfKg(stEntry.load) : 0;
+            var ld = stEntry && Number(stEntry.load) > 0
+              ? (rlUnit === "lb" ? (Math.round(Number(stEntry.load) * 10000) / 10000) : roundToHalfKg(stEntry.load))
+              : 0;
             var fl = stEntry ? (parseInt(stEntry.fails, 10) || 0) : 0;
             if (ld <= 0) {
               var seededE1 = findBestE1rmForProgressionLift(actCycNorm, lk);
-              if (seededE1 > 0) ld = roundTo2p5Kg(seededE1 * 0.9);
+              if (seededE1 > 0) ld = rlUnit === "lb" ? roundTo2p5LbInKg(seededE1 * 0.9) : roundTo2p5Kg(seededE1 * 0.9);
             }
             rotationLoads.push({
               liftKey: lk,
               label: lMeta.label,
               load: ld,
               step: Number(lMeta.step) || 2.5,
+              unit: rlUnit,
               fails: fl,
               failLimit: failLim
             });
@@ -18883,7 +19325,7 @@
         return {
           isRotation: isRotation,
           heading: heading,
-          subtitle: subPrefix + countLbl + " · " + formatCommaInt(totalTonnage) + " kg",
+          subtitle: subPrefix + countLbl + " · " + formatSessionTonnage(totalTonnage),
           sessions: sessionRows,
           rotationLoads: rotationLoads,
           prsShown: prHits.slice(0, 4),
@@ -19346,8 +19788,11 @@
           var rowsHTML = cardioPreviewBlock + pci.items.map(function (it, idx) {
             var badgeTxt = it.confidence === "confident" ? "Confident" : (it.confidence === "unsure" ? "Check match" : "Unmatched");
             var badgeColor = it.confidence === "confident" ? "#6ee7b7" : (it.confidence === "unsure" ? "#fcd34d" : "#fda4af");
+            var csvPreviewUnit = it.selectedVariantId
+              ? resolveEffectiveUnitByVariantId(it.selectedVariantId)
+              : resolveEffectiveUnitByExerciseNameOrId("", it.rawName);
             var setPreview = it.sets.map(function (s) {
-              return (s.kg ? s.kg + "kg" : "BW") + "×" + (s.reps || "?");
+              return (s.kg ? formatKgAmountInUnit(s.kg, csvPreviewUnit, false) : "BW") + " × " + (s.reps || "?");
             }).join(", ");
             var outcome = evaluateCsvItemWriteOutcome(it, pol);
             return (
@@ -19518,7 +19963,8 @@
           } else {
             prsInnerHTML =
               cData.prsShown.map(function (pr) {
-                var prLine = pr.name + " · " + Number(pr.e1rm).toFixed(1) + " kg e1RM";
+                var prUnit = resolveEffectiveUnitByExerciseNameOrId(pr.variantId, pr.name);
+                var prLine = pr.name + " · " + formatE1rmInUnit(pr.e1rm, prUnit, true) + " e1RM";
                 return (
                   '<div class="glass-well cycle-pr-row">' +
                     '<span style="font-weight:700;color:#ffffff;">' + esc(prLine) + '</span>' +
@@ -19543,11 +19989,14 @@
               '<div id="cycle-rotation-loads" class="cycle-summary-section tabular">' +
                 '<span class="section-cap" style="margin-bottom:0;">Next Pass Working Loads</span>' +
                 cData.rotationLoads.map(function (rl) {
+                  var rlU = rl.unit === "lb" ? "lb" : "kg";
+                  var rlStepTxt = formatProgressionStepInUnit(rl.step, rlU);
+                  var rlLoadTxt = rl.load > 0 ? formatKgValueInUnit(rl.load, rlU) : "0";
                   var rightTxt = rl.load > 0
                     ? (rl.fails > 0
-                        ? (formatCleanNumber(rl.load) + " kg · Retry " + rl.fails + "/" + rl.failLimit)
-                        : (formatCleanNumber(rl.load) + " kg (+" + formatCleanNumber(rl.step) + " kg)"))
-                    : ("+" + formatCleanNumber(rl.step) + " kg on first pass");
+                        ? (rlLoadTxt + " " + rlU + " · Retry " + rl.fails + "/" + rl.failLimit)
+                        : (rlLoadTxt + " " + rlU + " (+" + rlStepTxt + " " + rlU + ")"))
+                    : ("+" + rlStepTxt + " " + rlU + " on first pass");
                   return (
                     '<div class="glass-well cycle-session-row">' +
                       '<span style="font-weight:700;color:#ffffff;">' + esc(rl.label) + '</span>' +
@@ -19602,8 +20051,9 @@
               closeBtnHTML("modal", "Close Progression Chart") +
             '</div>';
 
-          var bestSetTxt = (pData.bestKg > 0 ? (pData.bestKg + " kg") : "BW") + " × " + pData.bestReps;
-          var bestE1Txt = pData.e1rm > 0 ? (pData.e1rm + " kg e1RM") : "Bodyweight";
+          var pLiftU = pData.unit === "lb" ? "lb" : "kg";
+          var bestSetTxt = (pData.bestKg > 0 ? formatKgAmountInUnit(pData.bestKg, pLiftU, false) : "BW") + " × " + pData.bestReps;
+          var bestE1Txt = pData.e1rm > 0 ? (formatE1rmInUnit(pData.e1rm, pLiftU, false) + " e1RM") : "Bodyweight";
           var sessCntTxt = pData.totalSessions === 1 ? "1 session" : (pData.totalSessions + " sessions");
           var sinceTxt = pData.lastSessionTs ? formatSinceLastSession(pData.lastSessionTs) : "—";
 
@@ -19647,8 +20097,8 @@
             ? '<div style="display:flex;flex-direction:column;gap:5px;" class="tabular">' +
                 '<span class="section-cap" style="margin-bottom:1px;">Recent Sessions</span>' +
                 pData.recentFive.map(function (s) {
-                  var setStr = (s.bestKg > 0 ? (formatCleanNumber(s.bestKg) + " kg") : "BW") + " × " + s.bestReps;
-                  var e1Str = s.e1rm > 0 ? (s.e1rm.toFixed(1) + " kg e1RM") : "Bodyweight";
+                  var setStr = (s.bestKg > 0 ? formatKgAmountInUnit(s.bestKg, pLiftU, false) : "BW") + " × " + s.bestReps;
+                  var e1Str = s.e1rm > 0 ? (formatE1rmInUnit(s.e1rm, pLiftU, true) + " e1RM") : "Bodyweight";
                   var setsCountStr = s.setsDone < s.prescribedSets
                     ? (s.setsDone + " of " + plural(s.prescribedSets, "set"))
                     : formatSetCountText(s.setsDone);
@@ -19910,6 +20360,8 @@
           var editProgEff = resolveEffectiveLiftProgression(state.activeCycle, wk.id, editEx, editCurV);
           if (!editExerciseDraft || editExerciseDraft.slotId !== editEx.slotId || editExerciseDraft.workoutId !== wk.id) {
             editModalMode = "edit";
+            var initUnitOvr = normalizeVariantUnitOverride(editCurV.unit);
+            var initEffU = initUnitOvr || resolveGlobalUnitSystem();
             editExerciseDraft = {
               workoutId: wk.id,
               slotId: editEx.slotId,
@@ -19917,6 +20369,7 @@
               origName: editCurV.name,
               name: editCurV.name,
               equipment: VALID_ADDED_EQUIP.indexOf(editCurV.equipment) >= 0 ? editCurV.equipment : "Dumbbells",
+              unit: initUnitOvr,
               sets: String(editEx.sets),
               repsText: editCurV.repsText,
               restSec: String(editEx.restSec),
@@ -19927,8 +20380,8 @@
               progMode: editProgEff ? editProgEff.mode : "",
               progLiftKey: editProgEff ? editProgEff.liftKey : "",
               progLiftLabel: editProgEff ? editProgEff.liftLabel : "",
-              progLoad: (editProgEff && editProgEff.mode === "linear" && editProgEff.load > 0) ? String(editProgEff.load) : "",
-              progTm: (editProgEff && editProgEff.mode === "wave" && editProgEff.tm > 0) ? String(editProgEff.tm) : "",
+              progLoad: (editProgEff && editProgEff.mode === "linear" && editProgEff.load > 0) ? formatKgValueInUnit(editProgEff.load, initEffU) : "",
+              progTm: (editProgEff && editProgEff.mode === "wave" && editProgEff.tm > 0) ? formatKgValueInUnit(editProgEff.tm, initEffU) : "",
               progWeek: (editProgEff && editProgEff.mode === "wave") ? String(editProgEff.week || 1) : "1"
             };
           }
@@ -19949,10 +20402,17 @@
               closeBtnHTML("modal", "Close Edit Exercise") +
             '</div>';
 
+          var draftUnitOvr = normalizeVariantUnitOverride(editExerciseDraft.unit);
+          var draftGlobalU = resolveGlobalUnitSystem();
+          var draftEffUnit = draftUnitOvr || draftGlobalU;
+          var edUnitOpts =
+            '<option value=""' + (draftUnitOvr === "" ? " selected" : "") + '>Default (' + draftGlobalU + ')</option>' +
+            '<option value="kg"' + (draftUnitOvr === "kg" ? " selected" : "") + '>kg</option>' +
+            '<option value="lb"' + (draftUnitOvr === "lb" ? " selected" : "") + '>lb</option>';
+
           body.innerHTML =
             '<div class="add-ex-form">' +
               '<p id="edit-ex-scope-line" style="margin:0;font-size:11.5px;line-height:1.44;color:#cbd5e1;">Sets and rest apply to the whole slot. Name, equipment and reps apply to this exercise.</p>' +
-              '<div id="edit-ex-val-msg">' + (editExerciseValidationMessage() ? '<div class="derived-inline-msg" role="status">' + esc(editExerciseValidationMessage()) + '</div>' : '') + '</div>' +
               (isChangeMode
                 ? '<div class="glass-well" style="padding:9px 11px;border-radius:13px;font-size:11.5px;line-height:1.42;color:#bae6fd;">Replacing <strong style="color:#ffffff;">' + esc(editCurV.name) + '</strong> with a new exercise. Past history stays saved under ' + esc(editCurV.name) + '.</div>' +
                   '<div class="add-ex-photo-entry">' +
@@ -19973,6 +20433,7 @@
                   '<select id="edit-ex-equip" data-edit-ex-field="equipment" class="glass-input add-ex-input">' + edEqOpts + '</select>' +
                 '</div>' +
               '</div>' +
+              '<div id="edit-ex-val-msg">' + (editExerciseValidationMessage() ? '<div class="derived-inline-msg" role="status">' + esc(editExerciseValidationMessage()) + '</div>' : '') + '</div>' +
               '<div class="add-ex-rx-grid tabular">' +
                 '<div>' +
                   '<label class="add-ex-field-lbl" for="edit-ex-sets">Sets</label>' +
@@ -19991,9 +20452,15 @@
                   '<input id="edit-ex-rir" type="text" data-edit-ex-field="rir" class="glass-input add-ex-input is-center" value="' + esc(editExerciseDraft.rir) + '"' + (isChangeMode ? ' readonly style="opacity:0.62;"' : '') + ' />' +
                 '</div>' +
               '</div>' +
-              '<div>' +
-                '<label class="add-ex-field-lbl" for="edit-ex-target">Target</label>' +
-                '<input id="edit-ex-target" type="text" data-edit-ex-field="target" class="glass-input add-ex-input" placeholder="Muscle or movement focus" value="' + esc(editExerciseDraft.target) + '"' + (isChangeMode ? ' readonly style="opacity:0.62;"' : '') + ' />' +
+              '<div class="grid-2" style="grid-template-columns:1.35fr 1fr;">' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="edit-ex-target">Target</label>' +
+                  '<input id="edit-ex-target" type="text" data-edit-ex-field="target" class="glass-input add-ex-input" placeholder="Muscle or movement focus" value="' + esc(editExerciseDraft.target) + '"' + (isChangeMode ? ' readonly style="opacity:0.62;"' : '') + ' />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="add-ex-field-lbl" for="edit-ex-unit">Load Unit</label>' +
+                  '<select id="edit-ex-unit" aria-label="Load unit" data-edit-ex-field="unit" class="glass-input add-ex-input">' + edUnitOpts + '</select>' +
+                '</div>' +
               '</div>' +
               '<div>' +
                 '<label class="add-ex-field-lbl" for="edit-ex-cue">Cue</label>' +
@@ -20001,15 +20468,15 @@
               '</div>' +
               (!isChangeMode && editExerciseDraft.progMode === "linear"
                 ? '<div class="glass-well tabular" style="padding:10px 11px;border-radius:14px;display:flex;flex-direction:column;gap:5px;">' +
-                    '<label class="add-ex-field-lbl" for="edit-ex-prog-load" style="margin:0;">Working Load (kg) · ' + esc(editExerciseDraft.progLiftLabel) + '</label>' +
-                    '<input id="edit-ex-prog-load" type="text" inputmode="decimal" data-edit-ex-field="progLoad" class="glass-input add-ex-input" placeholder="e.g. 80" value="' + esc(editExerciseDraft.progLoad || "") + '" />' +
+                    '<label id="edit-ex-prog-load-lbl" class="add-ex-field-lbl" for="edit-ex-prog-load" style="margin:0;">Working Load (' + draftEffUnit + ') · ' + esc(editExerciseDraft.progLiftLabel) + '</label>' +
+                    '<input id="edit-ex-prog-load" type="text" inputmode="decimal" data-unit="' + draftEffUnit + '" data-edit-ex-field="progLoad" class="glass-input add-ex-input" placeholder="' + (draftEffUnit === "lb" ? "e.g. 185" : "e.g. 80") + '" value="' + esc(editExerciseDraft.progLoad || "") + '" />' +
                   '</div>'
                 : '') +
               (!isChangeMode && editExerciseDraft.progMode === "wave"
                 ? '<div class="glass-well tabular" style="padding:10px 11px;border-radius:14px;display:grid;grid-template-columns:1fr 1.25fr;gap:8px;">' +
                     '<div>' +
-                      '<label class="add-ex-field-lbl" for="edit-ex-prog-tm">Training Max (kg)</label>' +
-                      '<input id="edit-ex-prog-tm" type="text" inputmode="decimal" data-edit-ex-field="progTm" class="glass-input add-ex-input" placeholder="e.g. 100" value="' + esc(editExerciseDraft.progTm || "") + '" />' +
+                      '<label id="edit-ex-prog-tm-lbl" class="add-ex-field-lbl" for="edit-ex-prog-tm">Training Max (' + draftEffUnit + ')</label>' +
+                      '<input id="edit-ex-prog-tm" type="text" inputmode="decimal" data-unit="' + draftEffUnit + '" data-edit-ex-field="progTm" class="glass-input add-ex-input" placeholder="' + (draftEffUnit === "lb" ? "e.g. 225" : "e.g. 100") + '" value="' + esc(editExerciseDraft.progTm || "") + '" />' +
                     '</div>' +
                     '<div>' +
                       '<label class="add-ex-field-lbl" for="edit-ex-prog-week">Wave Week</label>' +
@@ -20101,7 +20568,7 @@
           body.innerHTML = VARIANT_KEYS.map(function (vKey) {
             var opt = ex.variants[vKey];
             var isSel = curV.mode === vKey;
-            var bmSum = getBenchmarkSummary(opt.id);
+            var bmSum = getBenchmarkSummary(opt.id, resolveEffectiveVariantUnit(opt));
             var lArr = Array.isArray(state.logs[opt.id]) ? state.logs[opt.id] : [];
             var dnCnt = lArr.filter(function (r) { return r && r.done; }).length;
             var metaTxt = dnCnt > 0
@@ -20167,7 +20634,8 @@
           var uncheckedCnt = Math.max(0, fSt.total - fSt.done);
           var lissDone = !!state.liss.doneByDay[wk.id];
           var perfLine = fSt.performed.map(function (p) {
-            return p.name + ": " + formatSetCountText(p.setsDone) + (p.tonnageKg > 0 ? " (" + p.tonnageKg.toLocaleString() + " kg)" : "");
+            var pUnit = resolveEffectiveVariantUnit(p.variant);
+            return p.name + ": " + formatSetCountText(p.setsDone) + (p.tonnageKg > 0 ? " (" + formatKgAmountInUnit(p.tonnageKg, pUnit, true) + ")" : "");
           }).join(" • ");
           hdr.innerHTML =
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
@@ -20179,7 +20647,7 @@
             '</div>';
           body.innerHTML =
             '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
-              '<div>Logging <strong style="color:#ffffff;">' + fSt.done + ' / ' + plural(fSt.total, "set") + '</strong>' + (fSt.vol > 0 ? ' (<strong style="color:var(--accent-hex);">' + fSt.vol.toLocaleString() + ' kg</strong> volume)' : '') + ' • ' + (lissDone ? "Zone 2 LISS ✓" : "No LISS marked") + '.</div>' +
+              '<div>Logging <strong style="color:#ffffff;">' + fSt.done + ' / ' + plural(fSt.total, "set") + '</strong>' + (fSt.vol > 0 ? ' (<strong style="color:var(--accent-hex);">' + esc(formatSessionTonnage(fSt.vol)) + '</strong> volume)' : '') + ' • ' + (lissDone ? "Zone 2 LISS ✓" : "No LISS marked") + '.</div>' +
               (perfLine ? '<div id="finish-confirm-exercises" style="font-size:11px;color:rgba(226,232,240,0.88);">' + esc(perfLine) + '</div>' : '') +
               (uncheckedCnt > 0
                 ? '<div style="color:#fde68a;font-size:11.5px;font-weight:700;">' + uncheckedCnt + ' ' + (uncheckedCnt === 1 ? "set is" : "sets are") + ' still unchecked on this workout.</div>'
@@ -20294,16 +20762,19 @@
           var setDetails = [];
           var reviewLiftsSnapshot = [];
           candSt.performed.forEach(function (p) {
+            var revUnit = resolveEffectiveVariantUnit(p.variant);
             var doneStrings = (p.logs || []).slice(0, p.setsPrescribed).filter(function (s) { return s && s.done; }).map(function (s) {
-              var kTxt = (s.kg !== undefined && s.kg !== "") ? sanitizeKg(s.kg) : "BW";
+              var kClean = (s.kg !== undefined && s.kg !== "") ? sanitizeKg(s.kg) : "";
+              var kTxt = kClean !== "" ? formatKgAmountInUnit(kClean, revUnit, false) : "BW";
               var rTxt = (s.reps !== undefined && s.reps !== "") ? sanitizeReps(s.reps) : "?";
-              return kTxt + "x" + rTxt;
+              return kTxt + " x " + rTxt;
             });
             if (doneStrings.length) {
               reviewLiftsSnapshot.push({
                 name: sanitizeSnapshotField(p.name, 42),
+                unit: revUnit,
                 sets: doneStrings.slice(0, 8).join(", "),
-                e1rm: Number(p.e1rm) > 0 ? Math.round(Number(p.e1rm) * 10) / 10 : 0
+                e1rm: Number(p.e1rm) > 0 ? formatE1rmInUnit(p.e1rm, revUnit, true) : "BW"
               });
             }
             if (p.overload && unlocked.indexOf(p.name) < 0) {
@@ -21961,6 +22432,7 @@
           return;
         }
         if (act === "open-tools-page") {
+          if (btn.getAttribute("data-page") === "plate") { plateUnitOverride = ""; plateInputNotice = ""; }
           var tpg = btn.getAttribute("data-page") || "menu";
           if (tpg === "body") tpg = "profile";
           if (["stats", "plate", "orm", "intervals", "pace", "hrzones", "profile", "health"].indexOf(tpg) < 0) return;
@@ -22431,6 +22903,8 @@
           editModalMode = "edit";
           pendingEditConfirm = null;
           resetEditExerciseNotices();
+          var openUnitOvr = normalizeVariantUnitOverride(edCurV.unit);
+          var openEffU = openUnitOvr || resolveGlobalUnitSystem();
           editExerciseDraft = {
             workoutId: edWk.id,
             slotId: edEx.slotId,
@@ -22438,6 +22912,7 @@
             origName: edCurV.name,
             name: edCurV.name,
             equipment: VALID_ADDED_EQUIP.indexOf(edCurV.equipment) >= 0 ? edCurV.equipment : "Dumbbells",
+            unit: openUnitOvr,
             sets: String(edEx.sets),
             repsText: edCurV.repsText,
             restSec: String(edEx.restSec),
@@ -22448,8 +22923,8 @@
             progMode: edProg ? edProg.mode : "",
             progLiftKey: edProg ? edProg.liftKey : "",
             progLiftLabel: edProg ? edProg.liftLabel : "",
-            progLoad: (edProg && edProg.mode === "linear" && edProg.load > 0) ? String(edProg.load) : "",
-            progTm: (edProg && edProg.mode === "wave" && edProg.tm > 0) ? String(edProg.tm) : "",
+            progLoad: (edProg && edProg.mode === "linear" && edProg.load > 0) ? formatKgValueInUnit(edProg.load, openEffU) : "",
+            progTm: (edProg && edProg.mode === "wave" && edProg.tm > 0) ? formatKgValueInUnit(edProg.tm, openEffU) : "",
             progWeek: (edProg && edProg.mode === "wave") ? String(edProg.week || 1) : "1"
           };
           openModal("edit-exercise", edEx.slotId);
@@ -22464,7 +22939,8 @@
           var edValidationErr = deriveEditExerciseValidation(editExerciseDraft);
           if (edValidationErr) {
             triggerHaptic("warning");
-            var isNameErr = !String(editExerciseDraft.name || "").trim();
+            var isDupErr = !!deriveEditExerciseDuplicateMessage(editExerciseDraft);
+            var isNameErr = !String(editExerciseDraft.name || "").trim() || isDupErr;
             if (isNameErr) editExerciseTouched.name = true;
             var edValMsgDom = document.getElementById("edit-ex-val-msg");
             if (edValMsgDom) {
@@ -22491,8 +22967,10 @@
           var svReps = normalizeRepRangeText(editExerciseDraft.repsText);
           var svEquip = VALID_ADDED_EQUIP.indexOf(editExerciseDraft.equipment) >= 0 ? editExerciseDraft.equipment : "Dumbbells";
           var svRir = normalizeRirText(editExerciseDraft.rir);
-          var svTarget = String(editExerciseDraft.target || "").trim().slice(0, 80) || svEx.target;
+          var svTarget = String(editExerciseDraft.target || "").trim().slice(0, 80);
           var svCue = String(editExerciseDraft.cue || "").replace(/[\r\n]+/g, " ").trim().slice(0, 180);
+          var svUnitOvr = normalizeVariantUnitOverride(editExerciseDraft.unit);
+          var svEffUnit = svUnitOvr || resolveGlobalUnitSystem();
 
           svEx.sets = svSets;
           svEx.restSec = svRest;
@@ -22516,6 +22994,8 @@
                 vo.cue = svCue;
                 if (keepAutoCue) vo.cueAuto = true;
                 else delete vo.cueAuto;
+                if (svUnitOvr) vo.unit = svUnitOvr;
+                else delete vo.unit;
               }
             });
           } else {
@@ -22527,21 +23007,23 @@
             targetOpt.cue = svCue;
             if (keepAutoCue) targetOpt.cueAuto = true;
             else delete targetOpt.cueAuto;
+            if (svUnitOvr) targetOpt.unit = svUnitOvr;
+            else delete targetOpt.unit;
           }
           if (editExerciseDraft.progMode && editExerciseDraft.progLiftKey) {
             var editBucket = ensureProgressionLiftBucket(state.activeCycle);
             if (editExerciseDraft.progMode === "linear") {
-              var cleanProgLoad = sanitizeKg(editExerciseDraft.progLoad);
-              var parsedProgLoad = cleanProgLoad === "" ? 0 : roundToHalfKg(parseFloat(cleanProgLoad) || 0);
+              var cleanProgLoadKg = parseUnitInputToCanonicalKgString(editExerciseDraft.progLoad, svEffUnit);
+              var parsedProgLoad = cleanProgLoadKg === "" ? 0 : roundProgressionLoadForUnit(parseFloat(cleanProgLoadKg) || 0, svEffUnit);
               var prevLiftEntry = editBucket[editExerciseDraft.progLiftKey];
-              var sameLoad = prevLiftEntry && Number(prevLiftEntry.load) === parsedProgLoad;
+              var sameLoad = prevLiftEntry && Math.abs((Number(prevLiftEntry.load) || 0) - parsedProgLoad) < 1e-4;
               editBucket[editExerciseDraft.progLiftKey] = {
                 load: parsedProgLoad > 0 ? parsedProgLoad : 0,
                 fails: sameLoad ? (parseInt(prevLiftEntry.fails, 10) || 0) : 0
               };
             } else if (editExerciseDraft.progMode === "wave") {
-              var cleanProgTm = sanitizeKg(editExerciseDraft.progTm);
-              var parsedProgTm = cleanProgTm === "" ? 0 : roundToHalfKg(parseFloat(cleanProgTm) || 0);
+              var cleanProgTmKg = parseUnitInputToCanonicalKgString(editExerciseDraft.progTm, svEffUnit);
+              var parsedProgTm = cleanProgTmKg === "" ? 0 : roundProgressionLoadForUnit(parseFloat(cleanProgTmKg) || 0, svEffUnit);
               var parsedProgWk = Math.min(4, Math.max(1, parseInt(editExerciseDraft.progWeek, 10) || 1));
               var prevWaveEntry = editBucket[editExerciseDraft.progLiftKey];
               var sameWaveState = prevWaveEntry && Number(prevWaveEntry.tm) === (parsedProgTm > 0 ? parsedProgTm : 0) && Number(prevWaveEntry.week) === parsedProgWk;
@@ -22619,7 +23101,10 @@
             var ccV = getSlotVariant(ccWk.id, ccEx);
             editExerciseDraft.name = ccV.name;
             editExerciseDraft.equipment = VALID_ADDED_EQUIP.indexOf(ccV.equipment) >= 0 ? ccV.equipment : "Dumbbells";
+            editExerciseDraft.unit = normalizeVariantUnitOverride(ccV.unit);
             editExerciseDraft.repsText = ccV.repsText;
+            editExerciseDraft.target = ccEx.target;
+            delete editExerciseDraft.swapTarget;
             editExerciseDraft.cue = ccV.cue;
             editExerciseDraft.cueEdited = false;
           }
@@ -22778,6 +23263,7 @@
 
           // kind === "change"
           var prevVars2 = JSON.parse(JSON.stringify(ecEx.variants));
+          var prevTarget2 = ecEx.target;
           if (!state.variantTracks || typeof state.variantTracks !== "object") state.variantTracks = {};
           state.variantTracks[ecSnap.fromVariantId] = ecSnap.isShift ? "shift" : "fresh";
           if (isSingleVariantSlot(ecEx)) {
@@ -22785,6 +23271,7 @@
           } else {
             ecEx.variants[ecSnap.fromMode] = cloneProgramVariant(ecSnap.toVariantObj);
           }
+          if (ecSnap.hasSwapTarget) ecEx.target = String(ecSnap.toTarget || "");
           rebuildVariantMeta();
           if (!saveState()) return;
           editExerciseDraft = null;
@@ -22798,6 +23285,7 @@
             actionLabel: "Undo",
             onUndo: function () {
               ecEx.variants = prevVars2;
+              ecEx.target = prevTarget2;
               rebuildVariantMeta();
               if (!saveState()) return;
               sheenSlot = ecWk.id + "_" + ecEx.slotId;
@@ -23058,6 +23546,19 @@
           cascadeCards = true;
           renderAll();
           showToast(state.shiftMode ? "Post-12h Shift Machine Track ON" : "Fresh / Off-Day Standard Track", false);
+          return;
+        }
+
+        if (act === "set-unit-system") {
+          var nextUnitSys = btn.getAttribute("data-val") === "lb" ? "lb" : "kg";
+          if (nextUnitSys === resolveGlobalUnitSystem()) return;
+          animateSeg(btn, nextUnitSys === "lb" ? 1 : 0, function () {
+            state.unitSystem = nextUnitSys;
+            plateUnitOverride = "";
+            plateInputNotice = "";
+            saveState();
+            renderAll();
+          });
           return;
         }
 
@@ -23380,15 +23881,29 @@
         if (act === "jump-plates") {
           if (!isFeatureVisible("toolPlate")) return;
           var jKg = parseFloat(btn.getAttribute("data-kg")) || 60;
+          var jUnit = btn.getAttribute("data-unit") === "lb" ? "lb" : (btn.getAttribute("data-unit") === "kg" ? "kg" : resolveGlobalUnitSystem());
           var jEq = btn.getAttribute("data-equip") || "Barbell";
+          plateUnitOverride = jUnit;
+          plateInputNotice = "";
           plateTargetKg = jKg;
+          if (jUnit === "lb") {
+            var jLb = kgNumToLbDisplayNum(jKg) || 135;
+            if (jEq === "Machine") state.barWeightLb = 0;
+            else if (jEq === "Barbell" && state.barWeightLb === 0) state.barWeightLb = 45;
+            saveState();
+            switchTab("tools");
+            toolsPage = "plate";
+            renderToolsView();
+            showToast("Plate Loader • " + formatCleanNumber(jLb) + " lb", false);
+            return;
+          }
           if (jEq === "Machine") state.barWeightKg = 0;
           else if (jEq === "Barbell" && state.barWeightKg === 0) state.barWeightKg = 20;
           saveState();
           switchTab("tools");
           toolsPage = "plate";
           renderToolsView();
-          showToast("Plate Loader • " + jKg + " kg", false);
+          showToast("Plate Loader • " + formatCleanNumber(jKg) + " kg", false);
           return;
         }
         if (act === "manual-card-rest") {
@@ -23401,29 +23916,37 @@
 
         // Tools Actions
         if (act === "set-bar-kg") {
-          var bKg = parseInt(btn.getAttribute("data-val"), 10);
-          var bi = [20, 15, 10, 0].indexOf(bKg);
+          var pBarU = resolvePlateCalculatorUnit();
+          var bVal = parseInt(btn.getAttribute("data-val"), 10);
+          var allowedBars = pBarU === "lb" ? [45, 35, 25, 0] : [20, 15, 10, 0];
+          var bi = allowedBars.indexOf(bVal);
           if (bi < 0) return;
           animateSeg(btn, bi, function () {
-            state.barWeightKg = bKg;
+            if (pBarU === "lb") state.barWeightLb = bVal;
+            else state.barWeightKg = bVal;
             saveState();
             renderToolsView();
           });
           return;
         }
         if (act === "step-plate-kg") {
-          var dKg = parseFloat(btn.getAttribute("data-delta")) || 0;
-          var candPlate = Math.round((plateTargetKg + dKg) * 100) / 100;
-          if (candPlate > MAX_LOAD_KG) {
-            plateTargetKg = MAX_LOAD_KG;
-            plateInputNotice = "Max " + MAX_LOAD_KG + " kg";
+          var pStepU = resolvePlateCalculatorUnit();
+          var dVal = parseFloat(btn.getAttribute("data-delta")) || 0;
+          var basePlateVal = plateTargetKg > 0
+            ? (pStepU === "lb" ? kgNumToLbDisplayNum(plateTargetKg) : (Math.round(plateTargetKg * 100) / 100))
+            : 0;
+          var candPlate = Math.round((basePlateVal + dVal) * 100) / 100;
+          var nextPlateVal = candPlate;
+          if (candPlate > MAX_LOAD_DISPLAY) {
+            nextPlateVal = MAX_LOAD_DISPLAY;
+            plateInputNotice = "Max " + MAX_LOAD_DISPLAY + " " + pStepU;
           } else if (candPlate < 1) {
-            plateTargetKg = 1;
-            plateInputNotice = "Min 1 kg";
+            nextPlateVal = 1;
+            plateInputNotice = "Min 1 " + pStepU;
           } else {
-            plateTargetKg = candPlate;
             plateInputNotice = "";
           }
+          plateTargetKg = parseFloat(parseUnitInputToCanonicalKgString(String(nextPlateVal), pStepU)) || 0;
           triggerHaptic("selection");
           renderToolsView();
           return;
@@ -23860,7 +24383,7 @@
           if (rowEl) {
             var kgInp = rowEl.querySelector('[data-input-field="kg"]');
             var rpInp = rowEl.querySelector('[data-input-field="reps"]');
-            if (kgInp && bmP.kg) kgInp.value = lgP[cpIdx].kg;
+            if (kgInp && bmP.kg) kgInp.value = formatKgValueInUnit(lgP[cpIdx].kg, resolveEffectiveVariantUnit(vrP));
             if (rpInp && bmP.reps) rpInp.value = lgP[cpIdx].reps;
           }
           renderHeader();
@@ -23930,7 +24453,10 @@
           if (!saveState()) return;
           if (row.done) {
             var nowOver = isOverloadUnlocked(exT, vrT, lgT);
-            var incLabel = vrT.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg";
+            var tEffU = resolveEffectiveVariantUnit(vrT);
+            var incLabel = tEffU === "lb"
+              ? (vrT.equipment === "Dumbbells" ? "+5 lb/hand" : "+5 lb")
+              : (vrT.equipment === "Dumbbells" ? "+2 kg/hand" : "+2.5 kg");
             if (!wasOver && nowOver) {
               triggerHaptic("success");
               playChime("celebration");
@@ -23978,7 +24504,8 @@
               tRowEl.classList.toggle("is-done", !!row.done);
               var tKgInp = tRowEl.querySelector('[data-input-field="kg"]');
               var tRpInp = tRowEl.querySelector('[data-input-field="reps"]');
-              if (tKgInp && tKgInp.value !== row.kg) tKgInp.value = row.kg;
+              var tDispKg = row.kg !== "" ? formatKgValueInUnit(row.kg, resolveEffectiveVariantUnit(vrT)) : "";
+              if (tKgInp && tKgInp.value !== tDispKg) tKgInp.value = tDispKg;
               if (tRpInp && tRpInp.value !== row.reps) tRpInp.value = row.reps;
             }
             btn.className = "check-btn " + (row.done ? "glass-btn-accent is-done" : "glass-pill");
@@ -24602,17 +25129,49 @@
               delete editExerciseFieldNotices[f];
             }
           }
+        } else if (f === "unit") {
+          var prevEffU = resolveDraftEffectiveUnit(editExerciseDraft);
+          var nextOvr = normalizeVariantUnitOverride(el.value);
+          editExerciseDraft.unit = nextOvr;
+          var nextEffU = resolveDraftEffectiveUnit(editExerciseDraft);
+          if (prevEffU !== nextEffU) {
+            if (editExerciseDraft.progLoad) {
+              var canonL = parseUnitInputToCanonicalKgString(editExerciseDraft.progLoad, prevEffU);
+              editExerciseDraft.progLoad = canonL ? formatKgValueInUnit(canonL, nextEffU) : "";
+            }
+            if (editExerciseDraft.progTm) {
+              var canonT = parseUnitInputToCanonicalKgString(editExerciseDraft.progTm, prevEffU);
+              editExerciseDraft.progTm = canonT ? formatKgValueInUnit(canonT, nextEffU) : "";
+            }
+            var plInp = document.getElementById("edit-ex-prog-load");
+            if (plInp) {
+              plInp.setAttribute("data-unit", nextEffU);
+              plInp.placeholder = nextEffU === "lb" ? "e.g. 185" : "e.g. 80";
+              plInp.value = editExerciseDraft.progLoad || "";
+            }
+            var plLbl = document.getElementById("edit-ex-prog-load-lbl");
+            if (plLbl) plLbl.textContent = "Working Load (" + nextEffU + ") · " + (editExerciseDraft.progLiftLabel || "");
+            var ptInp = document.getElementById("edit-ex-prog-tm");
+            if (ptInp) {
+              ptInp.setAttribute("data-unit", nextEffU);
+              ptInp.placeholder = nextEffU === "lb" ? "e.g. 225" : "e.g. 100";
+              ptInp.value = editExerciseDraft.progTm || "";
+            }
+            var ptLbl = document.getElementById("edit-ex-prog-tm-lbl");
+            if (ptLbl) ptLbl.textContent = "Training Max (" + nextEffU + ")";
+          }
         } else if (f === "progLoad" || f === "progTm") {
+          var pfEffU = resolveDraftEffectiveUnit(editExerciseDraft);
           var pf = filterDecimalInputProgress(el.value, 2);
           if (pf.hadMinus) {
             el.value = prevText;
-            editExerciseFieldNotices[f] = "Min 0 kg";
+            editExerciseFieldNotices[f] = "Min 0 " + pfEffU;
           } else {
             el.value = pf.text;
             editExerciseDraft[f] = el.value;
             var pNum = parseFloat(el.value);
-            if (el.value !== "" && (isNaN(pNum) || pNum > MAX_LOAD_KG)) {
-              editExerciseFieldNotices[f] = (isNaN(pNum) ? "Min 0 kg" : ("Max " + MAX_LOAD_KG + " kg"));
+            if (el.value !== "" && (isNaN(pNum) || pNum > MAX_LOAD_DISPLAY)) {
+              editExerciseFieldNotices[f] = (isNaN(pNum) ? ("Min 0 " + pfEffU) : ("Max " + MAX_LOAD_DISPLAY + " " + pfEffU));
             } else {
               delete editExerciseFieldNotices[f];
             }
@@ -25291,11 +25850,12 @@
           return;
         }
         if (inp.id === "tool-plate-input") {
+          var pInpU = resolvePlateCalculatorUnit();
           var pFilt = filterDecimalInputProgress(inp.value, 2);
           if (pFilt.hadMinus) {
             inp.value = "";
             plateTargetKg = 0;
-            plateInputNotice = "Min 1 kg";
+            plateInputNotice = "Min 1 " + pInpU;
             syncToolsPlateOutputsInPlace();
             return;
           }
@@ -25303,31 +25863,33 @@
           if (pTxt === "" || pTxt === ".") {
             if (inp.value !== pTxt) inp.value = pTxt;
             plateTargetKg = 0;
-            plateInputNotice = (pTxt === "." || pFilt.hadInvalidChar) ? "Min 1 kg" : "";
+            plateInputNotice = (pTxt === "." || pFilt.hadInvalidChar) ? ("Min 1 " + pInpU) : "";
             syncToolsPlateOutputsInPlace();
             return;
           }
           var pv = parseFloat(pTxt);
-          if (pv > MAX_LOAD_KG) {
-            pTxt = String(MAX_LOAD_KG);
-            pv = MAX_LOAD_KG;
-            plateInputNotice = "Max " + MAX_LOAD_KG + " kg";
+          if (pv > MAX_LOAD_DISPLAY) {
+            pTxt = String(MAX_LOAD_DISPLAY);
+            pv = MAX_LOAD_DISPLAY;
+            plateInputNotice = "Max " + MAX_LOAD_DISPLAY + " " + pInpU;
           } else if (pv < 1) {
-            plateInputNotice = "Min 1 kg";
+            plateInputNotice = "Min 1 " + pInpU;
           } else {
             plateInputNotice = "";
           }
           if (inp.value !== pTxt) inp.value = pTxt;
-          plateTargetKg = Math.round(pv * 100) / 100;
+          var roundedPv = Math.round(pv * 100) / 100;
+          plateTargetKg = parseFloat(parseUnitInputToCanonicalKgString(String(roundedPv), pInpU)) || 0;
           syncToolsPlateOutputsInPlace();
           return;
         }
         if (inp.id === "tool-orm-kg") {
+          var okUnit = resolveGlobalUnitSystem();
           var okFilt = filterDecimalInputProgress(inp.value, 2);
           if (okFilt.hadMinus) {
             inp.value = "";
             ormWeightKg = 0;
-            ormInputNotice = "Min 1 kg";
+            ormInputNotice = "Min 1 " + okUnit;
             syncToolsOrmOutputsInPlace();
             return;
           }
@@ -25335,26 +25897,26 @@
           if (okTxt === "" || okTxt === ".") {
             if (inp.value !== okTxt) inp.value = okTxt;
             ormWeightKg = 0;
-            ormInputNotice = (okTxt === "." || okFilt.hadInvalidChar) ? "Min 1 kg" : "";
+            ormInputNotice = (okTxt === "." || okFilt.hadInvalidChar) ? ("Min 1 " + okUnit) : "";
             syncToolsOrmOutputsInPlace();
             return;
           }
           var okv = parseFloat(okTxt);
-          if (okv > MAX_LOAD_KG) {
-            okTxt = String(MAX_LOAD_KG);
-            okv = MAX_LOAD_KG;
-            ormInputNotice = "Max " + MAX_LOAD_KG + " kg";
+          if (okv > MAX_LOAD_DISPLAY) {
+            okTxt = String(MAX_LOAD_DISPLAY);
+            okv = MAX_LOAD_DISPLAY;
+            ormInputNotice = "Max " + MAX_LOAD_DISPLAY + " " + okUnit;
           } else if (okv < 1) {
             ormWeightKg = 0;
             if (inp.value !== okTxt) inp.value = okTxt;
-            ormInputNotice = "Min 1 kg";
+            ormInputNotice = "Min 1 " + okUnit;
             syncToolsOrmOutputsInPlace();
             return;
           } else {
             ormInputNotice = "";
           }
           if (inp.value !== okTxt) inp.value = okTxt;
-          ormWeightKg = Math.round(okv * 100) / 100;
+          ormWeightKg = parseFloat(parseUnitInputToCanonicalKgString(String(Math.round(okv * 100) / 100), okUnit)) || 0;
           syncToolsOrmOutputsInPlace();
           return;
         }
@@ -25405,21 +25967,25 @@
         var hitFieldLimit = false;
         var cleanVal = "";
 
+        var rowUnit = (inp.getAttribute("data-unit") === "lb" || inp.getAttribute("data-unit") === "kg")
+          ? inp.getAttribute("data-unit")
+          : resolveEffectiveUnitByVariantId(vId);
+        var dispCleanProg = "";
         if (field === "kg") {
           var kgFilt = filterDecimalInputProgress(inp.value, 2);
           if (kgFilt.hadMinus) {
             inp.value = "";
             cleanVal = "";
+            dispCleanProg = "";
           } else {
             var kgProg = kgFilt.text;
-            var rawKgNum = (kgProg !== "" && kgProg !== ".") ? parseFloat(kgProg) : NaN;
-            if (!isNaN(rawKgNum) && rawKgNum > MAX_LOAD_KG) {
-              kgProg = String(MAX_LOAD_KG);
-              cleanVal = String(MAX_LOAD_KG);
+            var rawDispNum = (kgProg !== "" && kgProg !== ".") ? parseFloat(kgProg) : NaN;
+            if (!isNaN(rawDispNum) && rawDispNum > MAX_LOAD_DISPLAY) {
+              kgProg = String(MAX_LOAD_DISPLAY);
               hitFieldLimit = true;
-            } else {
-              cleanVal = (kgProg === "" || kgProg === ".") ? "" : String(Math.round(rawKgNum * 100) / 100);
             }
+            dispCleanProg = kgProg;
+            cleanVal = (kgProg === "" || kgProg === ".") ? "" : parseUnitInputToCanonicalKgString(kgProg, rowUnit);
             if (inp.value !== kgProg) inp.value = kgProg;
           }
         } else {
@@ -25448,7 +26014,7 @@
             s1UserOwnedRows[ownKey] = true;
             delete s1FollowingRows[ownKey];
           } else if (!isWarmOrDropTag(state.setTags[vId + "_0"] || "")) {
-            var rawMirrorVal = hitFieldLimit ? cleanVal : String(inp.value === null || inp.value === undefined ? "" : inp.value);
+            var rawMirrorVal = hitFieldLimit ? dispCleanProg : String(inp.value === null || inp.value === undefined ? "" : inp.value);
             for (var mIdx = 1; mIdx < sets; mIdx++) {
               var mKey = vId + "_" + mIdx;
               if (s1UserOwnedRows[mKey]) continue;
@@ -25733,11 +26299,12 @@
           return;
         }
         if (inp && inp.id === "tool-plate-input") {
+          var pChgU = resolvePlateCalculatorUnit();
           var pfChg = filterDecimalInputProgress(inp.value, 2);
           if (pfChg.hadMinus) {
             inp.value = "";
             plateTargetKg = 0;
-            plateInputNotice = "Min 1 kg";
+            plateInputNotice = "Min 1 " + pChgU;
             syncToolsPlateOutputsInPlace();
             return;
           }
@@ -25749,24 +26316,25 @@
             return;
           }
           var pNum = parseFloat(settledP);
-          if (pNum > MAX_LOAD_KG) {
-            pNum = MAX_LOAD_KG;
-            settledP = String(MAX_LOAD_KG);
-            plateInputNotice = "Max " + MAX_LOAD_KG + " kg";
+          if (pNum > MAX_LOAD_DISPLAY) {
+            pNum = MAX_LOAD_DISPLAY;
+            settledP = String(MAX_LOAD_DISPLAY);
+            plateInputNotice = "Max " + MAX_LOAD_DISPLAY + " " + pChgU;
           } else if (pNum < 1) {
-            plateInputNotice = "Min 1 kg";
+            plateInputNotice = "Min 1 " + pChgU;
           }
-          plateTargetKg = pNum;
+          plateTargetKg = parseFloat(parseUnitInputToCanonicalKgString(String(pNum), pChgU)) || 0;
           if (inp.value !== settledP) inp.value = settledP;
           syncToolsPlateOutputsInPlace();
           return;
         }
         if (inp && inp.id === "tool-orm-kg") {
+          var okChgU = resolveGlobalUnitSystem();
           var okChg = filterDecimalInputProgress(inp.value, 2);
           if (okChg.hadMinus) {
             inp.value = "";
             ormWeightKg = 0;
-            ormInputNotice = "Min 1 kg";
+            ormInputNotice = "Min 1 " + okChgU;
             syncToolsOrmOutputsInPlace();
             return;
           }
@@ -25778,16 +26346,16 @@
             return;
           }
           var kNum = parseFloat(settledK);
-          if (kNum > MAX_LOAD_KG) {
-            kNum = MAX_LOAD_KG;
-            settledK = String(MAX_LOAD_KG);
-            ormInputNotice = "Max " + MAX_LOAD_KG + " kg";
-            ormWeightKg = kNum;
+          if (kNum > MAX_LOAD_DISPLAY) {
+            kNum = MAX_LOAD_DISPLAY;
+            settledK = String(MAX_LOAD_DISPLAY);
+            ormInputNotice = "Max " + MAX_LOAD_DISPLAY + " " + okChgU;
+            ormWeightKg = parseFloat(parseUnitInputToCanonicalKgString(String(kNum), okChgU)) || 0;
           } else if (kNum < 1) {
             ormWeightKg = 0;
-            ormInputNotice = "Min 1 kg";
+            ormInputNotice = "Min 1 " + okChgU;
           } else {
-            ormWeightKg = kNum;
+            ormWeightKg = parseFloat(parseUnitInputToCanonicalKgString(String(kNum), okChgU)) || 0;
           }
           if (inp.value !== settledK) inp.value = settledK;
           syncToolsOrmOutputsInPlace();
@@ -25832,15 +26400,21 @@
           var cLogs = getLogsForVariant(cVid, cSets);
           if (cLogs[cIdx]) {
             var cleanCell = "";
+            var cRowUnit = (inp.getAttribute("data-unit") === "lb" || inp.getAttribute("data-unit") === "kg")
+              ? inp.getAttribute("data-unit")
+              : resolveEffectiveUnitByVariantId(cVid);
+            var dispCell = "";
             if (cField === "kg") {
               var cKgFilt = filterDecimalInputProgress(inp.value, 2);
               if (cKgFilt.hadMinus) {
                 cleanCell = "";
+                dispCell = "";
               } else {
-                var finKg = finalizeDecimalString(cKgFilt.text, 2);
-                if (finKg !== "") {
-                  var finKgNum = parseFloat(finKg);
-                  cleanCell = String(Math.min(MAX_LOAD_KG, finKgNum));
+                var finDisp = finalizeDecimalString(cKgFilt.text, 2);
+                if (finDisp !== "") {
+                  var finDispNum = Math.min(MAX_LOAD_DISPLAY, parseFloat(finDisp));
+                  dispCell = String(finDispNum);
+                  cleanCell = parseUnitInputToCanonicalKgString(dispCell, cRowUnit);
                 }
               }
             } else {
@@ -25850,16 +26424,17 @@
               } else if (cRpFilt.text !== "") {
                 cleanCell = String(Math.min(MAX_REPS, parseInt(cRpFilt.text, 10)));
               }
+              dispCell = cleanCell;
             }
             cLogs[cIdx][cField] = cleanCell;
-            if (inp.value !== cleanCell) inp.value = cleanCell;
+            if (inp.value !== dispCell) inp.value = dispCell;
             if (cField === "kg" && cIdx === 0 && state.density === "pro") {
               for (var cmIdx = 1; cmIdx < cSets; cmIdx++) {
                 var cmKey = cVid + "_" + cmIdx;
                 if (s1FollowingRows[cmKey] && !s1UserOwnedRows[cmKey] && !isWarmOrDropTag(state.setTags[cmKey] || "")) {
                   if (cLogs[cmIdx]) cLogs[cmIdx].kg = cleanCell;
                   var cmInp = findProKgInput(cVid, cmIdx);
-                  if (cmInp && cmInp.value !== cleanCell) cmInp.value = cleanCell;
+                  if (cmInp && cmInp.value !== dispCell) cmInp.value = dispCell;
                 }
               }
             }
@@ -26050,7 +26625,7 @@
         if (ef) {
           var edMsg = ef === "sets"
             ? "Sets must be a whole number between 1 and 12."
-            : (ef === "restSec" ? "Min 0 s" : "Min 0 kg");
+            : (ef === "restSec" ? "Min 0 s" : ("Min 0 " + resolveDraftEffectiveUnit(editExerciseDraft)));
           var edValEl = document.getElementById("edit-ex-val-msg");
           if (edValEl) edValEl.innerHTML = '<div class="derived-inline-msg" role="status">' + esc(edMsg) + '</div>';
           return;
@@ -26083,12 +26658,12 @@
           return;
         }
         if (id === "tool-plate-input") {
-          plateInputNotice = "Min 1 kg";
+          plateInputNotice = "Min 1 " + resolvePlateCalculatorUnit();
           syncToolsPlateOutputsInPlace();
           return;
         }
         if (id === "tool-orm-kg" || id === "tool-orm-reps") {
-          ormInputNotice = id === "tool-orm-kg" ? "Min 1 kg" : "Min 1 rep";
+          ormInputNotice = id === "tool-orm-kg" ? ("Min 1 " + resolveGlobalUnitSystem()) : "Min 1 rep";
           syncToolsOrmOutputsInPlace();
           return;
         }
@@ -28043,41 +28618,48 @@
         var parts = [];
         Object.keys(progDef.lifts).forEach(function (lk) {
           var lMeta = progDef.lifts[lk];
+          var pLiftU = resolveEffectiveUnitForProgressionLift(cid, lk);
           var st = storedLifts[lk];
           var step = Number(lMeta.step) || 2.5;
+          var stepStr = formatProgressionStepInUnit(step, pLiftU) + " " + pLiftU;
           if (progDef.mode === "linear") {
-            var load = st && Number(st.load) > 0 ? roundToHalfKg(st.load) : 0;
+            var load = st && Number(st.load) > 0
+              ? (pLiftU === "lb" ? (Math.round(Number(st.load) * 10000) / 10000) : roundToHalfKg(st.load))
+              : 0;
             var fails = st ? (parseInt(st.fails, 10) || 0) : 0;
             if (load <= 0) {
               var seedE1 = findBestE1rmForProgressionLift(cid, lk);
-              if (seedE1 > 0) load = roundTo2p5Kg(seedE1 * 0.9);
+              if (seedE1 > 0) load = pLiftU === "lb" ? roundTo2p5LbInKg(seedE1 * 0.9) : roundTo2p5Kg(seedE1 * 0.9);
             }
             parts.push(
-              lMeta.label + ": working load " + (load > 0 ? formatCleanNumber(load) + "kg" : "unseeded") +
-              " (+" + formatCleanNumber(step) + "kg step, misses " + fails + "/" + failLimit + ")"
+              lMeta.label + ": working load " + (load > 0 ? formatKgAmountInUnit(load, pLiftU, false) : "unseeded") +
+              " (+" + stepStr + " step, misses " + fails + "/" + failLimit + ")"
             );
           } else if (progDef.mode === "wave") {
-            var tm = st && Number(st.tm) > 0 ? roundToHalfKg(st.tm) : 0;
+            var tm = st && Number(st.tm) > 0
+              ? (pLiftU === "lb" ? (Math.round(Number(st.tm) * 10000) / 10000) : roundToHalfKg(st.tm))
+              : 0;
             var wkNum = (st && st.week >= 1 && st.week <= 4) ? st.week : 1;
             var wFails = st ? (parseInt(st.fails, 10) || 0) : 0;
             var lastOut = st && st.lastOutcome ? st.lastOutcome : "";
             var lastWhy = st && st.lastReason ? sanitizeSnapshotField(st.lastReason, 48) : "";
             if (tm <= 0) {
               var seedWaveE1 = findBestE1rmForProgressionLift(cid, lk);
-              if (seedWaveE1 > 0) tm = roundTo2p5Kg(seedWaveE1 * 0.9);
+              if (seedWaveE1 > 0) tm = pLiftU === "lb" ? roundTo2p5LbInKg(seedWaveE1 * 0.9) : roundTo2p5Kg(seedWaveE1 * 0.9);
             }
             var weeksArr = Array.isArray(progDef.weeks) ? progDef.weeks : [];
             var wkObj = weeksArr[wkNum - 1] || weeksArr[0] || { week: 1, name: "5s Week", sets: [] };
             var rxTxt = (wkObj.sets || []).map(function (s) {
               var pctLbl = Math.round(s.pct * 100) + "%";
-              var wKg = tm > 0 ? " " + formatCleanNumber(roundToHalfKg(tm * s.pct)) + "kg" : "";
-              return pctLbl + wKg + " x" + s.reps;
+              var setLoad = tm > 0 ? (pLiftU === "lb" ? roundTo2p5LbInKg(tm * s.pct) : roundToHalfKg(tm * s.pct)) : 0;
+              var wTxt = tm > 0 ? " " + formatKgAmountInUnit(setLoad, pLiftU, false) : "";
+              return pctLbl + wTxt + " x" + s.reps;
             }).join(", ");
             var outNote = lastOut ? (", last outcome: " + lastOut + (lastWhy ? " (" + lastWhy + ")" : "")) : "";
             parts.push(
-              lMeta.label + ": TM " + (tm > 0 ? formatCleanNumber(tm) + "kg" : "unseeded") +
-              ", Week " + wkNum + " (" + wkObj.name + ": " + rxTxt + "), step +" + formatCleanNumber(step) +
-              "kg, misses " + wFails + "/" + failLimit + outNote
+              lMeta.label + ": TM " + (tm > 0 ? formatKgAmountInUnit(tm, pLiftU, false) : "unseeded") +
+              ", Week " + wkNum + " (" + wkObj.name + ": " + rxTxt + "), step +" + stepStr +
+              ", misses " + wFails + "/" + failLimit + outNote
             );
           }
         });
@@ -28092,11 +28674,12 @@
           var v = getSlotVariant(targetWk.id, ex);
           var eff = resolveEffectiveLiftProgression(cid, targetWk.id, ex, v);
           var rx = ex.sets + "x" + sanitizeSnapshotField(v.repsText, 12);
+          var nxU = (eff && eff.unit) ? eff.unit : resolveEffectiveVariantUnit(v);
           if (eff && eff.mode === "linear" && eff.load > 0) {
-            rx += " @" + formatCleanNumber(eff.load) + "kg";
+            rx += " @" + formatKgAmountInUnit(eff.load, nxU, false);
           } else if (eff && eff.mode === "wave" && eff.tm > 0 && Array.isArray(eff.setsRx) && eff.setsRx.length) {
             var topRx = eff.setsRx[eff.setsRx.length - 1];
-            rx = "Wk" + eff.week + " top " + formatCleanNumber(topRx.kg) + "kg x" + topRx.repsLabel;
+            rx = "Wk" + eff.week + " top " + formatKgAmountInUnit(topRx.kg, nxU, false) + " x" + topRx.repsLabel;
           }
           return sanitizeSnapshotField(v.name, 36) + " (" + rx + ")";
         });
@@ -28155,13 +28738,14 @@
             stalled = true;
           }
         }
+        var trUnit = resolveEffectiveUnitByVariantId(variantId);
         var parts = [];
-        parts.push("e1RM " + newest.e1rm.toFixed(1) + " kg");
+        parts.push("e1RM " + formatE1rmInUnit(newest.e1rm, trUnit, true));
         for (var oi = 1; oi < entries.length && oi <= 2; oi++) {
           var item = entries[oi];
           var dLbl = (item.shortDate && item.shortDate !== "Never") ? item.shortDate : "prior";
-          var kLbl = item.bestKg > 0 ? formatCleanNumber(item.bestKg) : "BW";
-          parts.push(dLbl + " " + kLbl + "x" + item.bestReps + " (" + item.setsDone + ")");
+          var kLbl = item.bestKg > 0 ? formatKgAmountInUnit(item.bestKg, trUnit, false) : "BW";
+          parts.push(dLbl + " " + kLbl + " x " + item.bestReps + " (" + item.setsDone + ")");
         }
         parts.push("stalled: " + (stalled ? "yes" : "no"));
         var fullLine = "  trend: " + parts.join(" | ");
@@ -28212,12 +28796,16 @@
         var wEntries = inWindow.filter(function (x) { return x.weightKg !== null; });
         var wstEntries = inWindow.filter(function (x) { return x.waistCm !== null; });
         var clauses = [];
+        var bwSnapU = resolveGlobalUnitSystem(ref);
         if (wEntries.length >= 2) {
           var wFirst = wEntries[0].weightKg;
           var wLast = wEntries[wEntries.length - 1].weightKg;
-          clauses.push(formatCleanNumber(wFirst) + " kg to " + formatCleanNumber(wLast) + " kg, " + formatSignedDeltaValue(wLast - wFirst, "kg"));
+          var wDeltaDisp = bwSnapU === "lb"
+            ? (kgNumToLbDisplayNum(wLast) - kgNumToLbDisplayNum(wFirst))
+            : (wLast - wFirst);
+          clauses.push(formatKgAmountInUnit(wFirst, bwSnapU, false) + " to " + formatKgAmountInUnit(wLast, bwSnapU, false) + ", " + formatSignedDeltaValue(wDeltaDisp, bwSnapU));
         } else if (wEntries.length === 1) {
-          clauses.push(formatCleanNumber(wEntries[0].weightKg) + " kg (1 reading)");
+          clauses.push(formatKgAmountInUnit(wEntries[0].weightKg, bwSnapU, false) + " (1 reading)");
         }
         if (wstEntries.length >= 2) {
           var wstFirst = wstEntries[0].waistCm;
@@ -28315,7 +28903,7 @@
             if (!key || inWorkout[key]) return;
             if (!byLift[key]) { byLift[key] = []; order.push(key); }
             if (byLift[key].length < 2) {
-              byLift[key].push({ ts: ts, name: String(d.name).trim(), bestKg: d.bestKg, bestReps: d.bestReps, e1rm: d.e1rm, setsDone: d.setsDone, date: formatShortDate(h.timestamp) });
+              byLift[key].push({ ts: ts, variantId: d.variantId || "", name: String(d.name).trim(), bestKg: d.bestKg, bestReps: d.bestReps, e1rm: d.e1rm, setsDone: d.setsDone, date: formatShortDate(h.timestamp) });
             }
           });
         });
@@ -28324,13 +28912,15 @@
           var arr = byLift[key];
           if (!arr.length) return;
           var newest = arr[0];
+          var rlUnit = resolveEffectiveUnitByExerciseNameOrId(newest.variantId, newest.name, st);
           var e1 = Number(newest.e1rm);
           var e0 = arr.length > 1 ? Number(arr[1].e1rm) : null;
           var stalled = (arr.length > 1 && isFinite(e1) && isFinite(e0)) ? (e1 <= e0 + 0.1) : false;
-          var loadTxt = (Number(newest.bestKg) > 0) ? (Number(newest.bestKg) + "kg") : "BW";
+          var loadTxt = (Number(newest.bestKg) > 0) ? formatKgAmountInUnit(newest.bestKg, rlUnit, false) : "BW";
           var repsTxt = (newest.bestReps === null || newest.bestReps === undefined) ? "?" : String(newest.bestReps);
-          var line = "- " + sanitizeSnapshotField(newest.name, 40) + ": " + newest.date + " " + loadTxt + "x" + repsTxt +
-            " (" + (Number(newest.setsDone) || 0) + " sets), e1RM " + (isFinite(e1) ? e1.toFixed(1) : "?") + " kg, stalled: " + (stalled ? "yes" : "no");
+          var e1DispTxt = (isFinite(e1) && e1 > 0) ? formatE1rmInUnit(e1, rlUnit, true) : ("? " + rlUnit);
+          var line = "- " + sanitizeSnapshotField(newest.name, 40) + ": " + newest.date + " " + loadTxt + " x " + repsTxt +
+            " (" + (Number(newest.setsDone) || 0) + " sets), e1RM " + e1DispTxt + ", stalled: " + (stalled ? "yes" : "no");
           rows.push({ ts: newest.ts, line: line });
         });
         rows.sort(function (a, b) { return b.ts - a.ts; });
@@ -28423,7 +29013,7 @@
           lines.push(buildHealthFlagsSnapshotLine(state));
         }
         lines.push("Track: " + (state.shiftMode ? "post-12h shift (machine track)" : "fresh / off-day (standard track)"));
-        lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + (Number(st.vol) || 0).toLocaleString("en-US") + " kg tonnage, about " + st.remMin + " min left.");
+        lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + formatSessionTonnage(st.vol, state) + " tonnage, about " + st.remMin + " min left.");
         lines.push(
           "Weekly hard sets (7d): Chest " + (wSets[0] || 0) +
           ", Back " + (wSets[1] || 0) +
@@ -28455,7 +29045,7 @@
             recentLines.push(
               "- " + formatShortDate(h.timestamp) + " [" + sanitizeSnapshotField(hCycMeta.shortName || hCycMeta.name, 22) + "]: " +
               sanitizeSnapshotField(h.workoutName, 36) + ", " + h.completedSets + "/" + plural(h.totalSets, "set") +
-              ", " + (Number(h.tonnageKg) || 0).toLocaleString("en-US") + " kg" +
+              ", " + formatSessionTonnage(h.tonnageKg, state) +
               (h.overloads && h.overloads.length ? ", overload on " + sanitizeSnapshotField(h.overloads.join(", "), 70) : "")
             );
           });
@@ -28469,6 +29059,7 @@
           var ex = wk.exercises[exIdx];
           var v = getSlotVariant(wk.id, ex);
           var dispLbl = snapLabels[exIdx] || ex.slotId;
+          var slotU = resolveEffectiveVariantUnit(v);
           var logs = getLogsForVariant(v.id, ex.sets);
           var bm = Array.isArray(state.benchmarks[v.id]) ? state.benchmarks[v.id] : [];
           var today = [];
@@ -28476,7 +29067,7 @@
           var anyToday = false;
           for (var i = 0; i < ex.sets; i++) {
             var row = logs[i];
-            var kg = row && row.kg !== "" ? sanitizeSnapshotField(row.kg, 10) + "kg" : "";
+            var kg = (row && row.kg !== "") ? formatKgAmountInUnit(row.kg, slotU, false) : "";
             var rp = row && row.reps !== "" ? sanitizeSnapshotField(row.reps, 8) : "";
             if (kg || rp) anyToday = true;
             if (row && row.done) {
@@ -28487,7 +29078,7 @@
               today.push("S" + (i + 1) + " blank");
             }
             var b = bm[i];
-            if (b && (b.kg || b.reps)) prev.push((b.kg ? sanitizeSnapshotField(b.kg, 10) + "kg" : "BW") + " x " + sanitizeSnapshotField(b.reps || "?", 8));
+            if (b && (b.kg || b.reps)) prev.push((b.kg ? formatKgAmountInUnit(b.kg, slotU, false) : "BW") + " x " + sanitizeSnapshotField(b.reps || "?", 8));
           }
           var entryLines = [];
           entryLines.push(
@@ -28501,16 +29092,17 @@
           entryLines.push("  today: " + (anyToday ? today.join("; ") : "nothing logged yet"));
           if (!isSingleVariantSlot(ex)) {
             var priorSwaps = [];
-            VARIANT_KEYS.forEach(function (ovk) {
-              var oOpt = ex.variants[ovk];
-              if (!oOpt || oOpt.id === v.id) return;
-              var oLogs = Array.isArray(state.logs[oOpt.id]) ? state.logs[oOpt.id].slice(0, ex.sets) : [];
-              var oDone = [];
-              oLogs.forEach(function (orow, oi) {
-                if (orow && orow.done) {
-                  oDone.push("S" + (oi + 1) + " " + (orow.kg ? sanitizeSnapshotField(orow.kg, 10) + "kg" : "?") + "x" + (orow.reps ? sanitizeSnapshotField(orow.reps, 8) : "?"));
-                }
-              });
+              VARIANT_KEYS.forEach(function (ovk) {
+                var oOpt = ex.variants[ovk];
+                if (!oOpt || oOpt.id === v.id) return;
+                var oUnit = resolveEffectiveVariantUnit(oOpt);
+                var oLogs = Array.isArray(state.logs[oOpt.id]) ? state.logs[oOpt.id].slice(0, ex.sets) : [];
+                var oDone = [];
+                oLogs.forEach(function (orow, oi) {
+                  if (orow && orow.done) {
+                    oDone.push("S" + (oi + 1) + " " + (orow.kg ? formatKgAmountInUnit(orow.kg, oUnit, false) : "?") + " x " + (orow.reps ? sanitizeSnapshotField(orow.reps, 8) : "?"));
+                  }
+                });
               if (oDone.length) {
                 priorSwaps.push(sanitizeSnapshotField(oOpt.name, 30) + " (" + oDone.join(", ") + ")");
               }
@@ -28575,11 +29167,12 @@
             var v = getSlotVariant(nextWk.id, ex);
             var eff = resolveEffectiveLiftProgression(state.activeCycle, nextWk.id, ex, v);
             var rxText = sanitizeSnapshotField(v.repsText, 12);
+            var revNxU = (eff && eff.unit) ? eff.unit : resolveEffectiveVariantUnit(v);
             if (eff && eff.mode === "linear" && eff.load > 0) {
-              rxText = sanitizeSnapshotField(eff.targetReps + " @" + formatCleanNumber(eff.load) + "kg", 22);
+              rxText = sanitizeSnapshotField(eff.targetReps + " @" + formatKgAmountInUnit(eff.load, revNxU, false), 26);
             } else if (eff && eff.mode === "wave" && eff.tm > 0 && eff.setsRx && eff.setsRx.length) {
               var topSet = eff.setsRx[eff.setsRx.length - 1];
-              rxText = sanitizeSnapshotField("Wk" + eff.week + " " + formatCleanNumber(topSet.kg) + "kg x" + topSet.repsLabel, 24);
+              rxText = sanitizeSnapshotField("Wk" + eff.week + " " + formatKgAmountInUnit(topSet.kg, revNxU, false) + " x" + topSet.repsLabel, 28);
             }
             nextLifts.push({
               name: sanitizeSnapshotField(v.name, 34),
@@ -28598,11 +29191,13 @@
         var payloadObj = {
           action: "review",
           installId: getOrCreateInstallId(),
+          defaultUnit: resolveGlobalUnitSystem(),
           session: {
             workoutName: sanitizeSnapshotField(historyEntry.workoutName, 40),
             programme: sanitizeSnapshotField(cycMeta.name, 36),
             completedSets: historyEntry.completedSets,
             totalSets: historyEntry.totalSets,
+            tonnage: formatSessionTonnage(historyEntry.tonnageKg),
             tonnageKg: historyEntry.tonnageKg,
             durationMin: historyEntry.durationMin,
             overloads: Array.isArray(historyEntry.overloads) ? historyEntry.overloads.slice(0, 4).map(function (x) { return sanitizeSnapshotField(x, 32); }) : [],
@@ -28783,21 +29378,24 @@
       function buildLocalCoachNoteFallback(cand) {
         var s = cand.signal || {};
         var t = cand.type;
+        var noteU = (s.unit === "kg" || s.unit === "lb")
+          ? s.unit
+          : resolveEffectiveUnitByExerciseNameOrId(cand.variantId, s.lift);
         if (t === "loadjump") {
           return {
-            text: s.lift + " jumped to " + formatCleanNumber(s.kg) + " kg against your " + formatCleanNumber(s.prevBestKg) + " kg benchmark.",
+            text: s.lift + " jumped to " + formatKgAmountInUnit(s.kg, noteU, true) + " against your " + formatKgAmountInUnit(s.prevBestKg, noteU, true) + " benchmark.",
             action: "Confirm the load is intentional and keep 1 to 2 reps in reserve."
           };
         }
         if (t === "pr") {
           return {
-            text: s.lift + " reached a new estimated 1RM of " + Number(s.e1rm || 0).toFixed(1) + " kg today.",
+            text: s.lift + " reached a new estimated 1RM of " + formatE1rmInUnit(s.e1rm || 0, noteU, true) + " today.",
             action: "Keep the remaining sets clean at the same form standard."
           };
         }
         if (t === "stall") {
           return {
-            text: s.lift + " held at " + Number(s.e1rm || 0).toFixed(1) + " kg e1RM across your last two logged sessions.",
+            text: s.lift + " held at " + formatE1rmInUnit(s.e1rm || 0, noteU, true) + " e1RM across your last two logged sessions.",
             action: "Hold load steady and push one extra clean rep before adding weight."
           };
         }
@@ -29792,9 +30390,15 @@
     };
   }
 
-  function unitFor(pol, n) {
+  function unitFor(pol, n, el) {
     if (n === 1 && pol.singularUnit !== undefined) return pol.singularUnit;
-    return pol.unit || "";
+    var u = pol.unit || "";
+    if (u === " kg" && el && el.getAttribute) {
+      var du = el.getAttribute("data-unit");
+      if (du === "lb") return " lb";
+      if (du === "kg") return " kg";
+    }
+    return u;
   }
 
   // The one sentence for this field, from its state right now.
@@ -29859,12 +30463,12 @@
     var num = parseFloat(v);
     if (!isFinite(num)) return "";
     if (num > pol.ceiling) {
-      var cu = unitFor(pol, pol.ceiling);
+      var cu = unitFor(pol, pol.ceiling, el);
       return "Max " + pol.ceiling + cu + " — set to " + pol.ceiling + cu + ".";
     }
     if (num < pol.floor) {
-      var fu = unitFor(pol, pol.floor);
-      var cu2 = unitFor(pol, pol.ceiling);
+      var fu = unitFor(pol, pol.floor, el);
+      var cu2 = unitFor(pol, pol.ceiling, el);
       var acceptLow = (pol.singularUnit !== undefined && pol.floor === 1) ? (pol.floor + fu) : String(pol.floor);
       return "Min " + pol.floor + fu + " — this field accepts " + acceptLow + " to " + pol.ceiling + cu2 + ".";
     }
@@ -30011,6 +30615,48 @@
     delete refusal[key];   // the value reads low to high again, so nothing is left to say
   }
 
+  function settleReservedModalRows() {
+    var modalSlots = document.querySelectorAll('.modal-card [data-num-slot][data-num-reserve="1"]');
+    if (!modalSlots.length) return;
+    var groups = [];
+    var groupMap = {};
+    for (var i = 0; i < modalSlots.length; i++) {
+      var sl = modalSlots[i];
+      var rid = sl.getAttribute("data-num-row") || sl.getAttribute("data-num-slot") || ("idx_" + i);
+      var parentTag = sl.parentElement ? (sl.parentElement.id || sl.parentElement.className || "p") : "p";
+      var gKey = parentTag + "::" + rid;
+      if (!groupMap[gKey]) {
+        groupMap[gKey] = [];
+        groups.push(groupMap[gKey]);
+      }
+      groupMap[gKey].push(sl);
+    }
+    for (var g = 0; g < groups.length; g++) {
+      var list = groups[g];
+      var anySpeaking = false;
+      for (var k = 0; k < list.length; k++) {
+        if ((list[k].textContent || "").trim() !== "") {
+          anySpeaking = true;
+          break;
+        }
+      }
+      for (var m = 0; m < list.length; m++) {
+        var item = list[m];
+        var hasMsg = (item.textContent || "").trim() !== "";
+        if (hasMsg) {
+          item.style.display = "";
+          item.style.visibility = "visible";
+        } else if (!anySpeaking && m === 0) {
+          item.style.display = "";
+          item.style.visibility = "hidden";
+        } else {
+          item.style.display = "none";
+          item.style.visibility = "hidden";
+        }
+      }
+    }
+  }
+
   function setSlotMessage(slot, text) {
     if (!slot) return;
     var reserved = slot.getAttribute("data-num-reserve") === "1";
@@ -30023,6 +30669,7 @@
       if (reserved) { slot.style.display = ""; slot.style.visibility = "hidden"; }
       else { slot.style.display = "none"; }
     }
+    if (reserved) settleReservedModalRows();
   }
 
   function suppressAppNoticesFor(el, pk, hide) {
@@ -30093,6 +30740,7 @@
           setSlotMessage(slot, "");
         }
       }
+      settleReservedModalRows();
       dedupeSiblingNotices();
     } finally {
       syncing = false;
@@ -30290,7 +30938,7 @@
       var num = parseFloat(out);
       if (isFinite(num) && num > pol.ceiling) {
         el.value = String(pol.ceiling);
-        var cu = unitFor(pol, pol.ceiling);
+        var cu = unitFor(pol, pol.ceiling, el);
         refused = "Max " + pol.ceiling + cu + " — set to " + pol.ceiling + cu + ".";
         clampNote[key] = { msg: refused, value: String(el.value) };
       } else if (pol.maxLen && out.length > pol.maxLen) {

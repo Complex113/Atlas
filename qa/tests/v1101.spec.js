@@ -110,14 +110,14 @@ test('[27] the rest dock never sits over a set DONE control', async ({ page }, i
   expect(geom.hitIsButton).toBe(true);
 });
 
-test('[28] the newest register entry is 1.10.1 with the agreed three sentences, verbatim', async ({ page }, info) => {
+test('[28] the 1.10.1 register entry keeps the agreed three sentences, verbatim', async ({ page }, info) => {
   cover(info, ['page:settings:whatsnew']);
   await settingsPage(page, 'whatsnew');
   await page.waitForTimeout(600);
   const first = await page.evaluate(() => {
-    const groups = [].slice.call(document.querySelectorAll('.whats-new-group'));
-    if (!groups.length) return null;
-    const g = groups[0];
+    const entry = document.querySelector('.whats-new-entry[data-version="1.10.1"]');
+    const g = entry ? entry.querySelector('.whats-new-group') : null;
+    if (!g) return null;
     const items = [].slice.call(g.querySelectorAll('li')).map((li) => li.textContent.replace(/\s+/g, ' ').trim());
     const ver = g.querySelector('.whats-new-group-label, .whats-new-ver, [data-version]');
     return { label: ver ? ver.textContent.replace(/\s+/g, ' ').trim() : '', items, pageHas: document.body.innerText.indexOf('1.10.1') >= 0 };
