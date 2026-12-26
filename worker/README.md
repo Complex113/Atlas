@@ -1,4 +1,4 @@
-# Atlas Coach Worker (`v1.10.0`)
+# Atlas Coach Worker (`v1.10.2`)
 
 The Cloudflare Worker behind Atlas Coach, verified exercise illustrations, photo identification, and client error telemetry.
 
@@ -9,7 +9,7 @@ The Cloudflare Worker behind Atlas Coach, verified exercise illustrations, photo
 
 ## Endpoints & actions
 
-- `GET /health` (or `GET /`) — Returns `{"ok":true,"service":"ppl-coach","version":"1.10.0","model":"gemini-3-flash-preview"}`.
+- `GET /health` (or `GET /`) — Returns `{"ok":true,"service":"ppl-coach","version":"1.10.2","model":"gemini-3-flash-preview"}`.
 - `POST /` with `{"action":"media","exerciseId":"...","exerciseName":"..."}` (or `GET /media?id=...&name=...`) — Looks up a verified illustration/frame sequence from `VERIFIED_EXERCISE_MEDIA` and `VARIANT_ID_TO_MEDIA`, or returns `match: null`.
 - `POST /` with `{"action":"identify","installId":"...","image":"<base64 jpeg>","names":[...]}` — Closed-set Gemini vision match (`gemini-3.5-flash-lite`, 20 s timeout, `<= 700,000` base64 chars, `1..400` candidate names). Drops any returned name not present verbatim in `names` and returns up to 3 matches (`{ ok: true, matches, notInCatalogue, model }`). Used by Add Exercise, Change Exercise, and Cardio photo match.
 - `POST /` with `{"action":"identify-machine","installId":"...","image":"<base64 jpeg>"}` — Open-set cardio machine naming (`gemini-3.5-flash-lite`, 20 s timeout, `maxOutputTokens: 40`, `<= 700,000` base64 chars) for the Zone 2 LISS `Cardio Equipment` dialog. Sanitizes the label to 2–28 plain characters and returns `{ ok: true, name, nothingClose, model }`.
@@ -71,7 +71,7 @@ curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<account>/workers/scr
 
 ## Post-deploy smoke checks
 
-1. `GET /health` returns `version: "1.10.0"` and `ok: true`.
+1. `GET /health` returns `version: "1.10.2"` and `ok: true`.
 2. `POST {"action":"media","exerciseId":"pa_1_std"}` returns a verified media match.
 3. `POST {"action":"identify", ...}` with a small JPEG and 3 catalogue names returns closed-set `matches` or `notInCatalogue: true`.
 4. `POST {"action":"identify-machine", ...}` with a small JPEG returns `{ "ok": true, "name": "...", "nothingClose": false }` (or `nothingClose: true` on non-equipment).

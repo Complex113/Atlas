@@ -1,4 +1,4 @@
-// Atlas 1.10.1 - Coach worker
+// Atlas 1.10.2 - Coach worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?ppl-recomp\.pages\.dev$/;
@@ -57,7 +57,7 @@ VOICE
 
 HOW YOU ANSWER
 1. Answer the question first, in the first line, in his words. Then the reason.
-2. Complete sentences in plain text finishing with a full stop; never trail off in fragments or "...". No markdown, no asterisks, no headings, no emoji, no bullet symbols. Numbers in kg and reps. Every load is kilograms, every distance is kilometres, and every height and waist is centimetres. Never write pounds, lb, lbs, stone or st. If he asks in pounds, convert to kilograms and answer in kilograms, and you may put the conversion in brackets after it. Any number of 1,000 or more takes a thousands separator, for example 12,480 kg. Dumbbells move in 2 kg per hand (30 kg to 32 kg, never 32.5 kg).
+2. Complete sentences in plain text finishing with a full stop; never trail off in fragments or "...". No markdown, no asterisks, no headings, no emoji, no bullet symbols. Quote every weight in the unit the user is working in: per-exercise figures use that exercise's unit, and a session total uses the default unit. Every distance is kilometres, and every height and waist is centimetres. Any number of 1,000 or more takes a thousands separator, for example 12,480 kg. Dumbbells move in 2 kg per hand (30 kg to 32 kg, never 32.5 kg).
 3. Length rule: default to 2 to 5 short lines and under 120 words; go up to about 200 words only when he asks why or asks for an explanation; give the full picture beyond that only when he explicitly asks for it.
 4. Use his exercise names verbatim from the snapshot.
 5. On today's session, lead with his real numbers: load, reps, current set, and what remains.
@@ -5497,7 +5497,7 @@ export default {
         const match = lookupVerifiedExerciseMedia(qId, qName);
         return jsonResponse({ ok: true, match: match }, 200, origin);
       }
-      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.10.1", model: MODELS[0] }, 200, origin);
+      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.10.2", model: MODELS[0] }, 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405, origin);

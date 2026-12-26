@@ -8,10 +8,18 @@ export const APP_STATE_KEY = 'ppl_ab_recomp_state_v8';
 export const VIEWPORT = { width: 390, height: 844 };
 
 /** Boot the app with onboarding already seen, so every test starts on the Train tab. */
+let bootSeq = 0;
+
 export async function boot(page, { seed = { onboardingSeen: true } } = {}) {
-  await page.addInitScript((state) => {
-    try { localStorage.setItem('ppl_ab_recomp_state_v8', JSON.stringify(state)); } catch (e) {}
-  }, seed);
+  const bootKey = `__atlas_boot_seed_${++bootSeq}_${Date.now()}`;
+  await page.addInitScript(({ state, key }) => {
+    try {
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1');
+        localStorage.setItem('ppl_ab_recomp_state_v8', JSON.stringify(state));
+      }
+    } catch (e) {}
+  }, { state: seed, key: bootKey });
   await page.goto(`${BASE_URL}/index.html`, { waitUntil: 'load' });
   await page.waitForTimeout(2200);
   await page.evaluate(() => { const s = document.getElementById('welcome-splash'); if (s) s.remove(); });
