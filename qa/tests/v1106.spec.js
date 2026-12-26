@@ -708,6 +708,11 @@ test('[66] Pause freezes the session clock, Resume picks up where it stopped, an
   // same slot and same geometry as Start
   expect(pillRunning.left).toBe(pillStart.left);
   expect(pillRunning.w).toBe(pillStart.w);
+  const runningLook = await page.locator('#hdr-live-timer').evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { paused: el.classList.contains('is-paused'), weight: cs.fontWeight, color: cs.color, opacity: Number(cs.opacity) };
+  });
+  expect(runningLook.paused).toBe(false);
   const t1 = await clock();
   expect(t1).toBeGreaterThanOrEqual(2);
 
@@ -722,7 +727,15 @@ test('[66] Pause freezes the session clock, Resume picks up where it stopped, an
   const pausedAt = await clock();
   await page.waitForTimeout(3000);
   expect(await clock(), 'clock must not advance while paused').toBe(pausedAt);
-  expect(await page.locator('#hdr-live-timer').evaluate((el) => el.classList.contains('is-paused'))).toBe(true);
+  const pausedLook = await page.locator('#hdr-live-timer').evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { paused: el.classList.contains('is-paused'), weight: cs.fontWeight, color: cs.color, opacity: Number(cs.opacity) };
+  });
+  expect(pausedLook.paused).toBe(true);
+  // the paused clock must not render like the running clock: lighter weight, a dimmed colour and a dimmed box
+  expect(Number(pausedLook.weight)).toBeLessThan(Number(runningLook.weight));
+  expect(pausedLook.color).not.toBe(runningLook.color);
+  expect(pausedLook.opacity).toBeLessThan(runningLook.opacity);
 
   // The pause is a state change, not a label: it survives a reload at the same reading.
   await reloadAndClearSplash(page);
