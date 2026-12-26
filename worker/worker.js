@@ -1,4 +1,4 @@
-// Atlas 1.10.6 - Coach worker
+// Atlas 1.11.0 - Coach worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?ppl-recomp\.pages\.dev$/;
@@ -5559,7 +5559,7 @@ export default {
         const match = lookupVerifiedExerciseMedia(qId, qName);
         return jsonResponse({ ok: true, match: match }, 200, origin);
       }
-      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.10.6", model: MODELS[0] }, 200, origin);
+      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.11.0", model: MODELS[0] }, 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405, origin);
