@@ -112,17 +112,36 @@ test('[81] reopening mid-workout animates smoothly (~450ms) to centre the target
   await targetRow.scrollIntoViewIfNeeded();
   await typeInto(targetRow.locator('input[data-input-field="reps"]'), '9');
 
-  // Reload and measure mid-animation (~120ms after splash clears) vs settled (~620ms).
-  await reloadAndClearSplash(page, 120);
-  const midY = await page.evaluate(() => window.scrollY);
-  await page.waitForTimeout(520);
+  // Reload, attach a per-frame scroll sampler before clearing the splash, and verify smooth intermediate frames leading to the centred final stop.
+  await page.reload({ waitUntil: 'load' });
+  await page.evaluate(() => {
+    window.__reopenScrollSamples = [window.scrollY];
+    window.addEventListener('scroll', () => {
+      window.__reopenScrollSamples.push(window.scrollY);
+    }, { passive: true });
+    const s = document.getElementById('welcome-splash');
+    if (s) s.remove();
+  });
+  await page.waitForFunction(() => {
+    const samples = window.__reopenScrollSamples || [];
+    return samples.length >= 3 && window.scrollY > 200;
+  }, null, { timeout: 2500 });
+  await page.waitForTimeout(550);
   const endState = await page.locator('.set-row[data-set-row-key="pa_3_std_1"]').evaluate((el) => {
     const r = el.getBoundingClientRect();
     const rowCenter = r.top + r.height / 2;
-    return { scrollY: window.scrollY, centerDelta: Math.abs(rowCenter - window.innerHeight / 2) };
+    const samples = window.__reopenScrollSamples || [];
+    const midSamples = samples.filter((y) => y > 0 && y < window.scrollY - 5);
+    return {
+      scrollY: window.scrollY,
+      midCount: midSamples.length,
+      firstMid: midSamples.length ? midSamples[0] : window.scrollY,
+      centerDelta: Math.abs(rowCenter - window.innerHeight / 2),
+    };
   });
   expect(endState.scrollY).toBeGreaterThan(200);
-  expect(midY).toBeLessThan(endState.scrollY);
+  expect(endState.midCount).toBeGreaterThanOrEqual(1);
+  expect(endState.firstMid).toBeLessThan(endState.scrollY);
   expect(endState.centerDelta).toBeLessThanOrEqual(24);
 
   // Under prefers-reduced-motion: reduce, lands immediately without intermediate frames.
