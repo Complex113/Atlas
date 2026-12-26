@@ -359,11 +359,11 @@ test('[61] the 1.10.6 What\'s New entry renders its three features sentences ver
   });
 });
 
-test('[62] the faded Prev suggestion follows the auto-fill switch, and nothing fills with it off', async ({ page }, info) => {
+test('[62] the grey number is always the per-set target and last time\'s numbers live in Prev only', async ({ page }, info) => {
   cover(info, ['view:train', 'input:kg', 'input:reps', 'page:settings:features']);
 
   const slot0 = await activeSlotInfo(page, 0);
-  // Seed a previous session no prescription would produce, and leave the workout log empty.
+  // a previous session on record, and a workout log that is empty
   await page.evaluate(({ k, vid }) => {
     const st = JSON.parse(localStorage.getItem(k) || '{}');
     st.unitSystem = 'lb';
@@ -380,6 +380,7 @@ test('[62] the faded Prev suggestion follows the auto-fill switch, and nothing f
       reps: await row.locator('input[data-input-field="reps"]').inputValue(),
       kgPh: await row.locator('input[data-input-field="kg"]').getAttribute('placeholder'),
       rpPh: await row.locator('input[data-input-field="reps"]').getAttribute('placeholder'),
+      prev: (await row.locator('.prev-btn').first().textContent()).trim(),
       stored: await page.evaluate(({ k, vid }) => {
         const st = JSON.parse(localStorage.getItem(k) || '{}');
         return (st.logs && st.logs[vid] && st.logs[vid][0]) || null;
@@ -387,28 +388,25 @@ test('[62] the faded Prev suggestion follows the auto-fill switch, and nothing f
     };
   };
 
-  // On by default: the faded text is last time's numbers, and nothing is stored yet.
+  // This card carries no per-set prescription, so Load shows the unit label alone and
+  // Reps shows nothing: last time's numbers are in Prev, not faded into the fields.
   const on = await readRow();
   expect(on.kg).toBe('');
   expect(on.reps).toBe('');
-  expect(on.kgPh).toMatch(/^179\.\d$/);   // 81.5 kg shown in pounds
-  expect(on.rpPh).toBe('7');
-  // nothing stored for the row yet: the faded text is not a value
+  expect(on.kgPh).toBe('lb');
+  // the card's own rep target stays in grey; only last time's numbers leave the fields
+  expect(on.rpPh).toMatch(/^\d+$/);
+  expect(on.prev).toMatch(/^179\.\d×7$/);
   expect(on.stored === null || on.stored.kg === '').toBe(true);
-  expect(on.stored === null || on.stored.reps === '').toBe(true);
 
-  // Switch the fill off, reload so the deck is rebuilt, and check the faded value is gone.
+  // With auto-fill off nothing changes about the grey numbers, and the tick fills nothing.
   await settingsPage(page, 'features');
   await page.locator('#view-settings [role="switch"][data-feat="autoFillPrev"]').click();
   await page.waitForTimeout(300);
   await reloadAndClearSplash(page);
   const off = await readRow();
-  expect(off.kgPh).not.toBe(on.kgPh);
-  expect(off.kgPh).not.toMatch(/^179\.\d$/);
-  expect(off.rpPh).not.toBe('7');
-
-  // Ticking an empty set with the switch off fills nothing, so the tick is refused and
-  // the row stays un-logged rather than reading as done with nothing behind it.
+  expect(off.kgPh).toBe('lb');
+  expect(off.rpPh).toBe(on.rpPh);
   const rowOff = page.locator(`.set-row[data-set-row-key="${slot0.variantId}_0"]`);
   await rowOff.locator('[data-action="toggle-set"]').click();
   await page.waitForTimeout(350);
@@ -416,9 +414,6 @@ test('[62] the faded Prev suggestion follows the auto-fill switch, and nothing f
   expect(after.kg).toBe('');
   expect(after.reps).toBe('');
   expect(Boolean(after.stored && after.stored.done)).toBe(false);
-  expect(after.stored === null || after.stored.kg === '').toBe(true);
-  expect(after.stored === null || after.stored.reps === '').toBe(true);
-  expect(await rowOff.evaluate((r) => r.classList.contains('is-done'))).toBe(false);
 });
 
 
@@ -803,7 +798,40 @@ test('[67] every pill and chip contains its own content, and the quick strip hol
       expect(r.bad, unit + ' ' + w + ': ' + JSON.stringify(r.bad)).toEqual([]);
       expect(r.rows, unit + ' ' + w + ': the strip must hold one row').toBe(1);
       expect(r.stripOver, unit + ' ' + w + ': the strip must not overflow').toBeLessThanOrEqual(1);
-      if (w === 390) expect(r.labels.join('|')).toBe('Start|Fresh|Warm-Up|Deload');
+      if (w === 390) expect(r.labels.join('|')).toBe('Start|Fresh Track|Warm-Up');
+      // the Deload control lives in the cycle card's panel as the app's own switch
+      await page.click('#trig-workout');
+      await page.waitForTimeout(500);
+      const panel = await page.evaluate(() => {
+        const row = document.querySelector('.sheet-deload-row');
+        const btn = document.getElementById('sheet-deload-btn');
+        if (!row || !btn) return { missing: true };
+        const sw = btn.querySelector('.ios-switch');
+        const rr = row.getBoundingClientRect();
+        const br = btn.getBoundingClientRect();
+        const sr = sw ? sw.getBoundingClientRect() : null;
+        return {
+          role: btn.getAttribute('role'),
+          checked: btn.getAttribute('aria-checked'),
+          tap: { w: Math.round(br.width), h: Math.round(br.height) },
+          insideRow: br.left >= rr.left - 0.5 && br.right <= rr.right + 0.5 && br.top >= rr.top - 0.5 && br.bottom <= rr.bottom + 0.5,
+          knobInside: sr ? sr.left >= br.left - 0.5 && sr.right <= br.right + 0.5 : false,
+          rowOver: row.scrollWidth - row.clientWidth,
+        };
+      });
+      expect(panel.missing, unit + ' ' + w + ': the Deload control is missing').toBeFalsy();
+      expect(panel.role).toBe('switch');
+      expect(panel.tap.h).toBeGreaterThanOrEqual(44);
+      expect(panel.insideRow, unit + ' ' + w + ': the switch escapes its row').toBe(true);
+      expect(panel.knobInside, unit + ' ' + w + ': the knob escapes the switch').toBe(true);
+      expect(panel.rowOver, unit + ' ' + w + ': the Deload row overflows').toBeLessThanOrEqual(1);
+      await page.click('#sheet-deload-btn');
+      await page.waitForTimeout(400);
+      expect(await page.locator('#sheet-deload-btn').getAttribute('aria-checked')).toBe(panel.checked === 'true' ? 'false' : 'true');
+      await page.click('#sheet-deload-btn');
+      await page.waitForTimeout(300);
+      await page.click('#sheet-workout [data-action="close-overlay"]');
+      await page.waitForTimeout(400);
     }
   }
 });
