@@ -26,9 +26,15 @@ test('[12] What\'s New: every entry renders whole, consistently, oldest to newes
     const entries = [...document.querySelectorAll('.whats-new-entry')];
     return entries.map((e) => {
       const lis = [...e.querySelectorAll('li')];
+      const groups = [...e.querySelectorAll('.whats-new-group')].map((g) => ({
+        key: g.getAttribute('data-whats-new-group'),
+        label: g.querySelector('.whats-new-group-label') ? g.querySelector('.whats-new-group-label').textContent.trim() : '',
+        count: g.querySelectorAll('li').length,
+      }));
       return {
         version: e.getAttribute('data-version'),
         count: lis.length,
+        groups,
         items: lis.map((li) => {
           const b = li.getBoundingClientRect();
           const cs = getComputedStyle(li);
@@ -43,6 +49,16 @@ test('[12] What\'s New: every entry renders whole, consistently, oldest to newes
   expect(data[0].version).toBe(appVersion);
   for (const entry of data) {
     expect(entry.count).toBeGreaterThan(0);
+    // every sentence sits under a label, and an entry that carries features shows them first
+    expect(entry.groups.length).toBeGreaterThan(0);
+    for (const g of entry.groups) {
+      expect(['features', 'fixes']).toContain(g.key);
+      expect(g.label).toBe(g.key === 'features' ? 'Features' : 'Bug fixes');
+      expect(g.count).toBeGreaterThan(0);
+    }
+    expect(entry.groups.reduce((n, g) => n + g.count, 0)).toBe(entry.count);
+    const keys = entry.groups.map((g) => g.key);
+    if (keys.includes('features') && keys.includes('fixes')) expect(keys).toEqual(['features', 'fixes']);
     for (const li of entry.items) {
       expect(li.text.length).toBeGreaterThan(10);
       // nothing clipped and nothing spilling: the box is exactly its line boxes

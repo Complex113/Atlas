@@ -248,26 +248,37 @@ test('[34] daily_cap 429 on photo identify states that today limit is used up an
   await expect(page.locator('.photo-id-status.is-error')).toHaveText('Atlas is busy right now. Try again in a minute.');
 });
 
-test('[35] the 1.10.2 What\'s New entry keeps the four agreed sentences under Bug fixes, verbatim', async ({ page }, info) => {
+test('[35] the 1.10.2 What\'s New entry keeps the four agreed sentences, the pounds default under Features, verbatim', async ({ page }, info) => {
   cover(info, ['page:settings:whatsnew']);
   await settingsPage(page, 'whatsnew');
   await page.waitForTimeout(450);
   const newest = await page.evaluate(() => {
     const entry = document.querySelector('.whats-new-entry[data-version="1.10.2"]');
     if (!entry) return null;
-    const g = entry.querySelector('.whats-new-group');
-    const items = g ? [...g.querySelectorAll('li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()) : [];
-    const label = g && g.querySelector('.whats-new-group-label') ? g.querySelector('.whats-new-group-label').textContent.trim() : '';
-    return { version: entry.getAttribute('data-version'), label, items };
+    const groups = [...entry.querySelectorAll('.whats-new-group')].map((g) => ({
+      key: g.getAttribute('data-whats-new-group'),
+      label: g.querySelector('.whats-new-group-label') ? g.querySelector('.whats-new-group-label').textContent.trim() : '',
+      items: [...g.querySelectorAll('li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()),
+    }));
+    return { version: entry.getAttribute('data-version'), groups };
   });
   expect(newest).toEqual({
     version: '1.10.2',
-    label: 'Bug fixes',
-    items: [
-      'Pounds can be set as the default, and any exercise can override it.',
-      'Empty sheets no longer hold blank lines, and the workout no longer ends in a gap.',
-      'A photo swap carries the target with it, and a name you already use is refused.',
-      'The photo limit says when it resets instead of telling you to wait a minute.',
+    groups: [
+      {
+        key: 'features',
+        label: 'Features',
+        items: ['Pounds can be set as the default, and any exercise can override it.'],
+      },
+      {
+        key: 'fixes',
+        label: 'Bug fixes',
+        items: [
+          'Empty sheets no longer hold blank lines, and the workout no longer ends in a gap.',
+          'A photo swap carries the target with it, and a name you already use is refused.',
+          'The photo limit says when it resets instead of telling you to wait a minute.',
+        ],
+      },
     ],
   });
 });
