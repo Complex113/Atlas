@@ -100,16 +100,16 @@ async function logCardio(page, { minutes, distance }) {
   await typeInto(page.locator('#cardio-dist-input'), String(distance));
   await page.waitForTimeout(250);
   await page.evaluate(() => document.querySelector('[data-action="save-cardio-session"]').click());
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(1800);
 }
 
 /** Open the newest saved session in the edit sheet and read the distance field. */
 async function distanceFieldOfNewest(page) {
   await tab(page, 'cardio');
   await page.click('#cardio-history-open-row');
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(1200);
   await page.locator('[data-action="edit-cardio-session"]').first().click();
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(1000);
   if (!(await page.locator('#cardio-dist-input').count())) {
     await page.locator('[data-action="cardio-toggle-details"]').click();
     await page.waitForTimeout(400);
@@ -197,7 +197,7 @@ test('[52] a distance entered in American re-saves in Metric without drift', asy
   const field = await distanceFieldOfNewest(page);
   expect(field).toBe('4.99');
   await page.evaluate(() => document.querySelector('[data-action="save-cardio-session"]').click());
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(1800);
   const after = await sessions(page);
   expect(after.length).toBe(1);
   // re-saving the value it shows keeps the distance; it must not convert twice

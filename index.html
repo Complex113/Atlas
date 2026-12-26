@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.10.5" />
+  <meta id="meta-app-version" name="app-version" content="1.10.6" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -813,6 +813,7 @@
     .brand-stats { text-align: right; flex-shrink: 0; }
     .brand-sets { font-size: 13px; font-weight: 800; color: #ffffff; }
     .brand-sets .vol { color: var(--accent-hex); font-weight: 800; }
+    .brand-live-timer { font-size: 12px; font-weight: 800; color: var(--accent-hex); margin-top: 2px; line-height: 1.2; letter-spacing: 0.01em; }
     .brand-eta { font-size: 10.5px; color: rgba(203, 213, 225, 0.75); margin-top: 2px; }
 
     .prog-track {
@@ -888,11 +889,26 @@
     /* Quick Action Capsule Strip on Train View */
     .quick-strip {
       display: grid;
-      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.02fr) auto auto;
+      grid-template-columns: auto minmax(0, 1.08fr) minmax(0, 1.02fr) auto;
       gap: 6px;
     }
+    .quick-strip[data-cols="4"] {
+      grid-template-columns: auto minmax(0, 1.08fr) minmax(0, 1.02fr) auto;
+    }
+    .quick-strip[data-cols="3"][data-has-start="1"] {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .quick-strip[data-cols="3"][data-has-start="0"] {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.02fr) auto;
+    }
+    .quick-strip[data-cols="2"] {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
     @media (max-width: 374px) {
-      .quick-strip {
+      .quick-strip,
+      .quick-strip[data-cols="4"],
+      .quick-strip[data-cols="3"][data-has-start="1"],
+      .quick-strip[data-cols="3"][data-has-start="0"] {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
@@ -920,6 +936,13 @@
       border-color: rgba(var(--accent-rgb), 0.60);
       background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.09));
       color: #ffffff;
+    }
+    .quick-pill.is-start-pill {
+      padding: 0 12px;
+      border-color: rgba(var(--accent-rgb), 0.58);
+      background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.10));
+      color: #ffffff;
+      font-weight: 800;
     }
 
     /* Sliding Liquid Glass Segmented Control */
@@ -1205,6 +1228,37 @@
       justify-content: space-between;
       gap: 8px;
     }
+    /* the prescription statement, in the card's own cue-line voice */
+    .rx-line {
+      margin: 9px 0 0;
+      padding-left: 10px;
+      border-left: 2px solid rgba(var(--accent-rgb), 0.50);
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(226, 232, 240, 0.88);
+    }
+    .rx-line strong { color: #ffffff; font-weight: 700; }
+    .rx-line.rx-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .rx-line.rx-hint > span { flex: 1 1 auto; min-width: 0; }
+    .note-dismiss-btn {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      margin: -12px -4px -12px 0;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(226, 232, 240, 0.68);
+      background: transparent;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .note-dismiss-btn:active { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
     .note-editor {
       margin-top: 8px;
       display: flex;
@@ -1216,7 +1270,7 @@
     .set-table { margin-top: 11px; display: flex; flex-direction: column; gap: 6px; }
     .set-hdr {
       display: grid;
-      grid-template-columns: 40px minmax(54px, 1fr) 78px 62px 44px;
+      grid-template-columns: 20px minmax(72px, 1fr) 66px 50px 44px;
       gap: 6px;
       padding: 0 6px;
       font-size: 9.5px;
@@ -1229,7 +1283,7 @@
     }
     .set-row {
       display: grid;
-      grid-template-columns: 40px minmax(54px, 1fr) 78px 62px 44px;
+      grid-template-columns: 20px minmax(72px, 1fr) 66px 50px 44px;
       gap: 6px;
       align-items: center;
       padding: 5px 6px;
@@ -1266,7 +1320,7 @@
       height: 36px;
       border-radius: 10px;
       padding: 0 6px;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
       color: rgba(203, 213, 225, 0.80);
       text-align: center;
@@ -1662,7 +1716,7 @@
     }
 
     .check-btn {
-      width: 42px; height: 38px;
+      width: 44px; height: 44px;
       border-radius: 12px;
       display: flex; align-items: center; justify-content: center;
       margin-left: auto;
@@ -2875,12 +2929,12 @@
 
     @media (max-width: 389px) {
       .set-hdr, .set-row {
-        grid-template-columns: 36px minmax(46px, 1fr) 70px 56px 40px;
+        grid-template-columns: 18px minmax(68px, 1fr) 62px 46px 44px;
         gap: 5px;
-        padding-left: 5px;
-        padding-right: 5px;
+        padding-left: 4px;
+        padding-right: 4px;
       }
-      .check-btn { width: 40px; height: 37px; }
+      .check-btn { width: 44px; height: 44px; }
     }
 
     @media (max-width: 359px) {
@@ -2923,14 +2977,14 @@
       .rx-row { gap: 5px; }
       .rx-pill { padding: 3.5px 8px; font-size: 10.5px; }
       .set-hdr, .set-row {
-        grid-template-columns: 31px minmax(42px, 1fr) 65px 52px 38px;
+        grid-template-columns: 16px minmax(64px, 1fr) 58px 42px 44px;
         gap: 4px;
-        padding-left: 4px;
-        padding-right: 4px;
+        padding-left: 3px;
+        padding-right: 3px;
       }
       .set-hdr { font-size: 8.5px; }
       .prev-btn { padding: 0 3px; font-size: 10px; }
-      .check-btn { width: 38px; height: 36px; border-radius: 11px; }
+      .check-btn { width: 44px; height: 44px; border-radius: 11px; }
       #finish-session-btn { height: 50px; padding: 0 14px; font-size: 14px; }
       .kpi-tile { padding: 11px; }
       .kpi-val { font-size: 18.5px; }
@@ -3861,6 +3915,7 @@
           </div>
           <div class="brand-stats tabular">
             <div class="brand-sets"><span id="hdr-sets">0 / 22 Sets</span> • <span id="hdr-vol" class="vol">0 kg</span></div>
+            <div id="hdr-live-timer" class="brand-live-timer tabular hidden">00:00</div>
             <div id="hdr-eta" class="brand-eta">~56m left</div>
           </div>
         </div>
@@ -4252,6 +4307,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.10.6", date: "December 26, 2026", features: [
+          "Reopening the app after closing it mid-workout scrolls back to the set you were on.",
+          "Checking a set with nothing typed fills it from last time's numbers, and the fill can be switched off.",
+          "The Train screen has a Start button and a live timer, with the estimate beneath it."
+        ] },
         { version: "1.10.5", date: "December 26, 2026", fixes: [
           "The cardio distance field names the unit you are using.",
           "A distance typed in miles is stored as the miles you typed, not as kilometres."
@@ -8729,6 +8789,7 @@
         { key: "lissFinisher", group: "Train Screen", title: "Zone 2 LISS Finisher Card", desc: "Post-lift steady cardio machine picker and countdown above Finish" },
         { key: "warmupChecklist", group: "Train Screen", title: "Warm-Up Checklist Pill", desc: "Workout-specific joint prep checklist shortcut in the quick strip" },
         { key: "restCapsule", group: "Train Screen", title: "Floating Rest Timer & Quick-Rest", desc: "Auto-rest countdown dock, Live Activity bridge, and quick-rest pill" },
+        { key: "autoFillPrev", group: "Train Screen", title: "Auto-fill Sets from Last Time", desc: "Checking an empty set fills load and reps from your previous session" },
         { key: "setTags", group: "Train Screen", title: "Set Type Tags", desc: "Tap set numbers (S1, S2…) to cycle WARM, DROP, and FAIL tags" },
         { key: "exerciseNotes", group: "Train Screen", title: "Pinned Setup Notes", desc: "+ Note button and pinned seat/cable setup notes on exercise cards" },
         { key: "toolStats", group: "Tools Menu", title: "Statistics & Logbook", desc: "Volume progression, muscle audit, e1RM board, and Training Timeline" },
@@ -8752,6 +8813,7 @@
           lissFinisher: true,
           warmupChecklist: true,
           restCapsule: true,
+          autoFillPrev: true,
           setTags: true,
           exerciseNotes: true,
           toolStats: true,
@@ -9043,6 +9105,7 @@
           setTags: {},
           bodyLog: [],
           sessionStartedAt: null,
+          lastInput: null,
           lastAppearanceFocus: "theme",
           lastBackupAt: null,
           liss: { targetMin: 15, preset: "15", customMin: 25, remSec: 900, customModes: [], modeByDay: {}, doneByDay: {}, doneModeByDay: {} },
@@ -9064,7 +9127,8 @@
           program: defPpl,
           visibleFeatures: createDefaultVisibleFeatures(),
           toolPrefs: createDefaultToolPrefs(),
-          whatsNewSeen: ""
+          whatsNewSeen: "",
+          greyHintDismissed: false
         };
       }
 
@@ -9556,9 +9620,55 @@
         return changed;
       }
 
+      function sanitizeLastInput(raw) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+        var variantId = typeof raw.variantId === "string" ? raw.variantId.trim().slice(0, 64) : "";
+        if (!variantId) return null;
+        var idx = Number(raw.idx);
+        if (!isFinite(idx) || idx < 0 || idx > 99 || Math.floor(idx) !== idx) return null;
+        var kind = (raw.kind === "typed" || raw.kind === "ticked") ? raw.kind : "";
+        if (!kind) return null;
+        var at = Number(raw.at);
+        if (!isFinite(at) || at <= 0) return null;
+        var workoutId = typeof raw.workoutId === "string" && ALL_KNOWN_DAY_IDS.indexOf(raw.workoutId) >= 0 ? raw.workoutId : "";
+        if (!workoutId) return null;
+        var cycleId = normalizeCycleId(raw.cycleId);
+        var dateKey = (typeof raw.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.dateKey))
+          ? raw.dateKey
+          : getLocalDateKeyFromDate(new Date(at));
+        return {
+          variantId: variantId,
+          idx: idx,
+          kind: kind,
+          at: Math.floor(at),
+          workoutId: workoutId,
+          cycleId: cycleId,
+          dateKey: dateKey
+        };
+      }
+
+      function recordLastInputForSet(variantId, idx, kind) {
+        if (!state || !variantId) return;
+        var idxNum = parseInt(idx, 10);
+        if (isNaN(idxNum) || idxNum < 0) return;
+        var wk = getActiveWorkout();
+        if (!wk || !wk.id) return;
+        var nowMs = Date.now();
+        state.lastInput = {
+          variantId: String(variantId),
+          idx: idxNum,
+          kind: kind === "ticked" ? "ticked" : "typed",
+          at: nowMs,
+          workoutId: wk.id,
+          cycleId: normalizeCycleId(state.activeCycle),
+          dateKey: getLocalDateKeyFromDate(new Date(nowMs))
+        };
+      }
+
       function hydrateState(p) {
         var base = createDefaultState();
         if (!p || typeof p !== "object") return base;
+        base.greyHintDismissed = p.greyHintDismissed === true;
         var nxt = p.nextWorkoutId || p.nextUpWorkoutId;
         base.nextWorkoutId = ALL_KNOWN_DAY_IDS.indexOf(nxt) >= 0 ? nxt : "pushA";
         // Any legacy 1.4.4 customWorkouts are intentionally dropped; fall back cleanly to nextWorkoutId if one was active
@@ -9668,7 +9778,8 @@
           }
           base.bodyLog = cleanBodyLog;
         }
-        base.sessionStartedAt = typeof p.sessionStartedAt === "number" ? p.sessionStartedAt : null;
+        base.sessionStartedAt = (typeof p.sessionStartedAt === "number" && isFinite(p.sessionStartedAt) && p.sessionStartedAt > 0) ? p.sessionStartedAt : null;
+        base.lastInput = sanitizeLastInput(p.lastInput);
         base.lastAppearanceFocus = p.lastAppearanceFocus === "icon" ? "icon" : "theme";
         base.lastBackupAt = p.lastBackupAt || null;
         if (p.liss && typeof p.liss === "object") {
@@ -11191,6 +11302,7 @@
           var curWk = getActiveWorkout();
           if (curWk) resetWorkoutAllVariantChecks(curWk.id);
           state.sessionStartedAt = null;
+          state.lastInput = null;
           state.setTags = {};
         }
         var shouldSnapBefore = !!(payload.isReopen && state.programs && state.programs[targetCycle]);
@@ -11272,6 +11384,7 @@
           var curWk = getActiveWorkout();
           if (curWk) resetWorkoutAllVariantChecks(curWk.id);
           state.sessionStartedAt = null;
+          state.lastInput = null;
           state.setTags = {};
         }
         if (!state.programs || typeof state.programs !== "object") {
@@ -12729,13 +12842,11 @@
 
       function getLogsForVariant(variantId, setsCount) {
         if (!Array.isArray(state.logs[variantId])) {
-          var progManaged = isProgressionManagedVariant(variantId);
-          var prev = progManaged ? [] : getBenchmarkRowsForVariant(variantId);
           var arr = [];
           for (var i = 0; i < setsCount; i++) {
             arr.push({
-              kg: prev[i] && prev[i].kg !== undefined ? sanitizeKg(prev[i].kg) : "",
-              reps: prev[i] && prev[i].reps !== undefined ? sanitizeReps(prev[i].reps) : "",
+              kg: "",
+              reps: "",
               done: false
             });
           }
@@ -12985,6 +13096,61 @@
         return tagVal === "WARM" || tagVal === "DROP";
       }
 
+      function sanitizeSetFieldDisplayInput(field, rawDisplayStr, rowUnit) {
+        if (field === "kg") {
+          var kgFilt = filterDecimalInputProgress(rawDisplayStr, 2);
+          if (kgFilt.hadMinus) {
+            return { display: "", canonical: "", hitLimit: false };
+          }
+          var kgProg = kgFilt.text;
+          var hitLim = false;
+          var rawDispNum = (kgProg !== "" && kgProg !== ".") ? parseFloat(kgProg) : NaN;
+          if (!isNaN(rawDispNum) && rawDispNum > MAX_LOAD_DISPLAY) {
+            kgProg = String(MAX_LOAD_DISPLAY);
+            hitLim = true;
+          }
+          var canonKg = (kgProg === "" || kgProg === ".") ? "" : parseUnitInputToCanonicalKgString(kgProg, rowUnit);
+          return { display: kgProg, canonical: canonKg, hitLimit: hitLim };
+        }
+        var rpFilt = filterIntegerInputProgress(rawDisplayStr, 4);
+        if (rpFilt.hadMinus) {
+          return { display: "", canonical: "", hitLimit: false };
+        }
+        var rpProg = rpFilt.text;
+        var hitRpLim = false;
+        var rawRepsNum = rpProg !== "" ? parseInt(rpProg, 10) : NaN;
+        var canonRp = "";
+        if (!isNaN(rawRepsNum) && rawRepsNum > MAX_REPS) {
+          rpProg = String(MAX_REPS);
+          canonRp = String(MAX_REPS);
+          hitRpLim = true;
+        } else {
+          canonRp = isNaN(rawRepsNum) ? "" : String(rawRepsNum);
+        }
+        return { display: rpProg, canonical: canonRp, hitLimit: hitRpLim };
+      }
+
+      function applyCanonicalValueThroughSetField(rowObj, field, canonicalRawVal, effUnit, inpEl) {
+        if (!rowObj) return;
+        var u = effUnit === "lb" ? "lb" : "kg";
+        if (field === "kg") {
+          var cleanCanonKg = sanitizeKg(canonicalRawVal);
+          if (cleanCanonKg === "") return;
+          var dispStr = formatKgValueInUnit(cleanCanonKg, u);
+          var resKg = sanitizeSetFieldDisplayInput("kg", dispStr, u);
+          rowObj.kg = (u === "kg") ? resKg.canonical : cleanCanonKg;
+          if (inpEl && inpEl.value !== resKg.display) inpEl.value = resKg.display;
+          if (window.__numSync) window.__numSync();
+          return;
+        }
+        var cleanCanonRp = sanitizeReps(canonicalRawVal);
+        if (cleanCanonRp === "") return;
+        var resRp = sanitizeSetFieldDisplayInput("reps", cleanCanonRp, u);
+        rowObj.reps = resRp.canonical;
+        if (inpEl && inpEl.value !== resRp.display) inpEl.value = resRp.display;
+        if (window.__numSync) window.__numSync();
+      }
+
       function findProKgInput(variantId, rowIdx) {
         var deck = document.getElementById("exercise-deck");
         if (!deck) return null;
@@ -13015,12 +13181,8 @@
           vids.forEach(function (vid) {
             clearS1AutoFillLinksForVariant(vid);
             if (state.variantTracks) delete state.variantTracks[vid];
-            if (isProgressionManagedVariant(vid)) {
+            if (isProgressionManagedVariant(vid) || syncFromBenchmarks) {
               delete state.logs[vid];
-            } else if (syncFromBenchmarks && Array.isArray(state.benchmarks[vid]) && state.benchmarks[vid].length) {
-              state.logs[vid] = state.benchmarks[vid].slice(0, ex.sets).map(function (b) {
-                return { kg: b.kg || "", reps: b.reps || "", done: false };
-              });
             } else if (Array.isArray(state.logs[vid])) {
               state.logs[vid].forEach(function (r) { if (r) r.done = false; });
             }
@@ -13948,6 +14110,46 @@
         return keys.length && Array.isArray(WARMUPS[keys[0]]) ? WARMUPS[keys[0]] : [];
       }
 
+      var sessionElapsedTick = null;
+
+      function formatSessionElapsedClock() {
+        if (!state || !state.sessionStartedAt) return "00:00";
+        var elapsedSec = Math.max(0, Math.floor((Date.now() - state.sessionStartedAt) / 1000));
+        return formatIntervalPlanClock(elapsedSec);
+      }
+
+      function paintSessionLiveTimerNow() {
+        var liveEl = document.getElementById("hdr-live-timer");
+        if (!liveEl) return;
+        var isCardioHdr = activeTab === "cardio" && isFeatureVisible("cardioTab");
+        var showLive = Boolean(state && state.sessionStartedAt) && !isCardioHdr;
+        liveEl.classList.toggle("hidden", !showLive);
+        if (showLive) {
+          var txt = formatSessionElapsedClock();
+          if (liveEl.textContent !== txt) liveEl.textContent = txt;
+        }
+      }
+
+      function syncSessionLiveTimerLoop() {
+        var shouldRun = Boolean(state && state.sessionStartedAt) && activeTab === "train" && !document.hidden;
+        if (!shouldRun) {
+          if (sessionElapsedTick) {
+            clearInterval(sessionElapsedTick);
+            sessionElapsedTick = null;
+          }
+          return;
+        }
+        if (!sessionElapsedTick) {
+          sessionElapsedTick = setInterval(function () {
+            if (!state || !state.sessionStartedAt || activeTab !== "train" || document.hidden) {
+              syncSessionLiveTimerLoop();
+              return;
+            }
+            paintSessionLiveTimerNow();
+          }, 1000);
+        }
+      }
+
       function renderHeader() {
         applyThemeAttributes();
         var wk = getActiveWorkout();
@@ -13979,18 +14181,15 @@
           if (setsEl) setsEl.textContent = st.done + " / " + st.total + (st.total === 1 ? " Set" : " Sets");
           if (volEl) volEl.textContent = formatSessionTonnage(st.vol);
 
-          var elapsedTxt = "";
-          if (state.sessionStartedAt && st.done > 0) {
-            var elMin = Math.max(1, Math.round((Date.now() - state.sessionStartedAt) / 60000));
-            if (elMin < 240) elapsedTxt = elMin + "m active • ";
-          }
-          if (etaEl) etaEl.textContent = elapsedTxt + (st.remMin === 0 ? "Lift Complete" : "~" + st.remMin + "m left");
+          if (etaEl) etaEl.textContent = st.remMin === 0 ? "Lift Complete" : "~" + st.remMin + "m left";
           if (barEl) barEl.style.transform = "scaleX(" + (pct / 100) + ")";
 
           if (subEl) {
             subEl.textContent = wk.shortTitle + " • " + (activeIsShift ? "12h-Shift Track" : "Fresh Track");
           }
         }
+        paintSessionLiveTimerNow();
+        syncSessionLiveTimerLoop();
 
         var activeCycMeta = getCycleMeta(state.activeCycle);
         var activeLapInfo = getCycleLapInfo(state.activeCycle, state);
@@ -14032,25 +14231,30 @@
           for (var i = 0; i < steps.length; i++) {
             if (state.warmupChecks[wk.id + "_" + i]) wuDone++;
           }
-          var wuPillHTML = isFeatureVisible("warmupChecklist")
+          var showStartPill = !state.sessionStartedAt;
+          var showWuPill = isFeatureVisible("warmupChecklist");
+          var startPillHTML = showStartPill
+            ? ('<button id="train-start-btn" type="button" data-action="start-workout" class="quick-pill glass-pill is-start-pill">' +
+                '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>' +
+                '<span>Start</span>' +
+              '</button>')
+            : '';
+          var wuPillHTML = showWuPill
             ? ('<button type="button" data-action="open-modal" data-modal="warmup" class="quick-pill glass-pill">' +
                 '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.3" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>' +
                 '<span>Warm-Up ' + wuDone + '/' + steps.length + '</span>' +
               '</button>')
             : '';
-          var restPillHTML = isFeatureVisible("restCapsule")
-            ? ('<button type="button" data-action="quick-rest" data-sec="' + state.quickRestSec + '" class="quick-pill glass-pill tabular">' +
-                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>' +
-                '<span>' + state.quickRestSec + 's</span>' +
-              '</button>')
-            : '';
+          var pillCols = 2 + (showStartPill ? 1 : 0) + (showWuPill ? 1 : 0);
+          qs.setAttribute("data-cols", String(pillCols));
+          qs.setAttribute("data-has-start", showStartPill ? "1" : "0");
           qs.innerHTML =
+            startPillHTML +
             '<button type="button" data-action="quick-toggle-shift" class="quick-pill glass-pill ' + (state.shiftMode ? "is-shift-on" : "") + '">' +
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' +
               '<span>' + (state.shiftMode ? "12h-Shift ON" : "Fresh Track") + '</span>' +
             '</button>' +
             wuPillHTML +
-            restPillHTML +
             '<button id="quick-deload-btn" type="button" data-action="toggle-session-deload" aria-pressed="' + (state.deloadPending ? "true" : "false") + '" class="quick-pill glass-pill ' + (state.deloadPending ? "is-deload-on" : "") + '">' +
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M18 13l-6 6-6-6"/></svg>' +
               '<span>' + (state.deloadPending ? "Deload ON" : "Deload") + '</span>' +
@@ -14657,6 +14861,8 @@
           var setsHTML = "";
           if (state.density === "pro") {
             var rows = "";
+            var rxRxLine = "";
+            var rxHintLine = "";
             for (var i = 0; i < ex.sets; i++) {
               var s = logs[i] || { kg: "", reps: "", done: false };
               var p = prev[i];
@@ -14678,9 +14884,24 @@
               var deloadRowKgRaw = (deloadRowRef && deloadRowRef.refKg > 0) ? computeDeload60Kg(deloadRowRef.refKg, v.equipment) : "";
               var deloadRowKgPh = deloadRowKgRaw ? formatKgValueInUnit(deloadRowKgRaw, effUnit) : "";
               var deloadRowRpPh = (state.deloadPending && displayProgRx) ? (displayProgRx.mode === "wave" ? "5" : String(displayProgRx.targetReps || v.maxReps)) : "";
-              var kgPh = rxSetDisp || deloadRowKgPh || (p && p.kg ? formatKgValueInUnit(p.kg, effUnit) : (isBw ? ("BW/" + effUnit) : effUnit));
-              var rpPh = rxSetReps || deloadRowRpPh || (p && p.reps ? p.reps : String(v.maxReps));
+              // last time's numbers are a faded suggestion only while auto-fill is on:
+              // with it off the field falls back to the prescription, the deload reference
+              // or the unit label, and nothing is suggested from the previous session
+              var prevAutoFillOn = isFeatureVisible("autoFillPrev");
+              var kgPrevPh = (prevAutoFillOn && p && p.kg) ? formatKgValueInUnit(p.kg, effUnit) : "";
+              var rpPrevPh = (prevAutoFillOn && p && p.reps) ? p.reps : "";
+              var kgPh = rxSetDisp || deloadRowKgPh || kgPrevPh || (isBw ? ("BW/" + effUnit) : effUnit);
+              var rpPh = rxSetReps || deloadRowRpPh || rpPrevPh || String(v.maxReps);
               var dispLoadVal = s.kg !== "" ? formatKgValueInUnit(s.kg, effUnit) : "";
+              // Atlas states the prescription in a note on the card, so the grey
+              // placeholder in Load and Reps cannot be read as last time's numbers
+              var rxFull = Boolean((rxSetDisp && rxSetReps) || (deloadRowKgPh && deloadRowRpPh));
+              if (rxFull && !rxHintLine) {
+                if (progRx && progRx.mode === "linear" && rxSetDisp && rxSetReps) {
+                  rxRxLine = '<strong>Prescribed:</strong> ' + esc(rxSetDisp) + ' ' + effUnit + ' × ' + esc(rxSetReps) + ' for each of ' + ex.sets + ' sets';
+                }
+                rxHintLine = 'Grey numbers in Load and Reps are the prescribed target, not last time.';
+              }
               var tagKey = v.id + "_" + i;
               var sTag = state.setTags[tagKey] || "";
 
@@ -14688,10 +14909,10 @@
                 '<div class="set-row glass-well tabular ' + (s.done ? "is-done" : "") + '" data-set-row-key="' + esc(tagKey) + '">' +
                   (isFeatureVisible("setTags")
                     ? ('<button type="button" data-action="cycle-set-tag" data-var-id="' + v.id + '" data-idx="' + i + '" class="set-num-btn" title="Tap to tag set (Warm/Drop/Fail)">' +
-                        '<span>S' + (i + 1) + '</span>' +
+                        '<span>' + (i + 1) + '</span>' +
                         (sTag ? '<span class="set-tag-micro">' + esc(sTag) + '</span>' : '') +
                       '</button>')
-                    : ('<span class="set-num-btn" style="cursor:default;"><span>S' + (i + 1) + '</span></span>')) +
+                    : ('<span class="set-num-btn" style="cursor:default;"><span>' + (i + 1) + '</span></span>')) +
                   (hasPrev ? '<button type="button" data-action="copy-prev" data-slot="' + esc(ex.slotId) + '" data-idx="' + i + '" class="prev-btn truncate has-prev" title="Tap to fill previous">' + esc(prevTxt) + '</button>' : '<span class="prev-btn truncate">' + esc(prevTxt) + '</span>') +
                   '<input type="text" inputmode="decimal" aria-label="Set ' + (i + 1) + ' Load ' + effUnit + '" data-unit="' + effUnit + '" data-input-field="kg" data-var-id="' + v.id + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(kgPh) + '" value="' + esc(dispLoadVal) + '" class="glass-input" />' +
                   '<input type="text" inputmode="numeric" aria-label="Set ' + (i + 1) + ' Reps" data-input-field="reps" data-var-id="' + v.id + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(rpPh) + '" value="' + esc(s.reps) + '" class="glass-input" />' +
@@ -14727,6 +14948,19 @@
                 '<span><strong style="color:#ffffff;">OVERLOAD UNLOCKED (' + jumpStep + ' next time)</strong> — ' + (ex.sets === 1 ? 'Top target reps hit on 1 set.' : ('Top target reps hit across all ' + ex.sets + ' sets.')) + '</span>' +
               '</div>'
             : "";
+
+          var rxNoteHTML = "";
+          if (rxRxLine) {
+            rxNoteHTML += '<p class="rx-line rx-note" role="note">' + rxRxLine + '</p>';
+          }
+          if (rxHintLine && !state.greyHintDismissed) {
+            rxNoteHTML += '<div class="rx-line rx-note rx-hint" role="note">' +
+                '<span>' + rxHintLine + '</span>' +
+                '<button type="button" data-action="dismiss-grey-hint" class="note-dismiss-btn" aria-label="Dismiss the note about grey numbers">' +
+                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+                '</button>' +
+              '</div>';
+          }
 
           var noteHTML = "";
           if (isFeatureVisible("exerciseNotes")) {
@@ -14792,6 +15026,7 @@
                   : '') +
               '</div>' +
               progLineHTML +
+              rxNoteHTML +
               '<p class="cue-line">' + esc(v.cue) + '</p>' +
               noteHTML +
               setsHTML + overloadHTML +
@@ -19583,7 +19818,7 @@
             if (!(refInfo.refKg > 0)) continue;
             var expectedDeloadKg = computeDeload60Kg(refInfo.refKg, v.equipment);
             if (expectedDeloadKg && sanitizeKg(row.kg) === expectedDeloadKg) {
-              row.kg = (!isProgressionManagedVariant(v.id) && refInfo.bmKgStr) ? refInfo.bmKgStr : "";
+              row.kg = "";
             }
           }
         });
@@ -21095,6 +21330,7 @@
           committedReviewLifts = reviewLiftsSnapshot;
 
           cand.sessionStartedAt = null;
+          cand.lastInput = null;
           cand.setTags = {};
           cand.deloadPending = false;
           cand.liss.doneByDay[fId] = false;
@@ -23722,6 +23958,17 @@
           return;
         }
 
+        if (act === "start-workout") {
+          if (state.sessionStartedAt) return;
+          state.sessionStartedAt = Date.now();
+          if (!saveState()) return;
+          triggerHaptic("medium");
+          playChime("tick");
+          renderHeader();
+          pushWidgetSnapshot();
+          return;
+        }
+
         if (act === "quick-toggle-shift") {
           state.shiftMode = !state.shiftMode;
           triggerHaptic("medium");
@@ -23915,6 +24162,7 @@
           var wCur = getActiveWorkout();
           resetWorkoutAllVariantChecks(wCur.id, false);
           state.sessionStartedAt = null;
+          state.lastInput = null;
           confirmClearDay = false;
           if (!saveState()) return;
             stopRestAndClear();
@@ -24563,17 +24811,17 @@
             s1UserOwnedRows[cpFollowKey] = true;
             delete s1FollowingRows[cpFollowKey];
           }
-          if (bmP.kg) lgP[cpIdx].kg = sanitizeKg(bmP.kg);
-          if (bmP.reps) lgP[cpIdx].reps = sanitizeReps(bmP.reps);
+          var rowEl = btn.closest ? btn.closest(".set-row") : null;
+          var cpEffU = resolveEffectiveVariantUnit(vrP);
+          if (bmP.kg) {
+            applyCanonicalValueThroughSetField(lgP[cpIdx], "kg", bmP.kg, cpEffU, rowEl ? rowEl.querySelector('[data-input-field="kg"]') : null);
+          }
+          if (bmP.reps) {
+            applyCanonicalValueThroughSetField(lgP[cpIdx], "reps", bmP.reps, cpEffU, rowEl ? rowEl.querySelector('[data-input-field="reps"]') : null);
+          }
+          recordLastInputForSet(vrP.id, cpIdx, "typed");
           if (!saveState()) { restorePreservedCellFocus(null); return; }
           triggerHaptic("light");
-          var rowEl = btn.closest ? btn.closest(".set-row") : null;
-          if (rowEl) {
-            var kgInp = rowEl.querySelector('[data-input-field="kg"]');
-            var rpInp = rowEl.querySelector('[data-input-field="reps"]');
-            if (kgInp && bmP.kg) kgInp.value = formatKgValueInUnit(lgP[cpIdx].kg, resolveEffectiveVariantUnit(vrP));
-            if (rpInp && bmP.reps) rpInp.value = lgP[cpIdx].reps;
-          }
           renderHeader();
           syncLissFooterInPlace();
           syncDeckCardDependentsInPlace(vrP.id);
@@ -24586,6 +24834,14 @@
             }
           }
           restorePreservedCellFocus(null);
+          return;
+        }
+
+        if (act === "dismiss-grey-hint") {
+          state.greyHintDismissed = true;
+          if (!saveState()) return;
+          triggerHaptic("light");
+          renderDeck();
           return;
         }
 
@@ -24607,37 +24863,86 @@
 
           var wasOver = isOverloadUnlocked(exT, vrT, lgT);
           row.done = !row.done;
+          var tRowDom = (state.density === "pro" && btn.closest) ? btn.closest(".set-row") : null;
+          var tKgDom = tRowDom ? tRowDom.querySelector('[data-input-field="kg"]') : null;
+          var tRpDom = tRowDom ? tRowDom.querySelector('[data-input-field="reps"]') : null;
+          var tFillUnit = resolveEffectiveVariantUnit(vrT);
 
           if (row.done) {
             emptyFinishNudged = false;
             if (!state.variantTracks || typeof state.variantTracks !== "object") state.variantTracks = {};
             state.variantTracks[vrT.id] = state.shiftMode ? "shift" : "fresh";
             if (!state.sessionStartedAt) state.sessionStartedAt = Date.now();
+            var allowAutoFillPrev = isFeatureVisible("autoFillPrev");
+            var prevFillRow = (allowAutoFillPrev && Array.isArray(pvT) && pvT.length > 0)
+              ? (tIdx < pvT.length ? pvT[tIdx] : pvT[pvT.length - 1])
+              : null;
             var toggleProgRx = !state.deloadPending ? resolveEffectiveLiftProgression(state.activeCycle, wT.id, exT, vrT) : null;
             if (toggleProgRx) {
               if (toggleProgRx.mode === "linear") {
-                if (row.reps === "") row.reps = String(toggleProgRx.targetReps);
+                if (row.reps === "") {
+                  applyCanonicalValueThroughSetField(row, "reps", String(toggleProgRx.targetReps), tFillUnit, tRpDom);
+                }
                 if (row.kg === "") {
-                  if (toggleProgRx.load > 0) row.kg = formatCleanNumber(toggleProgRx.load);
-                  else if (pvT[tIdx] && pvT[tIdx].kg) row.kg = sanitizeKg(pvT[tIdx].kg);
+                  if (toggleProgRx.load > 0) {
+                    applyCanonicalValueThroughSetField(row, "kg", String(toggleProgRx.load), tFillUnit, tKgDom);
+                  } else if (prevFillRow && prevFillRow.kg !== undefined && prevFillRow.kg !== "") {
+                    applyCanonicalValueThroughSetField(row, "kg", prevFillRow.kg, tFillUnit, tKgDom);
+                  }
                 }
               } else if (toggleProgRx.mode === "wave") {
                 var wSpec = toggleProgRx.setsRx[tIdx];
-                if (row.reps === "") row.reps = wSpec ? String(wSpec.minReps) : String(vrT.maxReps);
+                if (row.reps === "") {
+                  if (wSpec) {
+                    applyCanonicalValueThroughSetField(row, "reps", String(wSpec.minReps), tFillUnit, tRpDom);
+                  } else if (prevFillRow && prevFillRow.reps !== undefined && prevFillRow.reps !== "") {
+                    applyCanonicalValueThroughSetField(row, "reps", prevFillRow.reps, tFillUnit, tRpDom);
+                  }
+                }
                 if (row.kg === "") {
-                  if (wSpec && wSpec.kg > 0) row.kg = formatCleanNumber(wSpec.kg);
-                  else if (pvT[tIdx] && pvT[tIdx].kg) row.kg = sanitizeKg(pvT[tIdx].kg);
+                  if (wSpec && wSpec.kg > 0) {
+                    applyCanonicalValueThroughSetField(row, "kg", String(wSpec.kg), tFillUnit, tKgDom);
+                  } else if (prevFillRow && prevFillRow.kg !== undefined && prevFillRow.kg !== "") {
+                    applyCanonicalValueThroughSetField(row, "kg", prevFillRow.kg, tFillUnit, tKgDom);
+                  }
                 }
               }
-            } else {
-              if (row.reps === "") row.reps = pvT[tIdx] && pvT[tIdx].reps ? sanitizeReps(pvT[tIdx].reps) : String(vrT.maxReps);
-              if (row.kg === "" && pvT[tIdx] && pvT[tIdx].kg) row.kg = sanitizeKg(pvT[tIdx].kg);
+            } else if (state.deloadPending && resolveEffectiveLiftProgression(state.activeCycle, wT.id, exT, vrT)) {
+              // a deload row's grey number is the deload target, so the tick must record
+              // that target and not last time's numbers
+              var tDeloadRx = resolveEffectiveLiftProgression(state.activeCycle, wT.id, exT, vrT);
+              var tDeloadRef = resolveDeloadReferenceKgForSet(wT, exT, vrT, pvT, tIdx);
+              var tDeloadKg = (tDeloadRef && tDeloadRef.refKg > 0) ? computeDeload60Kg(tDeloadRef.refKg, vrT.equipment) : "";
+              var tDeloadRp = tDeloadRx.mode === "wave" ? "5" : String(tDeloadRx.targetReps || vrT.maxReps);
+              if (row.kg === "" && tDeloadKg !== "" && tDeloadKg > 0) {
+                applyCanonicalValueThroughSetField(row, "kg", String(tDeloadKg), tFillUnit, tKgDom);
+              }
+              if (row.reps === "" && tDeloadRp) {
+                applyCanonicalValueThroughSetField(row, "reps", tDeloadRp, tFillUnit, tRpDom);
+              }
+            } else if (prevFillRow) {
+              if (row.kg === "" && prevFillRow.kg !== undefined && prevFillRow.kg !== "") {
+                applyCanonicalValueThroughSetField(row, "kg", prevFillRow.kg, tFillUnit, tKgDom);
+              }
+              if (row.reps === "" && prevFillRow.reps !== undefined && prevFillRow.reps !== "") {
+                applyCanonicalValueThroughSetField(row, "reps", prevFillRow.reps, tFillUnit, tRpDom);
+              }
             }
-
           } else {
             var anyStillDone = lgT.slice(0, exT.sets).some(function (r) { return r && r.done; });
             if (!anyStillDone && state.variantTracks) delete state.variantTracks[vrT.id];
           }
+          // a tick must stand on a recorded value: if neither the prescription, the
+          // previous session nor the user put a load or a rep in the row, the set is
+          // not logged and the row must not read as done
+          if (row.done && row.kg === "" && row.reps === "") {
+            row.done = false;
+            triggerHaptic("warning");
+            showToast("Log the load or the reps for set " + (tIdx + 1) + " before ticking it", false);
+            if (tKgDom && tKgDom.focus) tKgDom.focus();
+            return;
+          }
+          recordLastInputForSet(vrT.id, tIdx, "ticked");
           if (!saveState()) return;
           if (row.done) {
             var nowOver = isOverloadUnlocked(exT, vrT, lgT);
@@ -26230,6 +26535,7 @@
           if (!state.variantTracks || typeof state.variantTracks !== "object") state.variantTracks = {};
           state.variantTracks[vId] = state.shiftMode ? "shift" : "fresh";
         }
+        recordLastInputForSet(vId, idx, "typed");
         if (!saveState()) return;
         renderHeader();
         syncLissFooterInPlace();
@@ -26266,8 +26572,8 @@
         if (!inp || !inp.getAttribute) return;
         var field = inp.getAttribute("data-input-field");
         if (field !== "kg" && field !== "reps") return;
-        var vId = inp.getAttribute("data-variant");
-        var idx = parseInt(inp.getAttribute("data-set"), 10);
+        var vId = inp.getAttribute("data-var-id") || inp.getAttribute("data-variant");
+        var idx = parseInt(inp.getAttribute("data-idx") || inp.getAttribute("data-set"), 10);
         if (!vId || isNaN(idx)) return;
         setTimeout(function () {
           if (isAnyFormControlFocused()) return;
@@ -26627,6 +26933,7 @@
             }
             cLogs[cIdx][cField] = cleanCell;
             if (inp.value !== dispCell) inp.value = dispCell;
+            recordLastInputForSet(cVid, cIdx, "typed");
             if (cField === "kg" && cIdx === 0 && state.density === "pro") {
               for (var cmIdx = 1; cmIdx < cSets; cmIdx++) {
                 var cmKey = cVid + "_" + cmIdx;
@@ -27085,10 +27392,13 @@
 
       document.addEventListener("visibilitychange", function () {
         if (document.hidden) {
+          syncSessionLiveTimerLoop();
           if (cardioDraft && !cardioDraft.isEdit) {
             persistActiveCardioDraft();
           }
         } else {
+          paintSessionLiveTimerNow();
+          syncSessionLiveTimerLoop();
           syncRestClock();
           syncLissClock();
           if (activeModal === "cardio-log" && cardioDraft) {
@@ -27114,6 +27424,8 @@
       });
 
       window.addEventListener("pageshow", function () {
+        paintSessionLiveTimerNow();
+        syncSessionLiveTimerLoop();
         syncRestClock();
         syncLissClock();
         if (activeModal === "cardio-log" && cardioDraft) {
@@ -30373,17 +30685,187 @@
         renderCoachMessages();
       }
 
+      // Launch resume-to-last-set controller (Change 2 in 1.10.6)
+      var launchResumeHandled = false;
+      var launchUserTouched = false;
+      var launchSplashObserver = null;
+
+      function isWelcomeSplashBlockingScreen() {
+        var sp = document.getElementById("welcome-splash");
+        if (!sp || !sp.parentNode) return false;
+        if (sp.classList.contains("is-gone") || sp.classList.contains("is-fast-exit")) return false;
+        try {
+          var cs = window.getComputedStyle ? window.getComputedStyle(sp) : null;
+          if (cs && (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0)) return false;
+        } catch (e) {}
+        return true;
+      }
+
+      function stopLaunchSplashObserver() {
+        if (launchSplashObserver) {
+          try { launchSplashObserver.disconnect(); } catch (e) {}
+          launchSplashObserver = null;
+        }
+      }
+
+      function findResumeSetRowTarget(li, wk) {
+        if (!li || !wk || !Array.isArray(wk.exercises)) return null;
+        var matchedEx = null;
+        for (var i = 0; i < wk.exercises.length; i++) {
+          var ex = wk.exercises[i];
+          var curV = getSlotVariant(wk.id, ex);
+          if (curV && curV.id === li.variantId) {
+            matchedEx = ex;
+            break;
+          }
+        }
+        if (!matchedEx) return null;
+        var deck = document.getElementById("exercise-deck");
+        if (!deck) return null;
+        var rowKey = li.variantId + "_" + li.idx;
+        var rows = deck.querySelectorAll(".set-row[data-set-row-key]");
+        for (var r = 0; r < rows.length; r++) {
+          if (rows[r].getAttribute("data-set-row-key") === rowKey) {
+            return rows[r];
+          }
+        }
+        var bubbles = deck.querySelectorAll('[data-action="toggle-set"]');
+        for (var b = 0; b < bubbles.length; b++) {
+          if (bubbles[b].getAttribute("data-slot") === String(matchedEx.slotId) &&
+              bubbles[b].getAttribute("data-idx") === String(li.idx)) {
+            return bubbles[b];
+          }
+        }
+        return null;
+      }
+
+      function validateLaunchResumeCandidate() {
+        if (!state || !state.lastInput) return null;
+        var li = sanitizeLastInput(state.lastInput);
+        if (!li) {
+          state.lastInput = null;
+          return null;
+        }
+        var wk = getActiveWorkout();
+        var todayKey = getTodayDateKey();
+        var curCycle = normalizeCycleId(state.activeCycle);
+        var variantActiveOnDay = false;
+        if (wk && Array.isArray(wk.exercises)) {
+          for (var i = 0; i < wk.exercises.length; i++) {
+            var v = getSlotVariant(wk.id, wk.exercises[i]);
+            if (v && v.id === li.variantId) {
+              variantActiveOnDay = true;
+              break;
+            }
+          }
+        }
+        if (li.dateKey !== todayKey || li.cycleId !== curCycle || !wk || li.workoutId !== wk.id || !variantActiveOnDay) {
+          state.lastInput = null;
+          saveState();
+          return null;
+        }
+        return { li: li, wk: wk };
+      }
+
+      function runBoundedLaunchResumeScroll() {
+        if (launchResumeHandled) return;
+        stopLaunchSplashObserver();
+        if (launchUserTouched) {
+          launchResumeHandled = true;
+          return;
+        }
+        if (activeTab !== "train" || isAnyOverlayOpen() || bodyScrollLocked) {
+          launchResumeHandled = true;
+          return;
+        }
+        var cand = validateLaunchResumeCandidate();
+        if (!cand) {
+          launchResumeHandled = true;
+          return;
+        }
+        var startMs = (window.performance && typeof window.performance.now === "function") ? window.performance.now() : Date.now();
+        var step = function () {
+          if (launchResumeHandled) return;
+          if (launchUserTouched || activeTab !== "train" || isAnyOverlayOpen() || bodyScrollLocked) {
+            launchResumeHandled = true;
+            return;
+          }
+          var targetEl = findResumeSetRowTarget(cand.li, cand.wk);
+          if (targetEl && targetEl.getBoundingClientRect) {
+            var rect = targetEl.getBoundingClientRect();
+            if (rect && rect.height > 0) {
+              launchResumeHandled = true;
+              try {
+                targetEl.scrollIntoView({ block: "center", behavior: "auto" });
+              } catch (e) {
+                try { targetEl.scrollIntoView(true); } catch (e2) {}
+              }
+              return;
+            }
+          }
+          var nowMs = (window.performance && typeof window.performance.now === "function") ? window.performance.now() : Date.now();
+          if ((nowMs - startMs) >= 650) {
+            launchResumeHandled = true;
+            return;
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+
+      function maybeRunPostSplashBootActions() {
+        maybeOpenOnboardingAfterSplash();
+        if (!launchResumeHandled && !isWelcomeSplashBlockingScreen()) {
+          runBoundedLaunchResumeScroll();
+        }
+      }
+
+      function armLaunchResumeListeners() {
+        var markTouched = function () {
+          launchUserTouched = true;
+          stopLaunchSplashObserver();
+        };
+        window.addEventListener("pointerdown", markTouched, { once: true, capture: true, passive: true });
+        window.addEventListener("touchstart", markTouched, { once: true, capture: true, passive: true });
+        window.addEventListener("wheel", markTouched, { once: true, capture: true, passive: true });
+        window.addEventListener("keydown", markTouched, { once: true, capture: true, passive: true });
+
+        var hasResumeCandidate = Boolean(validateLaunchResumeCandidate());
+        var needsOnboardingAfterSplash = Boolean(state && state.onboardingSeen !== true);
+        if (!hasResumeCandidate) {
+          launchResumeHandled = true;
+          if (!needsOnboardingAfterSplash) return;
+        }
+        if (!isWelcomeSplashBlockingScreen()) {
+          maybeRunPostSplashBootActions();
+          return;
+        }
+        if (typeof MutationObserver === "function" && document.body) {
+          var sp = document.getElementById("welcome-splash");
+          launchSplashObserver = new MutationObserver(function () {
+            if (!isWelcomeSplashBlockingScreen()) {
+              maybeRunPostSplashBootActions();
+            }
+          });
+          launchSplashObserver.observe(document.body, { childList: true });
+          if (sp) {
+            launchSplashObserver.observe(sp, { attributes: true, attributeFilter: ["class", "style"] });
+          }
+        }
+      }
+
       // Boot Atlas Dashboard
       pendingSavedCardioDraft = loadSavedCardioDraftFromStorage();
       backupReminderDue = evaluateBackupReminderDue();
       renderAll();
       appBootComplete = true;
-      onWelcomeSplashFinished = maybeOpenOnboardingAfterSplash;
-      if (welcomeSplashDone) {
-        maybeOpenOnboardingAfterSplash();
+      initCoach();
+      onWelcomeSplashFinished = maybeRunPostSplashBootActions;
+      armLaunchResumeListeners();
+      if (welcomeSplashDone || !isWelcomeSplashBlockingScreen()) {
+        maybeRunPostSplashBootActions();
       }
       pushWidgetSnapshot();
-      initCoach();
       hydrateOfflineMediaForStoredHistory();
       if (state && state.onboardingSeen === true && !onboardingOpen && !onboardingFromSummary && appBootComplete && Array.isArray(state.history) && state.history.length > 0) {
         evaluateCoachNotes({ triggerSource: "appOpen" });
