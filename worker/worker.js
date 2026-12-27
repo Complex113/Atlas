@@ -1,4 +1,4 @@
-// Atlas 1.11.4 - Coach worker
+// Atlas 1.11.5 - Coach worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?ppl-recomp\.pages\.dev$/;
@@ -153,7 +153,7 @@ const NOTE_SYSTEM_PROMPT = `You are Atlas giving one calm gym-floor note between
 Output plain text in two lines:
 SENTENCE: One short factual sentence naming the lift or schedule signal and exact numbers from the JSON.
 ACTION: One short concrete next step in under 16 words.
-Rules: Address the lifter in second person ("you", "your"). Direct and warm, never curt. Quote every load, distance and speed in the unit system named in the trigger signal, with the unit printed beside the number in that signal, and never convert or mix the two systems in one note. Use a thousands separator on numbers of 1,000 or more. No greeting, no praise, no exclamation marks, no markdown, no bullets, no diagnosis, no invented numbers.`;
+Rules: Address the lifter in second person ("you", "your"). Direct and warm, never curt. Quote every load, distance and speed in the unit system named in the trigger signal, with the unit printed beside the number in that signal, and never convert or mix the two systems in one note. Use a thousands separator on numbers of 1,000 or more. For schedule signals (type "sessionmissed"), treat sessionsLoggedThisWeek, weeklyGoal, daysRemainingInWeek, achievableRemainingSessions, and canReachWeeklyGoal as authoritative app-computed facts: never do arithmetic or derive any count not printed in the JSON, never call remaining or shortfall sessions "missed" workouts, and never suggest fitting more sessions than achievableRemainingSessions or daysRemainingInWeek can hold (if daysRemainingInWeek is 0, advise resetting cleanly on Monday). No greeting, no praise, no exclamation marks, no markdown, no bullets, no diagnosis, no invented numbers.`;
 
 const IDENTIFY_SYSTEM_PROMPT = `You identify gym equipment and exercises from a user's photo, choosing ONLY from the exact list of exercise names supplied in the user message.
 
@@ -5621,7 +5621,7 @@ export default {
         const match = lookupVerifiedExerciseMedia(qId, qName);
         return jsonResponse({ ok: true, match: match }, 200, origin);
       }
-      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.11.4", model: MODELS[0] }, 200, origin);
+      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.11.5", model: MODELS[0] }, 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405, origin);
@@ -5914,6 +5914,31 @@ export default {
       const parsed = parseNoteOutput(res.reply);
       if (!parsed.text || !parsed.action) {
         return jsonResponse({ error: "empty_note" }, 502, origin);
+      }
+      if (trigType === "sessionmissed") {
+        const combinedNote = parsed.text + " " + parsed.action;
+        const daysLeft = Math.max(0, Number(payload.signal.daysRemainingInWeek !== undefined ? payload.signal.daysRemainingInWeek : payload.signal.daysRemaining) || 0);
+        const loggedNow = Math.max(0, Number(payload.signal.sessionsLoggedThisWeek !== undefined ? payload.signal.sessionsLoggedThisWeek : payload.signal.loggedThisWeek) || 0);
+        const goalNow = Math.max(0, Number(payload.signal.weeklyGoal) || 0);
+        const achievableNow = payload.signal.achievableRemainingSessions !== undefined
+          ? Math.max(0, Number(payload.signal.achievableRemainingSessions) || 0)
+          : Math.min(Math.max(0, goalNow - loggedNow), daysLeft);
+        const maxFit = Math.max(0, Math.min(daysLeft, achievableNow));
+        if (/\bmissed\b/i.test(combinedNote)) {
+          return jsonResponse({ error: "note_guardrail_rejected" }, 502, origin);
+        }
+        const fitMatch = parsed.action.match(/\b(?:fit|complete|log|run|hit|do|squeeze|add)\s+(?:up\s+to\s+)?(\d+)\s+(?:more\s+|focused\s+|steady\s+|planned\s+)?(?:session|sessions|workout|workouts)\b/i);
+        if (fitMatch && parseInt(fitMatch[1], 10) > maxFit) {
+          return jsonResponse({ error: "note_guardrail_rejected" }, 502, origin);
+        }
+        const ofMatch = parsed.text.match(/\b(\d+)\s+of\s+(\d+)\b/i);
+        if (ofMatch && (parseInt(ofMatch[1], 10) !== loggedNow || parseInt(ofMatch[2], 10) !== goalNow)) {
+          return jsonResponse({ error: "note_guardrail_rejected" }, 502, origin);
+        }
+        const logMatch = parsed.text.match(/\blogged\s+(\d+)\b/i);
+        if (logMatch && parseInt(logMatch[1], 10) !== loggedNow) {
+          return jsonResponse({ error: "note_guardrail_rejected" }, 502, origin);
+        }
       }
       console.log(JSON.stringify({ action: "note", installId: installId || "none", count: cap.count, model: res.model }));
       return jsonResponse({ ok: true, text: parsed.text, action: parsed.action, model: res.model }, 200, origin);

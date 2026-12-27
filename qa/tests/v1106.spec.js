@@ -339,23 +339,23 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.4',
+    version: '1.11.5',
     groups: [
       {
         key: 'features',
         label: 'Features',
         items: [
-          'Guided setup now starts with your training goal — Build muscle, Lose fat, Get stronger, General fitness, or Sport performance — editable anytime in Settings so Atlas coaches to your priorities.',
-          'Low-Fatigue Day replaces the shift track for any day you are run down, travelling, or short of sleep, swapping heavy free-weight lifts to spine- and nervous-system-friendly machines per session.',
-          'The Health flags card in Body & profile can now be skipped and restored anytime from Settings, and Auto-scroll to Last Set can be turned off alongside Auto-fill Sets from Target.',
+          'Guided setup now recommends PHAT for a five-day week so your programme matches your weekly target, keeps your chosen goal even if you skip later steps, and offers 2 through 6 days per week in Settings.',
+          'Tapping Plates on any exercise card opens the Plate Calculator right over your active workout without leaving Train, and Incline Walk logs its own dedicated cardio entry.',
         ],
       },
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'Pausing a session keeps every quick-strip icon visible, styles Reset as a full pill matching its neighbours, and holds a single uncut row at 840 pixels wide both idle and paused.',
-          'Set numbers, Ask Atlas, prescription pills, and confirmation buttons draw full 44-point boxes across every card, and reopening after finishing a workout starts at the top of the next workout.',
+          'Low-Fatigue Day always resolves to the most stable machine, cable, or bodyweight option independently of your equipment preference, so picking machines never inverts the track.',
+          'The idle and paused command bars fit on one row from 320 to 840 pixels with matching horizontal padding across every pill, exercise card chips share one uniform 44-point height with paired wrapping, and the swap count sits cleanly inside the Swap button.',
+          'Post-workout schedule notes use app-computed weekly counts, refresh immediately after finishing a session, never label remaining days as missed workouts, and onboarding option cards share one uniform height without repeating the programme name.',
         ],
       },
     ],
