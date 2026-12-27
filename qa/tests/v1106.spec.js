@@ -339,23 +339,22 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.5',
+    version: '1.11.6',
     groups: [
       {
         key: 'features',
         label: 'Features',
         items: [
-          'Guided setup now recommends PHAT for a five-day week so your programme matches your weekly target, keeps your chosen goal even if you skip later steps, and offers 2 through 6 days per week in Settings.',
-          'Tapping Plates on any exercise card opens the Plate Calculator right over your active workout without leaving Train, and Incline Walk logs its own dedicated cardio entry.',
+          'Atlas notes are now written directly on your device from your logged numbers after every finished workout and when a set crosses a key benchmark, with no server request.',
+          'Exercise cards now arrange the lift name, target muscles, quiet prescription badges and compact action pills into a cleaner hierarchy that stays on one line down to 320-pixel screens while preserving full 44-point tap areas.',
         ],
       },
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'Low-Fatigue Day always resolves to the most stable machine, cable, or bodyweight option independently of your equipment preference, so picking machines never inverts the track.',
-          'The idle and paused command bars fit on one row from 320 to 840 pixels with matching horizontal padding across every pill, exercise card chips share one uniform 44-point height with paired wrapping, and the swap count sits cleanly inside the Swap button.',
-          'Post-workout schedule notes use app-computed weekly counts, refresh immediately after finishing a session, never label remaining days as missed workouts, and onboarding option cards share one uniform height without repeating the programme name.',
+          "Asking Atlas a multi-part question now answers every part, progress questions with no prior history explain how to set today's baseline benchmark, and off-topic form cues are re-asked automatically when you did not ask about technique.",
+          'Removed remaining legacy track wording from the version history and widened the previous-set column on 320-pixel pound displays so four-digit loads never clip.',
         ],
       },
     ],

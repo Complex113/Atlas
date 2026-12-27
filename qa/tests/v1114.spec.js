@@ -151,7 +151,7 @@ test('[99] Health flags card can be skipped in Body & profile, stays hidden on r
   await expect(page.locator('#profile-health-flags-section')).toBeVisible();
 });
 
-test('[100] every .set-num-btn and .how-to-btn across Push A and Legs A cards draws >= 44x44 with uniform Ask Atlas height', async ({ page }, info) => {
+test('[100] every .set-num-btn and .how-to-btn across Push A and Legs A cards keeps compact 28px visual height and >= 44x44 hit target', async ({ page }, info) => {
   await boot(page);
   cover(info, ['view:train']);
 
@@ -164,21 +164,36 @@ test('[100] every .set-num-btn and .how-to-btn across Push A and Legs A cards dr
     await reloadAndClearSplash(page);
 
     const check = await page.evaluate(() => {
-      const setBtns = [...document.querySelectorAll('#exercise-deck .set-num-btn')].map((b) => b.getBoundingClientRect());
-      const askBtns = [...document.querySelectorAll('#exercise-deck .how-to-btn')].map((b) => b.getBoundingClientRect());
+      const hitRect = (el) => {
+        const r = el.getBoundingClientRect();
+        let top = r.top, right = r.right, bottom = r.bottom, left = r.left;
+        const ps = getComputedStyle(el, '::after');
+        if (ps && ps.content !== 'none' && ps.content !== '' && ps.position === 'absolute') {
+          const it = parseFloat(ps.top), ir = parseFloat(ps.right), ib = parseFloat(ps.bottom), il = parseFloat(ps.left);
+          if (!Number.isNaN(it)) top = Math.min(top, r.top + it);
+          if (!Number.isNaN(ir)) right = Math.max(right, r.right - ir);
+          if (!Number.isNaN(ib)) bottom = Math.max(bottom, r.bottom - ib);
+          if (!Number.isNaN(il)) left = Math.min(left, r.left + il);
+        }
+        return { hitW: right - left, hitH: bottom - top, drawnH: Math.round(r.height) };
+      };
+      const setBtns = [...document.querySelectorAll('#exercise-deck button.set-num-btn')].map(hitRect);
+      const askBtns = [...document.querySelectorAll('#exercise-deck .how-to-btn')].map(hitRect);
       return {
-        minSetW: Math.min(...setBtns.map((r) => r.width)),
-        minSetH: Math.min(...setBtns.map((r) => r.height)),
-        minAskW: Math.min(...askBtns.map((r) => r.width)),
-        minAskH: Math.min(...askBtns.map((r) => r.height)),
-        askHeights: [...new Set(askBtns.map((r) => Math.round(r.height)))],
+        minSetW: Math.min(...setBtns.map((r) => r.hitW)),
+        minSetH: Math.min(...setBtns.map((r) => r.hitH)),
+        setHeights: [...new Set(setBtns.map((r) => r.drawnH))],
+        minAskW: Math.min(...askBtns.map((r) => r.hitW)),
+        minAskH: Math.min(...askBtns.map((r) => r.hitH)),
+        askHeights: [...new Set(askBtns.map((r) => r.drawnH))],
       };
     });
-    expect(check.minSetW, `${wkId} set-num-btn width`).toBeGreaterThanOrEqual(44);
-    expect(check.minSetH, `${wkId} set-num-btn height`).toBeGreaterThanOrEqual(44);
-    expect(check.minAskW, `${wkId} Ask Atlas width`).toBeGreaterThanOrEqual(44);
-    expect(check.minAskH, `${wkId} Ask Atlas height`).toBeGreaterThanOrEqual(44);
-    expect(check.askHeights, `${wkId} uniform Ask Atlas height`).toEqual([44]);
+    expect(check.minSetW, `${wkId} set-num-btn hit width`).toBeGreaterThanOrEqual(44);
+    expect(check.minSetH, `${wkId} set-num-btn hit height`).toBeGreaterThanOrEqual(44);
+    expect(check.setHeights, `${wkId} compact set-num-btn drawn height`).toEqual([28]);
+    expect(check.minAskW, `${wkId} Ask Atlas hit width`).toBeGreaterThanOrEqual(44);
+    expect(check.minAskH, `${wkId} Ask Atlas hit height`).toBeGreaterThanOrEqual(44);
+    expect(check.askHeights, `${wkId} uniform compact Ask Atlas height`).toEqual([28]);
   }
 });
 

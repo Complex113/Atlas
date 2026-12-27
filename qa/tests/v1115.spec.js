@@ -151,12 +151,14 @@ test('[105] paused quick strip keeps identical horizontal padding across all 4 p
   }
 });
 
-test('[106] .rx-pill shares one 44px geometry without stranding + Note, and .swap-count sits strictly inside .swap-btn', async ({ page }, info) => {
+test('[106] compact prescription and tool rows stay single-line without stranding + Note, and .swap-count sits strictly inside .swap-btn', async ({ page }, info) => {
   await boot(page);
   cover(info, ['view:train']);
   const geom = await page.evaluate(() => {
-    const pills = [...document.querySelectorAll('#exercise-deck .rx-pill')];
-    const heights = pills.map((p) => Math.round(p.getBoundingClientRect().height));
+    const metaPills = [...document.querySelectorAll('#exercise-deck span.rx-pill')];
+    const btnPills = [...document.querySelectorAll('#exercise-deck button.rx-pill, #exercise-deck .how-to-btn')];
+    const rows = [...document.querySelectorAll('#exercise-deck .rx-row')];
+    const rowCounts = rows.map((r) => new Set([...r.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
     const swaps = [...document.querySelectorAll('#exercise-deck .swap-btn')].map((b) => {
       const br = b.getBoundingClientRect();
       const cnt = b.querySelector('.swap-count');
@@ -167,20 +169,25 @@ test('[106] .rx-pill shares one 44px geometry without stranding + Note, and .swa
         inside: !cr || (cr.left >= br.left && cr.right <= br.right && cr.top >= br.top && cr.bottom <= br.bottom),
       };
     });
-    return { pillCount: pills.length, uniqueH: [...new Set(heights)], swaps };
+    return {
+      metaH: [...new Set(metaPills.map((p) => Math.round(p.getBoundingClientRect().height)))],
+      btnH: [...new Set(btnPills.map((p) => Math.round(p.getBoundingClientRect().height)))],
+      maxRowLines: Math.max(...rowCounts),
+      swaps,
+    };
   });
-  expect(geom.pillCount).toBeGreaterThan(0);
-  expect(geom.uniqueH).toEqual([44]);
+  expect(geom.metaH).toEqual([26]);
+  expect(geom.btnH).toEqual([28]);
+  expect(geom.maxRowLines).toBe(1);
   expect(geom.swaps.every((s) => s.w >= 44 && s.h >= 44 && s.inside)).toBe(true);
 });
 
-test('[107] WHATS_NEW 1.11.4 entry removes shift track wording', async ({ page }, info) => {
+test('[107] WHATS_NEW 1.11.4 and 1.11.5 entries contain zero shift track wording', async ({ page }, info) => {
   await boot(page);
   cover(info, ['page:settings:whatsnew']);
   await settingsPage(page, 'whatsnew');
   await page.waitForTimeout(250);
-  const topVer = await page.locator('.whats-new-entry').first().getAttribute('data-version');
-  expect(topVer).toBe('1.11.5');
+  expect(await page.locator('.whats-new-entry[data-version="1.11.5"]').count()).toBe(1);
   const txt1114 = await page.locator('.whats-new-entry[data-version="1.11.4"]').innerText();
   expect(txt1114).not.toMatch(/shift/i);
 });
@@ -233,7 +240,7 @@ test('[111] Incline Walk chip selects genuine incline_walk entry', async ({ page
   await tab(page, 'cardio');
   await page.click('#cardio-quick-starters [data-cardio-id="incline_walk"]');
   await page.waitForTimeout(220);
-  const hdrTxt = await page.locator('#modal-hdr').innerText().catch(() => '');
+  const hdrTxt = await page.locator('#modal-header').innerText().catch(() => '');
   const bodyTxt = await page.locator('#modal-body').innerText();
   const combined = hdrTxt + ' ' + bodyTxt;
   expect(combined).toContain('Incline Walk');

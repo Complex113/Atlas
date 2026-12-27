@@ -110,7 +110,7 @@ test('[48] the register carries the corrected 1.10.3 entry and the 1.10.4 entry,
     'Body weight, waist and height are entered in the unit you are using.',
     'The calorie line on a cardio session names your unit too.',
     'A swapped exercise no longer shows an internal note in its target.',
-    'The edit sheet no longer shifts when a message appears.',
+    'The edit sheet no longer moves when a message appears.',
   ]);
   expect(entries['1.10.3'].join(' ')).not.toContain('band of empty space');
 });

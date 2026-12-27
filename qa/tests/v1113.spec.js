@@ -229,18 +229,20 @@ test('[93] all 11 remaining controls meet >=44x44pt and compact hit areas return
     };
   });
 
-  // 1 & 2: .set-num-btn and .how-to-btn (full >=44x44 drawn boxes in 1.11.4)
+  // 1 & 2: .set-num-btn and .how-to-btn keep compact visual boxes while ::after expands real hit area >= 44x44
   const setNum = await measureRealHit('.set-num-btn');
-  expect(setNum.drawnW).toBeGreaterThanOrEqual(44);
-  expect(setNum.drawnH).toBeGreaterThanOrEqual(44);
+  expect(setNum.drawnH).toBeLessThanOrEqual(32);
   expect(setNum.hitW).toBeGreaterThanOrEqual(44);
   expect(setNum.hitH).toBeGreaterThanOrEqual(44);
+  expect(setNum.ownsOutsideX).toBe(true);
+  expect(setNum.ownsOutsideY).toBe(true);
 
   const askAtlas = await measureRealHit('.how-to-btn');
-  expect(askAtlas.drawnW).toBeGreaterThanOrEqual(44);
-  expect(askAtlas.drawnH).toBeGreaterThanOrEqual(44);
+  expect(askAtlas.drawnH).toBeLessThanOrEqual(32);
   expect(askAtlas.hitW).toBeGreaterThanOrEqual(44);
   expect(askAtlas.hitH).toBeGreaterThanOrEqual(44);
+  expect(askAtlas.ownsOutsideX).toBe(true);
+  expect(askAtlas.ownsOutsideY).toBe(true);
 
   // 9, 10, 11: Cardio chips, cardio presets (15m/20m/Custom), and + Add Machine
   for (const sel of ['.seg-track.liss-mode-track .seg-btn', '[data-action="liss-dur"]', '#liss-equip-btn']) {
