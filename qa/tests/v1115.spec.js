@@ -1,8 +1,8 @@
 // 1.11.5 checks:
 // [103] Low-Fatigue Day never inverts across all 222 slots of all 10 programmes under both/machines/free equipment preferences.
-// [104] Picking an onboarding goal then skipping on Step 2 preserves that chosen goal; skipping on Step 1 still defaults to General fitness.
+// [104] Skipping onboarding preserves every answer already given (including goal from Step 1 and weeklyGoal from Step 2 into Settings), while skipping on Step 1 keeps defaults.
 // [105] Paused and idle #train-quick-strip fit 1 row with <=1px overflow, uniform horizontal padding across all 4 paused pills (including Resume), >=44x44pt boxes, and >=11px font at 390, 375, 320, and 840px.
-// [106] Every .rx-pill shares one uniform 44px drawn height/radius/font geometry, wraps cleanly without stranding + Note alone, and .swap-count sits strictly inside .swap-btn.
+// [106] Compact 26px prescription badges and 28px action pills hold two single-line rows at 390, 375, and 320px, and .swap-count sits strictly inside .swap-btn.
 // [107] WHATS_NEW 1.11.4 entry contains zero "shift" wording; 1.11.5 is index 0.
 // [108] Onboarding 5-day week recommends PHAT (5 workouts), Step 5 prints programme name once, Change syncs weeklyGoal, and .onboard-opt-btn shares one uniform height across every list.
 // [109] Tapping Plates on Train opens Plate Calculator modal sheet in place without leaving Train; Tools -> Plate Calculator still works.
@@ -100,19 +100,77 @@ test('[103] Low-Fatigue Day never picks Barbell/Dumbbells/Smith when Machine or 
   expect(violations).toEqual([]);
 });
 
-test('[104] picking a goal on onboarding Step 1 then skipping on Step 2 preserves that chosen goal', async ({ browser }, info) => {
-  cover(info, ['flow:onboarding']);
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const page = await ctx.newPage();
-  await page.goto(`${BASE_URL}/index.html`, { waitUntil: 'load' });
-  await page.waitForSelector('#onboarding-screen.is-open', { timeout: 15000 });
-  await page.click('[data-action="onboard-pick-goal"][data-goal="Lose fat"]');
-  await page.waitForTimeout(150);
-  await page.click('#onboard-skip-btn');
-  await page.waitForTimeout(250);
-  const savedGoal = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}').profile?.goal, APP_STATE_KEY);
-  expect(savedGoal).toBe('Lose fat');
-  await ctx.close();
+test('[104] onboarding Skip keeps every answer already given (goal and weekly day count) while all-Skip keeps defaults', async ({ browser }, info) => {
+  cover(info, ['flow:onboarding', 'page:settings:training']);
+
+  // 1. All-Skip on Step 1 keeps defaults: General fitness, goalChosen false, weeklyGoal 4, activeCycle ppl.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE_URL}/index.html`, { waitUntil: 'load' });
+    await page.waitForSelector('#onboarding-screen.is-open', { timeout: 15000 });
+    await page.click('#onboard-skip-btn');
+    await page.waitForTimeout(250);
+    const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), APP_STATE_KEY);
+    expect(st.profile?.goal).toBe('General fitness');
+    expect(st.profile?.goalChosen).toBe(false);
+    expect(st.weeklyGoal).toBe(4);
+    expect(st.activeCycle).toBe('ppl');
+    await ctx.close();
+  }
+
+  // 2. Goal picked on Step 1 + Skip on Step 2 preserves goal and defaults unanswered weeklyGoal to 4.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE_URL}/index.html`, { waitUntil: 'load' });
+    await page.waitForSelector('#onboarding-screen.is-open', { timeout: 15000 });
+    await page.click('[data-action="onboard-pick-goal"][data-goal="Lose fat"]');
+    await page.waitForTimeout(150);
+    await page.click('#onboard-skip-btn');
+    await page.waitForTimeout(250);
+    const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), APP_STATE_KEY);
+    expect(st.profile?.goal).toBe('Lose fat');
+    expect(st.weeklyGoal).toBe(4);
+    await ctx.close();
+  }
+
+  // 3. Build muscle (Step 1) -> 2 days (Step 2) -> Step 3 shows 2 DAYS / WEEK -> Skip on Step 3 preserves weeklyGoal = 2 in storage & Settings.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE_URL}/index.html`, { waitUntil: 'load' });
+    await page.waitForSelector('#onboarding-screen.is-open', { timeout: 15000 });
+    await page.click('[data-action="onboard-pick-goal"][data-goal="Build muscle"]');
+    await page.waitForTimeout(120);
+    await page.click('[data-action="onboard-pick-days"][data-days="2"]');
+    await page.waitForTimeout(120);
+    expect((await page.locator('#onboarding-screen').innerText()).toUpperCase()).toContain('2 DAYS / WEEK');
+    await page.click('#onboard-skip-btn');
+    await page.waitForTimeout(250);
+    await page.evaluate(() => { const s = document.getElementById('welcome-splash'); if (s) s.remove(); });
+
+    const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), APP_STATE_KEY);
+    expect(st.profile?.goal).toBe('Build muscle');
+    expect(st.weeklyGoal).toBe(2);
+
+    await settingsPage(page, 'training');
+    const pressedMap = await page.locator('[data-action="set-weekly-goal"]').evaluateAll((els) =>
+      els.map((e) => ({
+        val: e.getAttribute('data-val'),
+        pressed: e.getAttribute('aria-pressed'),
+        active: e.classList.contains('is-active'),
+      }))
+    );
+    expect(pressedMap).toEqual([
+      { val: '2', pressed: 'true', active: true },
+      { val: '3', pressed: 'false', active: false },
+      { val: '4', pressed: 'false', active: false },
+      { val: '5', pressed: 'false', active: false },
+      { val: '6', pressed: 'false', active: false },
+    ]);
+    await ctx.close();
+  }
 });
 
 test('[105] paused quick strip keeps identical horizontal padding across all 4 pills and zero overflow at 390, 375, 320, and 840px', async ({ page }, info) => {
@@ -151,35 +209,39 @@ test('[105] paused quick strip keeps identical horizontal padding across all 4 p
   }
 });
 
-test('[106] compact prescription and tool rows stay single-line without stranding + Note, and .swap-count sits strictly inside .swap-btn', async ({ page }, info) => {
+test('[106] compact 26px prescription badges and 28px tool pills stay single-line across 390, 375, and 320px, and .swap-count sits inside .swap-btn', async ({ page }, info) => {
   await boot(page);
   cover(info, ['view:train']);
-  const geom = await page.evaluate(() => {
-    const metaPills = [...document.querySelectorAll('#exercise-deck span.rx-pill')];
-    const btnPills = [...document.querySelectorAll('#exercise-deck button.rx-pill, #exercise-deck .how-to-btn')];
-    const rows = [...document.querySelectorAll('#exercise-deck .rx-row')];
-    const rowCounts = rows.map((r) => new Set([...r.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
-    const swaps = [...document.querySelectorAll('#exercise-deck .swap-btn')].map((b) => {
-      const br = b.getBoundingClientRect();
-      const cnt = b.querySelector('.swap-count');
-      const cr = cnt ? cnt.getBoundingClientRect() : null;
+  for (const w of [390, 375, 320]) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await page.waitForTimeout(160);
+    const geom = await page.evaluate(() => {
+      const metaPills = [...document.querySelectorAll('#exercise-deck span.rx-pill')];
+      const btnPills = [...document.querySelectorAll('#exercise-deck button.rx-pill, #exercise-deck .how-to-btn')];
+      const rows = [...document.querySelectorAll('#exercise-deck .rx-row')];
+      const rowCounts = rows.map((r) => new Set([...r.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
+      const swaps = [...document.querySelectorAll('#exercise-deck .swap-btn')].map((b) => {
+        const br = b.getBoundingClientRect();
+        const cnt = b.querySelector('.swap-count');
+        const cr = cnt ? cnt.getBoundingClientRect() : null;
+        return {
+          w: +br.width.toFixed(1),
+          h: +br.height.toFixed(1),
+          inside: !cr || (cr.left >= br.left && cr.right <= br.right && cr.top >= br.top && cr.bottom <= br.bottom),
+        };
+      });
       return {
-        w: +br.width.toFixed(1),
-        h: +br.height.toFixed(1),
-        inside: !cr || (cr.left >= br.left && cr.right <= br.right && cr.top >= br.top && cr.bottom <= br.bottom),
+        metaH: [...new Set(metaPills.map((p) => Math.round(p.getBoundingClientRect().height)))],
+        btnH: [...new Set(btnPills.map((p) => Math.round(p.getBoundingClientRect().height)))],
+        maxRowLines: Math.max(...rowCounts),
+        swaps,
       };
     });
-    return {
-      metaH: [...new Set(metaPills.map((p) => Math.round(p.getBoundingClientRect().height)))],
-      btnH: [...new Set(btnPills.map((p) => Math.round(p.getBoundingClientRect().height)))],
-      maxRowLines: Math.max(...rowCounts),
-      swaps,
-    };
-  });
-  expect(geom.metaH).toEqual([26]);
-  expect(geom.btnH).toEqual([28]);
-  expect(geom.maxRowLines).toBe(1);
-  expect(geom.swaps.every((s) => s.w >= 44 && s.h >= 44 && s.inside)).toBe(true);
+    expect(geom.metaH, `${w}px meta pill drawn height`).toEqual([26]);
+    expect(geom.btnH, `${w}px interactive pill drawn height`).toEqual([28]);
+    expect(geom.maxRowLines, `${w}px chip rows single-line`).toBe(1);
+    expect(geom.swaps.every((s) => s.w >= 44 && s.h >= 44 && s.inside), `${w}px swap badge inside`).toBe(true);
+  }
 });
 
 test('[107] WHATS_NEW 1.11.4 and 1.11.5 entries contain zero shift track wording', async ({ page }, info) => {

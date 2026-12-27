@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.11.6" />
+  <meta id="meta-app-version" name="app-version" content="1.11.7" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -826,10 +826,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       min-height: var(--sp-600);
     }
-    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .brand-icon-squircle {
       width: 44px; height: 44px;
       border-radius: 12px;
@@ -840,8 +840,8 @@
         0 0 0 1px rgba(255, 255, 255, 0.22);
       display: flex; align-items: center; justify-content: center;
     }
-    .brand-title-row { display: flex; align-items: center; gap: var(--sp-100); flex-wrap: wrap; }
-    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; color: #ffffff; margin: 0; }
+    .brand-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; color: #ffffff; margin: 0; white-space: nowrap; }
     .pwa-pill {
       padding: 2px 8px;
       border-radius: 999px;
@@ -852,16 +852,18 @@
       background: rgba(var(--accent-rgb), 0.16);
       border: 1px solid rgba(var(--accent-rgb), 0.42);
       color: var(--accent-hex);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     #pwa-badge {
       text-transform: none;
     }
     .brand-sub { font-size: var(--fs-caption2); color: var(--text-muted); margin: var(--sp-025) 0 0; }
     .brand-stats { text-align: right; flex-shrink: 0; }
-    .brand-sets { font-size: 13px; font-weight: 800; color: #ffffff; }
+    .brand-sets { font-size: 13px; font-weight: 800; color: #ffffff; white-space: nowrap; }
     .brand-sets .vol { color: var(--accent-hex); font-weight: 800; }
-    .brand-live-timer { font-size: 12px; font-weight: 800; color: var(--accent-hex); margin-top: 2px; line-height: 1.2; letter-spacing: 0.01em; }
-    .brand-eta { font-size: var(--fs-caption2); color: var(--text-muted); margin-top: var(--sp-025); }
+    .brand-live-timer { font-size: 12px; font-weight: 800; color: var(--accent-hex); margin-top: 2px; line-height: 1.2; letter-spacing: 0.01em; white-space: nowrap; }
+    .brand-eta { font-size: var(--fs-caption2); color: var(--text-muted); margin-top: var(--sp-025); white-space: nowrap; }
     /* a stopped session must read as stopped at a glance: dimmed and lighter, same box so the estimate never moves */
     .brand-live-timer.is-paused {
       font-weight: 600;
@@ -1348,7 +1350,7 @@
       gap: var(--sp-100);
     }
     .rx-row.card-tools-row {
-      margin-top: var(--sp-200);
+      margin-top: 18px;
       gap: 10px;
     }
     .rx-cluster { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: var(--sp-100); max-width: 100%; }
@@ -1356,6 +1358,7 @@
       position: relative;
       height: 26px;
       min-height: 26px;
+      min-width: 46px;
       padding: 0 var(--sp-100);
       border-radius: var(--rad-pill);
       font-size: var(--fs-caption2);
@@ -1371,9 +1374,18 @@
       flex-shrink: 0;
     }
     span.rx-pill {
+      z-index: 2;
       color: rgba(148, 163, 184, 0.94);
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    span.rx-pill::after {
+      content: "";
+      position: absolute;
+      top: -12px;
+      bottom: -10px;
+      left: 0;
+      right: 0;
     }
     span.rx-pill.is-rest {
       color: rgba(186, 230, 253, 0.88);
@@ -1384,7 +1396,7 @@
       z-index: 3;
       height: 28px;
       min-height: 28px;
-      min-width: 44px;
+      min-width: 46px;
       padding: 0 10px;
       font-weight: 700;
       cursor: pointer;
@@ -1401,8 +1413,8 @@
     button.rx-pill.is-rest::after {
       content: "";
       position: absolute;
-      top: -10px;
-      bottom: -7px;
+      top: -11px;
+      bottom: -9px;
       left: 0;
       right: 0;
     }
@@ -1411,7 +1423,7 @@
       z-index: 3;
       height: 28px;
       min-height: 28px;
-      min-width: 44px;
+      min-width: 46px;
       padding: 0 10px;
       border-radius: var(--rad-pill);
       display: inline-flex;
@@ -1433,10 +1445,10 @@
     .how-to-btn::after {
       content: "";
       position: absolute;
-      top: -7px;
+      top: -10px;
       bottom: -10px;
-      left: -5px;
-      right: -5px;
+      left: -6px;
+      right: -6px;
     }
     .how-to-btn:active {
       transform: scale(0.96);
@@ -1453,7 +1465,7 @@
     button.rx-pill.is-tool::after {
       content: "";
       position: absolute;
-      top: -7px;
+      top: -10px;
       bottom: -10px;
       left: 0;
       right: 0;
@@ -1529,7 +1541,7 @@
     .set-table { margin-top: var(--sp-150); display: flex; flex-direction: column; gap: var(--sp-100); }
     .set-hdr {
       display: grid;
-      grid-template-columns: 26px minmax(72px, 1fr) 66px 50px 44px;
+      grid-template-columns: 26px minmax(72px, 1fr) 76px 48px 44px;
       gap: 6px;
       padding: 0 6px;
       font-size: 11px;
@@ -1542,7 +1554,7 @@
     }
     .set-row {
       display: grid;
-      grid-template-columns: 26px minmax(72px, 1fr) 66px 50px 44px;
+      grid-template-columns: 26px minmax(72px, 1fr) 76px 48px 44px;
       gap: 6px;
       align-items: center;
       padding: 4px 6px;
@@ -1555,7 +1567,7 @@
     }
     .set-num-btn {
       position: relative;
-      z-index: 3;
+      z-index: 4;
       width: 26px;
       min-width: 26px;
       height: 28px;
@@ -1574,13 +1586,13 @@
       justify-content: center;
       line-height: 1.05;
     }
-    button.set-num-btn::after {
+    .set-num-btn::after {
       content: "";
       position: absolute;
-      top: -9px;
-      bottom: -9px;
-      left: -13px;
-      right: -6px;
+      top: -11px;
+      bottom: -11px;
+      left: -17px;
+      right: -7px;
     }
     .set-row.is-done .set-num-btn {
       color: var(--accent-hex);
@@ -2003,6 +2015,22 @@
       text-align: left;
     }
     .glass-input::placeholder { color: rgba(148, 163, 184, 0.88); font-weight: 600; font-size: 13px; }
+    .set-row .glass-input {
+      padding: 0 2px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    #cardio-save-btn.is-cardio-under-min,
+    #cardio-save-btn[disabled] {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      color: rgba(148, 163, 184, 0.72);
+      box-shadow: none;
+      opacity: 0.68;
+      cursor: not-allowed;
+      transform: none;
+    }
     .glass-input:focus {
       border-color: rgba(var(--accent-rgb), 0.72);
       box-shadow: 0 0 0 2.5px rgba(var(--accent-rgb), 0.20);
@@ -3265,14 +3293,19 @@
     }
 
     @media (max-width: 389px) {
+      .brand-card { padding: 14px; }
+      .brand-top { gap: 6px; }
+      .brand-left { gap: 9px; }
+      .brand-icon-squircle { width: 40px; height: 40px; border-radius: 11px; }
+      .brand-sets { font-size: 12.5px; letter-spacing: -0.01em; }
       .set-hdr, .set-row {
-        grid-template-columns: 24px minmax(68px, 1fr) 62px 48px 44px;
+        grid-template-columns: 24px minmax(68px, 1fr) 74px 46px 44px;
         gap: 5px;
         padding-left: 4px;
         padding-right: 4px;
       }
       .set-num-btn { width: 24px; min-width: 24px; }
-      button.set-num-btn::after { left: -15px; right: -5px; }
+      .set-num-btn::after { left: -19px; right: -7px; }
       .check-btn { width: 44px; height: 44px; }
     }
 
@@ -3281,11 +3314,14 @@
         padding-left: 10px;
         padding-right: 10px;
       }
-      .brand-card { padding: 12px; border-radius: 24px; }
-      .brand-left { gap: 9px; }
-      .brand-icon-squircle { width: 38px; height: 38px; border-radius: 10px; }
-      .brand-title { font-size: 16.5px; }
-      .brand-sets { font-size: 12px; }
+      .brand-card { padding: 11px; border-radius: 24px; }
+      .brand-top { gap: 6px; }
+      .brand-left { gap: 7px; }
+      .brand-icon-squircle { width: 34px; height: 34px; border-radius: 9px; }
+      .brand-title-row { gap: 5px; }
+      .brand-title { font-size: 16px; }
+      .pwa-pill { padding: 2px 6px; }
+      .brand-sets { font-size: 11.5px; letter-spacing: -0.015em; }
       .cycle-trigger { padding: 11px 12px; border-radius: 20px; }
       .cycle-name { font-size: 15px; }
       .cycle-switch-bar .cycle-name { font-size: 16px; }
@@ -3316,18 +3352,18 @@
       .rx-row, .rx-row.rx-meta-row { gap: 6px; }
       .rx-row.card-tools-row { gap: 8px; }
       .rx-cluster { gap: 6px; }
-      .rx-pill { height: 26px; min-height: 26px; padding: 0 7px; font-size: 11px; }
-      button.rx-pill { height: 28px; min-height: 28px; min-width: 44px; padding: 0 9px; font-size: 11px; }
-      .how-to-btn { height: 28px; min-height: 28px; min-width: 44px; padding: 0 9px; font-size: 11px; }
-      .how-to-btn::after { left: -4px; right: -4px; }
+      .rx-pill { height: 26px; min-height: 26px; min-width: 46px; padding: 0 7px; font-size: 11px; }
+      button.rx-pill { height: 28px; min-height: 28px; min-width: 46px; padding: 0 9px; font-size: 11px; }
+      .how-to-btn { height: 28px; min-height: 28px; min-width: 46px; padding: 0 9px; font-size: 11px; }
+      .how-to-btn::after { left: -5px; right: -4px; }
       .set-hdr, .set-row {
-        grid-template-columns: 22px minmax(64px, 1fr) 56px 44px 44px;
-        gap: 4px;
+        grid-template-columns: 22px minmax(66px, 1fr) 70px 42px 44px;
+        gap: 3px;
         padding-left: 3px;
         padding-right: 3px;
       }
       .set-num-btn { width: 22px; min-width: 22px; height: 28px; min-height: 28px; }
-      button.set-num-btn::after { left: -18px; right: -4px; }
+      .set-num-btn::after { left: -17px; right: -9px; }
       .set-hdr { font-size: 9px; letter-spacing: 0.01em; }
       .prev-btn { padding: 0 3px; font-size: 11px; }
       .check-btn { width: 44px; height: 44px; border-radius: 12px; }
@@ -5171,6 +5207,13 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.11.7", date: "December 27, 2026", features: [
+          "Cardio sessions now explain the one-minute minimum as soon as a live timer starts and keep Finish & save disabled until the clock reaches 01:00."
+        ], fixes: [
+          "Session volume now uses one full-precision calculation across the Train header, the Finish Session confirmation, and the Atlas Review card, with no 9,999 ceiling on five-digit totals and clean single-line header spacing down to 320-pixel screens.",
+          "Widened the set-row Load field so four-digit decimal weights like 1022.5 remain visible in full while typing and after blurring at 390, 375, and 320 pixels without clipping Previous.",
+          "Skipping guided setup after choosing your weekly training days now preserves your selected day target in Settings, and all exercise prescription badges and set-number buttons clear the 44-by-44-point touch minimum."
+        ] },
         { version: "1.11.6", date: "December 27, 2026", features: [
           "Atlas notes are now written directly on your device from your logged numbers after every finished workout and when a set crosses a key benchmark, with no server request.",
           "Exercise cards now arrange the lift name, target muscles, quiet prescription badges and compact action pills into a cleaner hierarchy that stays on one line down to 320-pixel screens while preserving full 44-point tap areas."
@@ -5615,10 +5658,64 @@
         return String(t === undefined || t === null ? "" : t).replace(/\s*\[GAP PATCH\]/gi, "").trim();
       }
 
+      function kgVolumeToUnitDisplayNum(kgTotal, unit) {
+        var n = Number(kgTotal);
+        if (!isFinite(n) || n <= 0) return 0;
+        if (unit === "lb") {
+          var rawLb = n * LB_PER_KG;
+          var nearQuarter = Math.round(rawLb * 4) / 4;
+          if (Math.abs(rawLb - nearQuarter) <= 0.015) return nearQuarter;
+          return Math.round(rawLb * 10) / 10;
+        }
+        return Math.round(n * 100) / 100;
+      }
+
+      function computeSessionVolumeFromSets(setRows, unitOverride) {
+        var u = (unitOverride === "lb" || unitOverride === "kg") ? unitOverride : resolveGlobalUnitSystem();
+        var totalKg = 0;
+        var count = 0;
+        if (Array.isArray(setRows)) {
+          for (var i = 0; i < setRows.length; i++) {
+            var row = setRows[i];
+            if (!row) continue;
+            var w = parseFloat(row.kg);
+            var r = parseInt(row.reps, 10);
+            if (isFinite(w) && w > 0 && isFinite(r) && r > 0) {
+              totalKg += w * r;
+              count++;
+            }
+          }
+        }
+        var dispNum = kgVolumeToUnitDisplayNum(totalKg, u);
+        var formatted = dispNum > 0 ? formatCleanWithCommas(dispNum) : "0";
+        return {
+          unit: u,
+          count: count,
+          totalKg: totalKg,
+          value: dispNum,
+          formatted: formatted,
+          text: formatted + " " + u
+        };
+      }
+
+      function collectCompletedSetsFromPerformed(performedList) {
+        var out = [];
+        if (!Array.isArray(performedList)) return out;
+        for (var i = 0; i < performedList.length; i++) {
+          var p = performedList[i];
+          if (!p || !Array.isArray(p.logs)) continue;
+          for (var j = 0; j < p.logs.length; j++) {
+            var r = p.logs[j];
+            if (r && r.done) out.push(r);
+          }
+        }
+        return out;
+      }
+
       function formatKgValueInUnitWithCommas(kgVal, unit) {
         var n = Number(kgVal);
         if (!isFinite(n) || n <= 0) return "0";
-        var conv = unit === "lb" ? kgNumToLbDisplayNum(n) : (Math.round(n * 100) / 100);
+        var conv = kgVolumeToUnitDisplayNum(n, unit === "lb" ? "lb" : "kg");
         return formatCleanWithCommas(conv);
       }
 
@@ -9932,8 +10029,7 @@
         var lines = [{ kind: "session", text: sessionLine }];
 
         var exList = Array.isArray(rev.exercises) ? rev.exercises : [];
-        var completeCount = 0;
-        var totalVolumeInUnit = 0;
+        var completeSetsForVol = [];
         for (var i = 0; i < exList.length; i++) {
           var ex = exList[i];
           if (!ex || !ex.name) continue;
@@ -9944,13 +10040,10 @@
               var cs = exSets[j];
               var loadDispStr = formatKgValueInUnit(cs.kg, u);
               var repsNum = parseInt(cs.reps, 10) || 0;
-              if (!loadDispStr || repsNum <= 0) continue;
+              var rawKgNum = parseFloat(cs.kg);
+              if (!loadDispStr || repsNum <= 0 || !isFinite(rawKgNum) || rawKgNum <= 0) continue;
               parts.push(loadDispStr + " " + u + " × " + cs.reps);
-              var dispLoadNum = parseFloat(loadDispStr);
-              if (isFinite(dispLoadNum) && dispLoadNum > 0) {
-                totalVolumeInUnit += dispLoadNum * repsNum;
-              }
-              completeCount++;
+              completeSetsForVol.push({ kg: cs.kg, reps: cs.reps });
             }
             if (parts.length > 0) {
               lines.push({ kind: "exercise", text: ex.name + ": " + parts.join(", ") });
@@ -9975,11 +10068,11 @@
           lines.push({ kind: "half", text: "Also logged: " + clauses.join(", ") + "." });
         }
 
-        var cleanVolNum = Math.round(totalVolumeInUnit * 100) / 100;
-        var volFormatted = cleanVolNum > 0 ? formatCleanWithCommas(cleanVolNum) : "0";
+        var revVolObj = computeSessionVolumeFromSets(completeSetsForVol, u);
+        var completeCount = revVolObj.count;
         lines.push({
           kind: "volume",
-          text: "Session volume: " + volFormatted + " " + u + " from " + completeCount + " " + (completeCount === 1 ? "set" : "sets") + "."
+          text: "Session volume: " + revVolObj.formatted + " " + u + " from " + completeCount + " " + (completeCount === 1 ? "set" : "sets") + "."
         });
         lines.push({ kind: "closing", text: "Saved to your training log." });
         return lines;
@@ -12206,8 +12299,11 @@
           goal: seedProf.goal,
           goalChosen: seedProf.goalChosen === true,
           weeklyGoal: seedDays,
+          daysChosen: false,
           exp: "months",
+          expChosen: false,
           equip: seedProf.equipPref || "both",
+          equipChosen: false,
           chosenCycle: cycleForWeeklyDays(seedDays)
         };
       }
@@ -12426,7 +12522,14 @@
           state.profile.goal = DEFAULT_LIFTER_GOAL;
           state.profile.goalChosen = false;
         }
-        state.weeklyGoal = 4;
+        if (onboardingDraft && onboardingDraft.daysChosen && [2, 3, 4, 5, 6].indexOf(Number(onboardingDraft.weeklyGoal)) >= 0) {
+          state.weeklyGoal = Number(onboardingDraft.weeklyGoal);
+        } else {
+          state.weeklyGoal = 4;
+        }
+        if (onboardingDraft && onboardingDraft.equipChosen) {
+          state.profile.equipPref = (onboardingDraft.equip === "machines" || onboardingDraft.equip === "free") ? onboardingDraft.equip : "both";
+        }
         if (!state.programs || typeof state.programs !== "object") {
           state.programs = { ppl: buildDefaultProgram("ppl") };
         } else if (!state.programs.ppl) {
@@ -14273,7 +14376,7 @@
             doneSets.forEach(function (row) {
               var w = parseFloat(row.kg) || 0;
               var r = parseInt(row.reps, 10) || 0;
-              if (w > 0 && r > 0) exVol += Math.round(w * r);
+              if (w > 0 && r > 0) exVol += w * r;
             });
             var vObj = {
               mode: cand.vk,
@@ -15475,8 +15578,9 @@
           if (barEl) barEl.style.transform = "scaleX(" + cardioPct + ")";
           if (subEl) subEl.textContent = "Cardio • 2011 Compendium";
         } else {
+          var hdrVolObj = computeSessionVolumeFromSets(collectCompletedSetsFromPerformed(st.performed), resolveGlobalUnitSystem());
           if (setsEl) setsEl.textContent = st.done + " / " + st.total + (st.total === 1 ? " Set" : " Sets");
-          if (volEl) volEl.textContent = formatSessionTonnage(st.vol);
+          if (volEl) volEl.textContent = hdrVolObj.text;
 
           if (etaEl) etaEl.textContent = st.remMin === 0 ? "Lift Complete" : "~" + st.remMin + "m left";
           if (barEl) barEl.style.transform = "scaleX(" + (pct / 100) + ")";
@@ -15875,7 +15979,8 @@
         var fSetsWord = document.getElementById("footer-sets-word");
         if (fSetsWord) fSetsWord.textContent = (st.total === 1 ? " set completed" : " sets completed");
         var fVol = document.getElementById("footer-vol-count");
-        if (fVol) fVol.textContent = st.vol > 0 ? " • " + formatSessionTonnage(st.vol) : "";
+        var syncFootVol = computeSessionVolumeFromSets(collectCompletedSetsFromPerformed(st.performed), resolveGlobalUnitSystem());
+        if (fVol) fVol.textContent = syncFootVol.value > 0 ? " • " + syncFootVol.text : "";
         var fBtn = document.getElementById("finish-session-btn");
         if (fBtn) {
           fBtn.classList.toggle("is-empty-disabled", st.done === 0);
@@ -16471,7 +16576,7 @@
 
             '<div class="finish-footer"' + (!showLissBody ? ' style="border-top:0;padding-top:0;margin-top:0;"' : '') + '>' +
               '<div class="finish-meta tabular">' +
-                '<span><strong id="footer-sets-count" style="color:#ffffff;">' + st.done + ' / ' + st.total + '</strong><span id="footer-sets-word">' + (st.total === 1 ? ' set completed' : ' sets completed') + '</span><span id="footer-vol-count">' + (st.vol > 0 ? ' • ' + formatSessionTonnage(st.vol) : '') + '</span></span>' +
+                '<span><strong id="footer-sets-count" style="color:#ffffff;">' + st.done + ' / ' + st.total + '</strong><span id="footer-sets-word">' + (st.total === 1 ? ' set completed' : ' sets completed') + '</span><span id="footer-vol-count">' + (st.vol > 0 ? ' • ' + computeSessionVolumeFromSets(collectCompletedSetsFromPerformed(st.performed), resolveGlobalUnitSystem()).text : '') + '</span></span>' +
                 '<span>Up Next: <strong style="color:#ffffff;">' + esc(nxtWk.shortTitle) + ' →</strong></span>' +
               '</div>' +
               '<button id="finish-session-btn" type="button" data-action="finish-session" class="' + (st.done === 0 ? "is-empty-disabled" : "") + '" aria-disabled="' + (st.done === 0 ? "true" : "false") + '">' +
@@ -17498,6 +17603,31 @@
         return draft.kcalEstimate;
       }
 
+      function isCardioSaveUnderMinuteDisabled(draft, entry) {
+        return Boolean(draft && !draft.isEdit && entry && getCardioDraftElapsedSec(draft) < 60);
+      }
+
+      function syncCardioSaveButtonDomState(saveBtn, draft, entry) {
+        if (!saveBtn || !draft) return;
+        var nextBtnLbl = buildCardioFinishButtonLabel(draft, entry);
+        if (saveBtn.textContent !== nextBtnLbl) saveBtn.textContent = nextBtnLbl;
+        var underMin = isCardioSaveUnderMinuteDisabled(draft, entry);
+        if (underMin) {
+          if (!saveBtn.disabled) saveBtn.disabled = true;
+          if (saveBtn.getAttribute("aria-disabled") !== "true") saveBtn.setAttribute("aria-disabled", "true");
+          if (saveBtn.hasAttribute("data-action")) saveBtn.removeAttribute("data-action");
+          var disCls = "glass-btn-neutral is-cardio-under-min tabular";
+          if (saveBtn.className !== disCls) saveBtn.className = disCls;
+        } else {
+          if (saveBtn.disabled) saveBtn.disabled = false;
+          if (saveBtn.hasAttribute("disabled")) saveBtn.removeAttribute("disabled");
+          if (saveBtn.hasAttribute("aria-disabled")) saveBtn.removeAttribute("aria-disabled");
+          if (saveBtn.getAttribute("data-action") !== "save-cardio-session") saveBtn.setAttribute("data-action", "save-cardio-session");
+          var actCls = "glass-btn-accent tabular";
+          if (saveBtn.className !== actCls) saveBtn.className = actCls;
+        }
+      }
+
       function deriveCardioDraftBanner(draft, entry) {
         if (!draft) return "";
         if (draft.discardArmed && !draft.isEdit) {
@@ -17508,11 +17638,11 @@
         if (draft.attemptedFinish && !entry) {
           return "Choose an exercise above to finish and save.";
         }
-        if (draft.attemptedFinish && getCardioDraftElapsedSec(draft) < 60) {
-          return "A cardio session needs at least a minute";
-        }
         if (draft.durationLimitMsg && !draft.detailsOpen) {
           return draft.durationLimitMsg;
+        }
+        if ((!draft.isEdit && entry && getCardioDraftElapsedSec(draft) < 60) || (draft.attemptedFinish && getCardioDraftElapsedSec(draft) < 60)) {
+          return "A cardio session needs at least a minute";
         }
         return "";
       }
@@ -17637,8 +17767,7 @@
         }
         var saveBtn = document.getElementById("cardio-save-btn");
         if (saveBtn) {
-          var nextBtnLbl = buildCardioFinishButtonLabel(cardioDraft, entry);
-          if (saveBtn.textContent !== nextBtnLbl) saveBtn.textContent = nextBtnLbl;
+          syncCardioSaveButtonDomState(saveBtn, cardioDraft, entry);
         }
         var cancelBtn = document.getElementById("cardio-cancel-btn");
         if (cancelBtn) {
@@ -17810,7 +17939,7 @@
         var elapsedSec = getCardioDraftElapsedSec(cardioDraft);
         if (elapsedSec < 60) {
           cardioDraft.attemptedFinish = true;
-          renderModal();
+          syncCardioDraftLiveFieldsInPlace();
           triggerHaptic("warning");
           return false;
         }
@@ -18151,6 +18280,10 @@
           : '';
 
         var cancelLbl = d.isEdit ? "Cancel" : "Discard";
+        var saveUnderMin = isCardioSaveUnderMinuteDisabled(d, entry);
+        var saveBtnAttrs = saveUnderMin
+          ? 'disabled="disabled" aria-disabled="true" class="glass-btn-neutral is-cardio-under-min tabular"'
+          : 'data-action="save-cardio-session" class="glass-btn-accent tabular"';
         body.innerHTML =
           '<div style="display:flex;flex-direction:column;gap:8px;">' +
             pickerHTML +
@@ -18167,7 +18300,7 @@
           '</div>' +
           '<div class="cardio-log-pinned-actions" style="display:flex;flex-direction:column;gap:7px;padding-top:10px;margin-top:4px;border-top:1px solid rgba(255,255,255,0.10);">' +
             '<div id="cardio-derived-banner-wrap">' + renderCardioDerivedBannerHTML(d, entry) + '</div>' +
-            '<button type="button" id="cardio-save-btn" data-action="save-cardio-session" class="glass-btn-accent tabular" style="width:100%;min-height:52px;height:52px;border-radius:999px;font-size:13.5px;font-weight:800;">' + esc(buildCardioFinishButtonLabel(d, entry)) + '</button>' +
+            '<button type="button" id="cardio-save-btn" ' + saveBtnAttrs + ' style="width:100%;min-height:52px;height:52px;border-radius:999px;font-size:13.5px;font-weight:800;">' + esc(buildCardioFinishButtonLabel(d, entry)) + '</button>' +
             '<button type="button" id="cardio-cancel-btn" data-action="cancel-cardio-session" class="glass-btn-neutral" style="width:100%;min-height:44px;height:44px;border-radius:999px;font-size:12.5px;font-weight:700;color:#cbd5e1;">' + esc(cancelLbl) + '</button>' +
           '</div>';
 
@@ -22469,9 +22602,10 @@
               '</div>' +
               closeBtnHTML("modal", "Close Finish Confirmation") +
             '</div>';
+          var finishVolObj = computeSessionVolumeFromSets(collectCompletedSetsFromPerformed(fSt.performed), resolveGlobalUnitSystem());
           body.innerHTML =
             '<div class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.48;color:#e2e8f0;display:flex;flex-direction:column;gap:6px;">' +
-              '<div>Logging <strong style="color:#ffffff;">' + fSt.done + ' / ' + plural(fSt.total, "set") + '</strong>' + (fSt.vol > 0 ? ' (<strong style="color:var(--accent-hex);">' + esc(formatSessionTonnage(fSt.vol)) + '</strong> volume)' : '') + ' • ' + (lissDone ? "Zone 2 LISS ✓" : "No LISS marked") + '.</div>' +
+              '<div>Logging <strong style="color:#ffffff;">' + fSt.done + ' / ' + plural(fSt.total, "set") + '</strong>' + (finishVolObj.value > 0 ? ' (<strong style="color:var(--accent-hex);">' + esc(finishVolObj.text) + '</strong> volume)' : '') + ' • ' + (lissDone ? "Zone 2 LISS ✓" : "No LISS marked") + '.</div>' +
               (perfLine ? '<div id="finish-confirm-exercises" style="font-size:11px;color:rgba(226,232,240,0.88);">' + esc(perfLine) + '</div>' : '') +
               (uncheckedCnt > 0
                 ? '<div style="color:#fde68a;font-size:11.5px;font-weight:700;">' + uncheckedCnt + ' ' + (uncheckedCnt === 1 ? "set is" : "sets are") + ' still unchecked on this workout.</div>'
@@ -25528,8 +25662,12 @@
         if (act === "onboard-pick-days") {
           if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
           var pickedDays = parseInt(btn.getAttribute("data-days"), 10) || 4;
+          if ([2, 3, 4, 5, 6].indexOf(pickedDays) < 0) pickedDays = 4;
           onboardingDraft.weeklyGoal = pickedDays;
+          onboardingDraft.daysChosen = true;
           onboardingDraft.chosenCycle = cycleForWeeklyDays(pickedDays);
+          state.weeklyGoal = pickedDays;
+          saveState();
           onboardingDraft.step = 3;
           triggerHaptic("selection");
           renderOnboardingScreen();
@@ -25540,6 +25678,7 @@
           if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
           var pickedExp = btn.getAttribute("data-exp") || "months";
           onboardingDraft.exp = (pickedExp === "new" || pickedExp === "year") ? pickedExp : "months";
+          onboardingDraft.expChosen = true;
           onboardingDraft.step = 4;
           triggerHaptic("selection");
           renderOnboardingScreen();
@@ -25550,6 +25689,10 @@
           if (!onboardingDraft) onboardingDraft = createDefaultOnboardingDraft();
           var pickedEq = btn.getAttribute("data-equip") || "both";
           onboardingDraft.equip = (pickedEq === "machines" || pickedEq === "free") ? pickedEq : "both";
+          onboardingDraft.equipChosen = true;
+          state.profile = sanitizeProfileObject(state.profile);
+          state.profile.equipPref = onboardingDraft.equip;
+          saveState();
           onboardingDraft.step = 5;
           triggerHaptic("selection");
           renderOnboardingScreen();

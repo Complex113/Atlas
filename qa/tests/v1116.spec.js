@@ -1,5 +1,5 @@
 // 1.11.6 checks:
-// [113] Entire WHATS_NEW version history contains zero occurrences of "shift", with 1.11.6 at index 0.
+// [113] Entire WHATS_NEW version history contains zero occurrences of "shift", opening with the active app-version.
 // [114] Deterministic app-written Atlas note makes zero /note network calls, renders exact human sentences with plural agreement across 1 of 4 (0 days), 2 of 4 (3 days), 1 of 5 (2 days), goal met (4 of 4), above-goal (5 of 4), and fires on every finished session through 5 consecutive finishes.
 // [115] Coach chat Worker guards: multi-part question coverage re-ask, off-topic form-paragraph re-ask, and zero-history progress actionable baseline re-ask.
 // [116] Exercise card top hierarchy, compact visual pills (26px/28px) with >= 44x44 hit targets, single-line chip rows, and unclipped "1022.5×12" Prev column at 390, 375, and 320px.
@@ -24,7 +24,7 @@ function loadWorkerModule() {
   return _workerModPromise;
 }
 
-test('[113] entire WHATS_NEW version history contains zero shift wording and opens with 1.11.6', async ({ page }, info) => {
+test('[113] entire WHATS_NEW version history contains zero shift wording and opens with the active app version', async ({ page }, info) => {
   await boot(page);
   cover(info, ['page:settings:whatsnew']);
   await settingsPage(page, 'whatsnew');
@@ -40,15 +40,18 @@ test('[113] entire WHATS_NEW version history contains zero shift wording and ope
     }
     return {
       count: entries.length,
+      appVer: document.querySelector('meta[name="app-version"]')?.getAttribute('content') || null,
       firstVer: entries[0] ? entries[0].getAttribute('data-version') : null,
+      has1116: Boolean(document.querySelector('.whats-new-entry[data-version="1.11.6"]')),
       v1103: (document.querySelector('.whats-new-entry[data-version="1.10.3"]')?.innerText || ''),
       v147: (document.querySelector('.whats-new-entry[data-version="1.4.7"]')?.innerText || ''),
       hits,
     };
   });
 
-  expect(report.firstVer).toBe('1.11.6');
-  expect(report.count).toBeGreaterThanOrEqual(62);
+  expect(report.firstVer).toBe(report.appVer);
+  expect(report.has1116).toBe(true);
+  expect(report.count).toBeGreaterThanOrEqual(63);
   expect(report.hits).toEqual([]);
   expect(report.v1103).toContain('The edit sheet no longer moves when a message appears.');
   expect(report.v147).toContain('Switching tracks mid-session no longer shows zero sets.');
@@ -225,7 +228,7 @@ test('[115] Coach chat Worker guards re-ask once on skipped multi-part half, uns
   }
 });
 
-test('[116] exercise card hierarchy keeps 1-line compact chip rows, >= 44x44 hit targets, .swap-count inside .swap-btn, and unclipped Prev at 390, 375, and 320px', async ({ page }, info) => {
+test('[116] exercise card hierarchy keeps 1-line compact chip rows, >= 44x44 outward hit boxes on both plain prescription chips, tool pills, and 26px set-num-btn, and unclipped Prev at 390, 375, and 320px', async ({ page }, info) => {
   await boot(page, { seed: { onboardingSeen: true, unitSystem: 'lb' } });
   cover(info, ['view:train']);
 
@@ -247,26 +250,54 @@ test('[116] exercise card hierarchy keeps 1-line compact chip rows, >= 44x44 hit
       const scr = swap.querySelector('.swap-count').getBoundingClientRect();
       const swapInside = scr.left >= sbr.left && scr.right <= sbr.right && scr.top >= sbr.top && scr.bottom <= sbr.bottom;
 
-      const probeHit = (el) => {
+      // Probe outward strictly from the control's centre (cx, cy), stopping as soon as ownership ends.
+      const probeOutwardFromCentre = (el) => {
         el.scrollIntoView({ block: 'center', inline: 'center' });
         const r = el.getBoundingClientRect();
         const cx = Math.round(r.left + r.width / 2);
         const cy = Math.round(r.top + r.height / 2);
         const owns = (n) => Boolean(n && (n === el || el.contains(n)));
+        const centreOwned = owns(document.elementFromPoint(cx, cy));
         let minX = cx, maxX = cx, minY = cy, maxY = cy;
-        for (let x = Math.max(0, Math.floor(r.left - 24)); x <= Math.min(window.innerWidth - 1, Math.ceil(r.right + 24)); x++) {
-          if (owns(document.elementFromPoint(x, cy))) { if (x < minX) minX = x; if (x > maxX) maxX = x; }
+        if (centreOwned) {
+          for (let x = cx - 1; x >= 0; x--) {
+            if (owns(document.elementFromPoint(x, cy))) minX = x;
+            else break;
+          }
+          for (let x = cx + 1; x < window.innerWidth; x++) {
+            if (owns(document.elementFromPoint(x, cy))) maxX = x;
+            else break;
+          }
+          for (let y = cy - 1; y >= 0; y--) {
+            if (owns(document.elementFromPoint(cx, y))) minY = y;
+            else break;
+          }
+          for (let y = cy + 1; y < window.innerHeight; y++) {
+            if (owns(document.elementFromPoint(cx, y))) maxY = y;
+            else break;
+          }
         }
-        for (let y = Math.max(0, Math.floor(r.top - 24)); y <= Math.min(window.innerHeight - 1, Math.ceil(r.bottom + 24)); y++) {
-          if (owns(document.elementFromPoint(cx, y))) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
-        }
-        return { drawnH: Math.round(r.height), hitW: maxX - minX + 1, hitH: maxY - minY + 1 };
+        return {
+          centreOwned,
+          drawnW: +r.width.toFixed(1),
+          drawnH: Math.round(r.height),
+          hitW: maxX - minX + 1,
+          hitSpanW: maxX - minX,
+          hitH: maxY - minY + 1,
+          hitSpanH: maxY - minY,
+        };
       };
 
-      const askHit = probeHit(card.querySelector('.how-to-btn'));
-      const restHit = probeHit(card.querySelector('button.rx-pill.is-rest'));
-      const noteHit = probeHit(card.querySelector('[data-action="toggle-ex-note"]'));
-      const setHit = probeHit(card.querySelector('button.set-num-btn'));
+      const metaBadges = [...card.querySelectorAll('.rx-meta-row span.rx-pill.is-meta')];
+      const setsRepsHit = probeOutwardFromCentre(metaBadges[0]);
+      const rirHit = probeOutwardFromCentre(metaBadges[1]);
+      const restEl = card.querySelector('.rx-meta-row .rx-pill.is-rest');
+      const restHit = probeOutwardFromCentre(restEl);
+      const askHit = probeOutwardFromCentre(card.querySelector('.how-to-btn'));
+      const platesEl = card.querySelector('[data-action="jump-plates"]');
+      const platesHit = platesEl ? probeOutwardFromCentre(platesEl) : null;
+      const noteHit = probeOutwardFromCentre(card.querySelector('[data-action="toggle-ex-note"]'));
+      const setHit = probeOutwardFromCentre(card.querySelector('button.set-num-btn'));
 
       const pv = card.querySelector('.set-row').children[1];
       const was = pv.textContent;
@@ -285,8 +316,11 @@ test('[116] exercise card hierarchy keeps 1-line compact chip rows, >= 44x44 hit
         swapW: +sbr.width.toFixed(1),
         swapH: +sbr.height.toFixed(1),
         swapInside,
-        askHit,
+        setsRepsHit,
+        rirHit,
         restHit,
+        askHit,
+        platesHit,
         noteHit,
         setHit,
         pvSw,
@@ -303,11 +337,42 @@ test('[116] exercise card hierarchy keeps 1-line compact chip rows, >= 44x44 hit
     expect(audit.swapW).toBeGreaterThanOrEqual(44);
     expect(audit.swapH).toBeGreaterThanOrEqual(44);
     expect(audit.swapInside).toBe(true);
-    for (const [lbl, h] of [['ask', audit.askHit], ['rest', audit.restHit], ['note', audit.noteHit], ['set', audit.setHit]]) {
-      expect(h.drawnH, `${w}px ${lbl} compact drawn height`).toBeLessThanOrEqual(30);
-      expect(h.hitW, `${w}px ${lbl} >=44 hit width`).toBeGreaterThanOrEqual(44);
-      expect(h.hitH, `${w}px ${lbl} >=44 hit height`).toBeGreaterThanOrEqual(44);
+
+    // Both plain prescription chips keep 26px drawn height while clearing >= 44x44 outward hit box.
+    for (const [lbl, h] of [['sets×reps', audit.setsRepsHit], ['RIR', audit.rirHit]]) {
+      expect(h.centreOwned, `${w}px ${lbl} centre owned`).toBe(true);
+      expect(h.drawnH, `${w}px ${lbl} drawn 26px height`).toBe(26);
+      expect(h.hitSpanW, `${w}px ${lbl} >=44 hit span width`).toBeGreaterThanOrEqual(44);
+      expect(h.hitSpanH, `${w}px ${lbl} >=44 hit span height`).toBeGreaterThanOrEqual(44);
+    }
+
+    // Set number keeps 26.0px drawn width at 390 (24 at 375, 22 at 320) and 28px drawn height while clearing >= 44x44 outward hit box.
+    expect(audit.setHit.centreOwned, `${w}px set-num-btn centre owned`).toBe(true);
+    expect(audit.setHit.drawnW, `${w}px set-num-btn drawn width`).toBe(w === 390 ? 26 : (w === 375 ? 24 : 22));
+    expect(audit.setHit.drawnH, `${w}px set-num-btn drawn height`).toBe(28);
+    expect(audit.setHit.hitSpanW, `${w}px set-num-btn >=44 hit span width`).toBeGreaterThanOrEqual(44);
+    expect(audit.setHit.hitSpanH, `${w}px set-num-btn >=44 hit span height`).toBeGreaterThanOrEqual(44);
+
+    const interactiveList = [['rest', audit.restHit], ['ask', audit.askHit], ['note', audit.noteHit]];
+    if (audit.platesHit) interactiveList.push(['plates', audit.platesHit]);
+    for (const [lbl, h] of interactiveList) {
+      expect(h.centreOwned, `${w}px ${lbl} centre owned`).toBe(true);
+      expect(h.drawnH, `${w}px ${lbl} compact drawn height`).toBe(28);
+      expect(h.hitSpanW, `${w}px ${lbl} >=44 hit span width`).toBeGreaterThanOrEqual(44);
+      expect(h.hitSpanH, `${w}px ${lbl} >=44 hit span height`).toBeGreaterThanOrEqual(44);
     }
     expect(audit.pvSw, `${w}px Prev fits 1022.5×12`).toBeLessThanOrEqual(audit.pvCw + 1);
   }
+
+  // Behaviour check: tapping plain prescription chips opens nothing, while tapping set-num-btn cycles set tag.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(120);
+  await page.locator('#exercise-deck .exercise-card .rx-meta-row span.rx-pill.is-meta').first().click({ force: true });
+  await page.waitForTimeout(80);
+  expect(await page.locator('#modal-portal').getAttribute('aria-hidden')).not.toBe('false');
+  const setBtn = page.locator('#exercise-deck .exercise-card button.set-num-btn').first();
+  const beforeTxt = (await setBtn.innerText()).trim();
+  await setBtn.click();
+  await page.waitForTimeout(100);
+  expect((await setBtn.innerText()).trim()).not.toBe(beforeTxt);
 });

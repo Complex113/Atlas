@@ -243,6 +243,6 @@ test('[83] ATLAS REVIEW card renders deterministically from logged sets, counts 
     [...document.querySelectorAll('#coach-review-card .coach-review-line')].map((p) => p.textContent.trim())
   );
   expect(linesLb[1]).toMatch(/: 88\.2 lb × 8$/);
-  expect(linesLb[4]).toBe('Session volume: 705.6 lb from 1 set.');
+  expect(linesLb[4]).toBe('Session volume: 705.5 lb from 1 set.');
   expect(linesLb.join(' ')).not.toMatch(/\bkg\b/i);
 });

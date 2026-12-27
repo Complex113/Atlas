@@ -1,29 +1,34 @@
-# Atlas `1.11.6` Handover
+# Atlas `1.11.7` Handover
 
 ## Version & Integrity Pins
 
 | File | Pin / Field | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.11.6` |
-| `index.html` | `WHATS_NEW[0].version` | `"1.11.6"` |
-| `index.html` | Byte size | `1773217` bytes |
-| `index.html` | SHA-256 | `ea3aa0cba42d14c9d036bbce8c3a89191062d42b5d9b5d65bb1a180d87378879` |
+| `index.html` | `<meta id="meta-app-version">` | `1.11.7` |
+| `index.html` | `WHATS_NEW[0].version` | `"1.11.7"` |
+| `index.html` | Byte size | `1780126` bytes |
+| `index.html` | SHA-256 | `5fd044a1b9f3f87de0ed68ae2754ad0de2e5be530695d7590a025f6f2b2503ec` |
 | `coach-shell.swift` | SHA-256 (locked, untouched) | `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd` (`27,313` bytes) |
-| `worker/worker.js` | Comment header & `service: "ppl-coach", version` | `1.11.6` |
-| `.github/workflows/ios.yml` | `APP_VERSION` / `BUILD_NUMBER` / `EXPECTED` | `'1.11.6'` / `'74'` / `ea3aa0cba42d14c9d036bbce8c3a89191062d42b5d9b5d65bb1a180d87378879` |
-| `widget/Info.plist` | `CFBundleShortVersionString` / `CFBundleVersion` | `1.11.6` / `74` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `"1.11.6"` / `67` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `'1.11.6'` / `'67'` |
+| `worker/worker.js` | Comment header & `service: "ppl-coach", version` | `1.11.7` |
+| `.github/workflows/ios.yml` | `APP_VERSION` / `BUILD_NUMBER` / `EXPECTED` | `'1.11.7'` / `'75'` / `5fd044a1b9f3f87de0ed68ae2754ad0de2e5be530695d7590a025f6f2b2503ec` |
+| `widget/Info.plist` | `CFBundleShortVersionString` / `CFBundleVersion` | `1.11.7` / `75` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `"1.11.7"` / `68` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `'1.11.7'` / `'68'` |
 
-## Summary of `1.11.6` Changes
+## Summary of `1.11.7` Changes
 
-1. **What's New history track-wording cleanup (`index.html`, `v1104.spec.js`, `v1106.spec.js`, `v1116.spec.js`)**:
-   - Rewrote the only two historical `WHATS_NEW` lines still containing `"shift"` (`1.10.3` `"The edit sheet no longer moves when a message appears."` and `1.4.7` `"Switching tracks mid-session no longer shows zero sets."`), leaving every other changelog entry untouched and prepending `1.11.6` (`December 27, 2026`). Zero occurrences of `"shift"` remain anywhere in `WHATS_NEW`.
-2. **Deterministic app-written Atlas note (`index.html`, `worker/worker.js`, `v1116.spec.js`)**:
-   - Replaced model-written coach notes with synchronous, deterministic on-device templates in `buildAppCoachNote()` / `buildWeeklyCoachNote()` (`source: "local"`), removing all `COACH_ENDPOINT` `/note` calls from `evaluateCoachNotes()` (and making `worker/worker.js` `action === "note"` deterministic as well while keeping `DAILY_CAPS.note` harmless).
-   - Covered every weekly schedule state on session finish (`on-track`, `goal-impossible` at `0` days and `> 0` days clamped to `Math.min(shortfall, daysRemaining)`, `goal-met`, and `above-goal`) plus `loadjump`, `pr`, `stall`, `missed`, `deloaddue`, and `liss` with calm second-person gym-floor prose, exact singular/plural agreement, zero praise, zero exclamation marks, zero `"missed"` shaming, and updates on **every** finished session (`1st`, `2nd`, `3rd`, `4th`, `5th+`) without stopping after 3 finishes.
-3. **Coach answers the actual question asked (`worker/worker.js`, `v1116.spec.js`)**:
-   - Added `analyzeCoachQuestion()`, `extractQuestionGuardContextNote()`, `evaluateCoachReplyGuard()`, and `buildCoachRetryPrompt()` plus strengthened `SYSTEM_PROMPT` rules so multi-part questions answer every part, unsolicited form/setup paragraphs on non-form questions trigger an automatic 1-time re-ask with the lifter's exact question restated, and zero-history progress questions never stop at `"there is no history"` (explaining how to use today's prescribed sets, rep range, and `1 to 2 RIR` target to establish the baseline benchmark).
-4. **Exercise card top hierarchy, compact pills & `320px` `Prev` column width (`index.html`, `v1113.spec.js`, `v1114.spec.js`, `v1115.spec.js`, `v1116.spec.js`)**:
-   - Recomposed `.exercise-card` top into a clear hierarchy: exercise title largest (`16px` / `15px`), muscle & equipment metadata beneath it (`11px`), horizontal top-right `Swap` (`.swap-count` strictly inside `.swap-btn`) + `Edit` (`>= 44×44`), a single-line quiet prescription band (`.rx-row.rx-meta-row`: `sets × reps`, `rest`, `RIR` at `26px`/`28px` height), and a single-line compact interactive tools band (`.rx-row.card-tools-row`: `Ask Atlas`, `Plates`, `+ Note` at `28px` visual height) with unobstructed `>= 44×44` `::after` hit areas down to `320px`.
-   - Restored compact `.set-num-btn` visual badge (`26×28` / `24×28` / `22×28` with `>= 44×44` `::after` hit area) and widened `Prev` (`minmax(72px/68px/64px, 1fr)`) so `"1022.5×12"` fits unclipped at `390`, `375`, and `320px` in `lb` (resolving `v1106.spec.js:476` `[63]` directly in app CSS), and fixed `#modal-header` in `v1115.spec.js:236` (`[111]`).
+1. **Unclamped Session Volume & Clean 5-Digit+ Header Layout (`index.html`, `v1117.spec.js` `[117]`)**:
+   - Decoupled session/exercise volume formatting (`kgVolumeToUnitDisplayNum`) from single-set `MAX_LOAD_DISPLAY = 9999` load clamping (`kgNumToLbDisplayNum`), so five- and six-digit pound totals (`1022.5 lb × 12 = 12,270 lb`) render in full with thousands separators while single-set Load caps and canonical `463.7982` kg storage remain untouched.
+   - Tightened `.brand-top` / `.brand-left` / `.brand-title-row` (`flex-wrap: nowrap`) and `<=389px` / `<=359px` header spacing so five-digit+ volumes stay on one line without wrapping, overflowing, or changing header height at `390`, `375`, and `320` pixels.
+2. **Single Full-Precision Session Volume Function Across All Three Surfaces (`index.html`, `v1111.spec.js` `[83]`, `v1117.spec.js` `[118]`)**:
+   - Removed intermediate integer kilogram rounding (`Math.round(w * r)`) in `collectWorkoutPerformedExercises` and per-set rounded display multiplication in `buildStructuredReviewLines`.
+   - Routed Train header (`#hdr-vol`), Finish confirmation modal, and `ATLAS REVIEW` card through one shared `computeSessionVolumeFromSets(setRows, unit)` function that sums canonical `kg × reps` at full precision and rounds once at the end for display (`100 lb × 10` prints `1,000 lb` on all three surfaces; `1022.5 lb × 12` prints `12,270 lb` on all three surfaces).
+3. **Four-Digit Load (`1022.5`) Fits Load Input Focused and Blurred at 390 / 375 / 320 (`index.html`, `v1117.spec.js` `[119]`)**:
+   - Widened the `Load` grid track (`76px` at `>=390px`, `74px` at `<=389px`, `70px` at `<=359px`) and set `.set-row .glass-input { padding: 0 2px; font-size: 16px; letter-spacing: -0.015em; }`, keeping `1022.5` unclipped (`scrollWidth <= clientWidth + 1`) while focused and blurred at `390`, `375`, and `320` while keeping `44px` row height, `>=16px` input font floor, and unclipped `1022.5×12` `Prev` at `320`.
+4. **Onboarding `weeklyGoal` Preserved on Skip (`index.html`, `v1115.spec.js` `[104]`)**:
+   - Tracked `daysChosen`, `expChosen`, and `equipChosen` in `onboardingDraft`, persisting chosen `weeklyGoal` immediately on Step 2 and preserving all answered steps inside `skipOnboardingToDefaultPpl()` while keeping all-Skip Step 1 defaults (`General fitness`, `4` days/week, `ppl`) intact.
+5. **Cardio `Finish & save` Disabled Under 1 Minute When Activity Selected (`index.html`, `v1117.spec.js` `[120]`)**:
+   - When an activity is selected on a new session (`< 60s`), `#cardio-derived-banner` displays `"A cardio session needs at least a minute"` immediately from `00:00`, and `#cardio-save-btn` renders in a quiet disabled state (`disabled`, `aria-disabled="true"`, no `data-action` bound). At `01:00` (`>= 60s`), the banner clears and `#cardio-save-btn` enables cleanly as `Finish & save • 01:00`. The no-activity message `"Choose an exercise above to finish and save."` remains intact.
+6. **44×44 Hit Areas on Plain Prescription Chips and Set Numbers (`index.html`, `v1115.spec.js` `[106]`, `v1116.spec.js` `[116]`)**:
+   - Added `min-width: 46px` and `span.rx-pill::after` (`top: -12px; bottom: -10px; left: 0; right: 0`) so both plain `26px`-tall prescription chips (`4 × 6-8` and `1-2 RIR`) clear `>= 44 × 44` hit dimensions without changing drawn `26px` height or triggering `scrollWidth` overflow.
+   - Compensated `.set-num-btn::after` for its `1px` border (`padding-box` containing block) across `390`, `375`, and `320` (`46–48px × 48px` unclipped hit area while keeping `26.0px` drawn width at `390`).

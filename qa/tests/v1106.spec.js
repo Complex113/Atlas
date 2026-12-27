@@ -339,22 +339,22 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.6',
+    version: '1.11.7',
     groups: [
       {
         key: 'features',
         label: 'Features',
         items: [
-          'Atlas notes are now written directly on your device from your logged numbers after every finished workout and when a set crosses a key benchmark, with no server request.',
-          'Exercise cards now arrange the lift name, target muscles, quiet prescription badges and compact action pills into a cleaner hierarchy that stays on one line down to 320-pixel screens while preserving full 44-point tap areas.',
+          'Cardio sessions now explain the one-minute minimum as soon as a live timer starts and keep Finish & save disabled until the clock reaches 01:00.',
         ],
       },
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          "Asking Atlas a multi-part question now answers every part, progress questions with no prior history explain how to set today's baseline benchmark, and off-topic form cues are re-asked automatically when you did not ask about technique.",
-          'Removed remaining legacy track wording from the version history and widened the previous-set column on 320-pixel pound displays so four-digit loads never clip.',
+          'Session volume now uses one full-precision calculation across the Train header, the Finish Session confirmation, and the Atlas Review card, with no 9,999 ceiling on five-digit totals and clean single-line header spacing down to 320-pixel screens.',
+          'Widened the set-row Load field so four-digit decimal weights like 1022.5 remain visible in full while typing and after blurring at 390, 375, and 320 pixels without clipping Previous.',
+          'Skipping guided setup after choosing your weekly training days now preserves your selected day target in Settings, and all exercise prescription badges and set-number buttons clear the 44-by-44-point touch minimum.',
         ],
       },
     ],
