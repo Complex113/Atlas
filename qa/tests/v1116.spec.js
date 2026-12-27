@@ -2,12 +2,13 @@
 // [113] Entire WHATS_NEW version history contains zero occurrences of "shift", opening with the active app-version.
 // [114] Deterministic app-written Atlas note makes zero /note network calls, renders exact human sentences with plural agreement across 1 of 4 (0 days), 2 of 4 (3 days), 1 of 5 (2 days), goal met (4 of 4), above-goal (5 of 4), and fires on every finished session through 5 consecutive finishes.
 // [115] Coach chat Worker guards: multi-part question coverage re-ask, off-topic form-paragraph re-ask, and zero-history progress actionable baseline re-ask.
-// [116] Exercise card top hierarchy, compact visual pills (26px/28px) with >= 44x44 hit targets, single-line chip rows, and unclipped "1022.5×12" Prev column at 390, 375, and 320px.
+// [116] Exercise card top hierarchy: a two-line control block (three prescription chips on line 1, Ask Atlas and + Note on line 2, nothing alone on a third line, no row overflow) with compact 26px/28px pills, >= 44x44 outward hit boxes on both plain chips and the set number, and an unclipped "1022.5×12" Prev column at 390, 375, and 320px.
 
 import { test, expect } from '@playwright/test';
 import {
   BASE_URL, APP_STATE_KEY, boot, reloadAndClearSplash, settingsPage, typeInto, cover,
 } from './helpers/atlas.js';
+import { controlBlockLines, expectControlBlockTwoLines } from './helpers/control-block.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -228,7 +229,7 @@ test('[115] Coach chat Worker guards re-ask once on skipped multi-part half, uns
   }
 });
 
-test('[116] exercise card hierarchy keeps 1-line compact chip rows, >= 44x44 outward hit boxes on both plain prescription chips, tool pills, and 26px set-num-btn, and unclipped Prev at 390, 375, and 320px', async ({ page }, info) => {
+test('[116] exercise card hierarchy keeps the two-line control block with >= 44x44 outward hit boxes on both plain prescription chips, tool pills, and 26px set-num-btn, and unclipped Prev at 390, 375, and 320px', async ({ page }, info) => {
   await boot(page, { seed: { onboardingSeen: true, unitSystem: 'lb' } });
   cover(info, ['view:train']);
 
@@ -242,8 +243,6 @@ test('[116] exercise card hierarchy keeps 1-line compact chip rows, >= 44x44 out
       const tagFs = parseFloat(getComputedStyle(card.querySelector('.target-label')).fontSize);
       const metaRow = card.querySelector('.rx-row.rx-meta-row');
       const toolsRow = card.querySelector('.rx-row.card-tools-row');
-      const rowLines = (r) => r ? new Set([...r.children].map((c) => Math.round(c.getBoundingClientRect().top))).size : 0;
-      const rowOver = (r) => r ? (r.scrollWidth - r.clientWidth) : 0;
 
       const swap = card.querySelector('.swap-btn');
       const sbr = swap.getBoundingClientRect();
@@ -309,10 +308,6 @@ test('[116] exercise card hierarchy keeps 1-line compact chip rows, >= 44x44 out
       return {
         titleFs,
         tagFs,
-        metaLines: rowLines(metaRow),
-        toolsLines: rowLines(toolsRow),
-        metaOver: rowOver(metaRow),
-        toolsOver: rowOver(toolsRow),
         swapW: +sbr.width.toFixed(1),
         swapH: +sbr.height.toFixed(1),
         swapInside,
@@ -330,10 +325,7 @@ test('[116] exercise card hierarchy keeps 1-line compact chip rows, >= 44x44 out
 
     expect(audit.titleFs, `${w}px title larger than metadata`).toBeGreaterThan(audit.tagFs);
     expect(audit.tagFs, `${w}px 11px text floor`).toBeGreaterThanOrEqual(11);
-    expect(audit.metaLines, `${w}px rx-meta-row single line`).toBe(1);
-    expect(audit.toolsLines, `${w}px card-tools-row single line`).toBe(1);
-    expect(audit.metaOver, `${w}px rx-meta-row overflow`).toBeLessThanOrEqual(1);
-    expect(audit.toolsOver, `${w}px card-tools-row overflow`).toBeLessThanOrEqual(1);
+    expectControlBlockTwoLines(await controlBlockLines(page), `${w}px`);
     expect(audit.swapW).toBeGreaterThanOrEqual(44);
     expect(audit.swapH).toBeGreaterThanOrEqual(44);
     expect(audit.swapInside).toBe(true);
