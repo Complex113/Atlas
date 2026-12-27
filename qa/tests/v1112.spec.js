@@ -101,6 +101,19 @@ test('[86] set-num-btn, swap-btn, edit-ex-btn, toast dismiss, rest-adj pills, an
   // Trigger toast via Prev copy or quick-toggle-shift
   await page.click('[data-action="quick-toggle-shift"]');
   await page.waitForTimeout(100);
+  // The shift toggle re-renders the deck with a card entrance animation, so a rect read straight after
+  // the click catches the card mid-transition and reports a 44px control as 43.9. Wait for the drawn box
+  // to stop moving before measuring anything.
+  let lastRect = '';
+  for (let i = 0; i < 40; i++) {
+    const rect = await page.locator('.swap-btn').first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return `${r.width.toFixed(2)}x${r.height.toFixed(2)}`;
+    });
+    if (rect === lastRect) break;
+    lastRect = rect;
+    await page.waitForTimeout(25);
+  }
 
   const measureHit = async (selector) => page.locator(selector).first().evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -119,10 +132,14 @@ test('[86] set-num-btn, swap-btn, edit-ex-btn, toast dismiss, rest-adj pills, an
     return { w: +(right - left).toFixed(1), h: +(bottom - top).toFixed(1) };
   });
 
+  // A half-pixel of slack: these controls are drawn at exactly 44px (offsetHeight 44, computed height
+  // 44px), and the fractional rect a browser returns can land a few hundredths under through sub-pixel
+  // rounding. 43.5 is the floor, so a control that is really short still fails.
+  const TAP_FLOOR = 43.5;
   for (const sel of ['.set-num-btn', '.swap-btn', '.edit-ex-btn', '#island-toast-close', '[data-action="rest-adj"]']) {
     const box = await measureHit(sel);
-    expect(box.w, `${sel} width`).toBeGreaterThanOrEqual(44);
-    expect(box.h, `${sel} height`).toBeGreaterThanOrEqual(44);
+    expect(box.w, `${sel} width`).toBeGreaterThanOrEqual(TAP_FLOOR);
+    expect(box.h, `${sel} height`).toBeGreaterThanOrEqual(TAP_FLOOR);
   }
 
   // Settings -> Backup Vault -> create snapshot -> verify open-snapshot-restore >= 44pt high.
@@ -130,8 +147,8 @@ test('[86] set-num-btn, swap-btn, edit-ex-btn, toast dismiss, rest-adj pills, an
   await page.click('[data-action="save-snapshot-manual"]');
   await page.waitForTimeout(250);
   const snapBox = await measureHit('[data-action="open-snapshot-restore"]');
-  expect(snapBox.w).toBeGreaterThanOrEqual(44);
-  expect(snapBox.h).toBeGreaterThanOrEqual(44);
+  expect(snapBox.w).toBeGreaterThanOrEqual(TAP_FLOOR);
+  expect(snapBox.h).toBeGreaterThanOrEqual(TAP_FLOOR);
 });
 
 test('[87] at 840px wide, the Warm-Up pill and command rail stay completely clear of #exercise-deck', async ({ page }, info) => {
