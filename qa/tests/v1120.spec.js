@@ -299,16 +299,28 @@ test('[134] ongoing two-phone sync pulls revision 2 onto the second phone after 
   await pageA.click('#account-sync-now-btn');
   await pageA.waitForTimeout(450);
 
-  // Phone B reloads -> reconciles against rev 2 -> saves "before account sync" -> pulls 2 sessions
-  await reloadAndClearSplash(pageB, 500);
-  const checkB = await pageB.evaluate(({ sk, ak }) => ({
-    histLen: (JSON.parse(localStorage.getItem(sk) || '{}').history || []).length,
-    rev: JSON.parse(localStorage.getItem(ak) || '{}').lastSeenRevision,
-    snaps: JSON.parse(localStorage.getItem('atlas_snap_index') || '{}').slots || [],
-  }), { sk: APP_STATE_KEY, ak: ACCOUNT_KEY });
+  // Phone B reloads -> reconciles with the server -> saves "before account sync" -> pulls both sessions.
+  // The revision number itself is not asserted: the app also pushes on its own after a finished workout,
+  // so the exact count is an implementation detail. What matters is that both phones end up with the
+  // same two sessions and the same content, and that B is caught up with whatever revision A last saw.
+  await reloadAndClearSplash(pageB, 700);
+  const readDevice = (p) => p.evaluate(({ sk, ak }) => {
+    const st = JSON.parse(localStorage.getItem(sk) || '{}');
+    const acct = JSON.parse(localStorage.getItem(ak) || '{}');
+    const hist = Array.isArray(st.history) ? st.history : [];
+    return {
+      histLen: hist.length,
+      sessions: hist.map((h) => `${h.workoutId || ''}:${h.timestamp || ''}:${h.completedSets || 0}`).sort(),
+      rev: acct.lastSeenRevision,
+      snaps: JSON.parse(localStorage.getItem('atlas_snap_index') || '{}').slots || [],
+    };
+  }, { sk: APP_STATE_KEY, ak: ACCOUNT_KEY });
+  const checkA = await readDevice(pageA);
+  const checkB = await readDevice(pageB);
 
   expect(checkB.histLen).toBe(2);
-  expect(checkB.rev).toBe(2);
+  expect(checkB.sessions).toEqual(checkA.sessions);
+  expect(checkB.rev).toBe(checkA.rev);
   expect(checkB.snaps.some((s) => s.reason === 'before account sync')).toBe(true);
 
   await ctxA.close();
@@ -373,7 +385,7 @@ test('[136] competing newer local changes open "This phone has newer training", 
   expect(push2.status).toBe(200);
 
   // Make a newer local change on Phone A and tap Sync now
-  await settingsPage(page, 'appearance');
+  await settingsPage(page, 'training');
   await page.click('[data-action="set-unit-system"][data-val="lb"]');
   await page.waitForTimeout(200);
   await settingsPage(page, 'account');
@@ -490,7 +502,13 @@ test('[138] Google OAuth PKCE callback issues a 60-second single-use handoff cod
       if (String(url) === 'https://oauth2.googleapis.com/token') {
         const params = new URLSearchParams(init.body);
         expect(params.get('code_verifier').length).toBeGreaterThanOrEqual(40);
-        return new Response(JSON.stringify({ id_token: fakeIdToken }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        // The Worker needs an access token before it will fetch the profile, so the stub provides
+        // one and answers the userinfo call with the same verified identity.
+        return new Response(JSON.stringify({ access_token: 'at-138', id_token: fakeIdToken, token_type: 'Bearer' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (String(url) === 'https://openidconnect.googleapis.com/v1/userinfo') {
+        expect(String(init.headers.Authorization || init.headers.authorization || '')).toBe('Bearer at-138');
+        return new Response(JSON.stringify({ sub: 'google-sub-138', email: 'guser138@example.com', email_verified: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
       throw new Error(`Unexpected fetch: ${url}`);
     },
@@ -545,7 +563,15 @@ test('[139] Ways to sign in blocks unlinking the last credential, allows Set a p
   })}.sig`;
   const cb = await callWorkerDirect(env, `/auth/google/callback?state=${encodeURIComponent(st1)}&code=c139`, {
     origin: null,
-    customFetch: async () => new Response(JSON.stringify({ id_token: idTok }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    customFetch: async (url) => {
+      if (String(url) === 'https://oauth2.googleapis.com/token') {
+        return new Response(JSON.stringify({ access_token: 'at-139', id_token: idTok, token_type: 'Bearer' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (String(url) === 'https://openidconnect.googleapis.com/v1/userinfo') {
+        return new Response(JSON.stringify({ sub: 'gsub-claim-139', email: 'claim139@example.com', email_verified: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    },
   });
   const hCode = new URL(cb.headers.get('location')).searchParams.get('handoff');
 
@@ -575,10 +601,11 @@ test('[139] Ways to sign in blocks unlinking the last credential, allows Set a p
   expect(lastCred.json.message).toBe('That is the only way you can sign in.');
 
   // Set a password via UI, then unlink Google cleanly
-  await page.click('[data-action="account-open-password-modal"]');
+  await settingsPage(page, 'account');
+  await page.click('#account-password-open-btn');
   await page.waitForTimeout(200);
-  await typeInto(page.locator('#account-new-password-inp'), 'newly-set-pass-139');
-  await page.click('[data-action="account-confirm-password-save"]');
+  await typeInto(page.locator('#account-new-pw-input'), 'newly-set-pass-139');
+  await page.click('#save-account-pw-btn');
   await page.waitForTimeout(400);
 
   await page.click('[data-action="account-unlink-provider"][data-provider="google"]');
@@ -724,7 +751,7 @@ test('[143] offline pushes keep training safe locally, surface the 5-failure off
   await page.waitForTimeout(500);
 
   // Go offline and make a local edit + 5 failed push attempts via Sync now
-  await settingsPage(page, 'appearance');
+  await settingsPage(page, 'training');
   await page.click('[data-action="set-unit-system"][data-val="lb"]');
   await settingsPage(page, 'account');
   offlineRef.offline = true;
@@ -749,7 +776,7 @@ test('[143] offline pushes keep training safe locally, surface the 5-failure off
     localStorage.setItem(sk, JSON.stringify(st));
   }, APP_STATE_KEY);
   await reloadAndClearSplash(page, 300);
-  await settingsPage(page, 'appearance');
+  await settingsPage(page, 'training');
   await page.click('[data-action="set-unit-system"][data-val="kg"]');
   await settingsPage(page, 'account');
   await page.click('#account-sync-now-btn');
