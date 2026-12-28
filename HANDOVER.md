@@ -203,3 +203,16 @@ What it should do:
 - The account screen is honest about which state it is in: waiting for confirmation, confirmed, and what that means for syncing.
 
 Two things already exist to build on: the users table carries an `email_proven` flag, and the sign-in code already treats a verified Google address as proven. Do not add a second notion of "verified" beside it.
+
+## For the same pass: forgetting a password should not mean losing the account
+
+People forget passwords. Right now there is no way back in for someone who does, and that is the difference between a real product and a demo. Add a reset link by email, sent by the same sender as the verification mail.
+
+What it should do:
+
+- On the sign-in screen there is a plain "Forgot password?" route. Someone types their email and is told to check their inbox, and that is all they see.
+- **The screen never reveals whether an address has an account.** The same message, in the same words, whether the address is registered or not, so nobody can use it to find out who is here.
+- The link is **single use and expires quickly**. Once it has been used, or once the time is up, it stops working, and the screen says so in plain words with a way to ask for a new one.
+- Opening the link asks for a new password, with the same rules as signup, and confirms it.
+- **A completed reset signs out every existing session on every device.** If someone's account was being used by somebody else, resetting the password must end that, everywhere, immediately. They then sign in again with the new password and their training is exactly where it was.
+- Google-only accounts are handled honestly: if the address has no password, the screen still says to check the inbox, and the message that arrives explains that they sign in with Google and can set a password from inside the app if they want one.
