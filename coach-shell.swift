@@ -612,9 +612,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 return
             }
             self.lastHandledAuthSignature = parsed.signature
-            if ApplicationDelegateProxy.shared.lastURL == url {
-                ApplicationDelegateProxy.shared.lastURL = nil
-            }
+            // Capacitor 9 exposes ApplicationDelegateProxy.lastURL as read-only, so it is never
+            // cleared here. The signature guard above is what rejects a repeated callback: the
+            // same handoff or error URL lands on the same signature and returns early, and both
+            // this property and lastURL live and die with the process.
             if let existingSession = self.activeAuthSession {
                 self.activeAuthSession = nil
                 existingSession.cancel()
