@@ -339,13 +339,16 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.12.0',
+    version: '1.12.1',
     groups: [
       {
-        key: 'features',
-        label: 'Features',
+        key: 'fixes',
+        label: 'Bug fixes',
         items: [
-          'Atlas accounts are here. Create an account with an email and a password, or with Google, and your training is copied to your account so you can get it back on a new phone. Without an account nothing changes: your training stays on this phone, exactly as before.',
+          'Signing in on the iPhone app now starts properly instead of failing before the sign-in screen opens, and your account session now reaches the server from the app, so training syncs from the phone and not only from the browser.',
+          "The Settings menu's Backup Vault row now shows the same backup date and time as the Backup Vault screen instead of only the month and day.",
+          'Asking Atlas whether a blank set is refused now gets the real rule: a set with a planned rep or weight on it is accepted and fills from the plan, and only a set with neither a plan nor a typed weight or rep is refused.',
+          'Signing up no longer counts against the per-address attempt limit, so a shared address cannot lock itself out by signing people up, and repeated wrong passwords are now limited per account rather than per address. The message you see while waiting says how long the wait really is.',
         ],
       },
     ],
