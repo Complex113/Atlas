@@ -171,3 +171,13 @@ CREATE TABLE IF NOT EXISTS auth_throttle (
 ## Direct fix applied outside the Gemini pass (1.12.0 → 1.12.1)
 
 `worker/worker.js` line 69 of the system prompt stated "A tick on a row with no load and no reps is refused" unconditionally, which contradicted line 73 ("a blank row is not a refusal when a grey target number is shown"). The model followed 69 and told users a blank row is refused, while the app at `index.html:27478-27522` fills from the grey prescription and refuses only when the row still has no load and no reps afterwards (`if (row.done && row.kg === "" && row.reps === "")`, line 27514). All four QA passes confirmed the app accepts the set. Line 69 now reads: "A tick is refused only when the row still has no load and no reps after that fill: the row does not read as done and you are told to log the load or the reps first. With a prescribed rep or load on the row it is never refused." Check [72] now asserts both halves against the app as well as the coach.
+
+## For the 1.12.1 pass: signing in with Google inside the iPhone app
+
+Tapping Continue with Google in the iPhone app does not sign anyone in. The Google screen opens in the phone's browser, and nothing brings the result back, so someone can finish signing in and return to Atlas still signed out. Make the whole trip work inside the app.
+
+What it should do: tapping Continue with Google presents the sign-in over Atlas, so the user never has to switch apps by hand. Google will not show its sign-in inside an app's own page, so the sign-in has to run in the phone's secure system session rather than in the page itself. When the user finishes, Atlas comes back to the front already signed in, the account row shows their email, and sync starts, with no extra taps. If they already have training on the phone, signing in keeps it and puts it into the account, the same way signing in with an email and password does today, and nothing is lost. If they cancel or it fails, they land back on the account screen with a plain message and no half-signed-in state. Signing in with Google on the website and on Android keeps working exactly as it does now. The phone has to be able to tell that Google's reply belongs to Atlas and bring the app forward with it.
+
+This is the only place in the app where the user leaves the page during a sign-in, so nothing else about accounts should change.
+
+The request side and the session already work: the app now sends a return address the account service accepts when it runs inside the shell, and the shell forwards the session token, so an email-and-password sign-in syncs from the phone. What is missing is only the trip out to Google and back.
