@@ -12841,6 +12841,18 @@
         renderDataSafetySlot();
       }
 
+      // Which programme a skip installs for a given weekly target. Every count the app offers has an
+      // exact match except two, where Starting Strength is the only two-day programme in the catalogue
+      // (it runs those two workouts three times a week).
+      function cycleIdForWeeklyGoal(goal) {
+        var n = Number(goal) || 4;
+        if (n <= 2) return "startingStrength";
+        if (n === 3) return "fullBody";
+        if (n === 4) return "upperLower";
+        if (n === 5) return "broSplit";
+        return "ppl";
+      }
+
       function skipOnboardingToDefaultPpl() {
         if (onboardingMode === "reopen") {
           closeOnboardingScreen();
@@ -12854,26 +12866,27 @@
           state.profile.goal = DEFAULT_LIFTER_GOAL;
           state.profile.goalChosen = false;
         }
-        // A skip with no day count chosen leaves the target at the programme it installs: Push / Pull /
-        // Legs is six days, so the target is six. A target of four against a six-day programme is the
-        // inconsistent state the onboarding sweep found. A day count the lifter actually picked is
-        // kept, because that is their own answer.
+        // A skip ends on a programme whose day count matches the target the lifter keeps: their own
+        // answer if they gave one, four otherwise. The old skip left four against a six-day programme,
+        // which is the inconsistency the onboarding sweep found.
         if (onboardingDraft && onboardingDraft.daysChosen && [2, 3, 4, 5, 6].indexOf(Number(onboardingDraft.weeklyGoal)) >= 0) {
           state.weeklyGoal = Number(onboardingDraft.weeklyGoal);
         } else {
-          state.weeklyGoal = 6;
+          state.weeklyGoal = 4;
         }
         if (onboardingDraft && onboardingDraft.equipChosen) {
           state.profile.equipPref = (onboardingDraft.equip === "machines" || onboardingDraft.equip === "free") ? onboardingDraft.equip : "both";
         }
+        var skipCycleId = cycleIdForWeeklyGoal(state.weeklyGoal);
         if (!state.programs || typeof state.programs !== "object") {
-          state.programs = { ppl: buildDefaultProgram("ppl") };
-        } else if (!state.programs.ppl) {
-          state.programs.ppl = buildDefaultProgram("ppl");
+          state.programs = {};
         }
-        state.activeCycle = "ppl";
+        if (!state.programs[skipCycleId]) {
+          state.programs[skipCycleId] = buildDefaultProgram(skipCycleId);
+        }
+        state.activeCycle = skipCycleId;
         refreshProgramOrder();
-        state.activeWorkoutId = WORKOUT_ORDER[0] || "pushA";
+        state.activeWorkoutId = WORKOUT_ORDER[0] || (CYCLE_DAY_IDS[skipCycleId] || ["pushA"])[0];
         state.nextWorkoutId = state.activeWorkoutId;
         syncCurrentCyclePosition();
         state.onboardingSeen = true;

@@ -115,9 +115,9 @@ test('[104] onboarding Skip keeps every answer already given (goal and weekly da
     const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), APP_STATE_KEY);
     expect(st.profile?.goal).toBe('General fitness');
     expect(st.profile?.goalChosen).toBe(false);
-    // A skip installs Push / Pull / Legs, which is six days, so the target matches the programme.
-    expect(st.weeklyGoal).toBe(6);
-    expect(st.activeCycle).toBe('ppl');
+    // A skip installs a programme whose day count matches the target it keeps: four, so Upper / Lower.
+    expect(st.weeklyGoal).toBe(4);
+    expect(st.activeCycle).toBe('upperLower');
     await ctx.close();
   }
 
@@ -133,7 +133,8 @@ test('[104] onboarding Skip keeps every answer already given (goal and weekly da
     await page.waitForTimeout(250);
     const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), APP_STATE_KEY);
     expect(st.profile?.goal).toBe('Lose fat');
-    expect(st.weeklyGoal).toBe(6);
+    expect(st.weeklyGoal).toBe(4);
+    expect(st.activeCycle).toBe('upperLower');
     await ctx.close();
   }
 
@@ -155,6 +156,8 @@ test('[104] onboarding Skip keeps every answer already given (goal and weekly da
     const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), APP_STATE_KEY);
     expect(st.profile?.goal).toBe('Build muscle');
     expect(st.weeklyGoal).toBe(2);
+    // A chosen two days installs the only two-day programme in the catalogue.
+    expect(st.activeCycle).toBe('startingStrength');
 
     await settingsPage(page, 'training');
     const pressedMap = await page.locator('[data-action="set-weekly-goal"]').evaluateAll((els) =>
