@@ -344,14 +344,22 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.13.2',
+    version: '1.13.3',
     groups: [
+      {
+        key: 'features',
+        label: 'Features',
+        items: [
+          'Your first minute is setup now, not a flash of the home screen. Onboarding opens straight out of the splash, rises in as one eased movement, and the last screen lets you create an account, sign in, or skip it and do that later from Settings.',
+          'The warm-up checklist is the first thing in your workout: a card at the top you tick through, with a counter, and a chevron that minimises it to its header and remembers how you left it.',
+        ],
+      },
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'The highlight behind the selected tab now slides from slot to slot and stays inside the bar. It used to carry on past its destination and swing outside the bar\'s edge on a long jump before settling.',
-          'The same overshoot is gone from the segmented controls (Metric/American, Standard/Low-Fatigue Day, Pro Logger/Minimal Focus and the rest) and from the settings switches, whose thumb no longer pokes past the end of its track.',
+          'Deload is back in the workout strip, and Atlas tells you when it is due: an amber dot on the button and a note that names how many sessions and weeks it has been. The count restarts from a deload you actually logged.',
+          'The note telling you your log had never been backed up is gone, along with its switch in Settings, Backup Vault. Backup itself is unchanged.',
         ],
       },
     ],

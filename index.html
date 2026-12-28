@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.13.2" />
+  <meta id="meta-app-version" name="app-version" content="1.13.3" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -5706,6 +5706,13 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.13.3", date: "December 28, 2026", features: [
+          "Your first minute is setup now, not a flash of the home screen. Onboarding opens straight out of the splash, rises in as one eased movement, and the last screen lets you create an account, sign in, or skip it and do that later from Settings.",
+          "The warm-up checklist is the first thing in your workout: a card at the top you tick through, with a counter, and a chevron that minimises it to its header and remembers how you left it."
+        ], fixes: [
+          "Deload is back in the workout strip, and Atlas tells you when it is due: an amber dot on the button and a note that names how many sessions and weeks it has been. The count restarts from a deload you actually logged.",
+          "The note telling you your log had never been backed up is gone, along with its switch in Settings, Backup Vault. Backup itself is unchanged."
+        ] },
         { version: "1.13.2", date: "December 28, 2026", fixes: [
           "The highlight behind the selected tab now slides from slot to slot and stays inside the bar. It used to carry on past its destination and swing outside the bar's edge on a long jump before settling.",
           "The same overshoot is gone from the segmented controls (Metric/American, Standard/Low-Fatigue Day, Pro Logger/Minimal Focus and the rest) and from the settings switches, whose thumb no longer pokes past the end of its track."
