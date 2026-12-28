@@ -58,7 +58,7 @@ jobs:
       - name: Prepare web assets and verify version sync
         run: |
           set -euo pipefail
-          EXPECTED=c06a7d7ed0c4420c6499109c0191bbf97b00b446338eb8782d64723c6dfcee38
+          EXPECTED=be2709790f403fda4f14c7115fcd88bdb5dc3376fafbcc8f5c0dafd6387483e3
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"

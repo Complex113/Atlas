@@ -34323,6 +34323,7 @@
 
       var COACH_SEND_ERROR_LINE = "The message could not be sent. Try again.";
       var COACH_RATE_LINE = "Atlas is taking a lot of questions at once. Give it a second and send that again.";
+      var COACH_DAILY_LINE = "That is all of today's coach questions. They come back tomorrow.";
 
       // One quiet retry: a dropped connection or a 5xx used to surface as "could not be sent" even
       // though the same question went through a second later. A 4xx is a real answer and is not retried.
@@ -34347,6 +34348,10 @@
         // about a second, so it gets two backed-off tries before the sheet says so.
         return coachFetchOnce(bodyJson).catch(function () { return waitThenRetry(400); }).then(function (out) {
           if (out && out.ok && out.data && typeof out.data.reply === "string" && out.data.reply.trim()) return out;
+          if (out && out.status === 429 && out.data && out.data.error === "daily_cap") {
+            // A daily cap does not clear in a second, so retrying it only delays the honest message.
+            return out;
+          }
           if (out && out.status === 429) {
             // The Worker answers 429 quota_exceeded when the model provider's quota is hit by a burst.
             // It clears within seconds, so three backed-off tries usually carry the question through.
@@ -34393,10 +34398,15 @@
           if (coachQueue.length) setTimeout(drainCoachQueue, 0);
         }
         function pushCoachSendError(err) {
-          var limited = String((err && err.message) || "").indexOf("429") >= 0 || String((err && err.message) || "").indexOf("rate") >= 0;
+          var errText = String((err && err.message) || "").toLowerCase();
+          // Three different 429s reach here and each needs its own sentence: the provider quota and
+          // the per-client burst limit both clear in seconds, a daily cap clears tomorrow.
+          var errContent = COACH_SEND_ERROR_LINE;
+          if (errText.indexOf("daily_cap") >= 0) errContent = COACH_DAILY_LINE;
+          else if (errText.indexOf("quota") >= 0 || errText.indexOf("rate") >= 0 || errText.indexOf("429") >= 0) errContent = COACH_RATE_LINE;
           var errTurn = {
             role: "assistant",
-            content: limited ? COACH_RATE_LINE : COACH_SEND_ERROR_LINE,
+            content: errContent,
             error: true
           };
           coachMessages.push(errTurn);

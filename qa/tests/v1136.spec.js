@@ -188,9 +188,57 @@ test('[173] the coach is given the card rest for every slot, and told not to inv
 
   expect(snapshot).toContain('Numbers rule');
   // Every slot line carries its own sets, reps and rest, read from the same data the card renders.
-  const slotLine = snapshot.split('\n').find((l) => /Incline Dumbbell Press/.test(l)) || '';
+  const slotLine = snapshot.split('\n').find((l) => /Incline Dumbbell Press/.test(l) && /sets x/.test(l)) || '';
   expect(slotLine).toMatch(/4 sets x 8.10 reps/);
   expect(slotLine).toMatch(/rest 120s/);
   // And the next session preview carries rest too, for a lift that is not on today's card.
   expect(snapshot).toMatch(/Next session[\s\S]{0,400}rest \d+s/);
+  // Every day of the programme is listed with its own figures, so a lift on another day can be
+  // answered with that day's number instead of "not in your programme".
+  const progLine = snapshot.split('\n').find((l) => /Programme lifts by day/.test(l)) || '';
+  expect(progLine).toContain('Upper B');
+  expect(progLine).toMatch(/Incline Dumbbell Press[^|]{0,60}rest 120s/);
+});
+
+test('[174] each 429 the Worker can return gets its own sentence, and a daily cap does not retry', async ({ page }) => {
+  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  let mode = 'quota';
+  let hits = 0;
+  await page.route(ENDPOINT, async (route) => {
+    hits++;
+    const bodies = {
+      quota: { error: 'quota_exceeded' },
+      daily: { error: 'daily_cap', scope: 'chat' },
+      rate: { error: 'rate_limited' },
+    };
+    await route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify(bodies[mode]) });
+  });
+
+  await boot(page, { seed: { onboardingSeen: true, history: [], activeCycle: 'upperLower' } });
+  await page.waitForTimeout(400);
+  await page.click('[data-action="coach-open"]');
+  await page.waitForTimeout(400);
+
+  const ask = async (m, waitMs) => {
+    mode = m;
+    hits = 0;
+    await page.fill('#coach-input', 'question ' + m);
+    await page.click('#coach-send');
+    await page.waitForTimeout(waitMs);
+    const text = await page.evaluate(() => document.getElementById('coach-messages').innerText.replace(/\s+/g, ' '));
+    return { tail: text.split('question ' + m).pop().trim(), hits };
+  };
+
+  const quota = await ask('quota', 8000);
+  expect(quota.tail).toContain('Atlas is taking a lot of questions at once');
+  // the provider quota is retried, so more than one request goes out
+  expect(quota.hits).toBeGreaterThan(1);
+
+  const daily = await ask('daily', 3000);
+  expect(daily.tail).toContain("That is all of today's coach questions");
+  // a daily cap clears tomorrow, so it is not retried
+  expect(daily.hits).toBe(1);
+
+  const rate = await ask('rate', 8000);
+  expect(rate.tail).toContain('Atlas is taking a lot of questions at once');
 });
