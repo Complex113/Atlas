@@ -105,18 +105,35 @@ test('[125] Backup Vault Last backup reads Never with no backups and updates imm
   });
   cover(info, ['page:settings:vault']);
 
-  // Start from a genuinely empty vault. The index is rewritten with the running build version and no
-  // slots, so the reload below is not a version change and the app does not take its own "before an
-  // upgrade" snapshot. Deleting the index and reloading is what used to leave a snapshot here, which
-  // made the 0 / 5 expectation impossible to meet.
-  const runningBuild = await page.evaluate(() => {
-    const meta = document.getElementById('meta-app-version');
-    return (meta && meta.content) || '';
+  // Start from a genuinely empty vault without making the reload look like a version change. The index
+  // key is `atlas_snap_index` (the app has never used a `_v1` suffix, so the old cleanup here deleted a
+  // key that does not exist). The app stamps its own build version into that index when it loads, so the
+  // recorded version is kept exactly as written and only the slot keys and slot list are cleared.
+  // The app records the build it last loaded in the snapshot index, and writes a "before an upgrade"
+  // snapshot whenever a load sees a different version there. Every reload below is the same build, so the
+  // recorded version is kept as the app wrote it; without that a reload looks like an upgrade and adds a
+  // snapshot the assertions never asked for.
+  const buildVer = await page.evaluate(() => {
+    try {
+      const idx = JSON.parse(localStorage.getItem('atlas_snap_index') || 'null');
+      return (idx && typeof idx.lastAppVersion === 'string') ? idx.lastAppVersion : '';
+    } catch (e) { return ''; }
   });
-  await page.evaluate((ver) => {
+  const stampIndexVersion = async () => {
+    if (!buildVer) return;
+    await page.evaluate((ver) => {
+      try {
+        const idx = JSON.parse(localStorage.getItem('atlas_snap_index') || 'null') || {};
+        const slots = Array.isArray(idx.slots) ? idx.slots : [];
+        localStorage.setItem('atlas_snap_index', JSON.stringify({ next: idx.next || 1, lastAppVersion: ver, slots }));
+      } catch (e) {}
+    }, buildVer);
+  };
+  await page.evaluate(() => {
     for (let s = 1; s <= 5; s++) localStorage.removeItem(`atlas_snap_${s}`);
-    localStorage.setItem('atlas_snap_index_v1', JSON.stringify({ next: 1, lastAppVersion: ver, slots: [] }));
-  }, runningBuild);
+    localStorage.setItem('atlas_snap_index', JSON.stringify({ next: 1, lastAppVersion: '', slots: [] }));
+  });
+  await stampIndexVersion();
   await reloadAndClearSplash(page, 180);
 
   const readLastBackupValue = async () =>
@@ -143,6 +160,7 @@ test('[125] Backup Vault Last backup reads Never with no backups and updates imm
   const afterManualBeforeReload = await expectVaultAgrees(1);
   expect(afterManualBeforeReload).toMatch(/Manual snapshot\s*·\s*\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2}/);
 
+  await stampIndexVersion();
   await reloadAndClearSplash(page, 200);
   await settingsPage(page, 'vault');
   const afterManualAfterReload = await readLastBackupValue();
@@ -158,6 +176,7 @@ test('[125] Backup Vault Last backup reads Never with no backups and updates imm
   const afterResetBeforeReload = await expectVaultAgrees(2);
   expect(afterResetBeforeReload).toMatch(/Snapshot \(before a reset\)\s*·\s*\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2}/);
 
+  await stampIndexVersion();
   await reloadAndClearSplash(page, 200);
   await settingsPage(page, 'vault');
   expect(await readLastBackupValue()).toBe(afterResetBeforeReload);
@@ -178,6 +197,7 @@ test('[125] Backup Vault Last backup reads Never with no backups and updates imm
   expect(afterExportBeforeReload).not.toBe('Never');
   expect(afterExportBeforeReload).toMatch(/JSON export\s*·\s*\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2}/);
 
+  await stampIndexVersion();
   await reloadAndClearSplash(page, 200);
   await settingsPage(page, 'vault');
   expect(await readLastBackupValue()).toBe(afterExportBeforeReload);
