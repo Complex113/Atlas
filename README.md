@@ -14,7 +14,7 @@ Coach, account, sync & photo-match Worker: `https://ppl-coach.ahmedkassab2009.wo
 | `worker/worker.js` | `service: "ppl-coach", version` | `1.12.0` |
 | `.github/workflows/ios.yml` | `APP_VERSION` | `1.12.0` |
 | `.github/workflows/ios.yml` | `BUILD_NUMBER` | `79` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `6309379b6a916857f0b2cf9d185a5ced025acc0fc02c9369a136d35966017d96` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `dfb7ecad0700449575fd80a77e29b534de946367c58623309409e7079d2f632f` |
 | `widget/Info.plist` | `CFBundleShortVersionString` | `1.12.0` |
 | `widget/Info.plist` | `CFBundleVersion` | `79` |
 | `android/app/build.gradle` | `applicationId` / `namespace` | `com.ahmedkassab.atlas` / `com.ahmedkassab.pplrecomp` |

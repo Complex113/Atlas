@@ -344,15 +344,15 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.12.2',
+    version: '1.12.3',
     groups: [
       {
-        key: 'features',
-        label: 'Features',
+        key: 'fixes',
+        label: 'Bug fixes',
         items: [
-          'Signing in with Google on the iPhone now happens inside Atlas: the sign-in sheet opens over the app, and when you finish you come straight back to the app already signed in, with your training in your account. If you cancel, you land back on the account screen with a plain message and nothing half-signed-in.',
-          "The three account buttons now carry icons: Create account, Sign in, and Continue with Google with Google's own mark. They sit in the same visual language as the rest of Atlas, so the account screen looks like the app rather than a web page dropped into it.",
-          'Atlas no longer contacts the account service when you open it. Unless you open the account screen yourself, nothing account-related is requested at all.',
+          'Atlas now draws every screen from one set of spacing, type and corner-radius steps, so screens that used to sit a few pixels apart line up with each other.',
+          'Settings rows print their second line in full instead of cutting it off, and the pills in a row are spaced evenly rather than crowding one end.',
+          'The small capital label above each card is now the same size everywhere, so a screen reads as one set instead of drifting between sections.',
         ],
       },
     ],
