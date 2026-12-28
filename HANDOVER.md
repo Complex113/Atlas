@@ -216,3 +216,14 @@ What it should do:
 - Opening the link asks for a new password, with the same rules as signup, and confirms it.
 - **A completed reset signs out every existing session on every device.** If someone's account was being used by somebody else, resetting the password must end that, everywhere, immediately. They then sign in again with the new password and their training is exactly where it was.
 - Google-only accounts are handled honestly: if the address has no password, the screen still says to check the inbox, and the message that arrives explains that they sign in with Google and can set a password from inside the app if they want one.
+
+## For the same pass: workout history and statistics belong under Performance intelligence
+
+The history and statistics live too far down in Settings — his words were that he found it "way under there". Move them under **Performance intelligence**, where someone looking at how they are progressing will actually go, and leave a way to reach them from Settings that does not duplicate the whole thing.
+
+What it should do:
+
+- Performance intelligence is where a lifter goes to see progress, so history and statistics sit there, together, not scattered.
+- The move changes where they are, not what they are: every figure, chart, filter and unit toggle behaves exactly as it does today.
+- Anything that links to them from elsewhere in the app points at the new home, with no dead ends and no second copy that can drift out of step.
+- Settings keeps a single pointer to the new home rather than the whole screen again.
