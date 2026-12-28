@@ -1,0 +1,103 @@
+// 1.13.6 checks — the warm-up card answers a tap anywhere in its header:
+// [170] The whole header row is the control, it announces its state, and the chevron is only the cue.
+
+import { test, expect } from '@playwright/test';
+import { boot } from './helpers/atlas.js';
+
+function historySeed(n, daysBack) {
+  const out = [];
+  const now = Date.now();
+  for (let i = 0; i < n; i++) {
+    const t = now - Math.floor((i * daysBack * 86400000) / n) - 3600000;
+    out.push({
+      id: t,
+      timestamp: new Date(t).toISOString(),
+      cycleId: 'upperLower',
+      workoutId: 'upperA',
+      workoutName: 'Upper A',
+      completedSets: 12,
+      totalSets: 14,
+      tonnageKg: 4200,
+      durationMin: 52,
+      overloads: [],
+      setDetails: [],
+      lissCompleted: false,
+      deload: false,
+    });
+  }
+  return out;
+}
+
+test('[170] a tap anywhere in the warm-up header opens and closes the card', async ({ page }) => {
+  const consoleErrors = [];
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+  page.on('pageerror', (e) => consoleErrors.push('pageerror: ' + e.message));
+
+  await boot(page, { seed: { onboardingSeen: true, history: historySeed(20, 20), activeCycle: 'upperLower' } });
+  await page.waitForTimeout(500);
+
+  const geom = await page.evaluate(() => {
+    const head = document.querySelector('.warmup-box-head');
+    const h = head.getBoundingClientRect();
+    const t = document.querySelector('.warmup-box-toggle').getBoundingClientRect();
+    return {
+      tag: head.tagName,
+      label: head.getAttribute('aria-label'),
+      expanded: head.getAttribute('aria-expanded'),
+      height: Math.round(h.height),
+      // a point in the header, well left of the chevron pill
+      left: { x: Math.round(h.x + 46), y: Math.round(h.y + h.height / 2) },
+      chevron: { x: Math.round(t.x + t.width / 2), y: Math.round(t.y + t.height / 2) },
+      nested: document.querySelectorAll('.warmup-box-head button').length,
+      toggles: document.querySelectorAll('[data-action="toggle-warmup-box"]').length,
+      body: Math.round(document.querySelector('.warmup-box-body').getBoundingClientRect().height),
+    };
+  });
+
+  // The header itself is the control: one toggle in the card, nothing nested inside it, and the
+  // chevron is only the cue on the right.
+  expect(geom.tag).toBe('BUTTON');
+  expect(geom.toggles).toBe(1);
+  expect(geom.nested).toBe(0);
+  expect(geom.height).toBeGreaterThanOrEqual(44);
+  expect(geom.label).toBe('Minimise the warm-up checklist');
+  expect(geom.expanded).toBe('true');
+  expect(geom.body).toBeGreaterThan(40);
+
+  const state = () => page.evaluate(() => ({
+    body: Math.round(document.querySelector('.warmup-box-body').getBoundingClientRect().height),
+    expanded: document.querySelector('.warmup-box-head').getAttribute('aria-expanded'),
+    label: document.querySelector('.warmup-box-head').getAttribute('aria-label'),
+  }));
+
+  // A tap in the header away from the chevron closes it.
+  await page.mouse.click(geom.left.x, geom.left.y);
+  await page.waitForTimeout(700);
+  let s = await state();
+  expect(s.body).toBe(0);
+  expect(s.expanded).toBe('false');
+  expect(s.label).toBe('Show the warm-up checklist');
+
+  // The same tap opens it again.
+  await page.mouse.click(geom.left.x, geom.left.y);
+  await page.waitForTimeout(700);
+  s = await state();
+  expect(s.body).toBeGreaterThan(40);
+  expect(s.expanded).toBe('true');
+
+  // The chevron keeps working as the cue on the right.
+  await page.mouse.click(geom.chevron.x, geom.chevron.y);
+  await page.waitForTimeout(700);
+  expect((await state()).body).toBe(0);
+  await page.mouse.click(geom.chevron.x, geom.chevron.y);
+  await page.waitForTimeout(700);
+  expect((await state()).body).toBeGreaterThan(40);
+
+  // Tapping a checklist line still ticks it and must not close the card.
+  await page.locator('.warmup-step').first().click();
+  await page.waitForTimeout(400);
+  expect((await state()).body).toBeGreaterThan(40);
+  expect(await page.locator('.warmup-step.is-done').count()).toBe(1);
+
+  expect(consoleErrors).toEqual([]);
+});
