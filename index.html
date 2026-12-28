@@ -20228,7 +20228,7 @@
                   '</div>' +
                   '<input id="profile-height-inp" type="text" inputmode="decimal" data-unit="' + measureDisplayUnit() + '" placeholder="e.g. ' + (measureDisplayUnit() === "in" ? "70.1" : "178") + '" value="' + esc(profP.heightCm !== null ? cmToDisplayValue(profP.heightCm) : "") + '" class="glass-input is-left" style="min-height:44px;height:44px;padding:0 12px;" />' +
                   '<div id="profile-height-limit-wrap">' + (profileHeightNotice ? '<div id="profile-height-limit-msg" class="derived-inline-msg" role="status">' + esc(profileHeightNotice) + '</div>' : '') + '</div>' +
-                  '<div style="font-size:11px;color:#94a3b8;">shown as BMI, used in no estimate</div>' +
+                  '<div style="font-size:11px;color:#94a3b8;">used only for your BMI</div>' +
                 '</div>' +
 
                 '<div class="glass-well tabular" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
@@ -28098,7 +28098,7 @@
             if (!saveState()) return;
             triggerHaptic("medium");
             renderAll();
-            showToast("Deload armed · ~60% loads pre-filled", true);
+            showToast("Deload armed · ~60% where known", true);
           } else {
             state.deloadPending = false;
             clearUntouchedDeloadPrefill(curDeloadWk.id);
