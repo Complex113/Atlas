@@ -101,3 +101,37 @@ test('[170] a tap anywhere in the warm-up header opens and closes the card', asy
 
   expect(consoleErrors).toEqual([]);
 });
+
+test('[171] a question typed while Atlas is answering is kept and sent next', async ({ page }) => {
+  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  const sent = [];
+  await page.route(ENDPOINT, async (route) => {
+    let message = '';
+    try { message = (JSON.parse(route.request().postData() || '{}') || {}).message || ''; } catch (e) {}
+    sent.push(message);
+    await new Promise((r) => setTimeout(r, 1200));
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: 'answer to ' + message }) });
+  });
+
+  await boot(page, { seed: { onboardingSeen: true, history: historySeed(20, 20), activeCycle: 'upperLower' } });
+  await page.waitForTimeout(400);
+  await page.click('[data-action="coach-open"]');
+  await page.waitForTimeout(400);
+
+  await page.fill('#coach-input', 'first question');
+  await page.click('#coach-send');
+  await page.waitForTimeout(250);
+  // typed and sent while the first answer is still on its way
+  await page.fill('#coach-input', 'What is in my warm-up today?');
+  await page.click('#coach-send');
+  await page.waitForTimeout(200);
+  // the box empties straight away, so the question does not look swallowed
+  expect(await page.inputValue('#coach-input')).toBe('');
+
+  await page.waitForTimeout(3600);
+  expect(sent).toEqual(['first question', 'What is in my warm-up today?']);
+  const thread = await page.evaluate(() => document.getElementById('coach-messages').innerText.replace(/\s+/g, ' '));
+  expect(thread).toContain('first question');
+  expect(thread).toContain('What is in my warm-up today?');
+  expect(thread).toContain('answer to What is in my warm-up today?');
+});

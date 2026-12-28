@@ -34187,6 +34187,15 @@
         }
       }
 
+      // A question typed while an answer is still streaming is kept and sent the moment that answer
+      // lands. It used to be refused with a toast and lost, which read as the sheet swallowing it.
+      var coachQueue = [];
+      function drainCoachQueue() {
+        if (coachBusy || !coachQueue.length) return;
+        var nextItem = coachQueue.shift();
+        coachSend(nextItem.text, nextItem.ctx || null);
+      }
+
       function askCoachWithPrompt(promptText, explicitExerciseCtx) {
         if (!isFeatureVisible("atlasTab")) return;
         var msg = String(promptText === undefined || promptText === null ? "" : promptText).trim();
@@ -34200,7 +34209,8 @@
             if (openMenu) closeAllPopovers();
             if (activeModal) closeModal();
           }
-          showToast("Atlas is still answering — wait a moment", false);
+          if (coachQueue.length < 5) coachQueue.push({ text: msg, ctx: explicitExerciseCtx || null });
+          showToast("Queued — Atlas answers it next", false);
           return;
         }
 
@@ -34215,16 +34225,18 @@
 
       var COACH_SEND_ERROR_LINE = "The message could not be sent. Try again.";
 
+
       function coachSend(text, explicitExerciseCtx) {
         if (!isFeatureVisible("atlasTab")) return;
         var msg = String(text === undefined || text === null ? "" : text).trim();
         if (!msg) return;
-        if (coachBusy) {
-          showToast("Atlas is still answering — wait a moment", false);
-          return;
-        }
         var input = coachNode("coach-input");
         if (input && input.value.trim() === msg) input.value = "";
+        if (coachBusy) {
+          if (coachQueue.length < 5) coachQueue.push({ text: msg, ctx: explicitExerciseCtx || null });
+          showToast("Queued — Atlas answers it next", false);
+          return;
+        }
         var priorTurns = coachMessages.slice(-8).map(function (t) {
           return { role: t.role, content: t.content };
         });
@@ -34240,6 +34252,7 @@
           coachBusy = false;
           try { saveCoachMessages(); } catch (sErr) {}
           renderCoachMessages();
+          if (coachQueue.length) setTimeout(drainCoachQueue, 0);
         }
         function pushCoachSendError(err) {
           var errTurn = {
@@ -34335,10 +34348,6 @@
         if (!input) return;
         var val = input.value;
         if (!val || !val.trim()) return;
-        if (coachBusy) {
-          showToast("Atlas is still answering — wait a moment", false);
-          return;
-        }
         coachSend(val);
       }
 

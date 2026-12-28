@@ -80,6 +80,8 @@ test('[169] the warm-up card collapses and expands in one eased movement', async
     return Math.round((Math.atan2(b, a) * 180) / Math.PI);
   };
   const openH = start.height;
+  // Frame density depends on how loaded the machine is, so count distinct mid-flight heights as a
+  // sign it eased through the middle, and measure the travel in wall time instead of in frames.
   const between = (samples) => {
     const seen = new Set();
     for (const s of samples) {
@@ -88,13 +90,20 @@ test('[169] the warm-up card collapses and expands in one eased movement', async
     }
     return seen.size;
   };
+  const travelMs = (samples) => {
+    const first = samples.find((s) => s.h < openH * 0.98);
+    const last = [...samples].reverse().find((s) => s.h > openH * 0.02);
+    if (!first || !last || last.t <= first.t) return 0;
+    return last.t - first.t;
+  };
 
   // ---- collapsing ----
   const closing = await runToggle();
   expect(closing[0].h).toBeGreaterThan(openH * 0.9);
   expect(closing[closing.length - 1].h).toBe(0);
-  // It eases through the middle instead of snapping: several distinct in-flight heights.
-  expect(between(closing)).toBeGreaterThanOrEqual(5);
+  // It eases through the middle instead of snapping: mid-flight heights, and a travel that takes time.
+  expect(between(closing)).toBeGreaterThanOrEqual(2);
+  expect(travelMs(closing)).toBeGreaterThanOrEqual(120);
   // Never taller than it started (no overshoot) and never taller again on the way down.
   expect(Math.max(...closing.map((s) => s.h))).toBeLessThanOrEqual(openH + 0.5);
   expect(closing.every((s, i) => i === 0 || s.h <= closing[i - 1].h + 0.5)).toBe(true);
@@ -112,7 +121,8 @@ test('[169] the warm-up card collapses and expands in one eased movement', async
   const opening = await runToggle();
   expect(opening[0].h).toBe(0);
   expect(opening[opening.length - 1].h).toBeGreaterThan(openH - 1);
-  expect(between(opening)).toBeGreaterThanOrEqual(5);
+  expect(between(opening)).toBeGreaterThanOrEqual(2);
+  expect(travelMs(opening)).toBeGreaterThanOrEqual(120);
   expect(Math.max(...opening.map((s) => s.h))).toBeLessThanOrEqual(openH + 0.5);
   expect(opening.every((s, i) => i === 0 || s.h >= opening[i - 1].h - 0.5)).toBe(true);
   expect(new Set(opening.map((s) => s.deckKids)).size).toBe(1);
