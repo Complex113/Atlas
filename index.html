@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.13.0" />
+  <meta id="meta-app-version" name="app-version" content="1.13.1" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4835,6 +4835,40 @@
       #train-quick-strip,
       #train-quick-strip[data-paused="1"] { gap: 2px; }
     }
+    /* Atlas 1.13.1 - W1 "Material" (approved as W1+W5)
+       Surface only: brighter rims, deeper drop, darker wells. No layout, no motion.
+       Paste at the END of the single <style> block in index.html (just before the closing style tag),
+       after the html[data-glass="..."] token blocks. Keep this block before the W5 block. */
+    :root{--glass-blur:42px;--glass-sat:245%;--glass-sheen:.24;
+      --glass-fill-top:rgba(255,255,255,.16);--glass-fill-mid:rgba(22,34,54,.62);--glass-fill-bot:rgba(8,14,26,.80);
+      --glass-rim:rgba(255,255,255,.26);--glass-rim-top:rgba(255,255,255,.50)}
+    .glass-panel{border-color:rgba(255,255,255,.24);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.46),inset 1px 0 0 rgba(255,255,255,.10),
+        inset 0 -1px 0 rgba(var(--accent-rgb),.20),0 26px 52px -18px rgba(0,0,0,.86),0 3px 12px -3px rgba(0,0,0,.42)}
+    .glass-pill{border-color:rgba(255,255,255,.24);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 6px 16px -10px rgba(0,0,0,.7)}
+    .glass-well{background:rgba(2,7,15,.60);box-shadow:inset 0 1px 2px rgba(0,0,0,.55)}
+    .popover-glass{--glass-blur:44px}
+
+    /* Atlas 1.13.1 - W5 "Motion" (approved as W1+W5)
+       Timing only: transitions and easings. No layout, no colours, no sizes.
+       Paste directly after the W1 block, at the END of the same <style> block. */
+    .set-row{transition:background 280ms cubic-bezier(.22,1,.36,1),box-shadow 280ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.34,1.4,.5,1)}
+    .set-row.is-done{animation:rowSettle 460ms cubic-bezier(.34,1.35,.5,1) both}
+    @keyframes rowSettle{0%{transform:scale(1)}30%{transform:scale(1.018)}62%{transform:scale(.997)}100%{transform:scale(1)}}
+    .check-btn{transition:transform 190ms cubic-bezier(.34,1.6,.5,1),background 220ms ease,border-color 220ms ease}
+    .check-btn:active{transform:scale(.86)}
+    .check-btn.is-done,.set-row.is-done .check-btn{transform:scale(1.06)}
+    .glass-pill,.how-to-btn,.quick-pill{transition:transform 170ms cubic-bezier(.3,1.45,.5,1),background 200ms ease,border-color 200ms ease,box-shadow 220ms ease}
+    .glass-pill:active,.quick-pill:active,.how-to-btn:active{transform:scale(.955)}
+    #rest-dock{transition:transform 420ms cubic-bezier(.22,1,.36,1),opacity 320ms cubic-bezier(.22,1,.36,1)}
+    #rest-dock.is-compact{transition:transform 260ms cubic-bezier(.4,0,.2,1)}
+    .exercise-card{transition:box-shadow 260ms ease,border-color 260ms ease}
+    .glass-input{transition:box-shadow 200ms ease,background 200ms ease}
+    .glass-input:focus{box-shadow:var(--focus-ring)}
+    .tabbar [data-action="switch-tab"]{transition:transform 200ms cubic-bezier(.34,1.5,.5,1),color 200ms ease}
+    .tabbar [data-action="switch-tab"]:active{transform:scale(.92)}
+    #hdr-live-timer{transition:color 300ms ease}
   </style>
 </head>
 <body data-theme="push" data-shift="false">
@@ -5516,6 +5550,12 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.13.1", date: "December 28, 2026", features: [
+          "Panels, pills and input wells now read as one sheet of dark glass: brighter rims, a deeper drop under each card, and wells that sit further back, so a card holds its place on a bright screen.",
+          "Rows and buttons answer your finger. A ticked set settles with a small spring, the tick pops, a pill squashes slightly while you press it, and the rest bar slides up over about four tenths of a second instead of appearing at once."
+        ], fixes: [
+          "Asking you to confirm your email only happens when Atlas can actually send mail, so a build with no working sender can never ask for proof it has no way to deliver and leave you unable to sign in."
+        ] },
         { version: "1.13.0", date: "December 28, 2026", features: [
           "Forgetting your password is no longer the end of your account. Tap Forgot password? on the sign-in screen, and Atlas emails a link that lets you set a new one. The link works once, expires in half an hour, and using it signs you out everywhere else, so a lost phone cannot stay signed in.",
           "New accounts get a confirmation email, and the account screen keeps a reminder with a Resend button until the address is confirmed. Atlas writes from atlasfitcoach@gmail.com, which sometimes lands in spam, so the screen tells you to look there.",

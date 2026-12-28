@@ -3,6 +3,7 @@
 // [158] A reset link opens the new-password screen, saves, signs the device out, and only the new password works afterwards.
 // [159] Signing up with the stub sender says plainly that no mail was sent and keeps an unconfirmed banner with a resend control.
 // [160] A confirmation link redirects to the app with verified=1 and the account screen says the email is confirmed.
+// [161] The email-verification gate cannot be on while the sender is a stub, and takes effect once mail can leave.
 
 import { test, expect } from '@playwright/test';
 import workerModule from '../../worker/worker.js';
@@ -190,5 +191,32 @@ test('[160] a confirmation link redirects to the app and the account screen repo
   await page.evaluate(() => { const s = document.getElementById('welcome-splash'); if (s) s.remove(); });
   await page.waitForTimeout(300);
   expect(await page.locator('#view-settings').innerText()).toContain('Email confirmed. Thanks.');
+  await db.close();
+});
+
+test('[161] the email-verification gate cannot be on while the sender is a stub, and takes effect the moment mail can leave', async () => {
+  const db = await createInMemoryD1();
+  const requested = { DB: db, GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsec', REQUIRE_VERIFIED_EMAIL: '1' };
+
+  // Gate requested, sender is the stub: the switch stays inert, so a signup still gets a session
+  // and nobody is locked out of an app that cannot deliver a link.
+  const inert = await callWorker(requested, '/auth/signup', {
+    method: 'POST',
+    body: { email: 'gate161stub@example.com', password: 'valid-password-123' },
+  });
+  expect(inert.status).toBe(201);
+  expect(inert.json && inert.json.token ? true : false).toBe(true);
+
+  // Same switch with a real sender configured: the gate takes effect, and signup answers 202
+  // with no session until the address is proven.
+  const captured = captureMail();
+  const gated = await callWorker({ ...requested, BREVO_API_KEY: 'test-key' }, '/auth/signup', {
+    method: 'POST',
+    body: { email: 'gate161live@example.com', password: 'valid-password-123' },
+    customFetch: captured.fn,
+  });
+  expect(gated.status).toBe(202);
+  expect(gated.json && gated.json.token ? true : false).toBe(false);
+  expect(captured.mails.length).toBe(1);
   await db.close();
 });

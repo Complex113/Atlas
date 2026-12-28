@@ -344,15 +344,21 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.13.0',
+    version: '1.13.1',
     groups: [
       {
         key: 'features',
         label: 'Features',
         items: [
-          'Forgetting your password is no longer the end of your account. Tap Forgot password? on the sign-in screen, and Atlas emails a link that lets you set a new one. The link works once, expires in half an hour, and using it signs you out everywhere else, so a lost phone cannot stay signed in.',
-          'New accounts get a confirmation email, and the account screen keeps a reminder with a Resend button until the address is confirmed. Atlas writes from atlasfitcoach@gmail.com, which sometimes lands in spam, so the screen tells you to look there.',
-          'Atlas never says whether an address has an account: ask for a reset link with an address that has never signed up and the answer reads exactly the same as any other, so the screen cannot be used to find out who is registered.',
+          'Panels, pills and input wells now read as one sheet of dark glass: brighter rims, a deeper drop under each card, and wells that sit further back, so a card holds its place on a bright screen.',
+          'Rows and buttons answer your finger. A ticked set settles with a small spring, the tick pops, a pill squashes slightly while you press it, and the rest bar slides up over about four tenths of a second instead of appearing at once.',
+        ],
+      },
+      {
+        key: 'fixes',
+        label: 'Bug fixes',
+        items: [
+          'Asking you to confirm your email only happens when Atlas can actually send mail, so a build with no working sender can never ask for proof it has no way to deliver and leave you unable to sign in.',
         ],
       },
     ],

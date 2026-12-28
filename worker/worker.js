@@ -6630,7 +6630,12 @@ const RESET_LINK_INVALID_MESSAGE = "That reset link has expired or has already b
 
 function isEmailVerificationRequired(env) {
   const raw = (env && typeof env.REQUIRE_VERIFIED_EMAIL === "string") ? env.REQUIRE_VERIFIED_EMAIL.trim().toLowerCase() : "";
-  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+  const requested = raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+  // The gate can never be on while the sender is a stub. With no way to deliver a link,
+  // a requested proof would refuse every new address and lock the app shut, so the switch
+  // only takes effect once mail really leaves: BREVO_API_KEY present, transport brevo.
+  if (!requested) return false;
+  return getMailSettings(env).transport === "brevo";
 }
 
 function getMailSettings(env) {
@@ -8461,7 +8466,7 @@ export default {
         const match = lookupVerifiedExerciseMedia(qId, qName);
         return jsonResponse({ ok: true, match: match }, 200, origin);
       }
-      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.13.0", model: MODELS[0] }, 200, origin);
+      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.13.1", model: MODELS[0] }, 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405, origin);
