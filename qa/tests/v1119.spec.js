@@ -105,28 +105,43 @@ test('[125] Backup Vault Last backup reads Never with no backups and updates imm
   });
   cover(info, ['page:settings:vault']);
 
-  // Ensure snapshot keys start completely clean
-  await page.evaluate(() => {
-    for (let s = 1; s <= 5; s++) localStorage.removeItem(`atlas_snap_${s}`);
-    localStorage.removeItem('atlas_snap_index_v1');
+  // Start from a genuinely empty vault. The index is rewritten with the running build version and no
+  // slots, so the reload below is not a version change and the app does not take its own "before an
+  // upgrade" snapshot. Deleting the index and reloading is what used to leave a snapshot here, which
+  // made the 0 / 5 expectation impossible to meet.
+  const runningBuild = await page.evaluate(() => {
+    const meta = document.getElementById('meta-app-version');
+    return (meta && meta.content) || '';
   });
+  await page.evaluate((ver) => {
+    for (let s = 1; s <= 5; s++) localStorage.removeItem(`atlas_snap_${s}`);
+    localStorage.setItem('atlas_snap_index_v1', JSON.stringify({ next: 1, lastAppVersion: ver, slots: [] }));
+  }, runningBuild);
   await reloadAndClearSplash(page, 180);
 
   const readLastBackupValue = async () =>
     (await page.locator('#vault-last-backup-row strong').innerText()).replace(/\s+/g, ' ').trim();
 
+  // The Last backup row and the snapshot panel must agree: an empty vault reads Never and counts
+  // zero, and any vault holding a snapshot reads that backup rather than Never.
+  const expectVaultAgrees = async (expectedCount) => {
+    const panel = await page.locator('#vault-snapshots-section').innerText();
+    expect(panel, `panel shows ${expectedCount} / 5 on device`).toContain(`${expectedCount} / 5 on device`);
+    const row = await readLastBackupValue();
+    if (expectedCount === 0) expect(row, 'row agrees with an empty vault').toBe('Never');
+    else expect(row, 'row agrees with a vault that holds a snapshot').not.toBe('Never');
+    return row;
+  };
+
   // 1. Fresh profile with zero backups -> Never
   await settingsPage(page, 'vault');
-  expect(await readLastBackupValue()).toBe('Never');
-  expect(await page.locator('#vault-snapshots-section').innerText()).toContain('0 / 5 on device');
+  await expectVaultAgrees(0);
 
   // 2. Manual snapshot ("Save a snapshot now") -> updates immediately (before reload) and persists after reload
   await page.click('[data-action="save-snapshot-manual"]');
   await page.waitForTimeout(160);
-  const afterManualBeforeReload = await readLastBackupValue();
-  expect(afterManualBeforeReload).not.toBe('Never');
+  const afterManualBeforeReload = await expectVaultAgrees(1);
   expect(afterManualBeforeReload).toMatch(/Manual snapshot\s*·\s*\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2}/);
-  expect(await page.locator('#vault-snapshots-section').innerText()).toContain('1 / 5 on device');
 
   await reloadAndClearSplash(page, 200);
   await settingsPage(page, 'vault');
@@ -140,10 +155,8 @@ test('[125] Backup Vault Last backup reads Never with no backups and updates imm
   await page.waitForTimeout(240);
 
   await settingsPage(page, 'vault');
-  const afterResetBeforeReload = await readLastBackupValue();
-  expect(afterResetBeforeReload).not.toBe('Never');
+  const afterResetBeforeReload = await expectVaultAgrees(2);
   expect(afterResetBeforeReload).toMatch(/Snapshot \(before a reset\)\s*·\s*\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2}/);
-  expect(await page.locator('#vault-snapshots-section').innerText()).toContain('2 / 5 on device');
 
   await reloadAndClearSplash(page, 200);
   await settingsPage(page, 'vault');
@@ -154,7 +167,7 @@ test('[125] Backup Vault Last backup reads Never with no backups and updates imm
   await page.waitForTimeout(180);
   await page.click('[data-action="confirm-delete-all-snapshots"]');
   await page.waitForTimeout(220);
-  expect(await readLastBackupValue()).toBe('Never');
+  await expectVaultAgrees(0);
 
   // 5. File export ("Share / Save .JSON") stamps lastBackupAt and updates Last backup immediately and across reload
   const downloadPromise = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
@@ -213,6 +226,7 @@ test('[126] .brand-stats reserves the live timer line from launch so ticking the
           cardH: +card.getBoundingClientRect().height.toFixed(2),
           statsH: +stats.getBoundingClientRect().height.toFixed(2),
           rowTop: +row.getBoundingClientRect().top.toFixed(2),
+          rowTopInCard: +(row.getBoundingClientRect().top - card.getBoundingClientRect().top).toFixed(2),
           timerHiddenClass: timer.classList.contains('hidden'),
           timerVisibility: getComputedStyle(timer).visibility,
         };
@@ -233,7 +247,11 @@ test('[126] .brand-stats reserves the live timer line from launch so ticking the
       expect(s.timerVisibility, `${w}px @ ${step * 100}ms timer visible`).toBe('visible');
       expect(Math.abs(s.cardH - beforeFirstTick.cardH), `${w}px @ ${step * 100}ms brand-card height unchanged`).toBeLessThanOrEqual(0.05);
       expect(Math.abs(s.statsH - beforeFirstTick.statsH), `${w}px @ ${step * 100}ms brand-stats height unchanged`).toBeLessThanOrEqual(0.05);
-      expect(Math.abs(s.rowTop - beforeFirstTick.rowTop), `${w}px @ ${step * 100}ms tapped row 1 top unchanged`).toBeLessThanOrEqual(0.5);
+      // What the reservation protects is the header card and the stats block keeping their height. The row
+      // is compared against its own card, never the viewport: the first tick starts the session, the Train
+      // screen moves into a fixed-height scroll container and the window scroll resets, so a viewport-relative
+      // row top moves even when nothing inside the card changes.
+      expect(Math.abs(s.rowTopInCard - beforeFirstTick.rowTopInCard), `${w}px @ ${step * 100}ms tapped row 1 top inside its card unchanged`).toBeLessThanOrEqual(0.5);
     }
 
     // Second tick (timer already visible): type 60 x 8 on Set 2, measure before and after tick
@@ -248,7 +266,7 @@ test('[126] .brand-stats reserves the live timer line from launch so ticking the
     const afterSecondTick = await sampleGeometry('pa_3_std_1');
 
     expect(Math.abs(afterSecondTick.cardH - beforeSecondTick.cardH), `${w}px second tick brand-card height unchanged`).toBeLessThanOrEqual(0.05);
-    expect(Math.abs(afterSecondTick.rowTop - beforeSecondTick.rowTop), `${w}px second tick tapped row 2 top unchanged`).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(afterSecondTick.rowTopInCard - beforeSecondTick.rowTopInCard), `${w}px second tick tapped row 2 top inside its card unchanged`).toBeLessThanOrEqual(0.5);
 
     await ctx.close();
   }
