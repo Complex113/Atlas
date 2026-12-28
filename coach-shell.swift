@@ -164,11 +164,20 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             }
             var body = (init && typeof init.body === "string") ? init.body : "";
             var method = (init && typeof init.method === "string") ? init.method.toUpperCase() : "POST";
+            var headers = {};
+            try {
+              var rawHeaders = (init && init.headers) ? init.headers : null;
+              if (rawHeaders && typeof rawHeaders.forEach === "function") {
+                rawHeaders.forEach(function (value, key) { headers[String(key)] = String(value); });
+              } else if (rawHeaders && typeof rawHeaders === "object") {
+                Object.keys(rawHeaders).forEach(function (key) { headers[String(key)] = String(rawHeaders[key]); });
+              }
+            } catch (e) { headers = {}; }
             var id = "c" + (++seq);
             return new Promise(function (resolve, reject) {
               pending[id] = { resolve: resolve, reject: reject };
               try {
-                window.webkit.messageHandlers.pplCoachProxy.postMessage({ id: id, url: url, method: method, body: body });
+                window.webkit.messageHandlers.pplCoachProxy.postMessage({ id: id, url: url, method: method, body: body, headers: headers });
               } catch (e) {
                 delete pending[id];
                 reject(new TypeError("coach_proxy_unavailable"));
@@ -282,6 +291,15 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         request.httpMethod = (method == "GET") ? "GET" : "POST"
         request.timeoutInterval = 100
         request.setValue(CoachBridgeViewController.allowedOrigin, forHTTPHeaderField: "Origin")
+        // Pass the page's own headers through, so an account session's bearer token survives the hop.
+        // Origin stays ours: the service only accepts the deployed page origin.
+        if let forwarded = payload["headers"] as? [String: Any] {
+          for (name, value) in forwarded {
+            let field = String(name)
+            if field.lowercased() == "origin" || field.lowercased() == "content-type" { continue }
+            request.setValue(String(describing: value), forHTTPHeaderField: field)
+          }
+        }
         if request.httpMethod == "POST" {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = bodyText.data(using: .utf8)

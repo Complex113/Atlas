@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.12.0" />
+  <meta id="meta-app-version" name="app-version" content="1.12.1" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -5370,6 +5370,12 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.12.1", date: "December 28, 2026", fixes: [
+          "Signing in on the iPhone app now starts properly instead of failing before the sign-in screen opens, and your account session now reaches the server from the app, so training syncs from the phone and not only from the browser.",
+          "The Settings menu's Backup Vault row now shows the same backup date and time as the Backup Vault screen instead of only the month and day.",
+          "Asking Atlas whether a blank set is refused now gets the real rule: a set with a planned rep or weight on it is accepted and fills from the plan, and only a set with neither a plan nor a typed weight or rep is refused.",
+          "Signing up no longer counts against the per-address attempt limit, so a shared address cannot lock itself out by signing people up, and repeated wrong passwords are now limited per account rather than per address. The message you see while waiting says how long the wait really is."
+        ] },
         { version: "1.12.0", date: "December 28, 2026", features: [
           "Atlas accounts are here. Create an account with an email and a password, or with Google, and your training is copied to your account so you can get it back on a new phone. Without an account nothing changes: your training stays on this phone, exactly as before."
         ] },
@@ -14907,6 +14913,15 @@
         return best;
       }
 
+      // The stamp both backup surfaces show: the Settings menu subtitle and the Backup Vault row.
+      function formatLastBackupStamp(iso) {
+        if (!iso) return "Never";
+        var stamp = formatSnapshotRowTimestamp(iso);
+        if (stamp !== "—") return stamp;
+        var shortD = formatShortDate(iso);
+        return shortD === "Never" ? "Never" : shortD;
+      }
+
       function formatVaultLastBackupDisplay(stOrIso) {
         if (typeof stOrIso === "string") {
           var tsStr = formatSnapshotRowTimestamp(stOrIso);
@@ -20232,7 +20247,7 @@
             ? ("All " + VISIBLE_FEATURE_DEFS.length + " features shown")
             : (enabledFeatCnt + " of " + VISIBLE_FEATURE_DEFS.length + " features shown");
           var latestVaultBk = resolveLatestBackupInfo(state);
-          var vaultSub = "Last backup: " + (latestVaultBk ? formatShortDate(latestVaultBk.iso) : "Never") + " • v8 Storage";
+          var vaultSub = "Last backup: " + formatLastBackupStamp(latestVaultBk && latestVaultBk.iso) + " • v8 Storage";
 
           var setupOnceRows = [
             {
@@ -34192,11 +34207,15 @@
 
       function resolveAppReturnOrigin() {
         try {
-          if (window.location && window.location.origin && window.location.origin !== "null") {
-            return window.location.origin.replace(/\/+$/, "");
+          var loc = window.location;
+          var origin = loc && loc.origin ? String(loc.origin) : "";
+          // Inside the iPhone shell the page is served from capacitor://localhost, which the account
+          // service does not accept as an app origin, so sign-in was refused before it started.
+          if (origin !== "null" && /^https?:\/\//.test(origin)) {
+            return origin.replace(/\/+$/, "");
           }
         } catch (e) {}
-        return "https://ppl-recomp.pages.dev";
+        return "https://atlasfit.pages.dev";
       }
 
       function deviceHasLocalTraining(stObj) {
