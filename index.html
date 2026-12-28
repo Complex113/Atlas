@@ -32570,7 +32570,8 @@
         var items = targetWk.exercises.slice(0, 8).map(function (ex) {
           var v = getSlotVariant(targetWk.id, ex);
           var eff = resolveEffectiveLiftProgression(cid, targetWk.id, ex, v);
-          var rx = ex.sets + "x" + sanitizeSnapshotField(v.repsText, 12);
+          var rx = ex.sets + "x" + sanitizeSnapshotField(v.repsText, 12) +
+            ", rest " + Math.round((Number(ex.restSec) || 0) * (Number(state.restScale) || 1)) + "s";
           var nxU = (eff && eff.unit) ? eff.unit : resolveEffectiveVariantUnit(v);
           if (eff && eff.mode === "linear" && eff.load > 0) {
             rx += " @" + formatKgAmountInUnit(eff.load, nxU, false);
@@ -32899,6 +32900,14 @@
         lines.push(coachUnit === "lb"
           ? "Units: American. Every load, distance and speed below is already written in the unit printed beside it; quote those numbers exactly as written, never convert them, and never use kilograms, kilometres or km/h in the answer."
           : "Units: Metric. Every load, distance and speed below is already written in the unit printed beside it; quote those numbers exactly as written, never convert them, and never use pounds, miles or mph in the answer.");
+        lines.push(
+          "Numbers rule: every rest, set and rep figure you give must be copied exactly from this snapshot. " +
+          "The active day's exercise lines print it as 'N sets x reps | RIR | rest Ns', and the next session preview prints " +
+          "sets, reps and rest for its lifts. Never state a standard, typical or recommended rest for a movement type, " +
+          "never round or adjust these numbers, and never describe a substituted figure as the plan. If a lift is not on " +
+          "the active day, say so plainly; give its figure only if this snapshot prints it for another day, otherwise give " +
+          "no number at all."
+        );
         var snapGoal = sanitizeProfileObject(state && state.profile).goal;
         lines.push("Goal: " + sanitizeSnapshotField(snapGoal, 40) + ".");
         lines.push(

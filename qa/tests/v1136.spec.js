@@ -169,3 +169,28 @@ test('[172] Reset clears the card on screen, not only the stored checks', async 
   await page.waitForTimeout(2000);
   expect((await read()).count).toBe('0/4');
 });
+
+test('[173] the coach is given the card rest for every slot, and told not to invent a standard one', async ({ page }) => {
+  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  let snapshot = '';
+  await page.route(ENDPOINT, async (route) => {
+    try { snapshot = (JSON.parse(route.request().postData() || '{}') || {}).snapshot || ''; } catch (e) {}
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: 'ok' }) });
+  });
+
+  await boot(page, { seed: { onboardingSeen: true, history: [], activeCycle: 'upperLower', activeWorkoutId: 'upperB', nextWorkoutId: 'upperB' } });
+  await page.waitForTimeout(400);
+  await page.click('[data-action="coach-open"]');
+  await page.waitForTimeout(400);
+  await page.fill('#coach-input', 'How much rest for Incline Dumbbell Press?');
+  await page.click('#coach-send');
+  await page.waitForTimeout(1200);
+
+  expect(snapshot).toContain('Numbers rule');
+  // Every slot line carries its own sets, reps and rest, read from the same data the card renders.
+  const slotLine = snapshot.split('\n').find((l) => /Incline Dumbbell Press/.test(l)) || '';
+  expect(slotLine).toMatch(/4 sets x 8.10 reps/);
+  expect(slotLine).toMatch(/rest 120s/);
+  // And the next session preview carries rest too, for a lift that is not on today's card.
+  expect(snapshot).toMatch(/Next session[\s\S]{0,400}rest \d+s/);
+});
