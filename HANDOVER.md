@@ -187,3 +187,19 @@ The request side and the session already work: the app now sends a return addres
 The account screen's three buttons — Create account, Sign in and Continue with Google — need icons. Choose them, but they have to look like they belong: same visual language as the rest of Atlas, the same line weight and corner treatment the app already uses, sitting comfortably beside the existing controls rather than arriving from another app.
 
 One constraint is not yours to choose. The Google button carries Google's own mark, drawn to Google's branding rules for a "Sign in with Google" button, not an invented icon or a rough approximation of the G. A wrong Google mark is the kind of thing that gets an app flagged in review. The other two are your judgement within the design language above.
+
+## For the next pass: making an account real — no fake sign-ups, and a proven email
+
+Right now anyone can type any address and get a working account, and the address never has to exist. Two things change, and neither should cost an honest person anything beyond opening their inbox.
+
+What it should do:
+
+- A sign-up from a script or a bot must fail. A person signing up on a phone must not have to solve anything they can see or tap — no puzzle, no tick box, no "prove you are human" step. Whatever check runs has to be invisible to a real person on a normal phone, and it must not make the form feel slower.
+- A made-up address must not end up with a working account. After someone signs up, a message goes to the address they gave. Until they open it, the account exists but is not real, and the app says plainly what to do next and offers to send the message again.
+- An unverified account must not sync. No upload, no download, and the app must not claim their training is "in your account". Their training stays on the phone exactly as it does today for someone with no account, so nothing is lost either way.
+- Once they confirm, the account behaves as it does now: this phone's training uploads and signing in on another phone brings it back.
+- Signing in with Google counts as confirmed with no email step, because Google has already proved that address.
+- If someone never confirms, the account and anything stored with it go away after a reasonable period, and the app stops asking them long before that.
+- The account screen is honest about which state it is in: waiting for confirmation, confirmed, and what that means for syncing.
+
+Two things already exist to build on: the users table carries an `email_proven` flag, and the sign-in code already treats a verified Google address as proven. Do not add a second notion of "verified" beside it.
