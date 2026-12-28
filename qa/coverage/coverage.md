@@ -1,14 +1,14 @@
 # Atlas checklist coverage
 
-- Controls in the app: **89**
-- With at least one assertion: **27**
-- With none: **62**
+- Controls in the app: **84**
+- With at least one assertion: **59**
+- With none: **25**
 
-- input: 3/42
-- switch: 1/20
-- screen: 19/19
-- sheet: 1/3
-- flow: 2/4
+- input: 30/41
+- switch: 4/17
+- screen: 17/18
+- sheet: 3/3
+- flow: 4/4
 - console: 1/1
 
 ## Gaps
@@ -16,53 +16,19 @@
 - `input:coach-input` Message Atlas _(train)_
 - `input:restore-file-input` restore-file-input _(train)_
 - `input:import-csv-input` import-csv-input _(train)_
-- `switch:sheet-deload-btn` Toggle Deload _(train)_
 - `input:edit-ex-name` Exercise name _(sheet:edit-exercise)_
 - `input:edit-ex-equip` edit-ex-equip _(sheet:edit-exercise)_
-- `input:edit-ex-sets` edit-ex-sets _(sheet:edit-exercise)_
-- `input:edit-ex-reps` 6–8 _(sheet:edit-exercise)_
-- `input:edit-ex-rest` edit-ex-rest _(sheet:edit-exercise)_
-- `input:edit-ex-rir` edit-ex-rir _(sheet:edit-exercise)_
 - `input:edit-ex-target` Muscle or movement focus _(sheet:edit-exercise)_
 - `input:edit-ex-cue` Setup or execution cue _(sheet:edit-exercise)_
 - `input:add-ex-name` e.g. Cable Rope Face Pull _(sheet:add-exercise)_
 - `input:add-ex-equip` add-ex-equip _(sheet:add-exercise)_
-- `input:add-ex-sets` 3 _(sheet:add-exercise)_
-- `input:add-ex-reps` 10–12 _(sheet:add-exercise)_
-- `input:add-ex-rest` 90 _(sheet:add-exercise)_
-- `input:add-ex-rir` 1–2 RIR _(sheet:add-exercise)_
 - `input:add-ex-note` Bench angle, cable pin, grip or cue (optional) _(sheet:add-exercise)_
-- `input:cardio-min-input` cardio-min-input _(sheet:cardio-log)_
-- `input:cardio-sec-input` cardio-sec-input _(sheet:cardio-log)_
-- `input:cardio-kcal-input` Manual _(sheet:cardio-log)_
-- `input:cardio-dist-input` Optional km _(sheet:cardio-log)_
-- `input:cardio-hr-input` Optional bpm _(sheet:cardio-log)_
 - `input:cardio-notes-input` Incline, resistance, damper or feel _(sheet:cardio-log)_
-- `input:tool-plate-input` Target Weight kg _(tools:plate)_
-- `input:tool-orm-kg` 1RM Calculator Weight kg _(tools:orm)_
-- `input:tool-orm-reps` 1RM Calculator Reps _(tools:orm)_
-- `input:interval-work-inp` interval-work-inp _(tools:intervals)_
-- `input:interval-rest-inp` interval-rest-inp _(tools:intervals)_
-- `input:interval-rounds-inp` interval-rounds-inp _(tools:intervals)_
-- `input:pace-speed-inp` pace-speed-inp _(tools:pace)_
-- `input:pace-min-inp` Pace minutes per km _(tools:pace)_
-- `input:pace-sec-inp` Pace seconds per km _(tools:pace)_
-- `input:pace-split-min-inp` Erg split minutes per 500m _(tools:pace)_
-- `input:pace-split-sec-inp` Erg split seconds per 500m _(tools:pace)_
-- `input:body-weight-inp` e.g. 82.4 _(tools:profile)_
-- `input:body-waist-inp` e.g. 84.0 _(tools:profile)_
-- `input:profile-height-inp` e.g. 178 _(tools:profile)_
-- `input:profile-birthyear-inp` e.g. 1998 _(tools:profile)_
-- `switch:atlasTab` Toggle Coach chat _(settings:coach)_
-- `switch:sessionReview` Toggle Session review _(settings:coach)_
-- `switch:liveCoachNotes` Toggle Live coach notes _(settings:coach)_
-- `switch:shareDetails` Toggle Share my details _(settings:coach)_
 - `switch:cardioTab` Toggle Cardio Tab _(settings:features)_
 - `switch:cardioInStats` Toggle Cardio in Statistics _(settings:features)_
 - `switch:lissFinisher` Toggle Zone 2 LISS Finisher Card _(settings:features)_
 - `switch:warmupChecklist` Toggle Warm-Up Checklist Pill _(settings:features)_
 - `switch:restCapsule` Toggle Floating Rest Timer & Quick-Rest _(settings:features)_
-- `switch:autoFillPrev` Toggle Auto-fill Sets from Target _(settings:features)_
 - `switch:setTags` Toggle Set Type Tags _(settings:features)_
 - `switch:exerciseNotes` Toggle Pinned Setup Notes _(settings:features)_
 - `switch:toolStats` Toggle Statistics & Logbook _(settings:features)_
@@ -71,7 +37,5 @@
 - `switch:toolIntervals` Toggle Interval & EMOM Timer _(settings:features)_
 - `switch:toolPace` Toggle Pace & Erg Split Calculator _(settings:features)_
 - `switch:toolHrZones` Toggle Heart-Rate Zone Guide _(settings:features)_
-- `sheet:add-exercise` Sheet add-exercise _(sheets)_
-- `sheet:cardio-log` Sheet cardio-log _(sheets)_
-- `flow:coach-drawer` Atlas coach drawer _(shell)_
-- `flow:interval-timer` Interval timer run _(tools:intervals)_
+- `page:tools:stats` Tools > stats _(tools)_
+
