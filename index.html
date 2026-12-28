@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.11.8" />
+  <meta id="meta-app-version" name="app-version" content="1.11.9" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -872,6 +872,12 @@
       color: rgba(203, 213, 225, 0.62);
       opacity: 0.72;
       letter-spacing: 0.06em;
+    }
+    /* reserve the session clock's live line from launch so the header card never grows on the first tick */
+    #hdr-live-timer.hidden {
+      display: block !important;
+      visibility: hidden !important;
+      pointer-events: none;
     }
 
     .prog-track {
@@ -5209,6 +5215,12 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.11.9", date: "December 27, 2026", fixes: [
+          "Asking Atlas how a lift or movement like your press is progressing or what your best set is now reads sets logged in your active workout alongside saved sessions, naming your actual logged weights, reps, and top set before noting when no earlier workout exists to compare against.",
+          "Your chosen Statistics time range (All Time, Last 30 Days, or Last 7 Days) now saves to your device state and persists across app reloads and backup restores.",
+          "Backup Vault now updates Last backup immediately and across reloads whenever a manual snapshot, pre-reset snapshot, automatic snapshot, or JSON file backup exists on your device, reading Never only when no backups are present.",
+          "Reserved the live session clock line inside the Train header from launch so ticking your first set never grows the header card or moves the row under your finger at any screen width."
+        ] },
         { version: "1.11.8", date: "December 27, 2026", fixes: [
           "Asking Atlas what you lifted in your last session or what you benched last time now reads sets ticked in your active workout alongside earlier saved sessions, including dumbbell and machine bench variations.",
           "Every segmented control across Train, Cardio, Statistics, Tools, Guided Setup, and Settings now reports its active choice consistently with aria-pressed before and after a reload.",
@@ -10182,11 +10194,17 @@
         return Math.max(1, Math.min(40, Math.round(rawSpeed * 100) / 100));
       }
 
+      function sanitizeStatsRangeDays(val) {
+        var n = parseInt(val, 10);
+        return (n === 30 || n === 7) ? n : 0;
+      }
+
       function createDefaultToolPrefs() {
         return {
           intervals: { preset: "tabata", workSec: 20, restSec: 10, rounds: 8 },
           pace: { speedKmh: 10, splitSec: 125 },
-          hrzones: { restingHr: null, mode: "pctMax" }
+          hrzones: { restingHr: null, mode: "pctMax" },
+          statsRangeDays: 0
         };
       }
 
@@ -10261,6 +10279,9 @@
           var rhr = parseInt(raw.hrzones.restingHr, 10);
           if (!isNaN(rhr) && rhr >= 30 && rhr <= 120) def.hrzones.restingHr = rhr;
           if (raw.hrzones.mode === "hrr" || raw.hrzones.mode === "pctMax") def.hrzones.mode = raw.hrzones.mode;
+        }
+        if (raw.statsRangeDays !== undefined && raw.statsRangeDays !== null) {
+          def.statsRangeDays = sanitizeStatsRangeDays(raw.statsRangeDays);
         }
         return def;
       }
@@ -11237,6 +11258,9 @@
         base.coachNotes = sanitizeCoachNotesState(p && p.coachNotes, Array.isArray(base.history) && base.history.length > 0);
         base.visibleFeatures = enforceVisibleFeaturesDataSafety(sanitizeVisibleFeatures(p && p.visibleFeatures), base);
         base.toolPrefs = sanitizeToolPrefs(p && p.toolPrefs);
+        if (p && p.statsRangeDays !== undefined && (!p.toolPrefs || p.toolPrefs.statsRangeDays === undefined)) {
+          base.toolPrefs.statsRangeDays = sanitizeStatsRangeDays(p.statsRangeDays);
+        }
         return base;
       }
 
@@ -11825,7 +11849,7 @@
       var cardioHistoryFilter = "30d"; // 30d | 90d | all
       var cardioReturnToHistory = false;
       var lastCsvImportUndoCardio = null;
-      var statsFilterDays = 0; // 0 = All, 30 = 30d, 7 = 7d
+      var statsFilterDays = sanitizeStatsRangeDays(state && state.toolPrefs ? state.toolPrefs.statsRangeDays : 0); // 0 = All, 30 = 30d, 7 = 7d
       var statsLiftCycle = "all"; // all | <cycleId>
       var logFilter = "all"; // all | <cycleId> | shift
       var pendingSwapConfirm = null;
@@ -14645,11 +14669,62 @@
         }
       }
 
-      function formatVaultLastBackupDisplay(iso) {
-        var shortD = formatShortDate(iso);
-        if (shortD === "Never") return "Never";
-        var age = formatBackupAgeDays(iso);
-        return age ? (shortD + " · " + age) : shortD;
+      function formatSnapshotBackupKindLabel(reason) {
+        var r = String(reason || "").trim();
+        if (!r || r.toLowerCase() === "manual") return "Manual snapshot";
+        return "Snapshot (" + r + ")";
+      }
+
+      function resolveLatestBackupInfo(stObj) {
+        var ref = (stObj && typeof stObj === "object") ? stObj : state;
+        var best = null;
+        if (ref && ref.lastBackupAt) {
+          var fMs = new Date(ref.lastBackupAt).getTime();
+          if (!isNaN(fMs)) {
+            best = {
+              ms: fMs,
+              iso: ref.lastBackupAt,
+              kind: "file",
+              label: "JSON export"
+            };
+          }
+        }
+        try {
+          var snapIdx = readSnapIndex();
+          var slots = (snapIdx && Array.isArray(snapIdx.slots)) ? snapIdx.slots : [];
+          for (var i = 0; i < slots.length; i++) {
+            var s = slots[i];
+            if (!s || !s.slot || !s.takenAt) continue;
+            if (rawSnapStorageGet(SNAP_SLOT_PREFIX + s.slot) === null) continue;
+            var sMs = new Date(s.takenAt).getTime();
+            if (isNaN(sMs)) continue;
+            if (!best || sMs >= best.ms) {
+              best = {
+                ms: sMs,
+                iso: s.takenAt,
+                kind: "snapshot",
+                reason: String(s.reason || "manual"),
+                label: formatSnapshotBackupKindLabel(s.reason)
+              };
+            }
+          }
+        } catch (e) {}
+        return best;
+      }
+
+      function formatVaultLastBackupDisplay(stOrIso) {
+        if (typeof stOrIso === "string") {
+          var tsStr = formatSnapshotRowTimestamp(stOrIso);
+          return tsStr === "—" ? "Never" : ("JSON export · " + tsStr);
+        }
+        var latest = resolveLatestBackupInfo(stOrIso || state);
+        if (!latest || !latest.iso) return "Never";
+        var stamp = formatSnapshotRowTimestamp(latest.iso);
+        if (stamp === "—") {
+          var shortD = formatShortDate(latest.iso);
+          return shortD === "Never" ? "Never" : (latest.label + " · " + shortD);
+        }
+        return latest.label + " · " + stamp;
       }
 
       function formatSnapshotRowTimestamp(iso) {
@@ -18425,6 +18500,9 @@
       function renderStatsView() {
         var host = document.getElementById("view-tools");
         if (!host || toolsPage !== "stats") return;
+        if (state && state.toolPrefs) {
+          statsFilterDays = sanitizeStatsRangeDays(state.toolPrefs.statsRangeDays);
+        }
         var an = computeAnalytics(statsFilterDays);
         var fIdx = statsFilterDays === 0 ? 0 : (statsFilterDays === 30 ? 1 : 2);
         var goalPct = Math.min(100, Math.round((an.thisWeekCount / Math.max(1, state.weeklyGoal)) * 100));
@@ -19878,7 +19956,8 @@
           var featSub = enabledFeatCnt === VISIBLE_FEATURE_DEFS.length
             ? ("All " + VISIBLE_FEATURE_DEFS.length + " features shown")
             : (enabledFeatCnt + " of " + VISIBLE_FEATURE_DEFS.length + " features shown");
-          var vaultSub = "Last backup: " + formatShortDate(state.lastBackupAt) + " • v8 Storage";
+          var latestVaultBk = resolveLatestBackupInfo(state);
+          var vaultSub = "Last backup: " + (latestVaultBk ? formatShortDate(latestVaultBk.iso) : "Never") + " • v8 Storage";
 
           var setupOnceRows = [
             {
@@ -20317,7 +20396,7 @@
               '</div>' +
               '<div class="glass-well tabular" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:10px;">' +
                 '<div id="vault-last-backup-row" style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">' +
-                  '<span style="color:#cbd5e1;">Last backup: <strong style="color:var(--accent-hex);">' + esc(formatVaultLastBackupDisplay(state.lastBackupAt)) + '</strong></span>' +
+                  '<span style="color:#cbd5e1;">Last backup: <strong style="color:var(--accent-hex);">' + esc(formatVaultLastBackupDisplay(state)) + '</strong></span>' +
                   '<span style="font-size:10.5px;color:#94a3b8;">v8 Storage</span>' +
                 '</div>' +
                 '<div class="grid-2">' +
@@ -23303,7 +23382,12 @@
             navigator.share({ files: [file], title: "Atlas Backup" }).then(function () {
               commitCompletedBackupStamp(exportIso);
               showToast("Backup saved via Share", false);
-            }).catch(function () {});
+            }).catch(function (err) {
+              if (err && err.name === "AbortError") return;
+              commitCompletedBackupStamp(exportIso);
+              downloadBlob(jsonStr, fname, "application/json");
+              showToast("JSON Backup downloaded", false);
+            });
             return;
           }
         } catch (e) {}
@@ -24357,6 +24441,7 @@
         var target = pendingRestoreConfirm;
         var preRestoreRawClone = JSON.parse(JSON.stringify(state));
         state = hydrateState(target.incoming);
+        statsFilterDays = sanitizeStatsRangeDays(state && state.toolPrefs ? state.toolPrefs.statsRangeDays : 0);
         refreshProgramOrder(getProgram(state));
         rebuildVariantMeta(state);
         state.deloadPending = false;
@@ -26583,10 +26668,15 @@
 
         // Stats Actions
         if (act === "stats-range") {
-          var dLim = parseInt(btn.getAttribute("data-days"), 10) || 0;
+          var dLim = sanitizeStatsRangeDays(btn.getAttribute("data-days"));
           var di = dLim === 0 ? 0 : (dLim === 30 ? 1 : 2);
+          statsFilterDays = dLim;
+          if (!state.toolPrefs || typeof state.toolPrefs !== "object") {
+            state.toolPrefs = createDefaultToolPrefs();
+          }
+          state.toolPrefs.statsRangeDays = dLim;
+          saveState();
           animateSeg(btn, di, function () {
-            statsFilterDays = dLim;
             renderStatsView();
           });
           return;
@@ -27470,6 +27560,7 @@
           cardioDraft = null;
           state = createDefaultState();
           state.onboardingSeen = true;
+          statsFilterDays = 0;
           refreshProgramOrder(getProgram(state));
           rebuildVariantMeta(state);
           clearAllS1AutoFillLinks();
@@ -31545,6 +31636,29 @@
         }
         lines.push("Track: " + (state.shiftMode ? "low-fatigue day (machine track)" : "standard track") + ".");
         lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + formatSessionTonnage(st.vol, state) + " tonnage, about " + st.remMin + " min left.");
+        function formatSnapshotBestSetSummary(doneMetaArr, unitStr) {
+          if (!doneMetaArr || !doneMetaArr.length) return "";
+          var bestLoad = null;
+          var bestVol = null;
+          for (var bmi = 0; bmi < doneMetaArr.length; bmi++) {
+            var dm = doneMetaArr[bmi];
+            if (!dm || !(dm.dispLoad > 0) || !(dm.repsNum > 0)) continue;
+            if (!bestLoad || dm.dispLoad > bestLoad.dispLoad || (dm.dispLoad === bestLoad.dispLoad && dm.dispVol > bestLoad.dispVol)) {
+              bestLoad = dm;
+            }
+            if (!bestVol || dm.dispVol > bestVol.dispVol || (dm.dispVol === bestVol.dispVol && dm.dispLoad > bestVol.dispLoad)) {
+              bestVol = dm;
+            }
+          }
+          if (!bestLoad || !bestVol) return "";
+          var volRounded = Math.round(bestVol.dispVol * 10) / 10;
+          var volTxt = addThousandsCommas(formatCleanNumber(volRounded)) + " " + unitStr;
+          if (bestLoad.setNum === bestVol.setNum) {
+            return "S" + bestLoad.setNum + " " + bestLoad.loadTxt + " x " + bestLoad.repsTxt + " (heaviest load " + bestLoad.loadTxt + ", set volume " + volTxt + ")";
+          }
+          return "heaviest load S" + bestLoad.setNum + " " + bestLoad.loadTxt + " x " + bestLoad.repsTxt + "; highest volume S" + bestVol.setNum + " " + bestVol.loadTxt + " x " + bestVol.repsTxt + " (" + volTxt + ")";
+        }
+
         var currentLoggedLiftLines = [];
         for (var clIdx = 0; clIdx < wk.exercises.length; clIdx++) {
           var clEx = wk.exercises[clIdx];
@@ -31563,20 +31677,37 @@
             var cvIsBw = !!BW_EQUIP[cv.equipment];
             var cvLogs = Array.isArray(state.logs[cv.id]) ? state.logs[cv.id].slice(0, clEx.sets) : [];
             var cvDoneParts = [];
+            var cvDoneMeta = [];
             for (var csi = 0; csi < cvLogs.length; csi++) {
               var crow = cvLogs[csi];
               if (crow && crow.done) {
                 var cKgTxt = (crow.kg !== undefined && crow.kg !== "") ? formatKgAmountInUnit(crow.kg, cvUnit, true) : "";
                 var cRpTxt = (crow.reps !== undefined && crow.reps !== "") ? sanitizeSnapshotField(crow.reps, 8) : "";
-                if (cKgTxt && cRpTxt) cvDoneParts.push("S" + (csi + 1) + " " + cKgTxt + " x " + cRpTxt);
-                else if (cKgTxt) cvDoneParts.push("S" + (csi + 1) + " " + cKgTxt + " (reps not logged)");
+                if (cKgTxt && cRpTxt) {
+                  cvDoneParts.push("S" + (csi + 1) + " " + cKgTxt + " x " + cRpTxt);
+                  var cRawKg = parseFloat(crow.kg);
+                  var cRawRp = parseFloat(crow.reps);
+                  if (!isNaN(cRawKg) && cRawKg > 0 && !isNaN(cRawRp) && cRawRp > 0) {
+                    var cDispLoad = cvUnit === "lb" ? kgNumToLbDisplayNum(cRawKg) : (Math.round(cRawKg * 100) / 100);
+                    cvDoneMeta.push({
+                      setNum: csi + 1,
+                      dispLoad: cDispLoad,
+                      loadTxt: cKgTxt,
+                      repsNum: cRawRp,
+                      repsTxt: cRpTxt,
+                      dispVol: cDispLoad * cRawRp
+                    });
+                  }
+                } else if (cKgTxt) cvDoneParts.push("S" + (csi + 1) + " " + cKgTxt + " (reps not logged)");
                 else if (cRpTxt) cvDoneParts.push("S" + (csi + 1) + " " + cRpTxt + (cvIsBw ? " bodyweight reps" : " reps (no load logged)"));
               }
             }
             if (cvDoneParts.length) {
+              var cvBestSummary = formatSnapshotBestSetSummary(cvDoneMeta, cvUnit);
               currentLoggedLiftLines.push(
                 "  - " + sanitizeSnapshotField(cv.name, 48) + " [" + sanitizeSnapshotField(cv.equipment, 16) + "] (" +
-                sanitizeSnapshotField(clEx.target, 32) + "): " + plural(cvDoneParts.length, "set") + " logged (" + cvDoneParts.join(", ") + ")"
+                sanitizeSnapshotField(clEx.target, 32) + "): " + plural(cvDoneParts.length, "set") + " logged (" + cvDoneParts.join(", ") + ")" +
+                (cvBestSummary ? ("; best set today: " + cvBestSummary) : "")
               );
             }
           }
@@ -31654,6 +31785,8 @@
           var bm = Array.isArray(state.benchmarks[v.id]) ? state.benchmarks[v.id] : [];
           var today = [];
           var prev = [];
+          var slotDoneMeta = [];
+          var slotDoneCount = 0;
           var anyToday = false;
           var snapEff = resolveEffectiveLiftProgression(state.activeCycle, wk.id, ex, v);
           var snapIsBwLift = !!BW_EQUIP[v.equipment];
@@ -31671,7 +31804,21 @@
             }
             var setTargetTxt = setRxLoad ? ("target load " + setRxLoad) : "NO TARGET LOAD for this set";
             if (row && row.done) {
+              slotDoneCount++;
               today.push("S" + (i + 1) + " " + (kg || "?") + " x " + (rp || "?") + " (done, " + setTargetTxt + ")");
+              var sRawKg = (row.kg !== undefined && row.kg !== "") ? parseFloat(row.kg) : NaN;
+              var sRawRp = (row.reps !== undefined && row.reps !== "") ? parseFloat(row.reps) : NaN;
+              if (!isNaN(sRawKg) && sRawKg > 0 && !isNaN(sRawRp) && sRawRp > 0) {
+                var sDispLoad = slotU === "lb" ? kgNumToLbDisplayNum(sRawKg) : (Math.round(sRawKg * 100) / 100);
+                slotDoneMeta.push({
+                  setNum: i + 1,
+                  dispLoad: sDispLoad,
+                  loadTxt: formatKgAmountInUnit(row.kg, slotU, true),
+                  repsNum: sRawRp,
+                  repsTxt: rp,
+                  dispVol: sDispLoad * sRawRp
+                });
+              }
             } else if (kg || rp) {
               today.push("S" + (i + 1) + " " + (kg || "?") + " x " + (rp || "?") + " (not done, " + setTargetTxt + ")");
             } else {
@@ -31708,6 +31855,10 @@
             : "none (no load target today; every number in 'last session' is history, never a target)"));
           entryLines.push("  cue: " + sanitizeSnapshotField(v.cue, 90));
           entryLines.push("  today: " + (anyToday ? today.join("; ") : "nothing logged yet"));
+          var slotBestSummary = formatSnapshotBestSetSummary(slotDoneMeta, slotU);
+          if (slotBestSummary) {
+            entryLines.push("  best set today: " + slotBestSummary);
+          }
           if (!isSingleVariantSlot(ex)) {
             var priorSwaps = [];
               VARIANT_KEYS.forEach(function (ovk) {
@@ -31749,7 +31900,12 @@
           entryLines.push("  best e1RM, exactly as the Statistics screen shows it: " + (shownE1rm > 0
             ? formatE1rmInUnit(shownE1rm, slotU, true)
             : "none recorded for this lift"));
-          entryLines.push(computeVariantTrendInfo(v.id).line);
+          var slotTrendInfo = computeVariantTrendInfo(v.id);
+          if (!slotTrendInfo.hasHistory && slotDoneCount > 0) {
+            entryLines.push("  trend: active session logged today (no earlier saved session before today to compare against)");
+          } else {
+            entryLines.push(slotTrendInfo.line);
+          }
           var chunk = entryLines.join("\n");
           if (slotLines.join("\n").length + chunk.length + 2 > slotBudget) {
             slotLines.push("  [+" + plural(wk.exercises.length - exIdx, "additional edited slot") + " omitted to fit snapshot budget]");

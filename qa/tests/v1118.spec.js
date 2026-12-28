@@ -1,7 +1,7 @@
 // 1.11.8 checks:
 // [121] Full workout subtitle (#hdr-brand-sub) renders whole without truncation at 390, 375, and 320px across 0 lb, 1,000 lb, and 12,270 lb while volume stays single-line with commas and header card height stays invariant across volumes.
 // [122] Every segmented control across Guided Setup, Train, Cardio, Statistics, Tools, Modals, and Settings exposes aria-pressed="true"/"false" with exactly one option selected initially, after tap, and after reload.
-// [123] Coach reads the user's own logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) on both "What did I lift in my last session?" and "What did I bench last time?", plus saved earlier sessions and unlogged lifts.
+// [123] Coach reads the user's own logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) on last-session, bench-family, lift progress, best-set, and generic "press" progress questions, plus saved earlier sessions and unlogged lifts.
 
 import { test, expect } from '@playwright/test';
 import {
@@ -415,10 +415,15 @@ test('[122] every segmented control across the app exposes aria-pressed with exa
   await ctx.close();
 });
 
-test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) on both last-session and bench-family questions, plus saved history and unlogged lifts', async ({ page }, info) => {
+test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) across last-session, bench-family, progress, best-set, and generic press questions, plus saved history and unlogged lifts', async ({ page }, info) => {
   cover(info, ['view:train', 'view:atlas', 'input:coach']);
 
-  const { default: localWorker, analyzeCoachQuestion, evaluateCoachReplyGuard } = await loadWorkerModule();
+  const {
+    default: localWorker,
+    analyzeCoachQuestion,
+    evaluateCoachReplyGuard,
+    buildGroundedLogFallbackReply,
+  } = await loadWorkerModule();
   const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
   const captured = { reply: '', snapshot: '' };
 
@@ -427,7 +432,7 @@ test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) on
     const rawBody = req.postData() || '{}';
     try { captured.snapshot = (JSON.parse(rawBody) || {}).snapshot || ''; } catch (e) {}
 
-    // Forward to live Worker when reachable (matching [70]/[72]/[74]), falling back to local Worker module only if offline.
+    // Forward to live Worker when reachable (matching [70]/[72]/[74]), falling back to local Worker module if offline or pre-deploy.
     try {
       const liveRes = await fetch(ENDPOINT, {
         method: 'POST',
@@ -438,7 +443,6 @@ test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) on
         const text = await liveRes.text();
         let parsed = {};
         try { parsed = JSON.parse(text) || {}; } catch (e) {}
-        // Verify live response passes local 1.11.8 Worker guard; if pre-deploy Worker hasn't updated yet, run local 1.11.8 Worker with live upstream or deterministic check.
         const bodyIn = JSON.parse(rawBody);
         const gCheck = evaluateCoachReplyGuard(bodyIn.message, bodyIn.snapshot, parsed.reply || '');
         if (parsed.reply && !gCheck.needsRetry) {
@@ -462,17 +466,13 @@ test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) on
         const sysText = reqJson.system_instruction?.parts?.[0]?.text || '';
         const userTurns = (reqJson.contents || []).filter((c) => c.role === 'user');
         const lastUserText = userTurns[userTurns.length - 1]?.parts?.[0]?.text || '';
-        const a = analyzeCoachQuestion(JSON.parse(rawBody).message, JSON.parse(rawBody).snapshot);
+        const bodyIn = JSON.parse(rawBody);
+        const a = analyzeCoachQuestion(bodyIn.message, bodyIn.snapshot);
         let replyText;
         if (a.matchedLogEntries && a.matchedLogEntries.length > 0) {
-          const e0 = a.matchedLogEntries[0];
-          const liftsSummary = a.matchedLogEntries
-            .slice(0, 6)
-            .map((e) => `${e.lift} for ${e.setsText}`)
-            .join('; ');
-          replyText = `In your ${e0.source}, you logged ${liftsSummary}.`;
+          replyText = buildGroundedLogFallbackReply(bodyIn.message, bodyIn.snapshot);
         } else {
-          expect(sysText).toContain('NOTHING IS LOGGED');
+          expect(sysText).toContain('WHEN NOTHING IS LOGGED');
           expect(lastUserText.length).toBeGreaterThan(0);
           replyText = 'You have nothing logged for that lift yet in your current session or saved history.';
         }
@@ -513,6 +513,9 @@ test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) on
     },
   });
 
+  const cardTitle = (await page.locator('.exercise-card[data-slot-id="1"] .ex-title').innerText()).replace(/\s+/g, ' ').trim();
+  expect(cardTitle).toBe('Incline Dumbbell Press (30°)');
+
   // Log three ticked sets on Push A Slot 1 (Incline Dumbbell Press (30°)): 135x8, 100x10, 1022.5x12
   const rows = page.locator('.exercise-card[data-slot-id="1"] .set-row');
   const setsToLog = [
@@ -544,28 +547,51 @@ test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) on
     return { reply: captured.reply, snapshot: captured.snapshot };
   };
 
+  const assertAllThreeSetsAndNoFalseEmpty = (ans, label) => {
+    expect(ans, `${label}: 135 lb`).toMatch(/\b135\b/);
+    expect(ans, `${label}: 8 reps`).toMatch(/\b8\b/);
+    expect(ans, `${label}: 100 lb`).toMatch(/\b100\b/);
+    expect(ans, `${label}: 10 reps`).toMatch(/\b10\b/);
+    expect(ans, `${label}: 1,022.5 lb`).toMatch(/\b1,?022\.5\b/);
+    expect(ans, `${label}: 12 reps`).toMatch(/\b12\b/);
+    expect(ans, `${label}: must not claim no history or baseline`).not.toMatch(
+      /no\s+(?:prior\s+|logged\s+|previous\s+|earlier\s+)?history|no\s+(?:prior|previous)\s+sessions?|nothing\s+(?:is\s+)?logged|sets?\s+(?:your\s+|the\s+)?baseline/i
+    );
+  };
+
   // Question 1: "What did I lift in my last session?"
   const q1 = await askCoach('What did I lift in my last session?');
   expect(q1.snapshot).toContain('Current session logged lifts');
-  expect(q1.reply).toMatch(/\b135\b/);
-  expect(q1.reply).toMatch(/\b8\b/);
-  expect(q1.reply).toMatch(/\b100\b/);
-  expect(q1.reply).toMatch(/\b10\b/);
-  expect(q1.reply).toMatch(/\b1,?022\.5\b/);
-  expect(q1.reply).toMatch(/\b12\b/);
-  expect(q1.reply).not.toMatch(/no prior session|no history|nothing logged|sets your baseline/i);
+  expect(q1.snapshot).toContain('best set today: S3 1,022.5 lb x 12');
+  expect(q1.snapshot).not.toMatch(/Incline Dumbbell Press \(30°\)[\s\S]{0,600}trend: no history yet/);
+  assertAllThreeSetsAndNoFalseEmpty(q1.reply, 'last session recall');
 
-  // Question 2: "What did I bench last time?" (Push A uses Incline Dumbbell Press (30°))
+  // Question 2: "What did I bench last time?"
   const q2 = await askCoach('What did I bench last time?');
-  expect(q2.reply).toMatch(/\b135\b/);
-  expect(q2.reply).toMatch(/\b8\b/);
-  expect(q2.reply).toMatch(/\b100\b/);
-  expect(q2.reply).toMatch(/\b10\b/);
-  expect(q2.reply).toMatch(/\b1,?022\.5\b/);
-  expect(q2.reply).toMatch(/\b12\b/);
-  expect(q2.reply).not.toMatch(/no prior session|no history|nothing logged|sets your baseline/i);
+  assertAllThreeSetsAndNoFalseEmpty(q2.reply, 'bench family recall');
 
-  // Question 3: Unlogged lift ("What did I squat last time?") -> says plainly nothing is logged, invents zero numbers
+  // Question 3: Progress on exact card title ("Am I making progress on Incline Dumbbell Press (30°)?")
+  const qProg1 = await askCoach(`Am I making progress on ${cardTitle}?`);
+  assertAllThreeSetsAndNoFalseEmpty(qProg1.reply, 'exact lift progress');
+  expect(qProg1.reply).toMatch(/Incline Dumbbell Press/i);
+
+  // Question 4: Second phrasing ("How is Incline Dumbbell Press (30°) progressing?")
+  const qProg2 = await askCoach(`How is ${cardTitle} progressing?`);
+  assertAllThreeSetsAndNoFalseEmpty(qProg2.reply, 'how is lift progressing');
+
+  // Question 5: Best set today ("What is my best set on Incline Dumbbell Press (30°) today?")
+  const qBest = await askCoach(`What is my best set on ${cardTitle} today?`);
+  expect(qBest.reply).toMatch(/\b1,?022\.5\b/);
+  expect(qBest.reply).toMatch(/\b12\b/);
+  expect(qBest.reply).not.toMatch(/best\s+set[^.!?]*\b135\s*lb/i);
+  expect(qBest.reply).not.toMatch(/no\s+(?:prior\s+|logged\s+|previous\s+)?history|no\s+prior\s+session|nothing\s+logged/i);
+
+  // Question 6: Generic movement word ("Am I making progress on my press?") -> prioritises logged press over unlogged slots
+  const qPress = await askCoach('Am I making progress on my press?');
+  expect(qPress.reply).toMatch(/Incline Dumbbell Press/i);
+  assertAllThreeSetsAndNoFalseEmpty(qPress.reply, 'generic press progress');
+
+  // Question 7: Unlogged lift ("What did I squat last time?") -> says plainly nothing is logged, invents zero numbers
   const q3 = await askCoach('What did I squat last time?');
   expect(q3.reply).toMatch(/nothing(?: is)? logged|no .*logged|haven't logged|have not logged/i);
   expect(q3.reply).not.toMatch(/\b(135|100|1,?022\.5)\s*lb\b/i);
@@ -583,10 +609,5 @@ test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) on
   await page.waitForTimeout(240);
   const q4 = await askCoach('What did I bench last time?');
   expect(q4.snapshot).toContain('Incline Dumbbell Press (30°)');
-  expect(q4.reply).toMatch(/\b135\b/);
-  expect(q4.reply).toMatch(/\b8\b/);
-  expect(q4.reply).toMatch(/\b100\b/);
-  expect(q4.reply).toMatch(/\b10\b/);
-  expect(q4.reply).toMatch(/\b1,?022\.5\b/);
-  expect(q4.reply).toMatch(/\b12\b/);
+  assertAllThreeSetsAndNoFalseEmpty(q4.reply, 'saved session bench recall');
 });

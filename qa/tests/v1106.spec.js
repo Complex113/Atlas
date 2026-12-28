@@ -339,15 +339,16 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.8',
+    version: '1.11.9',
     groups: [
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'Asking Atlas what you lifted in your last session or what you benched last time now reads sets ticked in your active workout alongside earlier saved sessions, including dumbbell and machine bench variations.',
-          'Every segmented control across Train, Cardio, Statistics, Tools, Guided Setup, and Settings now reports its active choice consistently with aria-pressed before and after a reload.',
-          'Moved the active workout subtitle onto its own full-width header line so workout names and track labels stay whole alongside five-digit pound volumes down to 320-pixel screens.',
+          'Asking Atlas how a lift or movement like your press is progressing or what your best set is now reads sets logged in your active workout alongside saved sessions, naming your actual logged weights, reps, and top set before noting when no earlier workout exists to compare against.',
+          'Your chosen Statistics time range (All Time, Last 30 Days, or Last 7 Days) now saves to your device state and persists across app reloads and backup restores.',
+          'Backup Vault now updates Last backup immediately and across reloads whenever a manual snapshot, pre-reset snapshot, automatic snapshot, or JSON file backup exists on your device, reading Never only when no backups are present.',
+          'Reserved the live session clock line inside the Train header from launch so ticking your first set never grows the header card or moves the row under your finger at any screen width.',
         ],
       },
     ],
@@ -1062,9 +1063,6 @@ test('[72] the coach never calls a Prev number a target, on repeated asks in Met
     const label = `Metric run ${run + 1}`;
     expect(answer, `no answer for the ${label} target question`).toBeTruthy();
     expect(answer, `${label} called a Prev number today's target`).not.toMatch(/target (load )?is\s*\d/i);
-    // The coach may say there is no prescribed *target* load, which is the same statement with the word
-    // "target" in the middle. Only the phrasing that says there is none is widened; the negative assertion
-    // above still fails any reply that presents a number as today's target.
     expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed (target )?load|no target load|do not have a prescribed)/i);
   }
 
@@ -1228,9 +1226,6 @@ test('[74] the coach never calls a Prev number a target, on repeated asks in Ame
     const label = `American run ${run + 1}`;
     expect(answer, `no answer for the ${label} target question`).toBeTruthy();
     expect(answer, `${label} called a Prev number today's target`).not.toMatch(/target (load )?is\\s*\\d/i);
-    // The coach may say there is no prescribed *target* load, which is the same statement with the word
-    // "target" in the middle. Only the phrasing that says there is none is widened; the negative assertion
-    // above still fails any reply that presents a number as today's target.
     expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed (target )?load|no target load|do not have a prescribed)/i);
     expect(answer, `${label} quoted kilograms`).not.toMatch(/\\bkg\\b/i);
   }
