@@ -228,6 +228,8 @@ What it should do:
 - Anything that links to them from elsewhere in the app points at the new home, with no dead ends and no second copy that can drift out of step.
 - Settings keeps a single pointer to the new home rather than the whole screen again.
 
+**Done in 1.12.2, by hand.** The Tools menu opens with a *Performance intelligence* group holding one row, *History & statistics*, and the old bottom *After the session* group is gone, so there is no second copy. The screen behind it is untouched. Settings carries one pointer row, *Performance intelligence — History, statistics and timeline*, which opens the same screen from the Tools tab.
+
 ## For the same pass: no automatic scroll until a session has actually started
 
 Opening a workout currently scrolls the deck on its own. If the lifter has not pressed start, that scroll is an unasked-for movement: they are looking at the top of the workout, and the app slides them somewhere else.
@@ -237,3 +239,5 @@ What it should do:
 - Opening a workout without starting a session leaves the scroll exactly where it is. Nothing moves on its own.
 - Once a session is actually running, the automatic scroll behaves as it does today — it is helpful then, because there is a set to be on.
 - The rule is about whether a session is running, not about how long the screen has been open or how many times it has been drawn.
+
+**Done in 1.12.2, by hand.** The launch resume scroll now needs `state.sessionStartedAt`, so a set typed without pressing start no longer pulls the deck anywhere; the auto-scroll itself is unchanged once a session is running.

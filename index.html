@@ -19894,11 +19894,11 @@
             });
           }
 
-          var afterRows = [];
+          var perfRows = [];
           if (isFeatureVisible("toolStats")) {
-            afterRows.push({
+            perfRows.push({
               page: "stats",
-              title: "Statistics",
+              title: "History & statistics",
               sub: statsSub,
               icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>'
             });
@@ -19912,9 +19912,9 @@
                   '<h2 class="studio-title">Tools</h2>' +
                 '</div>' +
                 renderGroupedMenuSectionsHTML([
+                  { label: "Performance intelligence", rows: perfRows },
                   { label: "During the session", rows: duringRows },
-                  { label: "Zones & body", rows: zonesBodyRows },
-                  { label: "After the session", rows: afterRows }
+                  { label: "Zones & body", rows: zonesBodyRows }
                 ], "open-tools-page") +
               '</div>' +
             '</div>';
@@ -20462,6 +20462,13 @@
             }
           ];
 
+          var perfPointerRow = {
+            page: "stats",
+            title: "Performance intelligence",
+            sub: "History, statistics and timeline",
+            icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>'
+          };
+
           var accountTopRow = {
             page: "account",
             title: "Atlas Account",
@@ -20482,10 +20489,15 @@
                   '<span class="studio-kicker">Configuration</span>' +
                   '<h2 class="studio-title">Settings</h2>' +
                 '</div>' +
-                renderGroupedMenuSectionsHTML([
-                  { label: "Set up once", rows: setupOnceRows },
-                  { label: "Keep it safe", rows: keepSafeRows }
-                ], "open-settings-page") +
+                '<div style="display:flex;flex-direction:column;gap:14px;">' +
+                  renderGroupedMenuSectionsHTML([
+                    { label: "Progress", rows: [perfPointerRow] }
+                  ], "open-performance-intelligence") +
+                  renderGroupedMenuSectionsHTML([
+                    { label: "Set up once", rows: setupOnceRows },
+                    { label: "Keep it safe", rows: keepSafeRows }
+                  ], "open-settings-page") +
+                '</div>' +
               '</div>' +
               (appVer ? '<div class="settings-version-foot tabular">Atlas ' + esc(appVer) + '</div>' : '') +
             '</div>';
@@ -25429,6 +25441,14 @@
             saveState();
           }
           renderSettingsView();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        if (act === "open-performance-intelligence") {
+          triggerHaptic("light");
+          switchTab("tools");
+          toolsPage = isFeatureVisible("toolStats") ? "stats" : "menu";
+          renderToolsView();
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
@@ -34015,6 +34035,9 @@
 
       function validateLaunchResumeCandidate() {
         if (!state || !state.lastInput) return null;
+        // Opening a workout never moves on its own until a session is actually running.
+        // A set typed without pressing start is not a reason to scroll the deck.
+        if (!state.sessionStartedAt) return null;
         var li = sanitizeLastInput(state.lastInput);
         if (!li) {
           state.lastInput = null;
