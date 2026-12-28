@@ -7,6 +7,7 @@ on:
     # A change under android/ (or to android.yml) never starts a macOS job.
     paths:
       - 'index.html'
+      - 'privacy.html'
       - 'coach-shell.swift'
       - 'capacitor.config.json'
       - 'App.entitlements'
@@ -24,8 +25,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: '1.11.10'
-  BUILD_NUMBER: '78'
+  APP_VERSION: '1.12.0'
+  BUILD_NUMBER: '79'
 
 jobs:
   build:
@@ -57,7 +58,7 @@ jobs:
       - name: Prepare web assets and verify version sync
         run: |
           set -euo pipefail
-          EXPECTED=aab5f50652f1a78aa54f621f6119ac88a5e0a02aaf2a23e8db8cca7f367ecdb4
+          EXPECTED=6309379b6a916857f0b2cf9d185a5ced025acc0fc02c9369a136d35966017d96
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
@@ -74,6 +75,7 @@ jobs:
           fi
           mkdir -p www
           cp index.html www/index.html
+          cp privacy.html www/privacy.html
           cat capacitor.config.json
 
       - name: Add iOS platform

@@ -65,7 +65,7 @@ test('[S4] the console stays clean through a full pass', async ({ page }, info) 
   // every screen this pass walks is also asserted to render without a page error
   cover(info, ['console:clean', 'view:cardio', 'view:tools', 'view:settings', 'view:train',
     'page:tools:plate', 'page:tools:orm', 'page:tools:intervals', 'page:tools:pace', 'page:tools:hrzones', 'page:tools:profile',
-    'page:settings:appearance', 'page:settings:training', 'page:settings:coach', 'page:settings:features',
+    'page:settings:account', 'page:settings:appearance', 'page:settings:training', 'page:settings:coach', 'page:settings:features',
     'page:settings:feedback', 'page:settings:vault', 'page:settings:whatsnew']);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${String(e).slice(0, 200)}`));
@@ -79,7 +79,7 @@ test('[S4] the console stays clean through a full pass', async ({ page }, info) 
   await tab(page, 'cardio');
   await tab(page, 'tools');
   for (const p of ['plate', 'orm', 'intervals', 'pace', 'hrzones', 'profile']) await toolsPage(page, p);
-  for (const p of ['appearance', 'training', 'coach', 'features', 'feedback', 'vault', 'whatsnew']) await settingsPage(page, p);
+  for (const p of ['account', 'appearance', 'training', 'coach', 'features', 'feedback', 'vault', 'whatsnew']) await settingsPage(page, p);
   await tab(page, 'train');
   const kg = firstSet(page, 'kg');
   await typeInto(kg, '22.5');

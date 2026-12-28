@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07090f" />
+  <title>Atlas — Privacy</title>
+  <style>
+    :root {
+      --bg-deep: #07090f;
+      --accent-hex: #2dd4bf;
+      --accent-rgb: 45, 212, 191;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(45, 212, 191, 0.10), transparent 52%), var(--bg-deep);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+    main {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: max(24px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .back-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .back-link:hover,
+    .back-link:focus-visible {
+      border-color: rgba(var(--accent-rgb), 0.45);
+      outline: none;
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-hex);
+    }
+    .glass-panel {
+      background: linear-gradient(165deg, rgba(25, 31, 46, 0.86), rgba(14, 18, 29, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 {
+      font-size: 22px;
+      line-height: 1.2;
+      font-weight: 800;
+      margin: 4px 0 0;
+      color: #ffffff;
+    }
+    .privacy-note {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+    .foot {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 4px 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="back-bar">
+      <a class="back-link" href="./" aria-label="Back to Atlas">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>Atlas</span>
+      </a>
+      <span class="kicker">Your data</span>
+    </div>
+    <section class="glass-panel" aria-labelledby="privacy-heading">
+      <div>
+        <span class="kicker">Sync &amp; Storage</span>
+        <h1 id="privacy-heading">Atlas Privacy</h1>
+      </div>
+      <p id="privacy-note" class="privacy-note">Your training is stored in your Atlas account on Cloudflare's servers so you can get it back on another phone. Atlas keeps your email address, your password stored scrambled and never as text, and the Google or Apple account you chose to sign in with. Atlas does not sell or share your training, shows no ads, and never posts anything. The coach sends only what you type and a summary of your session to Google's Gemini to write its reply. Crash reports are kept for 30 days. Deleting your account deletes the server copy.</p>
+    </section>
+    <div class="foot">Atlas 1.12.0</div>
+  </main>
+</body>
+</html>

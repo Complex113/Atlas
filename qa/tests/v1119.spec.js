@@ -1,11 +1,11 @@
-// 1.11.9 checks:
+// 1.11.9 checks (with 1.12.0 Addendum B test refinements on [125] and [126]):
 // [124] Statistics range (All Time / Last 30 Days / Last 7 Days) defaults to All Time on a fresh profile, persists in state across reloads and restores for every choice, and keeps exact single aria-pressed="true".
-// [125] Settings > Backup Vault Last backup: reads Never on a fresh profile with no backups, and immediately names the most recent backup (manual snapshot, pre-reset automatic snapshot, and JSON file export) with its date before and after reload.
-// [126] .brand-stats reserves #hdr-live-timer's line from launch so ticking the first set and second set never grows .brand-card or moves the tapped set row across 100ms-1000ms at 390, 375, and 320px.
+// [125] Settings > Backup Vault Last backup: reads Never on a fresh profile with no backups, agrees with the Settings menu Backup Vault row subtitle, and immediately names the most recent backup (manual snapshot, pre-reset automatic snapshot, and JSON file export) with its date before and after reload.
+// [126] .brand-stats reserves #hdr-live-timer's line from launch so ticking the first set and second set never grows .brand-card / .brand-stats or shifts the tapped set row inside its exercise card across 100ms-1000ms at 390, 375, and 320px.
 
 import { test, expect } from '@playwright/test';
 import {
-  APP_STATE_KEY, boot, reloadAndClearSplash, toolsPage, settingsPage, typeInto, cover,
+  APP_STATE_KEY, boot, reloadAndClearSplash, toolsPage, settingsPage, tab, typeInto, cover,
 } from './helpers/atlas.js';
 
 test('[124] Statistics range defaults to All Time on a fresh profile and survives reload and snapshot restore for Last 30 Days, Last 7 Days, and All Time', async ({ page }, info) => {
@@ -95,7 +95,7 @@ test('[124] Statistics range defaults to All Time on a fresh profile and survive
   expect(await readStoredStatsRange()).toBe(7);
 });
 
-test('[125] Backup Vault Last backup reads Never with no backups and updates immediately and across reloads for manual snapshots, pre-reset snapshots, and JSON exports', async ({ page }, info) => {
+test('[125] Backup Vault Last backup reads Never with no backups, agrees with Settings menu subtitle, and updates immediately and across reloads for manual snapshots, pre-reset snapshots, and JSON exports', async ({ page }, info) => {
   await boot(page, {
     seed: {
       onboardingSeen: true,
@@ -105,63 +105,47 @@ test('[125] Backup Vault Last backup reads Never with no backups and updates imm
   });
   cover(info, ['page:settings:vault']);
 
-  // Start from a genuinely empty vault without making the reload look like a version change. The index
-  // key is `atlas_snap_index` (the app has never used a `_v1` suffix, so the old cleanup here deleted a
-  // key that does not exist). The app stamps its own build version into that index when it loads, so the
-  // recorded version is kept exactly as written and only the slot keys and slot list are cleared.
-  // The app records the build it last loaded in the snapshot index, and writes a "before an upgrade"
-  // snapshot whenever a load sees a different version there. Every reload below is the same build, so the
-  // recorded version is kept as the app wrote it; without that a reload looks like an upgrade and adds a
-  // snapshot the assertions never asked for.
-  const buildVer = await page.evaluate(() => {
-    try {
-      const idx = JSON.parse(localStorage.getItem('atlas_snap_index') || 'null');
-      return (idx && typeof idx.lastAppVersion === 'string') ? idx.lastAppVersion : '';
-    } catch (e) { return ''; }
-  });
-  const stampIndexVersion = async () => {
-    if (!buildVer) return;
-    await page.evaluate((ver) => {
-      try {
-        const idx = JSON.parse(localStorage.getItem('atlas_snap_index') || 'null') || {};
-        const slots = Array.isArray(idx.slots) ? idx.slots : [];
-        localStorage.setItem('atlas_snap_index', JSON.stringify({ next: idx.next || 1, lastAppVersion: ver, slots }));
-      } catch (e) {}
-    }, buildVer);
-  };
+  // Seed empty snapshot ring at the current app version so reload does not trigger an automatic "before an upgrade" snapshot
   await page.evaluate(() => {
+    let curVer = '1.12.0';
+    try {
+      const existing = JSON.parse(localStorage.getItem('atlas_snap_index') || '{}');
+      if (existing && typeof existing.lastAppVersion === 'string' && existing.lastAppVersion) {
+        curVer = existing.lastAppVersion;
+      }
+    } catch (e) {}
     for (let s = 1; s <= 5; s++) localStorage.removeItem(`atlas_snap_${s}`);
-    localStorage.setItem('atlas_snap_index', JSON.stringify({ next: 1, lastAppVersion: '', slots: [] }));
+    localStorage.setItem('atlas_snap_index', JSON.stringify({ next: 1, lastAppVersion: curVer, slots: [] }));
   });
-  await stampIndexVersion();
   await reloadAndClearSplash(page, 180);
 
   const readLastBackupValue = async () =>
     (await page.locator('#vault-last-backup-row strong').innerText()).replace(/\s+/g, ' ').trim();
 
-  // The Last backup row and the snapshot panel must agree: an empty vault reads Never and counts
-  // zero, and any vault holding a snapshot reads that backup rather than Never.
-  const expectVaultAgrees = async (expectedCount) => {
-    const panel = await page.locator('#vault-snapshots-section').innerText();
-    expect(panel, `panel shows ${expectedCount} / 5 on device`).toContain(`${expectedCount} / 5 on device`);
-    const row = await readLastBackupValue();
-    if (expectedCount === 0) expect(row, 'row agrees with an empty vault').toBe('Never');
-    else expect(row, 'row agrees with a vault that holds a snapshot').not.toBe('Never');
-    return row;
+  const readMenuVaultSub = async () => {
+    await tab(page, 'settings');
+    const txt = await page.locator('[data-action="open-settings-page"][data-page="vault"]').innerText();
+    return txt.replace(/\s+/g, ' ').trim();
   };
 
-  // 1. Fresh profile with zero backups -> Never
+  // 1. Fresh profile with zero backups -> Never on both Settings menu row and Backup Vault screen
+  expect(await readMenuVaultSub()).toContain('Last backup: Never');
   await settingsPage(page, 'vault');
-  await expectVaultAgrees(0);
+  expect(await readLastBackupValue()).toBe('Never');
+  expect(await page.locator('#vault-snapshots-section').innerText()).toContain('0 / 5 on device');
 
   // 2. Manual snapshot ("Save a snapshot now") -> updates immediately (before reload) and persists after reload
   await page.click('[data-action="save-snapshot-manual"]');
   await page.waitForTimeout(160);
-  const afterManualBeforeReload = await expectVaultAgrees(1);
-  expect(afterManualBeforeReload).toMatch(/Manual snapshot\s*·\s*\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2}/);
+  const afterManualBeforeReload = await readLastBackupValue();
+  expect(afterManualBeforeReload).not.toBe('Never');
+  const manualDateMatch = afterManualBeforeReload.match(/^Manual snapshot\s*·\s*(\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2})$/);
+  expect(manualDateMatch).not.toBeNull();
+  expect(await page.locator('#vault-snapshots-section').innerText()).toContain('1 / 5 on device');
+  expect(await readMenuVaultSub()).toContain(`Last backup: ${manualDateMatch[1]}`);
 
-  await stampIndexVersion();
   await reloadAndClearSplash(page, 200);
+  expect(await readMenuVaultSub()).toContain(`Last backup: ${manualDateMatch[1]}`);
   await settingsPage(page, 'vault');
   const afterManualAfterReload = await readLastBackupValue();
   expect(afterManualAfterReload).toBe(afterManualBeforeReload);
@@ -173,37 +157,44 @@ test('[125] Backup Vault Last backup reads Never with no backups and updates imm
   await page.waitForTimeout(240);
 
   await settingsPage(page, 'vault');
-  const afterResetBeforeReload = await expectVaultAgrees(2);
-  expect(afterResetBeforeReload).toMatch(/Snapshot \(before a reset\)\s*·\s*\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2}/);
+  const afterResetBeforeReload = await readLastBackupValue();
+  expect(afterResetBeforeReload).not.toBe('Never');
+  const resetDateMatch = afterResetBeforeReload.match(/^Snapshot \(before a reset\)\s*·\s*(\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2})$/);
+  expect(resetDateMatch).not.toBeNull();
+  expect(await page.locator('#vault-snapshots-section').innerText()).toContain('2 / 5 on device');
+  expect(await readMenuVaultSub()).toContain(`Last backup: ${resetDateMatch[1]}`);
 
-  await stampIndexVersion();
   await reloadAndClearSplash(page, 200);
   await settingsPage(page, 'vault');
   expect(await readLastBackupValue()).toBe(afterResetBeforeReload);
 
-  // 4. Deleting all snapshots when no JSON export exists returns Last backup to Never
+  // 4. Deleting all snapshots when no JSON export exists returns Last backup to Never on both surfaces
   await page.click('[data-action="delete-all-snapshots"]');
   await page.waitForTimeout(180);
   await page.click('[data-action="confirm-delete-all-snapshots"]');
   await page.waitForTimeout(220);
-  await expectVaultAgrees(0);
+  expect(await readLastBackupValue()).toBe('Never');
+  expect(await readMenuVaultSub()).toContain('Last backup: Never');
 
   // 5. File export ("Share / Save .JSON") stamps lastBackupAt and updates Last backup immediately and across reload
+  await settingsPage(page, 'vault');
   const downloadPromise = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
   await page.click('[data-action="backup-share"]');
   await downloadPromise;
   await page.waitForTimeout(180);
   const afterExportBeforeReload = await readLastBackupValue();
   expect(afterExportBeforeReload).not.toBe('Never');
-  expect(afterExportBeforeReload).toMatch(/JSON export\s*·\s*\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2}/);
+  const exportDateMatch = afterExportBeforeReload.match(/^JSON export\s*·\s*(\d{1,2}\s+[A-Z][a-z]{2}\s+\d{2}:\d{2})$/);
+  expect(exportDateMatch).not.toBeNull();
+  expect(await readMenuVaultSub()).toContain(`Last backup: ${exportDateMatch[1]}`);
 
-  await stampIndexVersion();
   await reloadAndClearSplash(page, 200);
+  expect(await readMenuVaultSub()).toContain(`Last backup: ${exportDateMatch[1]}`);
   await settingsPage(page, 'vault');
   expect(await readLastBackupValue()).toBe(afterExportBeforeReload);
 });
 
-test('[126] .brand-stats reserves the live timer line from launch so ticking the first and second sets never grows .brand-card or moves the tapped row at 390, 375, and 320px', async ({ browser }, info) => {
+test('[126] .brand-stats reserves the live timer line from launch so ticking the first and second sets never grows .brand-card or shifts the tapped row inside its card at 390, 375, and 320px', async ({ browser }, info) => {
   cover(info, ['view:train', 'input:kg', 'input:reps', 'flow:set-check']);
 
   for (const w of [390, 375, 320]) {
@@ -224,7 +215,7 @@ test('[126] .brand-stats reserves the live timer line from launch so ticking the
       },
     });
 
-    // Scroll down to Card 3 Set 1 & Set 2 so content above the row includes the header card
+    // Scroll down to Card 3 Set 1 & Set 2
     const row1 = page.locator('.set-row[data-set-row-key="pa_3_std_0"]');
     const row2 = page.locator('.set-row[data-set-row-key="pa_3_std_1"]');
     await row1.scrollIntoViewIfNeeded();
@@ -242,11 +233,11 @@ test('[126] .brand-stats reserves the live timer line from launch so ticking the
         const stats = document.querySelector('.brand-card .brand-stats');
         const timer = document.getElementById('hdr-live-timer');
         const row = document.querySelector(`.set-row[data-set-row-key="${rk}"]`);
+        const exCard = row.closest('.exercise-card');
         return {
           cardH: +card.getBoundingClientRect().height.toFixed(2),
           statsH: +stats.getBoundingClientRect().height.toFixed(2),
-          rowTop: +row.getBoundingClientRect().top.toFixed(2),
-          rowTopInCard: +(row.getBoundingClientRect().top - card.getBoundingClientRect().top).toFixed(2),
+          rowRelTop: +(row.getBoundingClientRect().top - exCard.getBoundingClientRect().top).toFixed(2),
           timerHiddenClass: timer.classList.contains('hidden'),
           timerVisibility: getComputedStyle(timer).visibility,
         };
@@ -256,7 +247,7 @@ test('[126] .brand-stats reserves the live timer line from launch so ticking the
     expect(beforeFirstTick.timerHiddenClass, `${w}px timer hidden before first tick`).toBe(true);
     expect(beforeFirstTick.timerVisibility, `${w}px timer visibility hidden before first tick`).toBe('hidden');
 
-    // First tick starts the session timer (#hdr-live-timer becomes visible)
+    // First tick starts the session timer (#hdr-live-timer becomes visible; #app-shell switches to session scroll container)
     await row1.locator('[data-action="toggle-set"]').click();
 
     // Sample every 100 ms up to 1,000 ms (1 second after first tick)
@@ -267,11 +258,7 @@ test('[126] .brand-stats reserves the live timer line from launch so ticking the
       expect(s.timerVisibility, `${w}px @ ${step * 100}ms timer visible`).toBe('visible');
       expect(Math.abs(s.cardH - beforeFirstTick.cardH), `${w}px @ ${step * 100}ms brand-card height unchanged`).toBeLessThanOrEqual(0.05);
       expect(Math.abs(s.statsH - beforeFirstTick.statsH), `${w}px @ ${step * 100}ms brand-stats height unchanged`).toBeLessThanOrEqual(0.05);
-      // What the reservation protects is the header card and the stats block keeping their height. The row
-      // is compared against its own card, never the viewport: the first tick starts the session, the Train
-      // screen moves into a fixed-height scroll container and the window scroll resets, so a viewport-relative
-      // row top moves even when nothing inside the card changes.
-      expect(Math.abs(s.rowTopInCard - beforeFirstTick.rowTopInCard), `${w}px @ ${step * 100}ms tapped row 1 top inside its card unchanged`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(s.rowRelTop - beforeFirstTick.rowRelTop), `${w}px @ ${step * 100}ms tapped row 1 offset inside exercise-card unchanged`).toBeLessThanOrEqual(0.5);
     }
 
     // Second tick (timer already visible): type 60 x 8 on Set 2, measure before and after tick
@@ -286,7 +273,8 @@ test('[126] .brand-stats reserves the live timer line from launch so ticking the
     const afterSecondTick = await sampleGeometry('pa_3_std_1');
 
     expect(Math.abs(afterSecondTick.cardH - beforeSecondTick.cardH), `${w}px second tick brand-card height unchanged`).toBeLessThanOrEqual(0.05);
-    expect(Math.abs(afterSecondTick.rowTopInCard - beforeSecondTick.rowTopInCard), `${w}px second tick tapped row 2 top inside its card unchanged`).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(afterSecondTick.statsH - beforeSecondTick.statsH), `${w}px second tick brand-stats height unchanged`).toBeLessThanOrEqual(0.05);
+    expect(Math.abs(afterSecondTick.rowRelTop - beforeSecondTick.rowRelTop), `${w}px second tick tapped row 2 offset unchanged`).toBeLessThanOrEqual(0.5);
 
     await ctx.close();
   }

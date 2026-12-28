@@ -1,4 +1,4 @@
-// Atlas 1.11.10 - Coach worker
+// Atlas 1.12.0 - Coach, Accounts & Sync worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?(ppl-recomp|atlasfit)\.pages\.dev$/;
@@ -5080,11 +5080,20 @@ function lookupVerifiedExerciseMedia(exerciseId, exerciseName) {
   return null;
 }
 
+function isAllowedAppOrigin(origin, env) {
+  if (typeof origin !== "string" || !origin) return false;
+  if (ORIGIN_RE.test(origin)) return true;
+  if (env && env.ALLOW_LOCALHOST_ORIGIN === "1" && /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(origin)) {
+    return true;
+  }
+  return false;
+}
+
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type, authorization",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -6582,14 +6591,1400 @@ export function buildCoachRetryPrompt(message, guard) {
 }
 
 
+
+// ============================================================================
+// Atlas 1.12.0 — Accounts, Sign-In and Server Sync (Cloudflare D1 `DB`)
+// ============================================================================
+
+const PBKDF2_ITERATIONS = 100000; // Hard Cloudflare Workers WebCrypto ceiling; do not raise.
+const PBKDF2_SALT_BYTES = 16;
+const PBKDF2_HASH_BYTES = 32;
+const SESSION_TOKEN_BYTES = 32;
+const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+const HANDOFF_CODE_TTL_MS = 60 * 1000;
+const THROTTLE_WINDOW_MS = 60 * 60 * 1000;
+const LOGIN_EMAIL_LIMIT_PER_HOUR = 10;
+const LOGIN_IP_LIMIT_PER_HOUR = 30;
+const SIGNUP_IP_LIMIT_PER_HOUR = 5;
+const MAX_SNAPSHOT_BYTES = 1900000;
+const ID_ALPHABET_32 = "0123456789abcdefghjkmnpqrstvwxyz";
+
+const UTF8_ENC = new TextEncoder();
+const UTF8_DEC = new TextDecoder();
+
+// Per-isolate dummy salt & target hash initialized lazily inside request scope (workerd forbids top-level getRandomValues).
+let dummyLoginSalt = null;
+let dummyLoginHash = null;
+function ensureDummyLoginSecrets() {
+  if (!dummyLoginSalt || !dummyLoginHash) {
+    dummyLoginSalt = crypto.getRandomValues(new Uint8Array(PBKDF2_SALT_BYTES));
+    dummyLoginHash = crypto.getRandomValues(new Uint8Array(PBKDF2_HASH_BYTES));
+  }
+}
+
+let cachedAppleJwks = null;
+let cachedAppleJwksAt = 0;
+
+function accountError(code, message, status, origin, extra) {
+  const body = Object.assign({ error: code, message: message }, extra || {});
+  return jsonResponse(body, status, origin);
+}
+
+function bytesToBase64Url(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function base64UrlToBytes(str) {
+  if (typeof str !== "string" || !/^[A-Za-z0-9_-]+$/.test(str)) return null;
+  let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4 !== 0) b64 += "=";
+  try {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch (e) {
+    return null;
+  }
+}
+
+function randomBase64Url(byteCount) {
+  const buf = new Uint8Array(byteCount);
+  crypto.getRandomValues(buf);
+  return bytesToBase64Url(buf);
+}
+
+function generateId26() {
+  const buf = new Uint8Array(26);
+  crypto.getRandomValues(buf);
+  let out = "";
+  for (let i = 0; i < 26; i++) {
+    out += ID_ALPHABET_32[buf[i] & 31];
+  }
+  return out;
+}
+
+async function sha256Base64Url(input) {
+  const data = typeof input === "string" ? UTF8_ENC.encode(input) : input;
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
+function timingSafeEqualBytes(a, b) {
+  if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array)) return false;
+  if (a.byteLength !== b.byteLength) return false;
+  if (typeof crypto.subtle.timingSafeEqual === "function") {
+    return crypto.subtle.timingSafeEqual(a, b);
+  }
+  let diff = 0;
+  for (let i = 0; i < a.byteLength; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+async function derivePbkdf2Bytes(password, saltBytes, iterations) {
+  const keyMat = await crypto.subtle.importKey(
+    "raw",
+    UTF8_ENC.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      hash: "SHA-256",
+      salt: saltBytes,
+      iterations: iterations
+    },
+    keyMat,
+    PBKDF2_HASH_BYTES * 8
+  );
+  return new Uint8Array(bits);
+}
+
+async function hashPasswordVersioned(password, iterationsOverride) {
+  const iterations = (typeof iterationsOverride === "number" && iterationsOverride > 0 && iterationsOverride <= PBKDF2_ITERATIONS)
+    ? Math.floor(iterationsOverride)
+    : PBKDF2_ITERATIONS;
+  const salt = new Uint8Array(PBKDF2_SALT_BYTES);
+  crypto.getRandomValues(salt);
+  const derived = await derivePbkdf2Bytes(password, salt, iterations);
+  return "v1.pbkdf2-sha256." + String(iterations) + "." + bytesToBase64Url(salt) + "." + bytesToBase64Url(derived);
+}
+
+function parseStoredPasswordHash(stored) {
+  if (typeof stored !== "string" || !stored) return null;
+  const parts = stored.split(".");
+  if (parts.length !== 5 || parts[0] !== "v1") return null;
+  let alg = parts[1];
+  if (alg !== "pbkdf2-sha256") {
+    const algBytes = base64UrlToBytes(parts[1]);
+    if (!algBytes) return null;
+    alg = UTF8_DEC.decode(algBytes);
+  }
+  let iter = /^\d+$/.test(parts[2]) ? Number(parts[2]) : NaN;
+  if (!Number.isInteger(iter)) {
+    const iterBytes = base64UrlToBytes(parts[2]);
+    if (!iterBytes) return null;
+    iter = Number(UTF8_DEC.decode(iterBytes));
+  }
+  const saltBytes = base64UrlToBytes(parts[3]);
+  const hashBytes = base64UrlToBytes(parts[4]);
+  if (!saltBytes || !hashBytes) return null;
+  if (alg !== "pbkdf2-sha256") return null;
+  if (!Number.isInteger(iter) || iter < 1 || iter > PBKDF2_ITERATIONS) return null;
+  if (saltBytes.byteLength < 8 || hashBytes.byteLength !== PBKDF2_HASH_BYTES) return null;
+  return { iterations: iter, saltBytes: saltBytes, hashBytes: hashBytes };
+}
+
+async function verifyPasswordConstantTime(password, storedHash) {
+  const cleanPw = typeof password === "string" ? password : "";
+  const parsed = parseStoredPasswordHash(storedHash);
+  if (!parsed) {
+    ensureDummyLoginSecrets();
+    const dummyDerived = await derivePbkdf2Bytes(cleanPw, dummyLoginSalt, PBKDF2_ITERATIONS);
+    timingSafeEqualBytes(dummyDerived, dummyLoginHash);
+    return { ok: false, needsRehash: false };
+  }
+  const actual = await derivePbkdf2Bytes(cleanPw, parsed.saltBytes, parsed.iterations);
+  const match = timingSafeEqualBytes(actual, parsed.hashBytes);
+  return {
+    ok: match,
+    needsRehash: Boolean(match && parsed.iterations < PBKDF2_ITERATIONS)
+  };
+}
+
+function normalizeAndValidateEmail(rawEmail) {
+  if (typeof rawEmail !== "string") {
+    return { ok: false, message: "Enter a valid email address." };
+  }
+  const email = rawEmail.trim().toLowerCase();
+  if (!email || email.length > 254 || /\s/.test(email)) {
+    return { ok: false, message: "Enter a valid email address." };
+  }
+  const parts = email.split("@");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    return { ok: false, message: "Enter a valid email address." };
+  }
+  return { ok: true, email: email };
+}
+
+function validateNewPassword(rawPassword, normalizedEmail) {
+  if (typeof rawPassword !== "string" || rawPassword.length < 8) {
+    return { ok: false, message: "Use at least 8 characters." };
+  }
+  if (rawPassword.length > 200) {
+    return { ok: false, message: "Use 200 characters or fewer." };
+  }
+  if (normalizedEmail && rawPassword.trim().toLowerCase() === normalizedEmail) {
+    return { ok: false, message: "Password cannot be your email address." };
+  }
+  return { ok: true };
+}
+
+function getProviderAvailability(env) {
+  return {
+    password: true,
+    google: Boolean(env && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+    apple: Boolean(
+      env &&
+      env.APPLE_SERVICES_ID &&
+      env.APPLE_TEAM_ID &&
+      env.APPLE_KEY_ID &&
+      env.APPLE_PRIVATE_KEY
+    )
+  };
+}
+
+async function throttleKeyFor(scope, rawValue) {
+  return await sha256Base64Url("atlas_throttle:" + scope + ":" + String(rawValue || ""));
+}
+
+async function isAuthThrottled(db, key, limit, nowMs) {
+  const row = await db.prepare("SELECT window_start, failures FROM auth_throttle WHERE key = ?").bind(key).first();
+  if (!row) return false;
+  const startMs = Date.parse(row.window_start);
+  if (Number.isNaN(startMs) || (nowMs - startMs) >= THROTTLE_WINDOW_MS) return false;
+  return Number(row.failures) >= limit;
+}
+
+async function recordAuthThrottleFailure(db, key, nowIso, nowMs) {
+  const row = await db.prepare("SELECT window_start, failures FROM auth_throttle WHERE key = ?").bind(key).first();
+  if (row) {
+    const startMs = Date.parse(row.window_start);
+    if (!Number.isNaN(startMs) && (nowMs - startMs) < THROTTLE_WINDOW_MS) {
+      await db.prepare("UPDATE auth_throttle SET failures = failures + 1 WHERE key = ?").bind(key).run();
+      return;
+    }
+  }
+  await db.prepare(
+    "INSERT INTO auth_throttle (key, window_start, failures) VALUES (?, ?, 1) " +
+    "ON CONFLICT(key) DO UPDATE SET window_start = excluded.window_start, failures = 1"
+  ).bind(key, nowIso).run();
+}
+
+async function issueSessionForUser(db, userId, nowMs) {
+  const nowIso = new Date(nowMs).toISOString();
+  const expiresIso = new Date(nowMs + SESSION_TTL_MS).toISOString();
+  const rawToken = randomBase64Url(SESSION_TOKEN_BYTES);
+  const tokenHash = await sha256Base64Url(rawToken);
+  const sessionId = generateId26();
+  await db.prepare(
+    "INSERT INTO sessions (id, user_id, token_hash, created_at, last_seen_at, expires_at, revoked_at) VALUES (?, ?, ?, ?, ?, ?, NULL)"
+  ).bind(sessionId, userId, tokenHash, nowIso, nowIso, expiresIso).run();
+  return { sessionId: sessionId, token: rawToken, expiresAt: expiresIso };
+}
+
+async function authenticateBearerSession(request, db) {
+  const hdr = request.headers.get("Authorization") || request.headers.get("authorization") || "";
+  const m = /^Bearer\s+([A-Za-z0-9_-]{20,128})$/.exec(hdr.trim());
+  if (!m) return null;
+  const tokenHash = await sha256Base64Url(m[1]);
+  const row = await db.prepare(
+    "SELECT s.id AS session_id, s.user_id AS session_user_id, s.last_seen_at, s.expires_at, s.revoked_at, " +
+    "u.id AS id, u.email AS email, u.email_proven AS email_proven, u.password_hash AS password_hash, " +
+    "u.created_at AS created_at, u.updated_at AS updated_at " +
+    "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
+  ).bind(tokenHash).first();
+  if (!row) return null;
+  if (row.revoked_at !== null && row.revoked_at !== undefined) return null;
+  const nowMs = Date.now();
+  const expMs = Date.parse(row.expires_at);
+  if (Number.isNaN(expMs) || expMs <= nowMs) return null;
+
+  const nowIso = new Date(nowMs).toISOString();
+  const newExpiresIso = new Date(nowMs + SESSION_TTL_MS).toISOString();
+  const lastSeenDay = typeof row.last_seen_at === "string" ? row.last_seen_at.slice(0, 10) : "";
+  const todayDay = nowIso.slice(0, 10);
+  if (lastSeenDay !== todayDay) {
+    await db.prepare(
+      "UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?"
+    ).bind(nowIso, newExpiresIso, row.session_id).run();
+  }
+
+  return {
+    sessionId: row.session_id,
+    expiresAt: newExpiresIso,
+    user: {
+      id: row.id,
+      email: row.email,
+      emailProven: Number(row.email_proven) === 1,
+      passwordHash: row.password_hash || null,
+      createdAt: row.created_at
+    }
+  };
+}
+
+async function createHandoffRedirectResponse(db, returnOrigin, userId) {
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const expIso = new Date(nowMs + HANDOFF_CODE_TTL_MS).toISOString();
+  const code = randomBase64Url(32);
+  await db.prepare(
+    "INSERT INTO handoff_codes (code, user_id, created_at, expires_at, used_at) VALUES (?, ?, ?, ?, NULL)"
+  ).bind(code, userId, nowIso, expIso).run();
+  const target = returnOrigin.replace(/\/+$/, "") + "/?handoff=" + encodeURIComponent(code);
+  return new Response(null, {
+    status: 303,
+    headers: {
+      "Location": target,
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+function createOAuthErrorRedirect(returnOrigin, reasonCode) {
+  const target = returnOrigin.replace(/\/+$/, "") + "/?auth_error=" + encodeURIComponent(reasonCode || "oauth_failed");
+  return new Response(null, {
+    status: 303,
+    headers: {
+      "Location": target,
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+async function resolveOAuthIdentityToUserId(db, opts) {
+  const provider = opts.provider;
+  const subject = String(opts.subject || "").trim();
+  const rawEmail = typeof opts.email === "string" ? opts.email.trim().toLowerCase() : "";
+  const emailCheck = rawEmail ? normalizeAndValidateEmail(rawEmail) : { ok: false, email: "" };
+  const cleanEmail = emailCheck.ok ? emailCheck.email : "";
+  const emailVerified = Boolean(opts.emailVerified && cleanEmail);
+  const mode = opts.mode === "link" ? "link" : "signin";
+  const linkUserId = opts.linkUserId || null;
+  const nowIso = new Date().toISOString();
+
+  if (!subject) {
+    return { ok: false, reason: "missing_subject" };
+  }
+
+  const existingIdent = await db.prepare(
+    "SELECT id, user_id, provider_email FROM identities WHERE provider = ? AND subject = ?"
+  ).bind(provider, subject).first();
+
+  if (mode === "link") {
+    if (!linkUserId) return { ok: false, reason: "unauthenticated" };
+    const targetUser = await db.prepare("SELECT id FROM users WHERE id = ?").bind(linkUserId).first();
+    if (!targetUser) return { ok: false, reason: "unauthenticated" };
+    if (existingIdent) {
+      if (existingIdent.user_id !== linkUserId) {
+        return { ok: false, reason: "identity_already_linked" };
+      }
+      const nextEmail = existingIdent.provider_email || (cleanEmail || null);
+      await db.prepare(
+        "UPDATE identities SET last_used_at = ?, provider_email = ? WHERE id = ?"
+      ).bind(nowIso, nextEmail, existingIdent.id).run();
+      return { ok: true, userId: linkUserId };
+    }
+    await db.prepare(
+      "INSERT INTO identities (id, user_id, provider, subject, provider_email, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).bind(generateId26(), linkUserId, provider, subject, cleanEmail || null, nowIso, nowIso).run();
+    return { ok: true, userId: linkUserId };
+  }
+
+  // Sign-in resolution rule 1: lookup by (provider, subject)
+  if (existingIdent) {
+    const preservedEmail = existingIdent.provider_email || (cleanEmail || null);
+    await db.prepare(
+      "UPDATE identities SET last_used_at = ?, provider_email = ? WHERE id = ?"
+    ).bind(nowIso, preservedEmail, existingIdent.id).run();
+    return { ok: true, userId: existingIdent.user_id };
+  }
+
+  // Sign-in resolution rule 2: provider confirms verified email
+  if (emailVerified && cleanEmail) {
+    const matchedUser = await db.prepare(
+      "SELECT id, password_hash, email_proven FROM users WHERE email = ?"
+    ).bind(cleanEmail).first();
+    if (matchedUser) {
+      if (Number(matchedUser.email_proven) !== 1) {
+        // Pre-proof account claimed by verified email owner: clear unproven password & revoke pre-proof sessions.
+        await db.prepare(
+          "UPDATE users SET password_hash = NULL, password_updated_at = NULL, email_proven = 1, updated_at = ? WHERE id = ?"
+        ).bind(nowIso, matchedUser.id).run();
+        await db.prepare(
+          "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL"
+        ).bind(nowIso, matchedUser.id).run();
+      }
+      await db.prepare(
+        "INSERT INTO identities (id, user_id, provider, subject, provider_email, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).bind(generateId26(), matchedUser.id, provider, subject, cleanEmail, nowIso, nowIso).run();
+      return { ok: true, userId: matchedUser.id };
+    }
+
+    const newUserId = generateId26();
+    await db.prepare(
+      "INSERT INTO users (id, email, email_proven, password_hash, password_updated_at, created_at, updated_at) VALUES (?, ?, 1, NULL, NULL, ?, ?)"
+    ).bind(newUserId, cleanEmail, nowIso, nowIso).run();
+    await db.prepare(
+      "INSERT INTO identities (id, user_id, provider, subject, provider_email, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).bind(generateId26(), newUserId, provider, subject, cleanEmail, nowIso, nowIso).run();
+    return { ok: true, userId: newUserId };
+  }
+
+  // Sign-in resolution rule 3: unproven or missing email — never match an existing user by email.
+  let storedEmail = cleanEmail;
+  if (storedEmail) {
+    const collision = await db.prepare("SELECT id FROM users WHERE email = ?").bind(storedEmail).first();
+    if (collision) storedEmail = "";
+  }
+  if (!storedEmail) {
+    const subjHash = (await sha256Base64Url(provider + ":" + subject)).slice(0, 20).toLowerCase();
+    storedEmail = provider + "." + subjHash + "@unverified.atlas.invalid";
+  }
+  const newUnprovenUserId = generateId26();
+  await db.prepare(
+    "INSERT INTO users (id, email, email_proven, password_hash, password_updated_at, created_at, updated_at) VALUES (?, ?, 0, NULL, NULL, ?, ?)"
+  ).bind(newUnprovenUserId, storedEmail, nowIso, nowIso).run();
+  await db.prepare(
+    "INSERT INTO identities (id, user_id, provider, subject, provider_email, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+  ).bind(generateId26(), newUnprovenUserId, provider, subject, cleanEmail || null, nowIso, nowIso).run();
+  return { ok: true, userId: newUnprovenUserId };
+}
+
+function getOAuthFetch(env) {
+  if (env && typeof env.__OAUTH_FETCH === "function") return env.__OAUTH_FETCH;
+  return fetch;
+}
+
+async function handleGoogleCallback(request, env, reqUrl) {
+  if (!env || !env.DB) return new Response("Account storage unavailable", { status: 503 });
+  const stateParam = (reqUrl.searchParams.get("state") || "").trim();
+  const codeParam = (reqUrl.searchParams.get("code") || "").trim();
+  const errParam = (reqUrl.searchParams.get("error") || "").trim();
+  if (!stateParam) return new Response("Invalid OAuth state", { status: 400 });
+
+  const stateRow = await env.DB.prepare(
+    "SELECT state, provider, mode, user_id, return_origin, code_verifier, expires_at FROM oauth_states WHERE state = ?"
+  ).bind(stateParam).first();
+  if (stateRow) {
+    await env.DB.prepare("DELETE FROM oauth_states WHERE state = ?").bind(stateParam).run();
+  }
+  if (!stateRow || stateRow.provider !== "google" || !isAllowedAppOrigin(stateRow.return_origin, env)) {
+    return new Response("Invalid or expired OAuth state", { status: 400 });
+  }
+  const expMs = Date.parse(stateRow.expires_at);
+  if (Number.isNaN(expMs) || expMs <= Date.now()) {
+    return createOAuthErrorRedirect(stateRow.return_origin, "state_expired");
+  }
+  if (errParam || !codeParam) {
+    return createOAuthErrorRedirect(stateRow.return_origin, "cancelled");
+  }
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    return createOAuthErrorRedirect(stateRow.return_origin, "provider_disabled");
+  }
+
+  try {
+    const fetchFn = getOAuthFetch(env);
+    const redirectUri = reqUrl.origin + "/auth/google/callback";
+    const form = new URLSearchParams();
+    form.set("code", codeParam);
+    form.set("client_id", env.GOOGLE_CLIENT_ID);
+    form.set("client_secret", env.GOOGLE_CLIENT_SECRET);
+    form.set("redirect_uri", redirectUri);
+    form.set("grant_type", "authorization_code");
+    if (stateRow.code_verifier) {
+      form.set("code_verifier", stateRow.code_verifier);
+    }
+
+    const tokenRes = await fetchFn("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form.toString()
+    });
+    if (!tokenRes.ok) {
+      return createOAuthErrorRedirect(stateRow.return_origin, "oauth_exchange_failed");
+    }
+    const tokenJson = await tokenRes.json();
+    const accessToken = tokenJson && typeof tokenJson.access_token === "string" ? tokenJson.access_token : "";
+    if (!accessToken) {
+      return createOAuthErrorRedirect(stateRow.return_origin, "oauth_exchange_failed");
+    }
+
+    const infoRes = await fetchFn("https://openidconnect.googleapis.com/v1/userinfo", {
+      method: "GET",
+      headers: { "Authorization": "Bearer " + accessToken }
+    });
+    if (!infoRes.ok) {
+      return createOAuthErrorRedirect(stateRow.return_origin, "userinfo_failed");
+    }
+    const info = await infoRes.json();
+    const sub = info && typeof info.sub === "string" ? info.sub.trim() : "";
+    const email = info && typeof info.email === "string" ? info.email : "";
+    const emailVerified = Boolean(info && (info.email_verified === true || info.email_verified === "true"));
+
+    const resolved = await resolveOAuthIdentityToUserId(env.DB, {
+      provider: "google",
+      subject: sub,
+      email: email,
+      emailVerified: emailVerified,
+      mode: stateRow.mode,
+      linkUserId: stateRow.user_id
+    });
+    if (!resolved.ok) {
+      return createOAuthErrorRedirect(stateRow.return_origin, resolved.reason);
+    }
+    return await createHandoffRedirectResponse(env.DB, stateRow.return_origin, resolved.userId);
+  } catch (e) {
+    return createOAuthErrorRedirect(stateRow.return_origin, "oauth_failed");
+  }
+}
+
+function pemToArrayBuffer(pem) {
+  const b64 = String(pem || "")
+    .replace(/-----BEGIN [A-Z0-9 ]+-----/g, "")
+    .replace(/-----END [A-Z0-9 ]+-----/g, "")
+    .replace(/\s+/g, "");
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+async function buildAppleClientSecretJwt(env) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const header = { alg: "ES256", kid: String(env.APPLE_KEY_ID) };
+  const payload = {
+    iss: String(env.APPLE_TEAM_ID),
+    iat: nowSec,
+    exp: nowSec + 300,
+    aud: "https://appleid.apple.com",
+    sub: String(env.APPLE_SERVICES_ID)
+  };
+  const signingInput =
+    bytesToBase64Url(UTF8_ENC.encode(JSON.stringify(header))) + "." +
+    bytesToBase64Url(UTF8_ENC.encode(JSON.stringify(payload)));
+  const ecKey = await crypto.subtle.importKey(
+    "pkcs8",
+    pemToArrayBuffer(env.APPLE_PRIVATE_KEY),
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" },
+    ecKey,
+    UTF8_ENC.encode(signingInput)
+  );
+  return signingInput + "." + bytesToBase64Url(new Uint8Array(sig));
+}
+
+async function fetchAppleJwks(env, forceRefresh) {
+  const now = Date.now();
+  if (!forceRefresh && cachedAppleJwks && (now - cachedAppleJwksAt) < 3600000) {
+    return cachedAppleJwks;
+  }
+  const fetchFn = getOAuthFetch(env);
+  const res = await fetchFn("https://appleid.apple.com/auth/keys", { method: "GET" });
+  if (!res.ok) throw new Error("apple_jwks_unavailable");
+  const data = await res.json();
+  if (!data || !Array.isArray(data.keys)) throw new Error("apple_jwks_invalid");
+  cachedAppleJwks = data.keys;
+  cachedAppleJwksAt = now;
+  return cachedAppleJwks;
+}
+
+async function verifyAppleIdentityToken(idToken, env, expectedNonce) {
+  if (typeof idToken !== "string") return null;
+  const parts = idToken.split(".");
+  if (parts.length !== 3) return null;
+  const hdrBytes = base64UrlToBytes(parts[0]);
+  const payBytes = base64UrlToBytes(parts[1]);
+  const sigBytes = base64UrlToBytes(parts[2]);
+  if (!hdrBytes || !payBytes || !sigBytes) return null;
+
+  let hdr, claims;
+  try {
+    hdr = JSON.parse(UTF8_DEC.decode(hdrBytes));
+    claims = JSON.parse(UTF8_DEC.decode(payBytes));
+  } catch (e) {
+    return null;
+  }
+  if (!hdr || hdr.alg !== "RS256" || typeof hdr.kid !== "string" || !hdr.kid) return null;
+
+  let keys = await fetchAppleJwks(env, false);
+  let jwk = keys.find((k) => k && k.kid === hdr.kid && k.kty === "RSA");
+  if (!jwk) {
+    keys = await fetchAppleJwks(env, true);
+    jwk = keys.find((k) => k && k.kid === hdr.kid && k.kty === "RSA");
+  }
+  if (!jwk || !jwk.n || !jwk.e) return null;
+
+  const pubKey = await crypto.subtle.importKey(
+    "jwk",
+    { kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const validSig = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    pubKey,
+    sigBytes,
+    UTF8_ENC.encode(parts[0] + "." + parts[1])
+  );
+  if (!validSig) return null;
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!claims || claims.iss !== "https://appleid.apple.com") return null;
+  if (claims.aud !== String(env.APPLE_SERVICES_ID)) return null;
+  if (typeof claims.sub !== "string" || !claims.sub.trim()) return null;
+  if (typeof claims.exp !== "number" || claims.exp <= (nowSec - 30)) return null;
+  if (expectedNonce && typeof claims.nonce === "string" && claims.nonce !== expectedNonce) return null;
+  return claims;
+}
+
+async function handleAppleCallback(request, env, reqUrl) {
+  if (!env || !env.DB) return new Response("Account storage unavailable", { status: 503 });
+  let params;
+  try {
+    const rawForm = await request.text();
+    params = new URLSearchParams(rawForm);
+  } catch (e) {
+    return new Response("Bad Apple callback payload", { status: 400 });
+  }
+  const stateParam = (params.get("state") || "").trim();
+  const errParam = (params.get("error") || "").trim();
+  let idToken = (params.get("id_token") || "").trim();
+  const codeParam = (params.get("code") || "").trim();
+  const userRaw = params.get("user") || "";
+
+  if (!stateParam) return new Response("Invalid OAuth state", { status: 400 });
+  const stateRow = await env.DB.prepare(
+    "SELECT state, provider, mode, user_id, return_origin, code_verifier, expires_at FROM oauth_states WHERE state = ?"
+  ).bind(stateParam).first();
+  if (stateRow) {
+    await env.DB.prepare("DELETE FROM oauth_states WHERE state = ?").bind(stateParam).run();
+  }
+  if (!stateRow || stateRow.provider !== "apple" || !isAllowedAppOrigin(stateRow.return_origin, env)) {
+    return new Response("Invalid or expired OAuth state", { status: 400 });
+  }
+  const expMs = Date.parse(stateRow.expires_at);
+  if (Number.isNaN(expMs) || expMs <= Date.now()) {
+    return createOAuthErrorRedirect(stateRow.return_origin, "state_expired");
+  }
+  if (errParam || (!idToken && !codeParam)) {
+    return createOAuthErrorRedirect(stateRow.return_origin, "cancelled");
+  }
+  const avail = getProviderAvailability(env);
+  if (!avail.apple) {
+    return createOAuthErrorRedirect(stateRow.return_origin, "provider_disabled");
+  }
+
+  try {
+    if (!idToken && codeParam) {
+      const fetchFn = getOAuthFetch(env);
+      const clientSecret = await buildAppleClientSecretJwt(env);
+      const tokenForm = new URLSearchParams();
+      tokenForm.set("client_id", String(env.APPLE_SERVICES_ID));
+      tokenForm.set("client_secret", clientSecret);
+      tokenForm.set("code", codeParam);
+      tokenForm.set("grant_type", "authorization_code");
+      tokenForm.set("redirect_uri", reqUrl.origin + "/auth/apple/callback");
+      const tokenRes = await fetchFn("https://appleid.apple.com/auth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: tokenForm.toString()
+      });
+      if (!tokenRes.ok) {
+        return createOAuthErrorRedirect(stateRow.return_origin, "oauth_exchange_failed");
+      }
+      const tokenJson = await tokenRes.json();
+      idToken = tokenJson && typeof tokenJson.id_token === "string" ? tokenJson.id_token : "";
+    }
+
+    const claims = await verifyAppleIdentityToken(idToken, env, stateRow.code_verifier || "");
+    if (!claims) {
+      return createOAuthErrorRedirect(stateRow.return_origin, "invalid_id_token");
+    }
+
+    let appleEmail = typeof claims.email === "string" ? claims.email : "";
+    if (!appleEmail && userRaw) {
+      try {
+        const parsedUser = JSON.parse(userRaw);
+        if (parsedUser && typeof parsedUser.email === "string") appleEmail = parsedUser.email;
+      } catch (e) {}
+    }
+    const emailVerified = Boolean(
+      appleEmail && (claims.email_verified === true || claims.email_verified === "true")
+    );
+
+    const resolved = await resolveOAuthIdentityToUserId(env.DB, {
+      provider: "apple",
+      subject: claims.sub,
+      email: appleEmail,
+      emailVerified: emailVerified,
+      mode: stateRow.mode,
+      linkUserId: stateRow.user_id
+    });
+    if (!resolved.ok) {
+      return createOAuthErrorRedirect(stateRow.return_origin, resolved.reason);
+    }
+    return await createHandoffRedirectResponse(env.DB, stateRow.return_origin, resolved.userId);
+  } catch (e) {
+    return createOAuthErrorRedirect(stateRow.return_origin, "oauth_failed");
+  }
+}
+
+// Extract the exact raw JSON substring of a top-level object property so `snapshots.payload`
+// is stored byte-for-byte identically to what the device sent without re-serializing `state`.
+function extractTopLevelJsonPropertyRaw(rawJson, targetKey) {
+  let i = 0;
+  const n = rawJson.length;
+  const skipWs = () => {
+    while (i < n) {
+      const c = rawJson.charCodeAt(i);
+      if (c === 32 || c === 9 || c === 10 || c === 13) i++;
+      else break;
+    }
+  };
+  const readStringValue = () => {
+    if (rawJson.charCodeAt(i) !== 34) return null;
+    const start = i;
+    i++;
+    while (i < n) {
+      const c = rawJson.charCodeAt(i);
+      if (c === 92) {
+        i += 2;
+        continue;
+      }
+      if (c === 34) {
+        i++;
+        try {
+          return JSON.parse(rawJson.slice(start, i));
+        } catch (e) {
+          return null;
+        }
+      }
+      i++;
+    }
+    return null;
+  };
+  const skipAnyJsonValue = () => {
+    skipWs();
+    if (i >= n) return -1;
+    const start = i;
+    const first = rawJson.charCodeAt(i);
+    if (first === 34) {
+      if (readStringValue() === null) return -1;
+      return i;
+    }
+    if (first === 123 || first === 91) {
+      let depth = 0;
+      while (i < n) {
+        const c = rawJson.charCodeAt(i);
+        if (c === 34) {
+          if (readStringValue() === null) return -1;
+          continue;
+        }
+        if (c === 123 || c === 91) depth++;
+        else if (c === 125 || c === 93) {
+          depth--;
+          if (depth === 0) {
+            i++;
+            return i;
+          }
+        }
+        i++;
+      }
+      return -1;
+    }
+    while (i < n) {
+      const c = rawJson.charCodeAt(i);
+      if (c === 44 || c === 125 || c === 93 || c === 32 || c === 9 || c === 10 || c === 13) break;
+      i++;
+    }
+    return i > start ? i : -1;
+  };
+
+  skipWs();
+  if (i >= n || rawJson.charCodeAt(i) !== 123) return null;
+  i++;
+  while (i < n) {
+    skipWs();
+    if (i >= n) return null;
+    if (rawJson.charCodeAt(i) === 125) return null;
+    const key = readStringValue();
+    if (key === null) return null;
+    skipWs();
+    if (i >= n || rawJson.charCodeAt(i) !== 58) return null;
+    i++;
+    skipWs();
+    const valStart = i;
+    const valEnd = skipAnyJsonValue();
+    if (valEnd < 0) return null;
+    if (key === targetKey) {
+      return rawJson.slice(valStart, valEnd);
+    }
+    skipWs();
+    if (i < n && rawJson.charCodeAt(i) === 44) {
+      i++;
+      continue;
+    }
+    if (i < n && rawJson.charCodeAt(i) === 125) return null;
+    return null;
+  }
+  return null;
+}
+
+async function readJsonBodySafe(request) {
+  try {
+    const data = await request.json();
+    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
+  const pathname = reqUrl.pathname;
+  const method = request.method;
+
+  if (method === "GET" && pathname === "/auth/providers") {
+    return jsonResponse(getProviderAvailability(env), 200, origin);
+  }
+
+  if (!env || !env.DB) {
+    return accountError("server_error", "Account service is temporarily unavailable.", 503, origin);
+  }
+  const db = env.DB;
+
+  try {
+    // POST /auth/signup
+    if (method === "POST" && pathname === "/auth/signup") {
+      const clientIp = extractClientIp(request);
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const signupIpKey = await throttleKeyFor("signup_ip", clientIp);
+      if (await isAuthThrottled(db, signupIpKey, SIGNUP_IP_LIMIT_PER_HOUR, nowMs)) {
+        return accountError("rate_limited", "Too many attempts. Try again in a few minutes.", 429, origin);
+      }
+
+      const body = await readJsonBodySafe(request);
+      if (!body) {
+        await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
+        return accountError("invalid_input", "Enter a valid email address.", 400, origin);
+      }
+      const emailCheck = normalizeAndValidateEmail(body.email);
+      if (!emailCheck.ok) {
+        await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
+        return accountError("invalid_input", emailCheck.message, 400, origin);
+      }
+      const pwCheck = validateNewPassword(body.password, emailCheck.email);
+      if (!pwCheck.ok) {
+        await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
+        return accountError("invalid_input", pwCheck.message, 400, origin);
+      }
+
+      const existing = await db.prepare("SELECT id FROM users WHERE email = ?").bind(emailCheck.email).first();
+      if (existing) {
+        await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
+        return accountError("email_taken", "That email already has an account. Sign in instead.", 409, origin);
+      }
+
+      const pwHash = await hashPasswordVersioned(body.password);
+      const userId = generateId26();
+      try {
+        await db.prepare(
+          "INSERT INTO users (id, email, email_proven, password_hash, password_updated_at, created_at, updated_at) VALUES (?, ?, 0, ?, ?, ?, ?)"
+        ).bind(userId, emailCheck.email, pwHash, nowIso, nowIso, nowIso).run();
+      } catch (insErr) {
+        const msg = String(insErr && insErr.message ? insErr.message : "");
+        if (/unique/i.test(msg)) {
+          await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
+          return accountError("email_taken", "That email already has an account. Sign in instead.", 409, origin);
+        }
+        throw insErr;
+      }
+
+      // Count against the 5-signups-per-IP-per-hour ceiling as well.
+      await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
+
+      const sess = await issueSessionForUser(db, userId, nowMs);
+      return jsonResponse({
+        token: sess.token,
+        expiresAt: sess.expiresAt,
+        user: {
+          id: userId,
+          email: emailCheck.email,
+          emailProven: false
+        }
+      }, 201, origin);
+    }
+
+    // POST /auth/login
+    if (method === "POST" && pathname === "/auth/login") {
+      const clientIp = extractClientIp(request);
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const body = await readJsonBodySafe(request);
+      const rawEmail = body && typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      const rawPassword = body && typeof body.password === "string" ? body.password : "";
+
+      const loginIpKey = await throttleKeyFor("login_ip", clientIp);
+      const loginEmailKey = rawEmail ? await throttleKeyFor("login_email", rawEmail) : null;
+
+      if (await isAuthThrottled(db, loginIpKey, LOGIN_IP_LIMIT_PER_HOUR, nowMs)) {
+        return accountError("rate_limited", "Too many attempts. Try again in a few minutes.", 429, origin);
+      }
+      if (loginEmailKey && await isAuthThrottled(db, loginEmailKey, LOGIN_EMAIL_LIMIT_PER_HOUR, nowMs)) {
+        return accountError("rate_limited", "Too many attempts. Try again in a few minutes.", 429, origin);
+      }
+
+      const emailCheck = normalizeAndValidateEmail(rawEmail);
+      const userRow = emailCheck.ok
+        ? await db.prepare("SELECT id, email, email_proven, password_hash FROM users WHERE email = ?").bind(emailCheck.email).first()
+        : null;
+
+      const verifyRes = await verifyPasswordConstantTime(
+        rawPassword,
+        userRow ? userRow.password_hash : null
+      );
+
+      if (!emailCheck.ok || !rawPassword || !userRow || !verifyRes.ok) {
+        await recordAuthThrottleFailure(db, loginIpKey, nowIso, nowMs);
+        if (loginEmailKey) {
+          await recordAuthThrottleFailure(db, loginEmailKey, nowIso, nowMs);
+        }
+        return accountError("bad_credentials", "Email or password is wrong.", 401, origin);
+      }
+
+      if (verifyRes.needsRehash) {
+        const upgradedHash = await hashPasswordVersioned(rawPassword, PBKDF2_ITERATIONS);
+        await db.prepare(
+          "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?"
+        ).bind(upgradedHash, nowIso, userRow.id).run();
+      }
+
+      const sess = await issueSessionForUser(db, userRow.id, nowMs);
+      return jsonResponse({
+        token: sess.token,
+        expiresAt: sess.expiresAt,
+        user: {
+          id: userRow.id,
+          email: userRow.email,
+          emailProven: Number(userRow.email_proven) === 1
+        }
+      }, 200, origin);
+    }
+
+    // POST /auth/password (authenticated)
+    if (method === "POST" && pathname === "/auth/password") {
+      const auth = await authenticateBearerSession(request, db);
+      if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+
+      const body = await readJsonBodySafe(request);
+      if (!body) return accountError("invalid_input", "Use at least 8 characters.", 400, origin);
+
+      if (auth.user.passwordHash !== null) {
+        const curPw = typeof body.currentPassword === "string" ? body.currentPassword : "";
+        const curCheck = await verifyPasswordConstantTime(curPw, auth.user.passwordHash);
+        if (!curPw || !curCheck.ok) {
+          return accountError("bad_credentials", "Email or password is wrong.", 401, origin);
+        }
+      }
+
+      const pwCheck = validateNewPassword(body.newPassword, auth.user.email);
+      if (!pwCheck.ok) {
+        return accountError("invalid_input", pwCheck.message, 400, origin);
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextHash = await hashPasswordVersioned(body.newPassword);
+      await db.prepare(
+        "UPDATE users SET password_hash = ?, password_updated_at = ?, updated_at = ? WHERE id = ?"
+      ).bind(nextHash, nowIso, nowIso, auth.user.id).run();
+
+      // Revoke every other session for this person while keeping the current session alive.
+      await db.prepare(
+        "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL"
+      ).bind(nowIso, auth.user.id, auth.sessionId).run();
+
+      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+
+    // POST /auth/start
+    if (method === "POST" && pathname === "/auth/start") {
+      const body = await readJsonBodySafe(request);
+      if (!body) return accountError("invalid_input", "Invalid sign-in request.", 400, origin);
+
+      const provider = body.provider === "google" || body.provider === "apple" ? body.provider : "";
+      const mode = body.mode === "signin" || body.mode === "link" ? body.mode : "";
+      const returnOrigin = typeof body.returnOrigin === "string" ? body.returnOrigin.trim().replace(/\/+$/, "") : "";
+
+      if (!provider || !mode || !isAllowedAppOrigin(returnOrigin, env)) {
+        return accountError("invalid_input", "Invalid sign-in request.", 400, origin);
+      }
+
+      let linkUserId = null;
+      if (mode === "link") {
+        const auth = await authenticateBearerSession(request, db);
+        if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+        linkUserId = auth.user.id;
+      }
+
+      const avail = getProviderAvailability(env);
+      if (!avail[provider]) {
+        return accountError("provider_disabled", "That sign-in method is not available.", 400, origin);
+      }
+
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const expIso = new Date(nowMs + OAUTH_STATE_TTL_MS).toISOString();
+      const stateToken = randomBase64Url(32);
+
+      if (provider === "google") {
+        const codeVerifier = randomBase64Url(32);
+        const codeChallenge = await sha256Base64Url(codeVerifier);
+        await db.prepare(
+          "INSERT INTO oauth_states (state, provider, mode, user_id, return_origin, code_verifier, created_at, expires_at) VALUES (?, 'google', ?, ?, ?, ?, ?, ?)"
+        ).bind(stateToken, mode, linkUserId, returnOrigin, codeVerifier, nowIso, expIso).run();
+
+        const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+        authUrl.searchParams.set("client_id", String(env.GOOGLE_CLIENT_ID));
+        authUrl.searchParams.set("redirect_uri", reqUrl.origin + "/auth/google/callback");
+        authUrl.searchParams.set("response_type", "code");
+        authUrl.searchParams.set("scope", "openid email");
+        authUrl.searchParams.set("state", stateToken);
+        authUrl.searchParams.set("code_challenge", codeChallenge);
+        authUrl.searchParams.set("code_challenge_method", "S256");
+        authUrl.searchParams.set("prompt", "select_account");
+        return jsonResponse({ url: authUrl.toString() }, 200, origin);
+      }
+
+      // Apple Sign-In (form_post)
+      const appleNonce = randomBase64Url(24);
+      await db.prepare(
+        "INSERT INTO oauth_states (state, provider, mode, user_id, return_origin, code_verifier, created_at, expires_at) VALUES (?, 'apple', ?, ?, ?, ?, ?, ?)"
+      ).bind(stateToken, mode, linkUserId, returnOrigin, appleNonce, nowIso, expIso).run();
+
+      const appleUrl = new URL("https://appleid.apple.com/auth/authorize");
+      appleUrl.searchParams.set("client_id", String(env.APPLE_SERVICES_ID));
+      appleUrl.searchParams.set("redirect_uri", reqUrl.origin + "/auth/apple/callback");
+      appleUrl.searchParams.set("response_type", "code id_token");
+      appleUrl.searchParams.set("response_mode", "form_post");
+      appleUrl.searchParams.set("scope", "email");
+      appleUrl.searchParams.set("state", stateToken);
+      appleUrl.searchParams.set("nonce", appleNonce);
+      return jsonResponse({ url: appleUrl.toString() }, 200, origin);
+    }
+
+    // POST /auth/handoff
+    if (method === "POST" && pathname === "/auth/handoff") {
+      const body = await readJsonBodySafe(request);
+      const code = body && typeof body.code === "string" ? body.code.trim() : "";
+      if (!code || !/^[A-Za-z0-9_-]{20,128}$/.test(code)) {
+        return accountError("invalid_input", "Sign-in code is invalid or expired.", 400, origin);
+      }
+      const row = await db.prepare(
+        "SELECT code, user_id, expires_at, used_at FROM handoff_codes WHERE code = ?"
+      ).bind(code).first();
+      if (!row) {
+        return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
+      }
+      // Single use, deleted immediately on use.
+      await db.prepare("DELETE FROM handoff_codes WHERE code = ?").bind(code).run();
+
+      const nowMs = Date.now();
+      const expMs = Date.parse(row.expires_at);
+      if (row.used_at !== null && row.used_at !== undefined) {
+        return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
+      }
+      if (Number.isNaN(expMs) || expMs <= nowMs) {
+        return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
+      }
+
+      const userRow = await db.prepare(
+        "SELECT id, email, email_proven FROM users WHERE id = ?"
+      ).bind(row.user_id).first();
+      if (!userRow) {
+        return accountError("unauthenticated", "Account not found.", 401, origin);
+      }
+
+      const sess = await issueSessionForUser(db, userRow.id, nowMs);
+      return jsonResponse({
+        token: sess.token,
+        expiresAt: sess.expiresAt,
+        user: {
+          id: userRow.id,
+          email: userRow.email,
+          emailProven: Number(userRow.email_proven) === 1
+        }
+      }, 200, origin);
+    }
+
+    // POST /auth/logout (authenticated)
+    if (method === "POST" && pathname === "/auth/logout") {
+      const auth = await authenticateBearerSession(request, db);
+      if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+      const nowIso = new Date().toISOString();
+      await db.prepare("UPDATE sessions SET revoked_at = ? WHERE id = ?").bind(nowIso, auth.sessionId).run();
+      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+
+    // GET /account (authenticated)
+    if (method === "GET" && pathname === "/account") {
+      const auth = await authenticateBearerSession(request, db);
+      if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+
+      const identRes = await db.prepare(
+        "SELECT provider, provider_email, created_at FROM identities WHERE user_id = ? ORDER BY created_at ASC"
+      ).bind(auth.user.id).all();
+      const identRows = identRes && Array.isArray(identRes.results) ? identRes.results : [];
+      const identities = identRows.map((r) => ({
+        provider: r.provider,
+        email: r.provider_email || null,
+        linkedAt: r.created_at
+      }));
+
+      const snapRow = await db.prepare(
+        "SELECT revision, taken_at, session_count, bytes, updated_at FROM snapshots WHERE user_id = ?"
+      ).bind(auth.user.id).first();
+
+      return jsonResponse({
+        user: {
+          id: auth.user.id,
+          email: auth.user.email,
+          emailProven: auth.user.emailProven,
+          createdAt: auth.user.createdAt
+        },
+        identities: identities,
+        hasPassword: auth.user.passwordHash !== null,
+        snapshot: snapRow ? {
+          revision: Number(snapRow.revision),
+          takenAt: snapRow.taken_at,
+          sessionCount: Number(snapRow.session_count),
+          bytes: Number(snapRow.bytes),
+          updatedAt: snapRow.updated_at
+        } : null
+      }, 200, origin);
+    }
+
+    // POST /account/unlink (authenticated)
+    if (method === "POST" && pathname === "/account/unlink") {
+      const auth = await authenticateBearerSession(request, db);
+      if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+
+      const body = await readJsonBodySafe(request);
+      const provider = body && typeof body.provider === "string" ? body.provider.trim().toLowerCase() : "";
+      if (provider !== "google" && provider !== "apple" && provider !== "password") {
+        return accountError("invalid_input", "Invalid sign-in method.", 400, origin);
+      }
+
+      const identRes = await db.prepare(
+        "SELECT id, provider FROM identities WHERE user_id = ?"
+      ).bind(auth.user.id).all();
+      const identRows = identRes && Array.isArray(identRes.results) ? identRes.results : [];
+      const hasPassword = auth.user.passwordHash !== null;
+      const totalCredentials = (hasPassword ? 1 : 0) + identRows.length;
+
+      if (provider === "password") {
+        if (!hasPassword) return accountError("invalid_input", "No password is set on this account.", 400, origin);
+        if (totalCredentials <= 1) {
+          return accountError("last_credential", "That is the only way you can sign in.", 400, origin);
+        }
+        await db.prepare(
+          "UPDATE users SET password_hash = NULL, password_updated_at = NULL, updated_at = ? WHERE id = ?"
+        ).bind(new Date().toISOString(), auth.user.id).run();
+        return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      }
+
+      const targetIdent = identRows.find((r) => r.provider === provider);
+      if (!targetIdent) {
+        return accountError("invalid_input", "That sign-in method is not connected.", 400, origin);
+      }
+      if (totalCredentials <= 1) {
+        return accountError("last_credential", "That is the only way you can sign in.", 400, origin);
+      }
+      await db.prepare("DELETE FROM identities WHERE id = ? AND user_id = ?").bind(targetIdent.id, auth.user.id).run();
+      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+
+    // POST /account/delete (authenticated)
+    if (method === "POST" && pathname === "/account/delete") {
+      const auth = await authenticateBearerSession(request, db);
+      if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+
+      const body = await readJsonBodySafe(request);
+      if (!body) return accountError("invalid_input", "Confirmation is required.", 400, origin);
+
+      if (auth.user.passwordHash !== null) {
+        const pw = typeof body.password === "string" ? body.password : "";
+        const verifyRes = await verifyPasswordConstantTime(pw, auth.user.passwordHash);
+        if (!pw || !verifyRes.ok) {
+          return accountError("bad_credentials", "Email or password is wrong.", 401, origin);
+        }
+      } else {
+        if (body.confirm !== "DELETE") {
+          return accountError("invalid_input", "Type DELETE to confirm.", 400, origin);
+        }
+      }
+
+      const uid = auth.user.id;
+      await db.prepare("DELETE FROM snapshots WHERE user_id = ?").bind(uid).run();
+      await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(uid).run();
+      await db.prepare("DELETE FROM identities WHERE user_id = ?").bind(uid).run();
+      await db.prepare("DELETE FROM oauth_states WHERE user_id = ?").bind(uid).run();
+      await db.prepare("DELETE FROM handoff_codes WHERE user_id = ?").bind(uid).run();
+      await db.prepare("DELETE FROM users WHERE id = ?").bind(uid).run();
+
+      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+
+    // POST /sync/push (authenticated)
+    if (method === "POST" && pathname === "/sync/push") {
+      const auth = await authenticateBearerSession(request, db);
+      if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+
+      let rawBody = "";
+      try {
+        rawBody = await request.text();
+      } catch (e) {
+        return accountError("invalid_input", "Invalid sync payload.", 400, origin);
+      }
+
+      const rawBodyBytes = UTF8_ENC.encode(rawBody).byteLength;
+      if (rawBodyBytes > MAX_SNAPSHOT_BYTES + 4096) {
+        return accountError(
+          "too_large",
+          "This phone's log is too big to upload in one piece. Your training is safe on this phone.",
+          400,
+          origin
+        );
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(rawBody);
+      } catch (e) {
+        return accountError("invalid_input", "Invalid JSON payload.", 400, origin);
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return accountError("invalid_input", "Invalid sync envelope.", 400, origin);
+      }
+      if (parsed.syncVersion !== 1) {
+        return accountError("invalid_input", "Unsupported sync version.", 400, origin);
+      }
+      const baseRevision = parsed.baseRevision === null || parsed.baseRevision === undefined
+        ? 0
+        : parsed.baseRevision;
+      if (!Number.isInteger(baseRevision) || baseRevision < 0) {
+        return accountError("invalid_input", "Invalid baseRevision.", 400, origin);
+      }
+
+      const snap = parsed.snapshot;
+      if (!snap || typeof snap !== "object" || Array.isArray(snap)) {
+        return accountError("invalid_input", "Missing snapshot object.", 400, origin);
+      }
+      if (!snap.state || typeof snap.state !== "object" || Array.isArray(snap.state)) {
+        return accountError("invalid_input", "Missing snapshot.state object.", 400, origin);
+      }
+      if (typeof snap.stateVersion !== "number" || !Number.isFinite(snap.stateVersion) || snap.stateVersion > 8 || snap.stateVersion < 1) {
+        return accountError("invalid_input", "Unsupported snapshot stateVersion.", 400, origin);
+      }
+      if (typeof snap.takenAt !== "string" || !snap.takenAt.trim() || Number.isNaN(Date.parse(snap.takenAt))) {
+        return accountError("invalid_input", "Invalid snapshot takenAt timestamp.", 400, origin);
+      }
+      const appVersion = typeof snap.appVersion === "string" ? clampText(snap.appVersion.trim(), 40) : "";
+      const sessionCount = (typeof snap.sessionCount === "number" && Number.isFinite(snap.sessionCount) && snap.sessionCount >= 0)
+        ? Math.floor(snap.sessionCount)
+        : 0;
+
+      const rawSnapshotText = extractTopLevelJsonPropertyRaw(rawBody, "snapshot");
+      if (!rawSnapshotText) {
+        return accountError("invalid_input", "Malformed snapshot payload.", 400, origin);
+      }
+      const snapshotBytes = UTF8_ENC.encode(rawSnapshotText).byteLength;
+      if (snapshotBytes > MAX_SNAPSHOT_BYTES) {
+        return accountError(
+          "too_large",
+          "This phone's log is too big to upload in one piece. Your training is safe on this phone.",
+          400,
+          origin
+        );
+      }
+
+      const currentRow = await db.prepare(
+        "SELECT revision, taken_at, session_count, updated_at FROM snapshots WHERE user_id = ?"
+      ).bind(auth.user.id).first();
+      const storedRevision = currentRow ? Number(currentRow.revision) : 0;
+
+      if (baseRevision !== storedRevision) {
+        return accountError(
+          "conflict",
+          "Your account has a different revision.",
+          409,
+          origin,
+          {
+            server: currentRow ? {
+              revision: Number(currentRow.revision),
+              takenAt: currentRow.taken_at,
+              sessionCount: Number(currentRow.session_count),
+              updatedAt: currentRow.updated_at
+            } : null
+          }
+        );
+      }
+
+      const nextRevision = storedRevision + 1;
+      const nowIso = new Date().toISOString();
+      const takenAtClean = snap.takenAt.trim();
+
+      let writeRes;
+      if (currentRow) {
+        writeRes = await db.prepare(
+          "UPDATE snapshots SET revision = ?, payload = ?, taken_at = ?, app_version = ?, session_count = ?, bytes = ?, updated_at = ? WHERE user_id = ? AND revision = ?"
+        ).bind(nextRevision, rawSnapshotText, takenAtClean, appVersion, sessionCount, snapshotBytes, nowIso, auth.user.id, storedRevision).run();
+      } else {
+        writeRes = await db.prepare(
+          "INSERT OR IGNORE INTO snapshots (user_id, revision, payload, taken_at, app_version, session_count, bytes, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        ).bind(auth.user.id, nextRevision, rawSnapshotText, takenAtClean, appVersion, sessionCount, snapshotBytes, nowIso).run();
+      }
+      if (writeRes && writeRes.meta && writeRes.meta.changes === 0) {
+        const latestRow = await db.prepare(
+          "SELECT revision, taken_at, session_count, updated_at FROM snapshots WHERE user_id = ?"
+        ).bind(auth.user.id).first();
+        return accountError(
+          "conflict",
+          "Your account has a different revision.",
+          409,
+          origin,
+          {
+            server: latestRow ? {
+              revision: Number(latestRow.revision),
+              takenAt: latestRow.taken_at,
+              sessionCount: Number(latestRow.session_count),
+              updatedAt: latestRow.updated_at
+            } : null
+          }
+        );
+      }
+
+      return jsonResponse({
+        revision: nextRevision,
+        takenAt: takenAtClean,
+        updatedAt: nowIso
+      }, 200, origin);
+    }
+
+    // GET /sync/pull (authenticated)
+    if (method === "GET" && pathname === "/sync/pull") {
+      const auth = await authenticateBearerSession(request, db);
+      if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+
+      const row = await db.prepare(
+        "SELECT revision, payload, taken_at, updated_at FROM snapshots WHERE user_id = ?"
+      ).bind(auth.user.id).first();
+      if (!row) {
+        return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      }
+
+      const headers = Object.assign(
+        { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+        corsHeaders(origin)
+      );
+      const rawResponse =
+        '{"revision":' + Number(row.revision) +
+        ',"takenAt":' + JSON.stringify(row.taken_at) +
+        ',"updatedAt":' + JSON.stringify(row.updated_at) +
+        ',"snapshot":' + row.payload + '}';
+      return new Response(rawResponse, { status: 200, headers: headers });
+    }
+
+    return accountError("invalid_input", "Not found.", 404, origin);
+  } catch (err) {
+    console.error("account_sync_error", err && err.message ? err.message : String(err));
+    return accountError("server_error", "Account service is temporarily unavailable.", 500, origin);
+  }
+}
+
 export default {
   async fetch(request, env) {
+    const reqUrl = new URL(request.url);
+    const pathname = reqUrl.pathname;
     const origin = request.headers.get("Origin") || "";
-    const allowed = ORIGIN_RE.test(origin);
+    const allowed = isAllowedAppOrigin(origin, env);
 
     // Authenticated read path for the scheduled error check, ahead of the browser-origin guard.
-    if (request.method === "GET" && new URL(request.url).pathname === "/errors") {
+    if (request.method === "GET" && pathname === "/errors") {
       return await handleErrorsRead(request, env);
+    }
+
+    // Top-level OAuth provider callbacks arrive from Google / Apple navigation and validate return_origin via oauth_states.
+    if (request.method === "GET" && pathname === "/auth/google/callback") {
+      return await handleGoogleCallback(request, env, reqUrl);
+    }
+    if (request.method === "POST" && pathname === "/auth/apple/callback") {
+      return await handleAppleCallback(request, env, reqUrl);
     }
 
     if (request.method === "OPTIONS") {
@@ -6599,15 +7994,19 @@ export default {
     if (!allowed) {
       return jsonResponse({ error: "origin_not_allowed" }, 403, null);
     }
+
+    if (pathname.startsWith("/auth/") || pathname === "/account" || pathname.startsWith("/account/") || pathname.startsWith("/sync/")) {
+      return await handleAccountAndSyncRoute(request, env, reqUrl, origin);
+    }
+
     if (request.method === "GET") {
-      const reqUrl = new URL(request.url);
-      if (reqUrl.pathname === "/media") {
+      if (pathname === "/media") {
         const qId = reqUrl.searchParams.get("id") || "";
         const qName = reqUrl.searchParams.get("name") || reqUrl.searchParams.get("q") || "";
         const match = lookupVerifiedExerciseMedia(qId, qName);
         return jsonResponse({ ok: true, match: match }, 200, origin);
       }
-      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.11.10", model: MODELS[0] }, 200, origin);
+      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.12.0", model: MODELS[0] }, 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405, origin);

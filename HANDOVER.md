@@ -1,33 +1,169 @@
-# Atlas `1.11.10` Handover
+# Atlas 1.12.0 — Handover (`Accounts, Sign-In and Server Sync` + `1.12.0 Addendum`)
 
-## Version & Integrity Pins
+## 1. Build artifacts & release pins
 
-| File | Pin / Field | Value |
-| --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.11.10` |
-| `index.html` | `WHATS_NEW[0].version` | `"1.11.10"` |
-| `index.html` | Byte size | `1805842` bytes |
-| `index.html` | SHA-256 | `aab5f50652f1a78aa54f621f6119ac88a5e0a02aaf2a23e8db8cca7f367ecdb4` |
-| `coach-shell.swift` | SHA-256 (locked, untouched) | `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd` (`27,313` bytes) |
-| `worker/worker.js` | Comment header & `service: "ppl-coach", version` | `1.11.10` |
-| `.github/workflows/ios.yml` | `APP_VERSION` / `BUILD_NUMBER` / `EXPECTED` | `'1.11.10'` / `'78'` / `aab5f50652f1a78aa54f621f6119ac88a5e0a02aaf2a23e8db8cca7f367ecdb4` |
-| `widget/Info.plist` | `CFBundleShortVersionString` / `CFBundleVersion` | `1.11.10` / `78` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `"1.11.10"` / `71` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `'1.11.10'` / `'71'` |
+| Artifact / Pin | Value |
+| --- | --- |
+| App & Worker version | `1.12.0` |
+| `index.html` size | `1,916,416` bytes |
+| `index.html` SHA-256 | `6309379b6a916857f0b2cf9d185a5ced025acc0fc02c9369a136d35966017d96` |
+| `worker/worker.js` size | `308,139` bytes |
+| `worker/worker.js` SHA-256 | `15dadcd56dee205ac101d68f55028dc26308e0efadc04ea716e6c48c1ec9398f` |
+| `worker/migrations/0001_accounts_sync.sql` | `1,877` bytes (`7` tables + `5` indexes) |
+| `privacy.html` | `3,968` bytes |
+| `coach-shell.swift` (untouched) | `27,313` bytes (`eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd`) |
+| iOS `.github/workflows/ios.yml` & `widget/Info.plist` | `APP_VERSION: '1.12.0'`, `BUILD_NUMBER: '79'` |
+| Android `android/app/build.gradle` & `.github/workflows/android.yml` | `versionName "1.12.0"`, `versionCode 72` |
+| Automated QA suite (`qa/`) | `22` spec files, `155` unique checks (`[1]`–`[148]` + `[S1]`–`[S7]`) |
 
-## Summary of `1.11.10` Changes
+## 2. Cloudflare D1 binding, Worker secrets & OAuth redirect URIs
 
-1. **Coach Typed-Question Fix, Call-Site Verification & Send Resilience (`index.html`, `qa/tests/v11110.spec.js` `[127]`)**:
-   - Replaced the undefined `addThousandsCommas(formatCleanNumber(volRounded))` call in `formatSnapshotBestSetSummary` with the existing `formatCleanWithCommas(volRounded)` helper (and replaced the latent undefined `formatMMSS(cdSec)` call in `cancel-cardio-confirm` with `formatCardioLiveClock(cdSec)` so every helper call site across `index.html` resolves cleanly), keeping the `best set today` snapshot summary shape intact (`S3 1,022.5 lb x 12 (heaviest load 1,022.5 lb, set volume 12,270 lb)`).
-   - Wrapped `coachSend` in a synchronous `try/catch` and unified asynchronous `settleCoachSend` handler so any exception in payload construction or network/server failure clears `coachBusy = false`, removes `.coach-typing`, replaces it with a single plain error coach bubble (`"The message could not be sent. Try again."`), and re-enables `#coach-send` so subsequent messages send immediately without reloading.
-2. **Exercise Card Setup Note Auto-Commit & Storage Failure Guard (`index.html`, `qa/tests/v11110.spec.js` `[128]`)**:
-   - Added `commitExerciseNote` and wired `#note-inp-<variantId>` to commit on `focusout` (`blur`), on `Enter`, on the `Save` button, and when closing via the `Note` pill, persisting `state.exerciseNotes` across reloads without silently discarding typed notes.
-   - Guarded storage failures (`!saveState()`) so an uncommittable note never looks committed: `.note-editor` remains open with the user's typed text intact and renders an inline `role="alert"` status line (`"Note could not be saved — device storage is full."`).
-3. **Unified Statistics `VOLUME LIFTED`, `Avg`, and `Best` Path (`index.html`, `qa/tests/v11110.spec.js` `[129]`)**:
-   - Removed the premature integer-kilogram `Math.round(totalTonnage / filtered.length)` in `computeAnalytics` and routed `VOLUME LIFTED`, `Avg`, and `Best` in `renderStatsView` through the single `formatSessionTonnage` conversion and rounding path (`kgVolumeToUnitDisplayNum` -> `formatCleanWithCommas`), guaranteeing character-for-character equality on single-session logs (`12,270 lb` in American, `5,565.6 kg` in Metric) and exact multi-session means in both unit systems.
+### Exact D1 binding name
+- **`DB`** — Bind your Cloudflare D1 database to the `ppl-coach` Worker under the variable name **`DB`**.
 
-## Gate Suite (`136` Checks Across `21` Spec Files)
+### Database migration (`worker/migrations/0001_accounts_sync.sql`)
+Apply the schema migration before routing traffic to `1.12.0`:
 
-- Numbered checks `[1]` through `[129]` plus standing surface checks `[S1]` through `[S7]` (`136` total).
-- Run per file from `qa/` against `http://127.0.0.1:8811`:
-  `cd qa && npx playwright test tests/v11110.spec.js tests/v1119.spec.js tests/v1118.spec.js tests/v1117.spec.js tests/v1106.spec.js --reporter=list`
+```bash
+wrangler d1 migrations apply <your-d1-database-name> --remote
+```
+
+Full schema (`worker/migrations/0001_accounts_sync.sql`):
+
+```sql
+-- Atlas 1.12.0 — Accounts, Sign-In and Server Sync (Cloudflare D1 / SQLite)
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  email_proven INTEGER NOT NULL DEFAULT 0,
+  password_hash TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS identities (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL CHECK (provider IN ('google', 'apple')),
+  provider_sub TEXT NOT NULL,
+  provider_email TEXT,
+  email_verified INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  UNIQUE (provider, provider_sub)
+);
+
+CREATE INDEX IF NOT EXISTS idx_identities_user_id ON identities(user_id);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS snapshots (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  revision INTEGER NOT NULL,
+  taken_at TEXT NOT NULL,
+  app_version TEXT NOT NULL,
+  state_version INTEGER NOT NULL,
+  session_count INTEGER NOT NULL,
+  bytes INTEGER NOT NULL,
+  payload TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS oauth_states (
+  state TEXT PRIMARY KEY,
+  provider TEXT NOT NULL CHECK (provider IN ('google', 'apple')),
+  mode TEXT NOT NULL CHECK (mode IN ('signin', 'link')),
+  link_user_id TEXT,
+  code_verifier TEXT NOT NULL,
+  return_origin TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_oauth_states_expires_at ON oauth_states(expires_at);
+
+CREATE TABLE IF NOT EXISTS handoff_codes (
+  code TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_handoff_codes_expires_at ON handoff_codes(expires_at);
+
+CREATE TABLE IF NOT EXISTS auth_throttle (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  window_end INTEGER NOT NULL
+);
+```
+
+### Exact Worker bindings & secrets
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `DB` | D1 database | Yes | Stores `users`, `identities`, `sessions`, `snapshots`, `oauth_states`, `handoff_codes`, and `auth_throttle`. |
+| `GEMINI_API_KEY` | Secret | Yes | Existing Gemini API key for Atlas Coach and photo identification. |
+| `ERRORS` | KV namespace | Yes | Existing KV namespace for 30-day scrubbed error reports and daily coach caps. |
+| `ERRORS_READ_KEY` (or `ERRORS_READ_TOKEN`) | Secret / text | Yes | Existing secret for `GET /errors` (`x-atlas-errors-key`). |
+| `GOOGLE_CLIENT_ID` | Secret | For Google Sign-In | Google OAuth 2.0 Web Client ID. |
+| `GOOGLE_CLIENT_SECRET` | Secret | For Google Sign-In | Google OAuth 2.0 Web Client Secret. |
+| `APPLE_SERVICES_ID` | Secret | Optional (gated) | Apple Services ID (`client_id`). `apple` in `GET /auth/providers` stays `false` and `Continue with Apple` stays completely hidden until all four `APPLE_*` secrets are set. |
+| `APPLE_TEAM_ID` | Secret | Optional (gated) | 10-character Apple Developer Team ID (`iss` in client-secret JWT). |
+| `APPLE_KEY_ID` | Secret | Optional (gated) | Apple Sign-In private key ID (`kid`). |
+| `APPLE_PRIVATE_KEY` | Secret | Optional (gated) | PKCS#8 PEM (`-----BEGIN PRIVATE KEY-----...`) ES256 private key. |
+
+### OAuth redirect URIs to register
+- **Google Cloud Console** (Authorized redirect URI): `https://ppl-coach.ahmedkassab2009.workers.dev/auth/google/callback`
+- **Apple Developer Portal** (Services ID Return URL, when Apple Sign-In is enabled): `https://ppl-coach.ahmedkassab2009.workers.dev/auth/apple/callback`
+
+## 3. Files changed and added
+
+- **`index.html`** (`1,916,416` bytes, single-file ES5 app, zero external dependencies):
+  - Bumped `<meta id="meta-app-version">` to `1.12.0` and prepended the verbatim `1.12.0` `WHATS_NEW` `features` entry.
+  - Kept `ppl_ab_recomp_state_v8` (version `8`), metric canonical units, `.JSON` export shape, and the 5-slot `atlas_snap_1..5` + `atlas_snap_index` device snapshot ring untouched. With no account, zero requests are made to `/auth/*`, `/account*`, or `/sync/*`.
+  - Added separate account persistence under `ppl_ab_recomp_account_v1` (absent when signed out, never embedded in `ppl_ab_recomp_state_v8` or `.JSON` exports, ignored on `.JSON` restore, and cleared locally on `Reset All` without deleting the server account).
+  - Added the `Atlas Account` top row in `Settings` (with all seven live status subtitles) and the `Settings > Atlas Account` (`Sync` / `Atlas Account`) screen covering signed-out explainer, `Create account`, `Sign in`, `Continue with Google`, gated `Continue with Apple`, signed-in `Last synced` + `In your account` (`{N} sessions • {M} exercise entries • {K} KB`) + `Sync now` + `Sign out`, `Ways to sign in` (`Set a password` / `Change password`, `Connect` / `Unlink`), and `Your data` (verbatim privacy note, `/privacy.html` link, and `Delete account` confirmation modal), plus the home footer `/privacy.html` link.
+  - Implemented single-snapshot optimistic-concurrency sync (`20` s debounce / `60` s minimum auto-push interval, immediate push on `commitSessionLog` and before `Sign out`, `visibilitychange` / `pagehide` `keepalive` push when `<= 60` KB, `"before first sync"` and `"before account sync"` Backup Vault snapshots, open-workout pull hold & release, `This phone has newer training` conflict dialog, restored `.JSON` backup prompt while signed in, `5`-failure offline banner, and `1.9` MB size notice).
+  - **Addendum A**: In onboarding step 5 (`Change` → programme chooser), choosing a programme whose schedule day count differs from the `weeklyGoal` chosen on step 2 no longer silently overwrites `weeklyGoal` or closes onboarding; it opens a centered confirmation card (`onboard-days-confirm`) naming both day counts so the user can either adopt the programme's schedule or keep their step 2 day count and return to the chooser. Choosing a programme whose day count matches applies immediately and closes onboarding without an extra prompt.
+- **`worker/worker.js`** (`308,139` bytes, single-file ES module Worker, zero external dependencies, no build step):
+  - Bumped Worker `VERSION` to `1.12.0` and added `Authorization` to `Access-Control-Allow-Headers` with strict `Origin` allowlisting (`https://ppl-recomp.pages.dev` and `https://*.ppl-recomp.pages.dev`) and `Vary: Origin`.
+  - Implemented WebCrypto PBKDF2-HMAC-SHA256 (`v1.pbkdf2-sha256.100000.<salt>.<hash>`, 16-byte salt, 100,000 iterations, automatic `< 100,000` rehash on login, request-scoped dummy PBKDF2 verify for timing parity, constant-time byte comparison), 32-byte random Bearer session tokens stored only as SHA-256 base64url in `sessions.token_hash` (90-day expiry, rolling renewal within 30 days), and password-change session revocation.
+  - Implemented `/auth/providers`, `/auth/signup`, `/auth/login`, `/auth/logout`, `/auth/password`, `/auth/start` (PKCE `S256`), `/auth/google/callback`, `/auth/apple/callback` (ES256 client-secret JWT + RS256 Apple JWKS verification), `/auth/handoff` (60-second single-use code), `/account`, `/account/unlink` (`last_credential` guard), `/account/delete`, `/sync/push` (byte-for-byte raw `snapshot` JSON substring extraction without re-serializing `state`, `1,900,000`-byte cap, `409 conflict`), `/sync/pull`, and SHA-256-hashed `auth_throttle` rate limits (`5`/hr IP signup, `10`/hr email failed login, `30`/hr IP failed login).
+- **`worker/migrations/0001_accounts_sync.sql`** (new): D1 SQLite schema defining `users`, `identities`, `sessions`, `snapshots`, `oauth_states`, `handoff_codes`, `auth_throttle`, and their indexes.
+- **`privacy.html`** (new): Public static privacy policy page at the site root containing the verbatim privacy note and matching Atlas dark glass typography.
+- **`qa/tests/helpers/d1-sqlite.js`** (new): Zero-dependency in-memory Cloudflare D1 SQLite adapter for automated tests (`node:sqlite` on Node 22+ with automatic `python3` `sqlite3` stdio fallback on Node 18/20).
+- **`qa/tests/v1120.spec.js`** (new): `19` Playwright checks (`[130]`–`[148]`) testing all 17 Section 17 accounts, sync, OAuth/PKCE, linking, Apple gating, deletion, offline/size limits, rate limits, security boundaries, and `390`/`375`/`320` px layout/tap-target/font-size requirements against the real `worker/worker.js` + SQLite D1 adapter, plus `[147]` & `[148]` for Addendum A onboarding day-count mismatch and match flows.
+- **`qa/tests/v1119.spec.js`** (modified — **Addendum B test-only fixes**, zero app behaviour change):
+  - `[125]`: Seeds `atlas_snap_index` with `{ next: 1, lastAppVersion, slots: [] }` alongside clearing `atlas_snap_1..5` so `reloadAndClearSplash` does not trigger an automatic `"before an upgrade"` snapshot, and verifies agreement between the Settings menu `Backup Vault` row subtitle and `#vault-last-backup-row strong` across `Never`, manual snapshot, pre-reset snapshot, delete-all, and `.JSON` export.
+  - `[126]`: Measures set-row vertical offset relative to its enclosing `.exercise-card` (`row.top - exCard.top`) alongside `.brand-card` and `.brand-stats` heights across the 10×100 ms first-tick samples and second tick at `390`, `375`, and `320` px, decoupling the header height check from `#app-shell`'s scroll-container mode switch on the first tick.
+- **`qa/tests/v1106.spec.js`** (modified): Updated `[61]` for the `1.12.0` top `WHATS_NEW` entry; `[74]` remains byte-identical to baseline.
+- **`qa/global-setup.js` & `qa/tests/surfaces.spec.js`** (modified): Added `'account'` / `'page:settings:account'` to `SETTINGS_PAGES` and `[S4]`.
+- **`.github/workflows/ios.yml`, `widget/Info.plist`, `android/app/build.gradle`, `.github/workflows/android.yml`, `README.md`, `worker/README.md`** (modified): Updated release version to `1.12.0`, iOS build number to `79` (with updated `EXPECTED` `index.html` SHA-256 and `www/privacy.html` copy), Android `versionCode` to `72`, and Worker/repo documentation.
+
+## 4. Design & operational notes
+
+- **Password hashing cost on Cloudflare Workers**: `100,000` PBKDF2-HMAC-SHA256 iterations via WebCrypto (`crypto.subtle.deriveBits`) runs cleanly inside Workers CPU limits (~15–30 ms per request). Dummy verification material for timing-safe unknown-user logins is initialized lazily inside request scope (zero top-level `crypto.getRandomValues` calls at module evaluation time, matching `workerd`'s global scope rules).
+- **Zero-mutation snapshot storage**: `/sync/push` locates the exact `snapshot` JSON object span in the raw UTF-8 request body and stores that verbatim JSON substring in `snapshots.payload` without re-serializing `snapshot.state`, guaranteeing byte-for-byte round-trip fidelity on `/sync/pull`.
+
+## 5. Verification summary
+
+- End-to-end Worker + SQLite D1 + Two-Phone Live VM Runtime + Addendum A Onboarding VM Runtime suite (`audit_1120.mjs`): **100% passed**.
+- Static web-app validator (`check_web_app.py --previous`): **0 errors**, **0 `REMOVED_FEATURE`** regressions, **0 unresolved function identifiers** across all inline `<script>` blocks.
+- QA suite syntax & integrity check: all **22** `.spec.js` files and helpers pass `node --input-type=module --check`, **155** unique test IDs (`[1]`–`[148]` + `[S1]`–`[S7]`), `[74]` in `v1106.spec.js` verified byte-identical to baseline, `coach-shell.swift` verified byte-identical (`27,313` bytes), and zero control bytes in any text file.
+
+## 6. Found, not fixed
+
+- None.
+
+## 7. Unfinished items
+
+- None. All `1.12.0` specification items and `1.12.0` addendum items (Part A & Part B) are complete and ready to deploy.

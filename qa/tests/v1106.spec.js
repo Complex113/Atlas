@@ -339,15 +339,13 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.10',
+    version: '1.12.0',
     groups: [
       {
-        key: 'fixes',
-        label: 'Bug fixes',
+        key: 'features',
+        label: 'Features',
         items: [
-          'Fixed a missing number-formatting helper in the coach snapshot builder and hardened message sending so asking Atlas a typed question after logging a set always completes cleanly or shows a plain retry message without locking the Send button.',
-          'Typing an exercise setup note now saves automatically when you leave the field or press Enter as well as when you tap Save, and keeps your typed text open with a clear notice if device storage cannot save it.',
-          'Unified the Statistics Volume Lifted total, session average, and best-session figures onto one unit conversion and rounding path so single-session averages match total volume identically in both pounds and kilograms.',
+          'Atlas accounts are here. Create an account with an email and a password, or with Google, and your training is copied to your account so you can get it back on a new phone. Without an account nothing changes: your training stays on this phone, exactly as before.',
         ],
       },
     ],

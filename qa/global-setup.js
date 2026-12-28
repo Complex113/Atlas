@@ -10,7 +10,7 @@ const OUT_DIR = path.join(process.cwd(), 'coverage');
 const OUT_FILE = path.join(OUT_DIR, 'universe.json');
 
 const TOOLS_PAGES = ['stats', 'plate', 'orm', 'intervals', 'pace', 'hrzones', 'profile'];
-const SETTINGS_PAGES = ['appearance', 'training', 'coach', 'features', 'feedback', 'vault', 'whatsnew'];
+const SETTINGS_PAGES = ['account', 'appearance', 'training', 'coach', 'features', 'feedback', 'vault', 'whatsnew'];
 
 export default async function globalSetup() {
   const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});

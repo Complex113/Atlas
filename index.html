@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.11.10" />
+  <meta id="meta-app-version" name="app-version" content="1.12.0" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4623,6 +4623,161 @@
         grid-column: 1 / -1;
       }
     }
+
+      /* Atlas 1.12.0 — Accounts, Sign-In, Server Sync & Privacy Links */
+      .account-status-banner {
+        padding: 11px 13px;
+        border-radius: 15px;
+        font-size: 12.5px;
+        line-height: 1.48;
+        color: #f1f5f9;
+        background: rgba(var(--accent-rgb), 0.13);
+        border: 1px solid rgba(var(--accent-rgb), 0.34);
+      }
+      .account-status-banner.is-warn {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(245, 158, 11, 0.38);
+        color: #fde68a;
+      }
+      .account-status-banner.is-error {
+        background: rgba(244, 63, 94, 0.14);
+        border-color: rgba(244, 63, 94, 0.40);
+        color: #fecdd3;
+      }
+      .account-btn-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .account-cta-btn {
+        width: 100%;
+        min-height: 46px;
+        padding: 0 16px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        text-align: center;
+      }
+      .account-danger-btn {
+        background: rgba(244, 63, 94, 0.16);
+        border: 1px solid rgba(244, 63, 94, 0.44);
+        color: #fda4af;
+      }
+      .account-danger-btn:active {
+        background: rgba(244, 63, 94, 0.25);
+      }
+      .account-field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .account-field-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #cbd5e1;
+      }
+      .account-text-input {
+        width: 100%;
+        min-height: 46px;
+        padding: 0 13px;
+        border-radius: 14px;
+        font-size: 16px;
+        color: #ffffff;
+        background: rgba(15, 23, 42, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        outline: none;
+      }
+      .account-text-input:focus {
+        border-color: rgba(var(--accent-rgb), 0.65);
+        box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.18);
+      }
+      .account-helper-line {
+        font-size: 11.5px;
+        line-height: 1.45;
+        color: #94a3b8;
+      }
+      .account-error-line {
+        font-size: 12px;
+        line-height: 1.45;
+        font-weight: 700;
+        color: #fda4af;
+      }
+      .account-link-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: transparent;
+        border: 0;
+        color: var(--accent-hex);
+        font-size: 12.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        align-self: center;
+        cursor: pointer;
+      }
+      .account-kv-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        border-radius: 14px;
+      }
+      .account-way-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 11px 12px;
+        border-radius: 15px;
+      }
+      .account-way-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .account-pill-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .account-privacy-link,
+      .home-footer-privacy-link {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #cbd5e1;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .home-privacy-foot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 2px;
+      }
   </style>
 </head>
 <body data-theme="push" data-shift="false">
@@ -5215,6 +5370,9 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.12.0", date: "December 28, 2026", features: [
+          "Atlas accounts are here. Create an account with an email and a password, or with Google, and your training is copied to your account so you can get it back on a new phone. Without an account nothing changes: your training stays on this phone, exactly as before."
+        ] },
         { version: "1.11.10", date: "December 28, 2026", fixes: [
           "Fixed a missing number-formatting helper in the coach snapshot builder and hardened message sending so asking Atlas a typed question after logging a set always completes cleanly or shows a plain retry message without locking the Send button.",
           "Typing an exercise setup note now saves automatically when you leave the field or press Enter as well as when you tap Save, and keeps your typed text open with a clear notice if device storage cannot save it.",
@@ -11806,6 +11964,10 @@
       var cardioResumeBannerTick = null;
       var lastCardioDraftSaveMs = 0;
 
+      var pendingOnboardDaysConfirm = null;
+      var suppressAccountDirtyOnSave = false;
+      var inMemoryLastTrainingWriteIso = "";
+
       function saveState() {
         var candidateJson = JSON.stringify(state);
         if (safeStorageSet(STORAGE_KEY, candidateJson)) {
@@ -11814,6 +11976,12 @@
             storageFullGlobalBanner = false;
             storageFullSessionBanner = false;
             if (typeof renderStorageFullBanner === "function") renderStorageFullBanner();
+          }
+          if (!suppressAccountDirtyOnSave) {
+            inMemoryLastTrainingWriteIso = new Date().toISOString();
+            if (typeof notifyAccountTrainingStateChanged === "function") {
+              notifyAccountTrainingStateChanged(inMemoryLastTrainingWriteIso, false);
+            }
           }
           pushWidgetSnapshot();
           return true;
@@ -11836,7 +12004,7 @@
       lastCommittedStateJson = safeStorageGet(STORAGE_KEY) || JSON.stringify(state);
       var bootHadStoredLogKeys = !!(state && state.logs && typeof state.logs === "object" && Object.keys(state.logs).length > 0);
       var activeTab = "train";
-      var settingsPage = "menu"; // menu | appearance | training | coach | feedback | features | vault | whatsnew
+      var settingsPage = "menu"; // menu | account | appearance | training | coach | feedback | features | vault | whatsnew
       var toolsPage = "menu"; // menu | stats | plate | orm | intervals | pace | hrzones | profile | health
       var cardioSubView = "home"; // home | catalogue | history
       var keepCardioSubView = false;
@@ -13844,6 +14012,11 @@
       function isConfirmModalKind(kind) {
         return kind === "restore-confirm" ||
           kind === "cycle-switch-confirm" ||
+          kind === "onboard-days-confirm" ||
+          kind === "account-signout-confirm" ||
+          kind === "account-delete-confirm" ||
+          kind === "account-conflict-confirm" ||
+          kind === "account-restored-backup-confirm" ||
           kind === "edit-confirm" ||
           kind === "swap-confirm" ||
           kind === "finish-confirm" ||
@@ -13858,7 +14031,20 @@
       }
 
       function isCenteredModalKind(kind) {
-        return isConfirmModalKind(kind) || kind === "add-exercise" || kind === "photo-id" || kind === "swap" || kind === "edit-exercise" || kind === "cycle-switch" || kind === "liss-equip" || kind === "cardio-log";
+        return isConfirmModalKind(kind) || kind === "account-password-modal" || kind === "add-exercise" || kind === "photo-id" || kind === "swap" || kind === "edit-exercise" || kind === "cycle-switch" || kind === "liss-equip" || kind === "cardio-log";
+      }
+
+      function dismissOnboardDaysConfirmBackToChooser() {
+        pendingOnboardDaysConfirm = null;
+        if (onboardingOpen && onboardingDraft) {
+          onboardingFromSummary = true;
+          activeModal = "cycle-switch";
+          syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
+          renderModal();
+          syncBodyScrollLock();
+        } else {
+          closeModal();
+        }
       }
 
       function syncModalPortalModeClasses(mp, kind) {
@@ -13941,6 +14127,8 @@
         } else if (kind === "modal") {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "onboard-days-confirm") dismissOnboardDaysConfirmBackToChooser();
+          else if (activeModal === "account-conflict-confirm" && typeof deferAccountConflictDecision === "function") deferAccountConflictDecision();
           else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
           else if (activeModal === "cycle-switch-confirm") {
             var returnToOnb = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
@@ -13963,6 +14151,8 @@
         } else {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "onboard-days-confirm") dismissOnboardDaysConfirmBackToChooser();
+          else if (activeModal === "account-conflict-confirm" && typeof deferAccountConflictDecision === "function") deferAccountConflictDecision();
           else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
           else if (activeModal === "cycle-switch-confirm") {
             var returnToOnb2 = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
@@ -16756,6 +16946,9 @@
               (st.done === 0
                 ? '<div id="finish-empty-hint" class="finish-empty-hint' + (emptyFinishNudged ? " is-nudged" : "") + '">' + esc("Log at least one set above before finishing " + wk.shortTitle + ".") + '</div>'
                 : '') +
+              '<div class="home-privacy-foot">' +
+                '<a id="home-privacy-link" class="home-footer-privacy-link" href="' + esc(resolvePrivacyPageUrl()) + '">Privacy</a>' +
+              '</div>' +
             '</div>' +
           '</div>';
         if (window.__numSync) window.__numSync();
@@ -20089,8 +20282,20 @@
             }
           ];
 
+          var accountTopRow = {
+            page: "account",
+            title: "Atlas Account",
+            sub: getSettingsAccountRowSubtitle(),
+            icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
+          };
+
           host.innerHTML =
             '<div class="studio-stack">' +
+              '<div id="settings-account-top-card" class="studio-card glass-panel" style="padding:12px;">' +
+                renderGroupedMenuSectionsHTML([
+                  { label: "", rows: [accountTopRow] }
+                ], "open-settings-page") +
+              '</div>' +
               '<div class="studio-card glass-panel">' +
                 '<div>' +
                   '<span class="studio-kicker">Configuration</span>' +
@@ -20103,6 +20308,12 @@
               '</div>' +
               (appVer ? '<div class="settings-version-foot tabular">Atlas ' + esc(appVer) + '</div>' : '') +
             '</div>';
+          return;
+        }
+
+        if (settingsPage === "account") {
+          ensureProviderAvailabilityLoaded();
+          host.innerHTML = renderAtlasAccountSettingsHTML();
           return;
         }
 
@@ -22054,6 +22265,166 @@
           return;
         }
 
+        if (activeModal === "onboard-days-confirm" && pendingOnboardDaysConfirm) {
+          var odc = pendingOnboardDaysConfirm;
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Training Schedule</span>' +
+                '<h2 id="onboard-days-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + esc(odc.cycleName + " runs " + odc.cycleDays + " days a week") + '</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Go back") +
+            '</div>';
+          body.innerHTML =
+            '<div id="onboard-days-confirm-copy" class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.5;color:#e2e8f0;display:flex;flex-direction:column;gap:7px;">' +
+              '<div>You chose <strong style="color:#ffffff;">' + odc.pickedDays + ' days a week</strong>, while <strong style="color:var(--accent-hex);">' + esc(odc.cycleName) + '</strong> has a fixed <strong style="color:#ffffff;">' + odc.cycleDays + '-day</strong> schedule and cannot follow ' + odc.pickedDays + ' days a week.</div>' +
+              '<div style="font-size:11.5px;color:rgba(203,213,225,0.86);">Keep ' + esc(odc.cycleName) + '\u2019s ' + odc.cycleDays + '-day schedule, or go back and keep ' + odc.pickedDays + ' days a week?</div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-onboard-days-btn" type="button" data-action="cancel-onboard-days-confirm" class="glass-btn-neutral" style="min-height:44px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:700;">Keep ' + odc.pickedDays + ' days</button>' +
+              '<button id="confirm-onboard-days-btn" type="button" data-action="confirm-onboard-days-confirm" class="glass-btn-accent" style="min-height:44px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:800;">Use ' + odc.cycleDays + ' days</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "account-signout-confirm") {
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Atlas Account</span>' +
+                '<h2 id="account-signout-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Sign out of Atlas?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel") +
+            '</div>';
+          body.innerHTML =
+            '<div class="glass-well" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.5;color:#e2e8f0;">' +
+              'Your training stays on this phone. Signing out does not delete your account.' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="cancel-account-signout-btn" type="button" data-action="cancel-account-modal" class="glass-btn-neutral" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+              '<button id="confirm-account-signout-btn" type="button" data-action="confirm-account-signout" class="account-danger-btn" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:800;"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Signing out…' : 'Sign out') + '</button>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "account-delete-confirm") {
+          var delNeedsPw = !!(accountState && accountState.hasPassword);
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt" style="color:#fda4af;border-color:rgba(244,63,94,0.4);">Danger</span>' +
+                '<h2 id="account-delete-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Delete your Atlas account?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel") +
+            '</div>';
+          body.innerHTML =
+            '<div style="display:flex;flex-direction:column;gap:11px;">' +
+              '<div class="glass-well" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.5;color:#e2e8f0;">' +
+                'This removes the copy in your account for good. The training on this phone stays.' +
+              '</div>' +
+              (delNeedsPw
+                ? '<div class="account-field-group">' +
+                    '<label class="account-field-label" for="account-delete-password-input">Password</label>' +
+                    '<input id="account-delete-password-input" type="password" autocomplete="current-password" class="account-text-input" value="' + esc(accountModalDraft.deletePassword || "") + '" placeholder="Enter your password" />' +
+                  '</div>'
+                : '<div class="account-field-group">' +
+                    '<label class="account-field-label" for="account-delete-confirm-input">Type DELETE to confirm</label>' +
+                    '<input id="account-delete-confirm-input" type="text" autocomplete="off" autocapitalize="characters" class="account-text-input" value="' + esc(accountModalDraft.deleteWord || "") + '" placeholder="DELETE" />' +
+                  '</div>') +
+              (accountModalError ? '<div id="account-modal-error" class="account-error-line" role="alert">' + esc(accountModalError) + '</div>' : '') +
+              '<div class="grid-2">' +
+                '<button id="cancel-account-delete-btn" type="button" data-action="cancel-account-modal" class="glass-btn-neutral" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+                '<button id="confirm-account-delete-btn" type="button" data-action="confirm-account-delete" class="account-danger-btn" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:800;"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Deleting…' : 'Delete account') + '</button>' +
+              '</div>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "account-conflict-confirm" && pendingAccountConflict) {
+          var pConf = pendingAccountConflict;
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Sync Conflict</span>' +
+                '<h2 id="account-conflict-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">This phone has newer training</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Decide later") +
+            '</div>';
+          body.innerHTML =
+            '<div style="display:flex;flex-direction:column;gap:11px;">' +
+              '<div id="account-conflict-copy" class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.52;color:#e2e8f0;">' +
+                esc("This phone: " + formatAccountConflictDateTime(pConf.localTakenAt) + ". Your account: " + formatAccountConflictDateTime(pConf.serverTakenAt) + ". Which one should your account keep?") +
+              '</div>' +
+              '<div class="account-btn-stack">' +
+                '<button id="account-conflict-keep-local-btn" type="button" data-action="account-conflict-keep-local" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>Keep this phone\u2019s training</button>' +
+                '<button id="account-conflict-use-server-btn" type="button" data-action="account-conflict-use-server" class="account-cta-btn glass-btn-neutral"' + (accountBusy ? ' disabled' : '') + '>Use my account\u2019s</button>' +
+                '<button id="account-conflict-decide-later-btn" type="button" data-action="account-conflict-decide-later" class="account-cta-btn glass-pill" style="color:#cbd5e1;"' + (accountBusy ? ' disabled' : '') + '>Decide later</button>' +
+              '</div>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "account-restored-backup-confirm" && pendingRestoredBackupSyncPrompt) {
+          var prb = pendingRestoredBackupSyncPrompt;
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-alt">Atlas Account</span>' +
+                '<h2 id="account-restored-backup-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Keep restored backup?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel") +
+            '</div>';
+          body.innerHTML =
+            '<div style="display:flex;flex-direction:column;gap:11px;">' +
+              '<div id="account-restored-backup-copy" class="glass-well tabular" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.52;color:#e2e8f0;">' +
+                esc("You restored a backup from " + prb.restoredDateText + ". Your account has training from " + prb.accountDateText + ". Keep the restored backup in your account?") +
+              '</div>' +
+              '<div class="grid-2">' +
+                '<button id="cancel-restored-account-btn" type="button" data-action="account-restored-cancel" class="glass-btn-neutral" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+                '<button id="confirm-restored-account-btn" type="button" data-action="account-restored-keep" class="glass-btn-accent" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Keep in account</button>' +
+              '</div>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "account-password-modal") {
+          var pwHasExisting = !!(accountState && accountState.hasPassword);
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-shift">Ways to sign in</span>' +
+                '<h2 id="account-password-modal-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + (pwHasExisting ? "Change password" : "Set a password") + '</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel") +
+            '</div>';
+          body.innerHTML =
+            '<div style="display:flex;flex-direction:column;gap:11px;">' +
+              (pwHasExisting
+                ? '<div class="account-field-group">' +
+                    '<label class="account-field-label" for="account-current-pw-input">Current password</label>' +
+                    '<input id="account-current-pw-input" type="password" autocomplete="current-password" class="account-text-input" value="' + esc(accountModalDraft.currentPassword || "") + '" />' +
+                  '</div>'
+                : '') +
+              '<div class="account-field-group">' +
+                '<label class="account-field-label" for="account-new-pw-input">' + (pwHasExisting ? "New password" : "Password") + '</label>' +
+                '<input id="account-new-pw-input" type="password" autocomplete="new-password" class="account-text-input" value="' + esc(accountModalDraft.newPassword || "") + '" />' +
+                '<div class="account-helper-line">8 characters or more.</div>' +
+              '</div>' +
+              (accountModalError ? '<div id="account-modal-error" class="account-error-line" role="alert">' + esc(accountModalError) + '</div>' : '') +
+              '<div class="grid-2">' +
+                '<button id="cancel-account-pw-btn" type="button" data-action="cancel-account-modal" class="glass-btn-neutral" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+                '<button id="save-account-pw-btn" type="button" data-action="submit-account-password" class="glass-btn-accent" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:800;"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Saving…' : (pwHasExisting ? 'Change password' : 'Set a password')) + '</button>' +
+              '</div>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
         if (activeModal === "cycle-switch-confirm" && pendingCycleSwitch) {
           var pcs = pendingCycleSwitch;
           var liveDoneSets = getWorkoutSessionStats(getActiveWorkout().id).done;
@@ -23407,6 +23778,13 @@
         backupReminderDue = evaluateBackupReminderDue();
         pushWidgetSnapshot();
         takeSnapshot(state, "after a session");
+        var sessionFinishedIso = (committedHistoryEntry && typeof committedHistoryEntry.timestamp === "string" && committedHistoryEntry.timestamp)
+          ? committedHistoryEntry.timestamp
+          : new Date().toISOString();
+        inMemoryLastTrainingWriteIso = sessionFinishedIso;
+        if (typeof notifyAccountTrainingStateChanged === "function") {
+          notifyAccountTrainingStateChanged(sessionFinishedIso, true);
+        }
         renderAll();
         if (committedHistoryEntry) {
           evaluateCoachNotes({ triggerSource: "sessionCommit", committedEntry: committedHistoryEntry });
@@ -24516,11 +24894,12 @@
         });
       }
 
-      function applyPendingRestoreConfirm() {
+      function applyPendingRestoreConfirm(syncRestoreOpts) {
         if (!pendingRestoreConfirm) {
           closeModal();
-          return;
+          return false;
         }
+        var isSyncPull = !!(syncRestoreOpts && syncRestoreOpts.isAccountSyncPull);
         var target = pendingRestoreConfirm;
         var preRestoreRawClone = JSON.parse(JSON.stringify(state));
         state = hydrateState(target.incoming);
@@ -24528,9 +24907,19 @@
         refreshProgramOrder(getProgram(state));
         rebuildVariantMeta(state);
         state.deloadPending = false;
-        if (!saveState()) return;
+        if (isSyncPull || target.isJsonFileRestore) {
+          suppressAccountDirtyOnSave = true;
+        }
+        var savedOk = false;
+        try {
+          savedOk = saveState();
+        } finally {
+          suppressAccountDirtyOnSave = false;
+        }
+        if (!savedOk) return false;
         pendingRestoreConfirm = null;
-        var preRestoreSnap = takeSnapshot(preRestoreRawClone, "before a restore");
+        var snapReason = (syncRestoreOpts && syncRestoreOpts.snapshotReason) ? syncRestoreOpts.snapshotReason : "before a restore";
+        var preRestoreSnap = takeSnapshot(preRestoreRawClone, snapReason);
         stopRestAndClear();
         clearAllS1AutoFillLinks();
         unsavedNoteDrafts = {};
@@ -24542,14 +24931,25 @@
         cascadeCards = true;
         renderAll();
         triggerHaptic("success");
-        playChime("celebration");
-        showToast("Backup restored (" + plural(state.history.length, "session") + ")", true, {
-          durationMs: 5000,
-          actionLabel: "Undo",
-          onUndo: function () {
-            restoreStateFromUndoRef(preRestoreSnap);
+        if (isSyncPull) {
+          showToast("Your account's training was restored on this phone. The version that was here is saved in Backup Vault.", true, {
+            durationMs: 5000
+          });
+        } else {
+          playChime("celebration");
+          if (target.isJsonFileRestore && typeof maybePromptAfterRestoredJsonBackup === "function" && maybePromptAfterRestoredJsonBackup(target)) {
+            showToast("Backup restored (" + plural(state.history.length, "session") + ")", true);
+          } else {
+            showToast("Backup restored (" + plural(state.history.length, "session") + ")", true, {
+              durationMs: 5000,
+              actionLabel: "Undo",
+              onUndo: function () {
+                restoreStateFromUndoRef(preRestoreSnap);
+              }
+            });
           }
-        });
+        }
+        return true;
       }
 
       function exportCSV() {
@@ -24637,6 +25037,8 @@
             if (ev.stopPropagation) ev.stopPropagation();
             if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
             else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+            else if (activeModal === "onboard-days-confirm") dismissOnboardDaysConfirmBackToChooser();
+            else if (activeModal === "account-conflict-confirm" && typeof deferAccountConflictDecision === "function") deferAccountConflictDecision();
             else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
             else if (activeModal === "cycle-switch-confirm") {
               var retOnb1 = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
@@ -24735,6 +25137,8 @@
           blurActiveTextInput();
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "onboard-days-confirm") dismissOnboardDaysConfirmBackToChooser();
+          else if (activeModal === "account-conflict-confirm" && typeof deferAccountConflictDecision === "function") deferAccountConflictDecision();
           else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
           else if (activeModal === "cycle-switch-confirm") {
             var retOnb2 = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
@@ -24830,7 +25234,7 @@
 
         if (act === "open-settings-page") {
           var pg = btn.getAttribute("data-page") || "menu";
-          if (["appearance", "training", "coach", "features", "feedback", "vault", "whatsnew"].indexOf(pg) < 0) return;
+          if (["account", "appearance", "training", "coach", "features", "feedback", "vault", "whatsnew"].indexOf(pg) < 0) return;
           triggerHaptic("light");
           settingsPage = pg;
           tappedLockedFeatureKey = "";
@@ -25789,12 +26193,51 @@
           return;
         }
 
+        if (typeof handleAccountActionClick === "function" && handleAccountActionClick(act, btn, e)) {
+          return;
+        }
+
+        if (act === "cancel-onboard-days-confirm") {
+          triggerHaptic("light");
+          dismissOnboardDaysConfirmBackToChooser();
+          return;
+        }
+
+        if (act === "confirm-onboard-days-confirm") {
+          if (!pendingOnboardDaysConfirm || !onboardingDraft) {
+            closeModal();
+            return;
+          }
+          var confirmedSpec = pendingOnboardDaysConfirm;
+          pendingOnboardDaysConfirm = null;
+          onboardingDraft.chosenCycle = confirmedSpec.cycleId;
+          if ([2, 3, 4, 5, 6].indexOf(confirmedSpec.cycleDays) >= 0) {
+            onboardingDraft.weeklyGoal = confirmedSpec.cycleDays;
+          }
+          commitOnboardingChoice(confirmedSpec.cycleId);
+          return;
+        }
+
         if (act === "choose-cycle") {
           var chosenCyc = normalizeCycleId(btn.getAttribute("data-cycle"));
           if (onboardingFromSummary && onboardingDraft) {
-            onboardingDraft.chosenCycle = chosenCyc;
             var chosenMeta = getCycleMeta(chosenCyc);
             var matchedDays = (chosenMeta.isRotation && chosenMeta.daysPerWeek) ? chosenMeta.daysPerWeek : chosenMeta.days;
+            var pickedOnbDays = Math.min(6, Math.max(2, parseInt(onboardingDraft.weeklyGoal, 10) || 4));
+            if ([2, 3, 4, 5, 6].indexOf(matchedDays) >= 0 && matchedDays !== pickedOnbDays) {
+              pendingOnboardDaysConfirm = {
+                cycleId: chosenCyc,
+                cycleName: chosenMeta.name,
+                cycleDays: matchedDays,
+                pickedDays: pickedOnbDays
+              };
+              activeModal = "onboard-days-confirm";
+              triggerHaptic("warning");
+              syncModalPortalModeClasses(document.getElementById("modal-portal"), activeModal);
+              renderModal();
+              return;
+            }
+            onboardingDraft.chosenCycle = chosenCyc;
             if ([2, 3, 4, 5, 6].indexOf(matchedDays) >= 0) onboardingDraft.weeklyGoal = matchedDays;
             commitOnboardingChoice(chosenCyc);
             return;
@@ -26095,7 +26538,11 @@
           state.sessionStartedAt = null;
           state.sessionPausedAt = null;
           state.sessionPausedMs = 0;
-          if (!saveState()) return;
+          suppressAccountDirtyOnSave = true;
+          var resetSavedOk = false;
+          try { resetSavedOk = saveState(); } finally { suppressAccountDirtyOnSave = false; }
+          if (!resetSavedOk) return;
+          if (typeof releaseHeldAccountSyncIfIdle === "function") releaseHeldAccountSyncIfIdle({ sessionCancelled: true });
           closeModal();
           triggerHaptic("medium");
           renderHeader();
@@ -26327,7 +26774,11 @@
           state.sessionPausedMs = 0;
           state.lastInput = null;
           confirmClearDay = false;
-          if (!saveState()) return;
+          suppressAccountDirtyOnSave = true;
+          var clearDaySavedOk = false;
+          try { clearDaySavedOk = saveState(); } finally { suppressAccountDirtyOnSave = false; }
+          if (!clearDaySavedOk) return;
+          if (typeof releaseHeldAccountSyncIfIdle === "function") releaseHeldAccountSyncIfIdle({ sessionCancelled: true });
           stopRestAndClear();
           closeModal();
           renderAll();
@@ -27621,6 +28072,9 @@
           var preResetSnap = takeSnapshot(state, "before a reset");
           safeStorageRemove(STORAGE_KEY);
           LEGACY_KEYS.forEach(safeStorageRemove);
+          if (typeof clearLocalAccountOnFactoryReset === "function") {
+            clearLocalAccountOnFactoryReset();
+          }
           clearPersistedCardioDraft();
           stopCardioDraftTimer();
           cardioDraft = null;
@@ -28839,6 +29293,10 @@
               showToast(check.error, false);
               return;
             }
+            check.isJsonFileRestore = true;
+            check.backupIso = (parsed && typeof parsed.exportedAt === "string" && parsed.exportedAt)
+              ? parsed.exportedAt
+              : ((parsed && typeof parsed.takenAt === "string" && parsed.takenAt) ? parsed.takenAt : "");
             pendingRestoreConfirm = check;
             openModal("restore-confirm");
           };
@@ -29461,6 +29919,8 @@
         if (e.key === "Escape") {
           if (activeModal === "swap-confirm") dismissSwapConfirmBackToSwap();
           else if (activeModal === "edit-confirm") dismissEditConfirmBackToEdit();
+          else if (activeModal === "onboard-days-confirm") dismissOnboardDaysConfirmBackToChooser();
+          else if (activeModal === "account-conflict-confirm" && typeof deferAccountConflictDecision === "function") deferAccountConflictDecision();
           else if (activeModal === "cancel-cardio-confirm") dismissCancelCardioConfirmBackToLog();
           else if (activeModal === "cycle-switch-confirm") {
             var retEscOnb = !!(pendingCycleSwitch && pendingCycleSwitch.onboardingCommit && onboardingOpen);
@@ -33567,12 +34027,1854 @@
         }
       }
 
+
+      // =====================================================================
+      // 11B. ATLAS 1.12.0 — ACCOUNTS, SIGN-IN & SERVER SYNC
+      // =====================================================================
+      var ACCOUNT_STORAGE_KEY = "ppl_ab_recomp_account_v1";
+      var ACCOUNT_AUTO_PUSH_DEBOUNCE_MS = 20000;
+      var ACCOUNT_AUTO_PUSH_MIN_INTERVAL_MS = 60000;
+      var ACCOUNT_BOOT_PUSH_GUARD_MS = 3000;
+      var ACCOUNT_SIGNOUT_PUSH_TIMEOUT_MS = 5000;
+      var ACCOUNT_PRIVACY_NOTE_TEXT = "Your training is stored in your Atlas account on Cloudflare's servers so you can get it back on another phone. Atlas keeps your email address, your password stored scrambled and never as text, and the Google or Apple account you chose to sign in with. Atlas does not sell or share your training, shows no ads, and never posts anything. The coach sends only what you type and a summary of your session to Google's Gemini to write its reply. Crash reports are kept for 30 days. Deleting your account deletes the server copy.";
+
+      var accountBootStartedMs = Date.now();
+      var accountAutoPushTimer = null;
+      var accountLastPushCompletedMs = 0;
+      var accountPushInFlight = false;
+      var accountPullInFlight = false;
+      var accountBusy = false;
+      var accountAuthView = "landing"; // landing | signup | login
+      var accountFormDraft = { email: "", password: "" };
+      var accountFormError = "";
+      var accountModalDraft = { currentPassword: "", newPassword: "", deletePassword: "", deleteWord: "" };
+      var accountModalError = "";
+      var accountBannerMessage = "";
+      var accountBannerTone = ""; // "" | "warn" | "error"
+      var pendingAccountConflict = null;
+      var pendingRestoredBackupSyncPrompt = null;
+      var providerAvailability = { password: true, google: false, apple: false, loaded: false, loading: false };
+
+      function createDefaultAccountState() {
+        return {
+          token: "",
+          expiresAt: "",
+          user: null,
+          identities: [],
+          hasPassword: false,
+          lastSeenRevision: 0,
+          lastSyncedAt: "",
+          localTakenAt: "",
+          dirty: false,
+          offline: false,
+          sessionGone: false,
+          conflictDeferred: false,
+          restoredBackupDeclined: false,
+          awaitingRestoredDecision: false,
+          tooLargeError: false,
+          consecutiveFailedPushes: 0,
+          heldServerMeta: null,
+          serverSnapshotMeta: null,
+          lastSyncedUserWatermark: null
+        };
+      }
+
+      function loadAccountStateFromStorage() {
+        var def = createDefaultAccountState();
+        try {
+          var raw = safeStorageGet(ACCOUNT_STORAGE_KEY);
+          if (!raw) return def;
+          var p = JSON.parse(raw);
+          if (!p || typeof p !== "object" || Array.isArray(p)) return def;
+          def.token = typeof p.token === "string" ? p.token : "";
+          def.expiresAt = typeof p.expiresAt === "string" ? p.expiresAt : "";
+          if (p.user && typeof p.user === "object" && typeof p.user.id === "string" && typeof p.user.email === "string") {
+            def.user = {
+              id: p.user.id,
+              email: p.user.email,
+              emailProven: Boolean(p.user.emailProven),
+              createdAt: typeof p.user.createdAt === "string" ? p.user.createdAt : ""
+            };
+          }
+          if (Array.isArray(p.identities)) {
+            def.identities = p.identities.filter(function (it) {
+              return it && (it.provider === "google" || it.provider === "apple");
+            }).map(function (it) {
+              return {
+                provider: it.provider,
+                email: typeof it.email === "string" ? it.email : null,
+                linkedAt: typeof it.linkedAt === "string" ? it.linkedAt : ""
+              };
+            });
+          }
+          def.hasPassword = Boolean(p.hasPassword);
+          def.lastSeenRevision = (typeof p.lastSeenRevision === "number" && isFinite(p.lastSeenRevision) && p.lastSeenRevision >= 0) ? Math.floor(p.lastSeenRevision) : 0;
+          def.lastSyncedAt = typeof p.lastSyncedAt === "string" ? p.lastSyncedAt : "";
+          def.localTakenAt = typeof p.localTakenAt === "string" ? p.localTakenAt : "";
+          def.dirty = Boolean(p.dirty);
+          def.offline = Boolean(p.offline);
+          def.sessionGone = Boolean(p.sessionGone);
+          def.conflictDeferred = Boolean(p.conflictDeferred);
+          def.restoredBackupDeclined = Boolean(p.restoredBackupDeclined);
+          def.awaitingRestoredDecision = Boolean(p.awaitingRestoredDecision);
+          def.tooLargeError = Boolean(p.tooLargeError);
+          def.consecutiveFailedPushes = (typeof p.consecutiveFailedPushes === "number" && isFinite(p.consecutiveFailedPushes) && p.consecutiveFailedPushes >= 0) ? Math.floor(p.consecutiveFailedPushes) : 0;
+          if (p.heldServerMeta && typeof p.heldServerMeta === "object" && typeof p.heldServerMeta.revision === "number") {
+            def.heldServerMeta = p.heldServerMeta;
+          }
+          if (p.serverSnapshotMeta && typeof p.serverSnapshotMeta === "object" && typeof p.serverSnapshotMeta.revision === "number") {
+            def.serverSnapshotMeta = {
+              revision: Math.floor(p.serverSnapshotMeta.revision),
+              takenAt: typeof p.serverSnapshotMeta.takenAt === "string" ? p.serverSnapshotMeta.takenAt : "",
+              sessionCount: Number(p.serverSnapshotMeta.sessionCount) || 0,
+              exerciseCount: typeof p.serverSnapshotMeta.exerciseCount === "number" ? Math.floor(p.serverSnapshotMeta.exerciseCount) : null,
+              bytes: Number(p.serverSnapshotMeta.bytes) || 0,
+              updatedAt: typeof p.serverSnapshotMeta.updatedAt === "string" ? p.serverSnapshotMeta.updatedAt : ""
+            };
+          }
+          if (p.lastSyncedUserWatermark && typeof p.lastSyncedUserWatermark === "object" && typeof p.lastSyncedUserWatermark.userId === "string") {
+            def.lastSyncedUserWatermark = {
+              userId: p.lastSyncedUserWatermark.userId,
+              revision: Number(p.lastSyncedUserWatermark.revision) || 0,
+              takenAt: typeof p.lastSyncedUserWatermark.takenAt === "string" ? p.lastSyncedUserWatermark.takenAt : ""
+            };
+          }
+          return def;
+        } catch (e) {
+          return def;
+        }
+      }
+
+      var accountState = loadAccountStateFromStorage();
+
+      function hasPersistedAccountFootprint() {
+        return Boolean(
+          accountState && (
+            accountState.token ||
+            accountState.user ||
+            accountState.sessionGone ||
+            accountState.lastSyncedUserWatermark
+          )
+        );
+      }
+
+      function persistAccountState() {
+        if (!hasPersistedAccountFootprint()) {
+          safeStorageRemove(ACCOUNT_STORAGE_KEY);
+          return;
+        }
+        try {
+          safeStorageSet(ACCOUNT_STORAGE_KEY, JSON.stringify(accountState));
+        } catch (e) {}
+      }
+
+      function isAccountSignedIn() {
+        return Boolean(accountState && accountState.token && accountState.user && accountState.user.email);
+      }
+
+      function resolveWorkerBaseOrigin() {
+        if (typeof window.__ATLAS_WORKER_ORIGIN === "string" && window.__ATLAS_WORKER_ORIGIN.trim()) {
+          return window.__ATLAS_WORKER_ORIGIN.trim().replace(/\/+$/, "");
+        }
+        return String(COACH_ENDPOINT || "https://ppl-coach.ahmedkassab2009.workers.dev/").replace(/\/+$/, "");
+      }
+
+      function resolvePrivacyPageUrl() {
+        try {
+          var loc = window.location;
+          if (loc && (loc.protocol === "https:" || loc.protocol === "http:") && loc.origin && loc.origin !== "null") {
+            var basePath = String(loc.pathname || "/").replace(/\/index\.html$/i, "/").replace(/\/?$/, "/");
+            return loc.origin + basePath + "privacy.html";
+          }
+        } catch (e) {}
+        return "https://ppl-recomp.pages.dev/privacy.html";
+      }
+
+      function resolveAppReturnOrigin() {
+        try {
+          if (window.location && window.location.origin && window.location.origin !== "null") {
+            return window.location.origin.replace(/\/+$/, "");
+          }
+        } catch (e) {}
+        return "https://ppl-recomp.pages.dev";
+      }
+
+      function deviceHasLocalTraining(stObj) {
+        var st = stObj || state;
+        if (!st || typeof st !== "object") return false;
+        if (Array.isArray(st.history) && st.history.length > 0) return true;
+        if (Array.isArray(st.cardio) && st.cardio.length > 0) return true;
+        if (Array.isArray(st.cardioHistory) && st.cardioHistory.length > 0) return true;
+        if (hasAnyDoneSetInLogs(st.logs)) return true;
+        if (st.benchmarks && typeof st.benchmarks === "object" && Object.keys(st.benchmarks).length > 0) return true;
+        if (st.exerciseNotes && typeof st.exerciseNotes === "object" && Object.keys(st.exerciseNotes).length > 0) return true;
+        if (Array.isArray(st.bodyLog) && st.bodyLog.length > 0) return true;
+        if (Array.isArray(st.bodyMetrics) && st.bodyMetrics.length > 0) return true;
+        return false;
+      }
+
+      function deriveLocalTrainingTimestamp(stObj) {
+        if (accountState && accountState.localTakenAt && !isNaN(Date.parse(accountState.localTakenAt))) {
+          return accountState.localTakenAt;
+        }
+        if (inMemoryLastTrainingWriteIso && !isNaN(Date.parse(inMemoryLastTrainingWriteIso))) {
+          return inMemoryLastTrainingWriteIso;
+        }
+        var st = stObj || state;
+        var bestMs = 0;
+        var bestIso = "";
+        if (st && Array.isArray(st.history)) {
+          for (var i = 0; i < st.history.length; i++) {
+            var h = st.history[i];
+            if (h && h.timestamp) {
+              var hm = Date.parse(h.timestamp);
+              if (!isNaN(hm) && hm > bestMs) {
+                bestMs = hm;
+                bestIso = new Date(hm).toISOString();
+              }
+            }
+          }
+        }
+        var cardioArr = (st && Array.isArray(st.cardio)) ? st.cardio : ((st && Array.isArray(st.cardioHistory)) ? st.cardioHistory : null);
+        if (cardioArr) {
+          for (var jc = 0; jc < cardioArr.length; jc++) {
+            var cc = cardioArr[jc];
+            var ccts = cc && (cc.timestamp || cc.date);
+            if (ccts) {
+              var ccm = Date.parse(ccts);
+              if (!isNaN(ccm) && ccm > bestMs) {
+                bestMs = ccm;
+                bestIso = new Date(ccm).toISOString();
+              }
+            }
+          }
+        }
+        if (st && Array.isArray(st.cardioHistory)) {
+          for (var j = 0; j < st.cardioHistory.length; j++) {
+            var c = st.cardioHistory[j];
+            var cts = c && (c.timestamp || c.date);
+            if (cts) {
+              var cm = Date.parse(cts);
+              if (!isNaN(cm) && cm > bestMs) {
+                bestMs = cm;
+                bestIso = new Date(cm).toISOString();
+              }
+            }
+          }
+        }
+        if (bestIso) return bestIso;
+        return new Date().toISOString();
+      }
+
+      function hasAnyDoneSetInLogs(logsObj) {
+        if (!logsObj || typeof logsObj !== "object") return false;
+        var lKeys = Object.keys(logsObj);
+        for (var li = 0; li < lKeys.length; li++) {
+          var lVal = logsObj[lKeys[li]];
+          if (Array.isArray(lVal)) {
+            for (var ri = 0; ri < lVal.length; ri++) {
+              if (lVal[ri] && lVal[ri].done) return true;
+            }
+          } else if (lVal && typeof lVal === "object" && lVal.done) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function isSyncWorkoutInProgress() {
+        if (isWorkoutInProgress()) return true;
+        if (state && hasAnyDoneSetInLogs(state.logs)) return true;
+        if (cardioDraft && cardioDraft.timerRunning) return true;
+        return false;
+      }
+
+      function formatAccountRelativeSyncTime(isoStr, prefixSyncedWord) {
+        if (!isoStr) return prefixSyncedWord ? "Not synced yet" : "Never";
+        var ms = Date.parse(isoStr);
+        if (isNaN(ms)) return prefixSyncedWord ? "Not synced yet" : "Never";
+        var diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+        if (diffSec < 60) {
+          return prefixSyncedWord ? "Synced just now" : "Just now";
+        }
+        var mins = Math.floor(diffSec / 60);
+        if (mins < 60) {
+          var mTxt = mins === 1 ? "1 minute ago" : (mins + " minutes ago");
+          return prefixSyncedWord ? ("Synced " + mTxt) : mTxt;
+        }
+        var hrs = Math.floor(mins / 60);
+        if (hrs < 24) {
+          var hTxt = hrs === 1 ? "1 hour ago" : (hrs + " hours ago");
+          return prefixSyncedWord ? ("Synced " + hTxt) : hTxt;
+        }
+        var days = Math.floor(hrs / 24);
+        var dTxt = days === 1 ? "1 day ago" : (days + " days ago");
+        return prefixSyncedWord ? ("Synced " + dTxt) : dTxt;
+      }
+
+      function formatAccountConflictDateTime(isoStr) {
+        if (!isoStr) return "Unknown time";
+        var d = new Date(isoStr);
+        if (isNaN(d.getTime())) return String(isoStr);
+        var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        var hh = String(d.getHours());
+        if (hh.length < 2) hh = "0" + hh;
+        var mm = String(d.getMinutes());
+        if (mm.length < 2) mm = "0" + mm;
+        return d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear() + ", " + hh + ":" + mm;
+      }
+
+      function formatAccountInYourAccountSummary() {
+        var meta = accountState && accountState.serverSnapshotMeta;
+        if (!meta) return "0 sessions \u2022 0 exercise entries \u2022 0 KB";
+        var sCnt = Math.max(0, Math.floor(Number(meta.sessionCount) || 0));
+        var exCnt = typeof meta.exerciseCount === "number" && isFinite(meta.exerciseCount)
+          ? Math.max(0, Math.floor(meta.exerciseCount))
+          : (accountState.lastSeenRevision === meta.revision && !accountState.dirty && state && Array.isArray(state.history)
+              ? countExerciseEntriesInHistory(state.history)
+              : 0);
+        var bytesNum = Math.max(0, Number(meta.bytes) || 0);
+        var kbNum = bytesNum === 0 ? 0 : Math.max(1, Math.round(bytesNum / 1024));
+        return formatCommaInt(sCnt) + " " + (sCnt === 1 ? "session" : "sessions") +
+          " \u2022 " + formatCommaInt(exCnt) + " " + (exCnt === 1 ? "exercise entry" : "exercise entries") +
+          " \u2022 " + formatCommaInt(kbNum) + " KB";
+      }
+
+      function getSettingsAccountRowSubtitle() {
+        if (accountState && accountState.sessionGone && !accountState.token) {
+          return "Sign in again to sync";
+        }
+        if (!isAccountSignedIn()) {
+          return "Sign in to keep your training in your account";
+        }
+        var em = accountState.user.email;
+        if (accountState.heldServerMeta) {
+          return em + " \u2022 Update waiting until this session is finished";
+        }
+        if (accountState.conflictDeferred) {
+          return em + " \u2022 This phone and your account have different training";
+        }
+        if (accountState.offline) {
+          return em + " \u2022 Offline, will sync later";
+        }
+        if (!accountState.lastSyncedAt) {
+          return em + " \u2022 Not synced yet";
+        }
+        return em + " \u2022 " + formatAccountRelativeSyncTime(accountState.lastSyncedAt, true);
+      }
+
+      function refreshAccountUiIfVisible() {
+        if (activeTab === "settings") {
+          renderSettingsView();
+        }
+        if (activeModal && activeModal.indexOf("account-") === 0) {
+          renderModal();
+        }
+      }
+
+      function clearAccountAutoPushTimer() {
+        if (accountAutoPushTimer) {
+          clearTimeout(accountAutoPushTimer);
+          accountAutoPushTimer = null;
+        }
+      }
+
+      function handleAccountSessionUnauthorized() {
+        clearAccountAutoPushTimer();
+        accountState.token = "";
+        accountState.expiresAt = "";
+        accountState.sessionGone = true;
+        accountState.offline = false;
+        persistAccountState();
+        refreshAccountUiIfVisible();
+      }
+
+      function accountApiFetch(path, opts) {
+        var o = opts || {};
+        var method = o.method || "GET";
+        var headers = {};
+        if (o.rawBody !== undefined || o.jsonBody !== undefined) {
+          headers["Content-Type"] = "application/json";
+        }
+        if (o.auth !== false && accountState && accountState.token) {
+          headers["Authorization"] = "Bearer " + accountState.token;
+        }
+        var bodyPayload = o.rawBody !== undefined
+          ? o.rawBody
+          : (o.jsonBody !== undefined ? JSON.stringify(o.jsonBody) : undefined);
+
+        var fetchOpts = {
+          method: method,
+          headers: headers
+        };
+        if (bodyPayload !== undefined) {
+          fetchOpts.body = bodyPayload;
+        }
+        if (o.keepalive && (!bodyPayload || measureJsonBytes(bodyPayload) <= 60000)) {
+          fetchOpts.keepalive = true;
+        }
+        if (o.signal) {
+          fetchOpts.signal = o.signal;
+        }
+
+        return fetch(resolveWorkerBaseOrigin() + path, fetchOpts).then(function (res) {
+          if (res.status === 204) {
+            return { ok: true, status: 204, data: null };
+          }
+          return res.text().then(function (txt) {
+            var parsed = null;
+            try {
+              parsed = txt ? JSON.parse(txt) : null;
+            } catch (e) {
+              parsed = null;
+            }
+            return {
+              ok: res.ok,
+              status: res.status,
+              data: parsed,
+              rawText: txt
+            };
+          });
+        });
+      }
+
+      function ensureProviderAvailabilityLoaded() {
+        if (providerAvailability.loaded || providerAvailability.loading) return;
+        providerAvailability.loading = true;
+        accountApiFetch("/auth/providers", { method: "GET", auth: false }).then(function (res) {
+          providerAvailability.loading = false;
+          if (res && res.ok && res.data && typeof res.data === "object") {
+            providerAvailability.password = res.data.password !== false;
+            providerAvailability.google = res.data.google === true;
+            providerAvailability.apple = res.data.apple === true;
+            providerAvailability.loaded = true;
+            refreshAccountUiIfVisible();
+          }
+        }).catch(function () {
+          providerAvailability.loading = false;
+        });
+      }
+
+      function buildAccountSyncEnvelope() {
+        var rawHist = (state && Array.isArray(state.history)) ? state.history : [];
+        var takenIso = accountState.localTakenAt || deriveLocalTrainingTimestamp(state);
+        accountState.localTakenAt = takenIso;
+        var exCnt = countExerciseEntriesInHistory(rawHist);
+        var snapObj = {
+          takenAt: takenIso,
+          reason: "account sync",
+          appVersion: String(resolveAppBuildVersion() || "1.12.0"),
+          stateVersion: (state && typeof state.version === "number" && isFinite(state.version)) ? state.version : 8,
+          sessionCount: rawHist.length,
+          exerciseCount: exCnt,
+          state: state
+        };
+        var envelope = {
+          syncVersion: 1,
+          baseRevision: accountState.lastSeenRevision || 0,
+          snapshot: snapObj
+        };
+        var rawJson = JSON.stringify(envelope);
+        var snapJson = JSON.stringify(snapObj);
+        return {
+          envelope: envelope,
+          rawJson: rawJson,
+          snapshotBytes: measureJsonBytes(snapJson),
+          sessionCount: rawHist.length,
+          exerciseCount: exCnt,
+          takenAt: takenIso
+        };
+      }
+
+      function scheduleAccountAutoPush() {
+        clearAccountAutoPushTimer();
+        if (!isAccountSignedIn()) return;
+        if (!accountState.dirty) return;
+        if (accountState.conflictDeferred || accountState.awaitingRestoredDecision || accountState.tooLargeError) return;
+        var now = Date.now();
+        var waitDebounce = ACCOUNT_AUTO_PUSH_DEBOUNCE_MS;
+        var waitBoot = Math.max(0, (accountBootStartedMs + ACCOUNT_BOOT_PUSH_GUARD_MS) - now);
+        var waitRate = accountLastPushCompletedMs > 0
+          ? Math.max(0, (accountLastPushCompletedMs + ACCOUNT_AUTO_PUSH_MIN_INTERVAL_MS) - now)
+          : 0;
+        var delayMs = Math.max(waitDebounce, waitBoot, waitRate);
+        accountAutoPushTimer = setTimeout(function () {
+          accountAutoPushTimer = null;
+          if (!isAccountSignedIn() || !accountState.dirty) return;
+          if (accountState.conflictDeferred || accountState.awaitingRestoredDecision) return;
+          pushAccountTrainingSnapshot({ source: "auto" });
+        }, delayMs);
+      }
+
+      function notifyAccountTrainingStateChanged(changeIso, immediateSessionCommit) {
+        var stamp = (typeof changeIso === "string" && changeIso) ? changeIso : new Date().toISOString();
+        if (!hasPersistedAccountFootprint()) return;
+        accountState.localTakenAt = stamp;
+        accountState.dirty = true;
+        accountState.tooLargeError = false;
+        persistAccountState();
+        if (!isAccountSignedIn()) {
+          refreshAccountUiIfVisible();
+          return;
+        }
+        if (accountState.awaitingRestoredDecision) {
+          refreshAccountUiIfVisible();
+          return;
+        }
+        if (immediateSessionCommit) {
+          clearAccountAutoPushTimer();
+          pushAccountTrainingSnapshot({ source: "session-finish" });
+          return;
+        }
+        scheduleAccountAutoPush();
+        refreshAccountUiIfVisible();
+      }
+
+      function openAccountConflictModal(localIso, serverMeta) {
+        pendingAccountConflict = {
+          localTakenAt: localIso || deriveLocalTrainingTimestamp(state),
+          serverTakenAt: (serverMeta && serverMeta.takenAt) ? serverMeta.takenAt : "",
+          serverRevision: (serverMeta && typeof serverMeta.revision === "number") ? serverMeta.revision : 0,
+          serverSessionCount: (serverMeta && typeof serverMeta.sessionCount === "number") ? serverMeta.sessionCount : 0,
+          serverUpdatedAt: (serverMeta && serverMeta.updatedAt) ? serverMeta.updatedAt : ""
+        };
+        openModal("account-conflict-confirm");
+        refreshAccountUiIfVisible();
+      }
+
+      function deferAccountConflictDecision() {
+        pendingAccountConflict = null;
+        accountState.conflictDeferred = true;
+        persistAccountState();
+        closeModal();
+        refreshAccountUiIfVisible();
+      }
+
+      function maybePromptAfterRestoredJsonBackup(restoreCheck) {
+        if (!isAccountSignedIn()) return false;
+        clearAccountAutoPushTimer();
+        var backupIso = (restoreCheck && restoreCheck.backupIso) ? restoreCheck.backupIso : new Date().toISOString();
+        var accountIso = (accountState.serverSnapshotMeta && accountState.serverSnapshotMeta.takenAt)
+          ? accountState.serverSnapshotMeta.takenAt
+          : "";
+        if (!accountIso) {
+          // Signed in with no server snapshot yet: push immediately with fresh takenAt.
+          accountState.localTakenAt = new Date().toISOString();
+          accountState.dirty = true;
+          persistAccountState();
+          pushAccountTrainingSnapshot({ source: "restored-backup" });
+          return false;
+        }
+        accountState.awaitingRestoredDecision = true;
+        accountState.dirty = true;
+        persistAccountState();
+        pendingRestoredBackupSyncPrompt = {
+          restoredDateText: formatAccountConflictDateTime(backupIso),
+          accountDateText: formatAccountConflictDateTime(accountIso)
+        };
+        openModal("account-restored-backup-confirm");
+        return true;
+      }
+
+      function pullAndApplyServerSnapshot(pullOpts) {
+        var o = pullOpts || {};
+        if (!isAccountSignedIn()) return Promise.resolve({ ok: false, reason: "signed_out" });
+        if (accountPullInFlight) return Promise.resolve({ ok: false, reason: "in_flight" });
+
+        if (!o.ignoreWorkoutGuard && isSyncWorkoutInProgress()) {
+          if (o.knownServerMeta) {
+            accountState.heldServerMeta = o.knownServerMeta;
+            persistAccountState();
+            refreshAccountUiIfVisible();
+          }
+          return Promise.resolve({ ok: false, reason: "held_during_workout" });
+        }
+
+        accountPullInFlight = true;
+        return accountApiFetch("/sync/pull", { method: "GET" }).then(function (res) {
+          accountPullInFlight = false;
+          if (res.status === 401) {
+            handleAccountSessionUnauthorized();
+            return { ok: false, reason: "unauthenticated" };
+          }
+          if (res.status === 204) {
+            accountState.serverSnapshotMeta = null;
+            accountState.heldServerMeta = null;
+            accountState.offline = false;
+            persistAccountState();
+            refreshAccountUiIfVisible();
+            return { ok: true, empty: true };
+          }
+          if (!res.ok || !res.data || !res.data.snapshot) {
+            accountState.offline = true;
+            persistAccountState();
+            refreshAccountUiIfVisible();
+            return { ok: false, reason: "network_or_server" };
+          }
+
+          var pulled = res.data;
+          var snap = pulled.snapshot;
+          var snapBytes = measureJsonBytes(JSON.stringify(snap));
+          var check = validateAtlasBackupObject(snap, { isSnapshot: true });
+          if (!check.ok) {
+            accountBannerMessage = check.error || "Could not read your account copy.";
+            accountBannerTone = "error";
+            refreshAccountUiIfVisible();
+            return { ok: false, reason: "invalid_snapshot" };
+          }
+
+          if (!o.ignoreWorkoutGuard && isSyncWorkoutInProgress()) {
+            accountState.heldServerMeta = {
+              revision: Number(pulled.revision) || 0,
+              takenAt: pulled.takenAt || snap.takenAt || "",
+              sessionCount: Number(snap.sessionCount) || 0,
+              bytes: snapBytes,
+              updatedAt: pulled.updatedAt || ""
+            };
+            persistAccountState();
+            refreshAccountUiIfVisible();
+            return { ok: false, reason: "held_during_workout" };
+          }
+
+          var nowIso = new Date().toISOString();
+          var incomingHydrated = hydrateState(check.incoming);
+          var isIdenticalToLocal = JSON.stringify(incomingHydrated) === JSON.stringify(state);
+
+          accountState.lastSeenRevision = Number(pulled.revision) || 0;
+          accountState.localTakenAt = pulled.takenAt || snap.takenAt || nowIso;
+          accountState.lastSyncedAt = nowIso;
+          accountState.dirty = false;
+          accountState.offline = false;
+          accountState.conflictDeferred = false;
+          accountState.restoredBackupDeclined = false;
+          accountState.awaitingRestoredDecision = false;
+          accountState.tooLargeError = false;
+          accountState.consecutiveFailedPushes = 0;
+          accountState.heldServerMeta = null;
+          accountState.serverSnapshotMeta = {
+            revision: Number(pulled.revision) || 0,
+            takenAt: pulled.takenAt || snap.takenAt || "",
+            sessionCount: typeof snap.sessionCount === "number" ? snap.sessionCount : (Array.isArray(incomingHydrated.history) ? incomingHydrated.history.length : 0),
+            exerciseCount: typeof snap.exerciseCount === "number" ? snap.exerciseCount : countExerciseEntriesInHistory(incomingHydrated.history || []),
+            bytes: snapBytes,
+            updatedAt: pulled.updatedAt || nowIso
+          };
+          if (accountState.user && accountState.user.id) {
+            accountState.lastSyncedUserWatermark = {
+              userId: accountState.user.id,
+              revision: accountState.lastSeenRevision,
+              takenAt: accountState.localTakenAt
+            };
+          }
+          persistAccountState();
+
+          if (!isIdenticalToLocal) {
+            pendingRestoreConfirm = check;
+            applyPendingRestoreConfirm({
+              isAccountSyncPull: true,
+              snapshotReason: "before account sync"
+            });
+          }
+          refreshAccountUiIfVisible();
+          return { ok: true, applied: !isIdenticalToLocal };
+        }).catch(function () {
+          accountPullInFlight = false;
+          accountState.offline = true;
+          persistAccountState();
+          refreshAccountUiIfVisible();
+          return { ok: false, reason: "offline" };
+        });
+      }
+
+      function handlePushConflictResponse(localIso, serverMeta) {
+        if (!serverMeta || typeof serverMeta.revision !== "number") {
+          accountState.conflictDeferred = true;
+          persistAccountState();
+          refreshAccountUiIfVisible();
+          return Promise.resolve({ ok: false, reason: "conflict" });
+        }
+        var localMs = Date.parse(localIso || "");
+        var serverMs = Date.parse(serverMeta.takenAt || "");
+        if (!isNaN(localMs) && !isNaN(serverMs)) {
+          if (localMs === serverMs) {
+            // Section 10: Same time -> adopt the server's revision and stop.
+            accountState.lastSeenRevision = Number(serverMeta.revision);
+            accountState.dirty = false;
+            accountState.conflictDeferred = false;
+            accountState.lastSyncedAt = new Date().toISOString();
+            if (!accountState.serverSnapshotMeta || accountState.serverSnapshotMeta.revision !== serverMeta.revision) {
+              accountState.serverSnapshotMeta = {
+                revision: Number(serverMeta.revision),
+                takenAt: serverMeta.takenAt,
+                sessionCount: Number(serverMeta.sessionCount) || 0,
+                exerciseCount: state && Array.isArray(state.history) ? countExerciseEntriesInHistory(state.history) : 0,
+                bytes: accountState.serverSnapshotMeta ? accountState.serverSnapshotMeta.bytes : 0,
+                updatedAt: serverMeta.updatedAt || new Date().toISOString()
+              };
+            }
+            if (accountState.user && accountState.user.id) {
+              accountState.lastSyncedUserWatermark = {
+                userId: accountState.user.id,
+                revision: accountState.lastSeenRevision,
+                takenAt: serverMeta.takenAt
+              };
+            }
+            persistAccountState();
+            refreshAccountUiIfVisible();
+            return Promise.resolve({ ok: true, adoptedSameTime: true });
+          }
+          if (serverMs > localMs) {
+            // Section 10: Server is newer -> pull automatically, with a device snapshot taken first, and show toast.
+            return pullAndApplyServerSnapshot({ knownServerMeta: serverMeta });
+          }
+        }
+        // Local is newer -> show conflict dialog.
+        openAccountConflictModal(localIso, serverMeta);
+        return Promise.resolve({ ok: false, reason: "conflict_local_newer" });
+      }
+
+      function pushAccountTrainingSnapshot(pushOpts) {
+        var o = pushOpts || {};
+        if (!isAccountSignedIn()) return Promise.resolve({ ok: false, reason: "signed_out" });
+        if (o.isBackground && (Date.now() - accountBootStartedMs) < ACCOUNT_BOOT_PUSH_GUARD_MS) {
+          return Promise.resolve({ ok: false, reason: "boot_guard" });
+        }
+        if (accountPushInFlight && !o.forceOverrideRevision) {
+          return Promise.resolve({ ok: false, reason: "in_flight" });
+        }
+
+        clearAccountAutoPushTimer();
+        if (typeof o.overrideBaseRevision === "number") {
+          accountState.lastSeenRevision = o.overrideBaseRevision;
+        }
+        if (o.takeBeforeFirstSyncSnapshot) {
+          takeSnapshot(state, "before first sync");
+        }
+
+        var built = buildAccountSyncEnvelope();
+        accountPushInFlight = true;
+
+        var abortCtrl = null;
+        var timeoutId = null;
+        if (o.timeoutMs && typeof AbortController === "function") {
+          abortCtrl = new AbortController();
+          timeoutId = setTimeout(function () {
+            try { abortCtrl.abort(); } catch (e) {}
+          }, o.timeoutMs);
+        }
+
+        return accountApiFetch("/sync/push", {
+          method: "POST",
+          rawBody: built.rawJson,
+          keepalive: Boolean(o.keepalive),
+          signal: abortCtrl ? abortCtrl.signal : undefined
+        }).then(function (res) {
+          if (timeoutId) clearTimeout(timeoutId);
+          accountPushInFlight = false;
+
+          if (res.status === 401) {
+            handleAccountSessionUnauthorized();
+            return { ok: false, reason: "unauthenticated" };
+          }
+          if (res.status === 400 && res.data && res.data.error === "too_large") {
+            accountState.tooLargeError = true;
+            accountState.offline = false;
+            accountBannerMessage = "This phone's log is too big to upload in one piece. Your training is safe on this phone.";
+            accountBannerTone = "error";
+            persistAccountState();
+            showToast("This phone's log is too big to upload in one piece. Your training is safe on this phone.", false);
+            refreshAccountUiIfVisible();
+            return { ok: false, reason: "too_large" };
+          }
+          if (res.status === 409 && res.data && res.data.error === "conflict") {
+            accountState.offline = false;
+            accountState.consecutiveFailedPushes = 0;
+            if (!isSyncWorkoutInProgress()) {
+              accountState.heldServerMeta = null;
+            }
+            persistAccountState();
+            return handlePushConflictResponse(built.takenAt, res.data.server || null);
+          }
+          if (!res.ok || !res.data || typeof res.data.revision !== "number") {
+            accountState.offline = true;
+            accountState.consecutiveFailedPushes = (accountState.consecutiveFailedPushes || 0) + 1;
+            persistAccountState();
+            refreshAccountUiIfVisible();
+            return { ok: false, reason: "failed" };
+          }
+
+          var nowIso = new Date().toISOString();
+          accountLastPushCompletedMs = Date.now();
+          accountState.lastSeenRevision = Number(res.data.revision);
+          accountState.lastSyncedAt = nowIso;
+          accountState.dirty = false;
+          accountState.offline = false;
+          accountState.sessionGone = false;
+          accountState.conflictDeferred = false;
+          accountState.restoredBackupDeclined = false;
+          accountState.awaitingRestoredDecision = false;
+          accountState.tooLargeError = false;
+          accountState.consecutiveFailedPushes = 0;
+          accountState.heldServerMeta = null;
+          accountState.serverSnapshotMeta = {
+            revision: Number(res.data.revision),
+            takenAt: res.data.takenAt || built.takenAt,
+            sessionCount: built.sessionCount,
+            exerciseCount: built.exerciseCount,
+            bytes: built.snapshotBytes,
+            updatedAt: res.data.updatedAt || nowIso
+          };
+          if (accountState.user && accountState.user.id) {
+            accountState.lastSyncedUserWatermark = {
+              userId: accountState.user.id,
+              revision: accountState.lastSeenRevision,
+              takenAt: res.data.takenAt || built.takenAt
+            };
+          }
+          if (o.firstSyncAfterSignup) {
+            accountBannerMessage = "Account created. Your training is in your account.";
+            accountBannerTone = "";
+            showToast("Account created. Your training is in your account.", true);
+          }
+          persistAccountState();
+          refreshAccountUiIfVisible();
+          return { ok: true, revision: accountState.lastSeenRevision };
+        }).catch(function () {
+          if (timeoutId) clearTimeout(timeoutId);
+          accountPushInFlight = false;
+          accountState.offline = true;
+          accountState.consecutiveFailedPushes = (accountState.consecutiveFailedPushes || 0) + 1;
+          persistAccountState();
+          refreshAccountUiIfVisible();
+          return { ok: false, reason: "offline" };
+        });
+      }
+
+      function reconcileSignedInAccountWithServer(opts) {
+        var o = opts || {};
+        if (!isAccountSignedIn()) return Promise.resolve({ ok: false });
+
+        return accountApiFetch("/account", { method: "GET" }).then(function (res) {
+          if (res.status === 401) {
+            handleAccountSessionUnauthorized();
+            return { ok: false, reason: "unauthenticated" };
+          }
+          if (!res.ok || !res.data || !res.data.user) {
+            accountState.offline = true;
+            persistAccountState();
+            refreshAccountUiIfVisible();
+            return { ok: false, reason: "offline" };
+          }
+
+          var info = res.data;
+          accountState.user = {
+            id: info.user.id,
+            email: info.user.email,
+            emailProven: Boolean(info.user.emailProven),
+            createdAt: info.user.createdAt || ""
+          };
+          accountState.identities = Array.isArray(info.identities) ? info.identities : [];
+          accountState.hasPassword = Boolean(info.hasPassword);
+          accountState.offline = false;
+          accountState.sessionGone = false;
+
+          var srvSnap = info.snapshot;
+          if (!srvSnap) {
+            accountState.serverSnapshotMeta = null;
+            persistAccountState();
+            // Server has no snapshot yet: if this is first sign-in or phone has training/dirty changes, upload it.
+            if (o.isPostSignIn || (accountState.dirty && !o.isBootOpen) || (deviceHasLocalTraining(state) && accountState.lastSeenRevision === 0)) {
+              if (o.isBootOpen) {
+                accountState.dirty = true;
+                persistAccountState();
+                scheduleAccountAutoPush();
+                refreshAccountUiIfVisible();
+                return { ok: true };
+              }
+              return pushAccountTrainingSnapshot({
+                source: "initial-upload",
+                takeBeforeFirstSyncSnapshot: Boolean(o.isNewSignup)
+              });
+            }
+            refreshAccountUiIfVisible();
+            return { ok: true };
+          }
+
+          var prevExCount = (accountState.serverSnapshotMeta && accountState.serverSnapshotMeta.revision === Number(srvSnap.revision))
+            ? accountState.serverSnapshotMeta.exerciseCount
+            : null;
+          accountState.serverSnapshotMeta = {
+            revision: Number(srvSnap.revision),
+            takenAt: srvSnap.takenAt,
+            sessionCount: Number(srvSnap.sessionCount) || 0,
+            exerciseCount: prevExCount,
+            bytes: Number(srvSnap.bytes) || 0,
+            updatedAt: srvSnap.updatedAt || ""
+          };
+          persistAccountState();
+
+          // Restore watermark if signing back in on the same phone with unchanged training
+          if (o.isPostSignIn && accountState.lastSeenRevision === 0 && accountState.lastSyncedUserWatermark &&
+              accountState.lastSyncedUserWatermark.userId === info.user.id &&
+              accountState.lastSyncedUserWatermark.takenAt === srvSnap.takenAt &&
+              !accountState.dirty) {
+            accountState.lastSeenRevision = Number(srvSnap.revision);
+            accountState.localTakenAt = srvSnap.takenAt;
+            accountState.lastSyncedAt = new Date().toISOString();
+            accountState.serverSnapshotMeta.exerciseCount = countExerciseEntriesInHistory((state && state.history) || []);
+            persistAccountState();
+            refreshAccountUiIfVisible();
+            return { ok: true, samePhoneReused: true };
+          }
+
+          // Common open: server revision equals lastSeenRevision -> do NOT pull payload!
+          if (Number(srvSnap.revision) === accountState.lastSeenRevision) {
+            if (accountState.dirty && !accountState.conflictDeferred && !accountState.awaitingRestoredDecision) {
+              if (o.isManualSyncNow) {
+                return pushAccountTrainingSnapshot({ source: "sync-now" });
+              }
+              scheduleAccountAutoPush();
+            } else if (!accountState.lastSyncedAt) {
+              accountState.lastSyncedAt = srvSnap.updatedAt || new Date().toISOString();
+              persistAccountState();
+            }
+            refreshAccountUiIfVisible();
+            return { ok: true, upToDate: true };
+          }
+
+          // Server revision differs from lastSeenRevision!
+          var hasLocalData = deviceHasLocalTraining(state);
+          var hasLocalCompetingChanges = Boolean(
+            (accountState.lastSeenRevision > 0 && accountState.dirty) ||
+            (accountState.lastSeenRevision === 0 && hasLocalData)
+          );
+
+          if (!hasLocalData && !accountState.dirty) {
+            // Empty phone signing into an account with a server copy -> pull cleanly!
+            return pullAndApplyServerSnapshot({ knownServerMeta: srvSnap });
+          }
+
+          if (hasLocalCompetingChanges) {
+            var localIso = accountState.localTakenAt || deriveLocalTrainingTimestamp(state);
+            var localMs = Date.parse(localIso);
+            var serverMs = Date.parse(srvSnap.takenAt);
+            if (!isNaN(localMs) && !isNaN(serverMs)) {
+              if (localMs === serverMs) {
+                // Same time -> adopt server revision and stop (no duplicate snapshot applied).
+                accountState.lastSeenRevision = Number(srvSnap.revision);
+                accountState.localTakenAt = srvSnap.takenAt;
+                accountState.lastSyncedAt = new Date().toISOString();
+                accountState.dirty = false;
+                accountState.conflictDeferred = false;
+                accountState.serverSnapshotMeta.exerciseCount = countExerciseEntriesInHistory((state && state.history) || []);
+                accountState.lastSyncedUserWatermark = {
+                  userId: info.user.id,
+                  revision: accountState.lastSeenRevision,
+                  takenAt: srvSnap.takenAt
+                };
+                persistAccountState();
+                refreshAccountUiIfVisible();
+                return { ok: true, adoptedSameTime: true };
+              }
+              if (localMs > serverMs) {
+                openAccountConflictModal(localIso, srvSnap);
+                return { ok: false, reason: "conflict_local_newer" };
+              }
+            }
+          }
+
+          // Server is newer (or this phone had no unpushed local edits since lastSeenRevision) -> pull!
+          return pullAndApplyServerSnapshot({ knownServerMeta: srvSnap });
+        }).catch(function () {
+          accountState.offline = true;
+          persistAccountState();
+          refreshAccountUiIfVisible();
+          return { ok: false, reason: "offline" };
+        });
+      }
+
+      function releaseHeldAccountSyncIfIdle(relOpts) {
+        if (!isAccountSignedIn()) return;
+        if (!accountState.heldServerMeta) return;
+        if (isSyncWorkoutInProgress()) return;
+        var ro = relOpts || {};
+        var held = accountState.heldServerMeta;
+        accountState.heldServerMeta = null;
+        if (ro.sessionCancelled) {
+          accountState.dirty = false;
+        }
+        persistAccountState();
+        if (!accountState.dirty) {
+          pullAndApplyServerSnapshot({ knownServerMeta: held });
+        } else {
+          reconcileSignedInAccountWithServer({});
+        }
+      }
+
+      function clearLocalAccountOnFactoryReset() {
+        clearAccountAutoPushTimer();
+        pendingAccountConflict = null;
+        pendingRestoredBackupSyncPrompt = null;
+        accountBannerMessage = "";
+        accountBannerTone = "";
+        accountFormError = "";
+        accountModalError = "";
+        accountAuthView = "landing";
+        accountState = createDefaultAccountState();
+        safeStorageRemove(ACCOUNT_STORAGE_KEY);
+      }
+
+      function applyAuthenticatedSession(authData, opts) {
+        var o = opts || {};
+        var prevWatermark = accountState && accountState.lastSyncedUserWatermark ? accountState.lastSyncedUserWatermark : null;
+        var prevLocalTakenAt = accountState && accountState.localTakenAt ? accountState.localTakenAt : "";
+        var prevDirty = Boolean(accountState && accountState.dirty);
+        var isSameUserLink = Boolean(isAccountSignedIn() && accountState.user && authData.user && accountState.user.id === authData.user.id);
+
+        accountState.token = authData.token || "";
+        accountState.expiresAt = authData.expiresAt || "";
+        accountState.user = {
+          id: authData.user.id,
+          email: authData.user.email,
+          emailProven: Boolean(authData.user.emailProven),
+          createdAt: authData.user.createdAt || ""
+        };
+        accountState.sessionGone = false;
+        accountState.offline = false;
+        accountState.conflictDeferred = false;
+        accountState.restoredBackupDeclined = false;
+        accountState.awaitingRestoredDecision = false;
+        accountState.tooLargeError = false;
+        accountState.consecutiveFailedPushes = 0;
+        if (!isSameUserLink) {
+          accountState.lastSeenRevision = 0;
+          accountState.lastSyncedAt = "";
+          accountState.serverSnapshotMeta = null;
+          accountState.heldServerMeta = null;
+          accountState.localTakenAt = prevLocalTakenAt || (deviceHasLocalTraining(state) ? deriveLocalTrainingTimestamp(state) : new Date().toISOString());
+          accountState.dirty = prevDirty;
+          accountState.lastSyncedUserWatermark = prevWatermark;
+        }
+        accountAuthView = "landing";
+        accountFormDraft = { email: "", password: "" };
+        accountFormError = "";
+        persistAccountState();
+        refreshAccountUiIfVisible();
+
+        if (o.isNewSignup) {
+          accountState.hasPassword = true;
+          accountState.identities = [];
+          accountState.localTakenAt = deriveLocalTrainingTimestamp(state);
+          accountState.dirty = true;
+          persistAccountState();
+          return pushAccountTrainingSnapshot({
+            source: "signup-first-sync",
+            takeBeforeFirstSyncSnapshot: true,
+            firstSyncAfterSignup: true
+          });
+        }
+        return reconcileSignedInAccountWithServer({ isPostSignIn: true });
+      }
+
+      function stripAuthQueryParamsFromUrl() {
+        try {
+          if (!window.history || typeof window.history.replaceState !== "function") return;
+          var u = new URL(window.location.href);
+          var changed = false;
+          if (u.searchParams.has("handoff")) { u.searchParams.delete("handoff"); changed = true; }
+          if (u.searchParams.has("auth_error")) { u.searchParams.delete("auth_error"); changed = true; }
+          if (changed) {
+            var cleanRel = u.pathname + (u.search ? u.search : "") + (u.hash ? u.hash : "");
+            window.history.replaceState({}, document.title, cleanRel);
+          }
+        } catch (e) {}
+      }
+
+      function renderAtlasAccountSettingsHTML() {
+        var backHTML = renderSettingsBackBar("Atlas Account");
+        var privacyUrl = resolvePrivacyPageUrl();
+
+        if (!isAccountSignedIn()) {
+          var subBodyHTML = "";
+          if (accountAuthView === "signup") {
+            subBodyHTML =
+              '<form id="account-signup-form" style="display:flex;flex-direction:column;gap:12px;" onsubmit="return false;">' +
+                '<div class="account-field-group">' +
+                  '<label class="account-field-label" for="account-signup-email">Email</label>' +
+                  '<input id="account-signup-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" class="account-text-input" value="' + esc(accountFormDraft.email) + '" />' +
+                '</div>' +
+                '<div class="account-field-group">' +
+                  '<label class="account-field-label" for="account-signup-password">Password</label>' +
+                  '<input id="account-signup-password" type="password" autocomplete="new-password" class="account-text-input" value="' + esc(accountFormDraft.password) + '" />' +
+                  '<div class="account-helper-line">8 characters or more.</div>' +
+                '</div>' +
+                (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
+                '<div class="account-helper-line" style="color:#cbd5e1;">The training on this phone is uploaded when your account is created.</div>' +
+                '<button id="account-signup-submit-btn" type="button" data-action="account-submit-signup" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Creating account…' : 'Create account') + '</button>' +
+                '<button id="account-switch-to-login-btn" type="button" data-action="account-open-login" class="account-link-btn">I already have an account</button>' +
+              '</form>';
+          } else if (accountAuthView === "login") {
+            subBodyHTML =
+              '<form id="account-login-form" style="display:flex;flex-direction:column;gap:12px;" onsubmit="return false;">' +
+                '<div class="account-field-group">' +
+                  '<label class="account-field-label" for="account-login-email">Email</label>' +
+                  '<input id="account-login-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" class="account-text-input" value="' + esc(accountFormDraft.email) + '" />' +
+                '</div>' +
+                '<div class="account-field-group">' +
+                  '<label class="account-field-label" for="account-login-password">Password</label>' +
+                  '<input id="account-login-password" type="password" autocomplete="current-password" class="account-text-input" value="' + esc(accountFormDraft.password) + '" />' +
+                '</div>' +
+                (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
+                '<button id="account-login-submit-btn" type="button" data-action="account-submit-login" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Signing in…' : 'Sign in') + '</button>' +
+                '<button id="account-switch-to-signup-btn" type="button" data-action="account-open-signup" class="account-link-btn">Create an account instead</button>' +
+              '</form>';
+          } else {
+            subBodyHTML =
+              '<p id="account-signedout-body" class="studio-sub" style="margin:0;font-size:13.5px;line-height:1.55;color:#e2e8f0;">Atlas works fully without an account. An account keeps a copy of your training on the server, so you can get it back on a new phone.</p>' +
+              (accountState.sessionGone
+                ? '<div id="account-session-gone-banner" class="account-status-banner is-warn" role="status">Sign in again to sync</div>'
+                : '') +
+              (accountBannerMessage
+                ? '<div id="account-status-banner" class="account-status-banner ' + (accountBannerTone ? ('is-' + accountBannerTone) : '') + '" role="status">' + esc(accountBannerMessage) + '</div>'
+                : '') +
+              '<div class="account-btn-stack">' +
+                '<button id="account-open-signup-btn" type="button" data-action="account-open-signup" class="account-cta-btn glass-btn-accent">Create account</button>' +
+                '<button id="account-open-login-btn" type="button" data-action="account-open-login" class="account-cta-btn glass-btn-neutral">Sign in</button>' +
+                (providerAvailability.google
+                  ? '<button id="account-google-signin-btn" type="button" data-action="account-oauth-start" data-provider="google" data-mode="signin" class="account-cta-btn vibrancy-tile"' + (accountBusy ? ' disabled' : '') + '>Continue with Google</button>'
+                  : '') +
+                (providerAvailability.apple
+                  ? '<button id="account-apple-signin-btn" type="button" data-action="account-oauth-start" data-provider="apple" data-mode="signin" class="account-cta-btn vibrancy-tile"' + (accountBusy ? ' disabled' : '') + '>Continue with Apple</button>'
+                  : '') +
+              '</div>' +
+              '<div id="account-signedout-footnote" class="account-helper-line" style="text-align:center;">Your email and password are all Atlas keeps. No posts, no ads.</div>';
+          }
+
+          return (
+            '<div class="studio-stack">' +
+              backHTML +
+              '<div class="studio-card glass-panel">' +
+                '<div>' +
+                  '<span class="studio-kicker">Sync</span>' +
+                  '<h2 class="studio-title">Atlas Account</h2>' +
+                '</div>' +
+                subBodyHTML +
+              '</div>' +
+              '<div class="studio-card glass-panel">' +
+                '<span class="section-cap" style="margin:0;">Your data</span>' +
+                '<p id="account-privacy-note" class="studio-sub" style="margin:0;font-size:12.5px;line-height:1.58;color:#cbd5e1;">' + esc(ACCOUNT_PRIVACY_NOTE_TEXT) + '</p>' +
+                '<div><a id="account-privacy-link" class="account-privacy-link" href="' + esc(privacyUrl) + '">Privacy</a></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        // Signed-in view
+        var userEmail = accountState.user.email;
+        var lastSyncedValue = accountState.offline
+          ? "Offline"
+          : formatAccountRelativeSyncTime(accountState.lastSyncedAt, false);
+        var inAccountSummary = formatAccountInYourAccountSummary();
+
+        var googleIdent = null;
+        var appleIdent = null;
+        for (var ii = 0; ii < accountState.identities.length; ii++) {
+          var idRow = accountState.identities[ii];
+          if (idRow && idRow.provider === "google") googleIdent = idRow;
+          if (idRow && idRow.provider === "apple") appleIdent = idRow;
+        }
+
+        var statusLinesHTML = "";
+        if (accountBannerMessage) {
+          statusLinesHTML += '<div id="account-status-banner" class="account-status-banner ' + (accountBannerTone ? ('is-' + accountBannerTone) : '') + '" role="status">' + esc(accountBannerMessage) + '</div>';
+        }
+        if (accountState.heldServerMeta) {
+          statusLinesHTML += '<div id="account-held-banner" class="account-status-banner is-warn" role="status">Update waiting until this session is finished.</div>';
+        }
+        if (accountState.conflictDeferred) {
+          statusLinesHTML += '<div id="account-conflict-banner" class="account-status-banner is-warn" role="status">This phone and your account have different training</div>';
+        }
+        if (accountState.tooLargeError) {
+          statusLinesHTML += '<div id="account-toolarge-banner" class="account-status-banner is-error" role="status">This phone\'s log is too big to upload in one piece. Your training is safe on this phone.</div>';
+        }
+        if (accountState.consecutiveFailedPushes >= 5) {
+          statusLinesHTML += '<div id="account-offline-five-banner" class="account-status-banner is-warn" role="status">Can\'t reach your account. Your training is safe on this phone and will sync when you\'re back online.</div>';
+        }
+        if (accountFormError) {
+          statusLinesHTML += '<div id="account-inline-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>';
+        }
+
+        var showGoogleWay = Boolean(providerAvailability.google || googleIdent);
+        var showAppleWay = Boolean(providerAvailability.apple || appleIdent);
+
+        return (
+          '<div class="studio-stack">' +
+            backHTML +
+            '<div class="studio-card glass-panel">' +
+              '<div>' +
+                '<span class="studio-kicker">Sync</span>' +
+                '<h2 class="studio-title">Atlas Account</h2>' +
+                '<p id="account-signed-in-as" class="studio-sub" style="margin-top:4px;font-weight:700;color:#f8fafc;overflow-wrap:anywhere;">' + esc("Signed in as " + userEmail) + '</p>' +
+              '</div>' +
+              statusLinesHTML +
+              '<div style="display:flex;flex-direction:column;gap:8px;">' +
+                '<div id="account-last-synced-row" class="glass-well account-kv-row tabular">' +
+                  '<span style="font-size:12.5px;color:#94a3b8;font-weight:700;">Last synced</span>' +
+                  '<strong style="font-size:13px;color:#ffffff;">' + esc(lastSyncedValue) + '</strong>' +
+                '</div>' +
+                '<div id="account-in-your-account-row" class="glass-well account-kv-row tabular">' +
+                  '<span style="font-size:12.5px;color:#94a3b8;font-weight:700;">In your account</span>' +
+                  '<strong style="font-size:13px;color:#ffffff;">' + esc(inAccountSummary) + '</strong>' +
+                '</div>' +
+              '</div>' +
+              '<div class="grid-2">' +
+                '<button id="account-sync-now-btn" type="button" data-action="account-sync-now" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Syncing…' : 'Sync now') + '</button>' +
+                '<button id="account-signout-open-btn" type="button" data-action="account-open-signout" class="account-cta-btn glass-btn-neutral">Sign out</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="studio-card glass-panel">' +
+              '<span class="section-cap" style="margin:0;">Ways to sign in</span>' +
+              '<div style="display:flex;flex-direction:column;gap:8px;">' +
+                '<div id="account-way-password" class="vibrancy-tile account-way-row">' +
+                  '<div style="min-width:0;">' +
+                    '<div class="sheet-label">Password</div>' +
+                    '<div class="sheet-desc">' + (accountState.hasPassword ? "Connected" : "Connect") + '</div>' +
+                  '</div>' +
+                  '<div class="account-way-actions">' +
+                    '<button id="account-password-open-btn" type="button" data-action="account-open-password-modal" class="account-pill-btn ' + (accountState.hasPassword ? 'glass-btn-neutral' : 'glass-btn-accent') + '">' + (accountState.hasPassword ? "Change password" : "Set a password") + '</button>' +
+                    (accountState.hasPassword
+                      ? '<button id="account-unlink-password-btn" type="button" data-action="account-unlink-provider" data-provider="password" class="account-pill-btn glass-pill" style="color:#cbd5e1;">Unlink</button>'
+                      : '') +
+                  '</div>' +
+                '</div>' +
+
+                (showGoogleWay
+                  ? '<div id="account-way-google" class="vibrancy-tile account-way-row">' +
+                      '<div style="min-width:0;">' +
+                        '<div class="sheet-label">Google</div>' +
+                        '<div class="sheet-desc" style="overflow-wrap:anywhere;">' + esc(googleIdent ? ("Connected" + (googleIdent.email ? (" \u2022 " + googleIdent.email) : "")) : "Connect") + '</div>' +
+                      '</div>' +
+                      '<div class="account-way-actions">' +
+                        (googleIdent
+                          ? '<button id="account-unlink-google-btn" type="button" data-action="account-unlink-provider" data-provider="google" class="account-pill-btn glass-pill" style="color:#cbd5e1;">Unlink</button>'
+                          : '<button id="account-connect-google-btn" type="button" data-action="account-oauth-start" data-provider="google" data-mode="link" class="account-pill-btn glass-btn-accent">Connect</button>') +
+                      '</div>' +
+                    '</div>'
+                  : '') +
+
+                (showAppleWay
+                  ? '<div id="account-way-apple" class="vibrancy-tile account-way-row">' +
+                      '<div style="min-width:0;">' +
+                        '<div class="sheet-label">Apple</div>' +
+                        '<div class="sheet-desc" style="overflow-wrap:anywhere;">' + esc(appleIdent ? ("Connected" + (appleIdent.email ? (" \u2022 " + appleIdent.email) : "")) : "Connect") + '</div>' +
+                      '</div>' +
+                      '<div class="account-way-actions">' +
+                        (appleIdent
+                          ? '<button id="account-unlink-apple-btn" type="button" data-action="account-unlink-provider" data-provider="apple" class="account-pill-btn glass-pill" style="color:#cbd5e1;">Unlink</button>'
+                          : '<button id="account-connect-apple-btn" type="button" data-action="account-oauth-start" data-provider="apple" data-mode="link" class="account-pill-btn glass-btn-accent">Connect</button>') +
+                      '</div>' +
+                    '</div>'
+                  : '') +
+              '</div>' +
+            '</div>' +
+
+            '<div class="studio-card glass-panel">' +
+              '<span class="section-cap" style="margin:0;">Your data</span>' +
+              '<p id="account-privacy-note" class="studio-sub" style="margin:0;font-size:12.5px;line-height:1.58;color:#cbd5e1;">' + esc(ACCOUNT_PRIVACY_NOTE_TEXT) + '</p>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+                '<a id="account-privacy-link" class="account-privacy-link" href="' + esc(privacyUrl) + '">Privacy</a>' +
+                '<button id="account-delete-open-btn" type="button" data-action="account-open-delete" class="account-pill-btn account-danger-btn">Delete account</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function readAccountFormInputsFromDom() {
+        var sEm = document.getElementById("account-signup-email");
+        var sPw = document.getElementById("account-signup-password");
+        var lEm = document.getElementById("account-login-email");
+        var lPw = document.getElementById("account-login-password");
+        if (sEm) accountFormDraft.email = sEm.value || "";
+        if (sPw) accountFormDraft.password = sPw.value || "";
+        if (lEm) accountFormDraft.email = lEm.value || "";
+        if (lPw) accountFormDraft.password = lPw.value || "";
+
+        var cPw = document.getElementById("account-current-pw-input");
+        var nPw = document.getElementById("account-new-pw-input");
+        var dPw = document.getElementById("account-delete-password-input");
+        var dWd = document.getElementById("account-delete-confirm-input");
+        if (cPw) accountModalDraft.currentPassword = cPw.value || "";
+        if (nPw) accountModalDraft.newPassword = nPw.value || "";
+        if (dPw) accountModalDraft.deletePassword = dPw.value || "";
+        if (dWd) accountModalDraft.deleteWord = dWd.value || "";
+      }
+
+      function handleAccountActionClick(act, btn) {
+        if (act === "account-open-signup") {
+          readAccountFormInputsFromDom();
+          accountAuthView = "signup";
+          accountFormError = "";
+          accountBannerMessage = "";
+          refreshAccountUiIfVisible();
+          return true;
+        }
+        if (act === "account-open-login") {
+          readAccountFormInputsFromDom();
+          accountAuthView = "login";
+          accountFormError = "";
+          accountBannerMessage = "";
+          refreshAccountUiIfVisible();
+          return true;
+        }
+        if (act === "account-submit-signup") {
+          if (accountBusy) return true;
+          readAccountFormInputsFromDom();
+          var em = String(accountFormDraft.email || "").trim().toLowerCase();
+          var pw = String(accountFormDraft.password || "");
+          if (!em || em.indexOf("@") <= 0 || em.indexOf("@") !== em.lastIndexOf("@") || em.indexOf("@") === em.length - 1 || em.length > 254) {
+            accountFormError = "Enter a valid email address.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          if (pw.length < 8) {
+            accountFormError = "Use at least 8 characters.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          if (pw.length > 200) {
+            accountFormError = "Use 200 characters or fewer.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          if (pw.trim().toLowerCase() === em) {
+            accountFormError = "Password cannot be your email address.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          accountBusy = true;
+          accountFormError = "";
+          refreshAccountUiIfVisible();
+          accountApiFetch("/auth/signup", {
+            method: "POST",
+            auth: false,
+            jsonBody: { email: em, password: pw }
+          }).then(function (res) {
+            accountBusy = false;
+            if (!res.ok || !res.data || !res.data.token) {
+              accountFormError = (res.data && res.data.message) ? res.data.message : "Could not create your account. Try again.";
+              refreshAccountUiIfVisible();
+              return;
+            }
+            applyAuthenticatedSession(res.data, { isNewSignup: true });
+          }).catch(function () {
+            accountBusy = false;
+            accountFormError = "Can't reach your account right now. Try again when you're online.";
+            refreshAccountUiIfVisible();
+          });
+          return true;
+        }
+
+        if (act === "account-submit-login") {
+          if (accountBusy) return true;
+          readAccountFormInputsFromDom();
+          var lem = String(accountFormDraft.email || "").trim().toLowerCase();
+          var lpw = String(accountFormDraft.password || "");
+          if (!lem || !lpw) {
+            accountFormError = "Email or password is wrong.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          accountBusy = true;
+          accountFormError = "";
+          refreshAccountUiIfVisible();
+          accountApiFetch("/auth/login", {
+            method: "POST",
+            auth: false,
+            jsonBody: { email: lem, password: lpw }
+          }).then(function (res) {
+            accountBusy = false;
+            if (!res.ok || !res.data || !res.data.token) {
+              accountFormError = (res.data && res.data.message) ? res.data.message : "Email or password is wrong.";
+              refreshAccountUiIfVisible();
+              return;
+            }
+            accountBannerMessage = "";
+            applyAuthenticatedSession(res.data, { isNewSignup: false });
+          }).catch(function () {
+            accountBusy = false;
+            accountFormError = "Can't reach your account right now. Try again when you're online.";
+            refreshAccountUiIfVisible();
+          });
+          return true;
+        }
+
+        if (act === "account-oauth-start") {
+          if (accountBusy) return true;
+          var prov = btn.getAttribute("data-provider") || "google";
+          var mode = btn.getAttribute("data-mode") === "link" ? "link" : "signin";
+          accountBusy = true;
+          accountFormError = "";
+          refreshAccountUiIfVisible();
+          accountApiFetch("/auth/start", {
+            method: "POST",
+            auth: mode === "link",
+            jsonBody: {
+              provider: prov,
+              mode: mode,
+              returnOrigin: resolveAppReturnOrigin()
+            }
+          }).then(function (res) {
+            accountBusy = false;
+            if (res.status === 401) {
+              handleAccountSessionUnauthorized();
+              return;
+            }
+            if (!res.ok || !res.data || !res.data.url) {
+              accountFormError = (res.data && res.data.message) ? res.data.message : "Could not start sign-in.";
+              refreshAccountUiIfVisible();
+              return;
+            }
+            window.location.assign(res.data.url);
+          }).catch(function () {
+            accountBusy = false;
+            accountFormError = "Can't reach your account right now.";
+            refreshAccountUiIfVisible();
+          });
+          return true;
+        }
+
+        if (act === "account-sync-now") {
+          if (accountBusy || !isAccountSignedIn()) return true;
+          if (accountState.restoredBackupDeclined && accountState.serverSnapshotMeta) {
+            openAccountConflictModal(accountState.localTakenAt || deriveLocalTrainingTimestamp(state), accountState.serverSnapshotMeta);
+            return true;
+          }
+          accountBusy = true;
+          accountFormError = "";
+          accountBannerMessage = "";
+          accountState.conflictDeferred = false;
+          accountState.awaitingRestoredDecision = false;
+          persistAccountState();
+          refreshAccountUiIfVisible();
+          // Section 8: "Sync now" pushes, then pulls.
+          pushAccountTrainingSnapshot({ source: "sync-now" }).then(function (pushRes) {
+            if (pushRes && pushRes.reason === "conflict_local_newer") {
+              accountBusy = false;
+              refreshAccountUiIfVisible();
+              return;
+            }
+            return reconcileSignedInAccountWithServer({ isManualSyncNow: true }).then(function () {
+              accountBusy = false;
+              refreshAccountUiIfVisible();
+            });
+          }).catch(function () {
+            accountBusy = false;
+            refreshAccountUiIfVisible();
+          });
+          return true;
+        }
+
+        if (act === "account-open-signout") {
+          accountModalError = "";
+          openModal("account-signout-confirm");
+          return true;
+        }
+
+        if (act === "cancel-account-modal") {
+          accountModalError = "";
+          accountModalDraft = { currentPassword: "", newPassword: "", deletePassword: "", deleteWord: "" };
+          closeModal();
+          return true;
+        }
+
+        if (act === "confirm-account-signout") {
+          if (accountBusy) return true;
+          accountBusy = true;
+          renderModal();
+          // Section 8: Push once before signing out, waiting at most five seconds for it.
+          // Signing out never depends on the network: if the push fails, sign out anyway and say so on the account screen.
+          var prePushPromise = accountState.dirty
+            ? pushAccountTrainingSnapshot({ source: "pre-signout", timeoutMs: ACCOUNT_SIGNOUT_PUSH_TIMEOUT_MS })
+            : Promise.resolve({ ok: true });
+
+          prePushPromise.then(function (pushRes) {
+            var pushFailedBeforeLogout = Boolean(accountState.dirty && (!pushRes || !pushRes.ok));
+            return accountApiFetch("/auth/logout", { method: "POST" }).catch(function () {
+              return { ok: false };
+            }).then(function () {
+              var keptWatermark = accountState.lastSyncedUserWatermark;
+              var keptLocalTakenAt = accountState.localTakenAt;
+              clearAccountAutoPushTimer();
+              accountBusy = false;
+              accountState = createDefaultAccountState();
+              accountState.lastSyncedUserWatermark = keptWatermark;
+              accountState.localTakenAt = keptLocalTakenAt;
+              accountAuthView = "landing";
+              accountFormError = "";
+              if (pushFailedBeforeLogout) {
+                accountBannerMessage = "Signed out on this phone. Couldn't reach your account to upload your latest changes; your training is safe on this phone.";
+                accountBannerTone = "warn";
+              } else {
+                accountBannerMessage = "";
+                accountBannerTone = "";
+              }
+              persistAccountState();
+              closeModal();
+              refreshAccountUiIfVisible();
+            });
+          });
+          return true;
+        }
+
+        if (act === "account-open-password-modal") {
+          accountModalError = "";
+          accountModalDraft = { currentPassword: "", newPassword: "", deletePassword: "", deleteWord: "" };
+          openModal("account-password-modal");
+          return true;
+        }
+
+        if (act === "submit-account-password") {
+          if (accountBusy) return true;
+          readAccountFormInputsFromDom();
+          var curPw = accountModalDraft.currentPassword || "";
+          var newPw = accountModalDraft.newPassword || "";
+          var userEm = (accountState && accountState.user && accountState.user.email) ? accountState.user.email.toLowerCase() : "";
+          if (accountState.hasPassword && !curPw) {
+            accountModalError = "Email or password is wrong.";
+            renderModal();
+            return true;
+          }
+          if (newPw.length < 8) {
+            accountModalError = "Use at least 8 characters.";
+            renderModal();
+            return true;
+          }
+          if (newPw.length > 200) {
+            accountModalError = "Use 200 characters or fewer.";
+            renderModal();
+            return true;
+          }
+          if (userEm && newPw.trim().toLowerCase() === userEm) {
+            accountModalError = "Password cannot be your email address.";
+            renderModal();
+            return true;
+          }
+          accountBusy = true;
+          accountModalError = "";
+          renderModal();
+          var pwPayload = accountState.hasPassword
+            ? { currentPassword: curPw, newPassword: newPw }
+            : { newPassword: newPw };
+          accountApiFetch("/auth/password", {
+            method: "POST",
+            jsonBody: pwPayload
+          }).then(function (res) {
+            accountBusy = false;
+            if (res.status === 401 && (!res.data || res.data.error === "unauthenticated")) {
+              closeModal();
+              handleAccountSessionUnauthorized();
+              return;
+            }
+            if (!res.ok) {
+              accountModalError = (res.data && res.data.message) ? res.data.message : "Could not update password.";
+              renderModal();
+              return;
+            }
+            accountState.hasPassword = true;
+            persistAccountState();
+            accountModalDraft = { currentPassword: "", newPassword: "", deletePassword: "", deleteWord: "" };
+            closeModal();
+            showToast("Password saved.", true);
+            refreshAccountUiIfVisible();
+          }).catch(function () {
+            accountBusy = false;
+            accountModalError = "Can't reach your account right now.";
+            renderModal();
+          });
+          return true;
+        }
+
+        if (act === "account-unlink-provider") {
+          if (accountBusy) return true;
+          var unlinkProv = btn.getAttribute("data-provider") || "";
+          accountBusy = true;
+          accountFormError = "";
+          refreshAccountUiIfVisible();
+          accountApiFetch("/account/unlink", {
+            method: "POST",
+            jsonBody: { provider: unlinkProv }
+          }).then(function (res) {
+            accountBusy = false;
+            if (res.status === 401) {
+              handleAccountSessionUnauthorized();
+              return;
+            }
+            if (!res.ok) {
+              accountFormError = (res.data && res.data.message) ? res.data.message : "That is the only way you can sign in.";
+              refreshAccountUiIfVisible();
+              return;
+            }
+            if (unlinkProv === "password") {
+              accountState.hasPassword = false;
+            } else {
+              accountState.identities = accountState.identities.filter(function (it) { return it && it.provider !== unlinkProv; });
+            }
+            persistAccountState();
+            refreshAccountUiIfVisible();
+          }).catch(function () {
+            accountBusy = false;
+            accountFormError = "Can't reach your account right now.";
+            refreshAccountUiIfVisible();
+          });
+          return true;
+        }
+
+        if (act === "account-open-delete") {
+          accountModalError = "";
+          accountModalDraft = { currentPassword: "", newPassword: "", deletePassword: "", deleteWord: "" };
+          openModal("account-delete-confirm");
+          return true;
+        }
+
+        if (act === "confirm-account-delete") {
+          if (accountBusy) return true;
+          readAccountFormInputsFromDom();
+          var delBody = {};
+          if (accountState.hasPassword) {
+            if (!accountModalDraft.deletePassword) {
+              accountModalError = "Email or password is wrong.";
+              renderModal();
+              return true;
+            }
+            delBody.password = accountModalDraft.deletePassword;
+          } else {
+            if (String(accountModalDraft.deleteWord || "").trim() !== "DELETE") {
+              accountModalError = "Type DELETE to confirm.";
+              renderModal();
+              return true;
+            }
+            delBody.confirm = "DELETE";
+          }
+          accountBusy = true;
+          accountModalError = "";
+          renderModal();
+          accountApiFetch("/account/delete", {
+            method: "POST",
+            jsonBody: delBody
+          }).then(function (res) {
+            accountBusy = false;
+            if (res.status === 401 && res.data && res.data.error === "unauthenticated") {
+              closeModal();
+              handleAccountSessionUnauthorized();
+              return;
+            }
+            if (!res.ok) {
+              accountModalError = (res.data && res.data.message) ? res.data.message : "Could not delete account.";
+              renderModal();
+              return;
+            }
+            clearLocalAccountOnFactoryReset();
+            closeModal();
+            showToast("Account deleted. Your training stays on this phone.", true);
+            refreshAccountUiIfVisible();
+          }).catch(function () {
+            accountBusy = false;
+            accountModalError = "Can't reach your account right now.";
+            renderModal();
+          });
+          return true;
+        }
+
+        if (act === "account-conflict-keep-local") {
+          if (accountBusy || !pendingAccountConflict) return true;
+          var targetServerRev = pendingAccountConflict.serverRevision;
+          pendingAccountConflict = null;
+          accountState.conflictDeferred = false;
+          accountState.restoredBackupDeclined = false;
+          accountState.dirty = true;
+          persistAccountState();
+          closeModal();
+          pushAccountTrainingSnapshot({
+            source: "conflict-keep-local",
+            overrideBaseRevision: targetServerRev,
+            forceOverrideRevision: true
+          });
+          return true;
+        }
+
+        if (act === "account-conflict-use-server") {
+          if (accountBusy) return true;
+          accountState.restoredBackupDeclined = false;
+          var srvMeta = pendingAccountConflict ? {
+            revision: pendingAccountConflict.serverRevision,
+            takenAt: pendingAccountConflict.serverTakenAt,
+            sessionCount: pendingAccountConflict.serverSessionCount,
+            updatedAt: pendingAccountConflict.serverUpdatedAt
+          } : null;
+          pendingAccountConflict = null;
+          accountState.conflictDeferred = false;
+          accountState.dirty = false;
+          persistAccountState();
+          closeModal();
+          pullAndApplyServerSnapshot({ knownServerMeta: srvMeta });
+          return true;
+        }
+
+        if (act === "account-conflict-decide-later") {
+          deferAccountConflictDecision();
+          return true;
+        }
+
+        if (act === "account-restored-keep") {
+          pendingRestoredBackupSyncPrompt = null;
+          accountState.awaitingRestoredDecision = false;
+          accountState.restoredBackupDeclined = false;
+          accountState.conflictDeferred = false;
+          accountState.localTakenAt = new Date().toISOString();
+          accountState.dirty = true;
+          persistAccountState();
+          closeModal();
+          pushAccountTrainingSnapshot({ source: "restored-backup-confirmed" });
+          return true;
+        }
+
+        if (act === "account-restored-cancel") {
+          pendingRestoredBackupSyncPrompt = null;
+          accountState.awaitingRestoredDecision = false;
+          accountState.restoredBackupDeclined = true;
+          accountState.conflictDeferred = true;
+          persistAccountState();
+          closeModal();
+          refreshAccountUiIfVisible();
+          return true;
+        }
+
+        return false;
+      }
+
+      document.addEventListener("input", function (ev) {
+        var t = ev && ev.target;
+        if (!t || !t.id) return;
+        if (t.id === "account-signup-email" || t.id === "account-login-email") accountFormDraft.email = t.value || "";
+        else if (t.id === "account-signup-password" || t.id === "account-login-password") accountFormDraft.password = t.value || "";
+        else if (t.id === "account-current-pw-input") accountModalDraft.currentPassword = t.value || "";
+        else if (t.id === "account-new-pw-input") accountModalDraft.newPassword = t.value || "";
+        else if (t.id === "account-delete-password-input") accountModalDraft.deletePassword = t.value || "";
+        else if (t.id === "account-delete-confirm-input") accountModalDraft.deleteWord = t.value || "";
+      });
+
+      document.addEventListener("keydown", function (ev) {
+        if (!ev || (ev.key !== "Enter" && ev.keyCode !== 13)) return;
+        var t = ev.target;
+        if (!t || !t.id) return;
+        if (t.id === "account-signup-email" || t.id === "account-signup-password") {
+          ev.preventDefault();
+          handleAccountActionClick("account-submit-signup");
+        } else if (t.id === "account-login-email" || t.id === "account-login-password") {
+          ev.preventDefault();
+          handleAccountActionClick("account-submit-login");
+        } else if (t.id === "account-current-pw-input" || t.id === "account-new-pw-input") {
+          ev.preventDefault();
+          handleAccountActionClick("submit-account-password");
+        }
+      });
+
+      function triggerBackgroundAccountPushOnHide() {
+        if (!isAccountSignedIn()) return;
+        if (!accountState.dirty) return;
+        if (accountState.conflictDeferred || accountState.awaitingRestoredDecision || accountState.tooLargeError) return;
+        if ((Date.now() - accountBootStartedMs) < ACCOUNT_BOOT_PUSH_GUARD_MS) return;
+        pushAccountTrainingSnapshot({
+          source: "background-hide",
+          isBackground: true,
+          keepalive: true
+        });
+      }
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") {
+          triggerBackgroundAccountPushOnHide();
+        }
+      });
+      window.addEventListener("pagehide", function () {
+        triggerBackgroundAccountPushOnHide();
+      });
+      window.addEventListener("online", function () {
+        if (!isAccountSignedIn()) return;
+        accountState.offline = false;
+        persistAccountState();
+        if (accountState.dirty && !accountState.conflictDeferred && !accountState.awaitingRestoredDecision) {
+          scheduleAccountAutoPush();
+        } else {
+          reconcileSignedInAccountWithServer({ isOnlineResume: true });
+        }
+      });
+
+      function initAccountSubsystem() {
+        var handoffCode = "";
+        var authErr = "";
+        try {
+          var params = new URLSearchParams(window.location.search || "");
+          handoffCode = (params.get("handoff") || "").trim();
+          authErr = (params.get("auth_error") || "").trim();
+        } catch (e) {}
+
+        if (handoffCode || authErr) {
+          stripAuthQueryParamsFromUrl();
+        }
+
+        if (authErr) {
+          activeTab = "settings";
+          settingsPage = "account";
+          accountBannerMessage = authErr === "identity_already_linked"
+            ? "That Google or Apple account is already linked to another Atlas account."
+            : "Sign-in was cancelled or could not be completed.";
+          accountBannerTone = "warn";
+          renderAll();
+          return;
+        }
+
+        if (handoffCode) {
+          activeTab = "settings";
+          settingsPage = "account";
+          accountBusy = true;
+          renderAll();
+          accountApiFetch("/auth/handoff", {
+            method: "POST",
+            auth: false,
+            jsonBody: { code: handoffCode }
+          }).then(function (res) {
+            accountBusy = false;
+            if (!res.ok || !res.data || !res.data.token) {
+              accountBannerMessage = (res.data && res.data.message) ? res.data.message : "Sign-in code expired. Try signing in again.";
+              accountBannerTone = "error";
+              refreshAccountUiIfVisible();
+              return;
+            }
+            applyAuthenticatedSession(res.data, { isNewSignup: false });
+          }).catch(function () {
+            accountBusy = false;
+            accountBannerMessage = "Can't reach your account right now.";
+            accountBannerTone = "warn";
+            refreshAccountUiIfVisible();
+          });
+          return;
+        }
+
+        if (isAccountSignedIn()) {
+          reconcileSignedInAccountWithServer({ isBootOpen: true });
+        }
+      }
+
       // Boot Atlas Dashboard
       pendingSavedCardioDraft = loadSavedCardioDraftFromStorage();
       backupReminderDue = evaluateBackupReminderDue();
       renderAll();
       appBootComplete = true;
       initCoach();
+      initAccountSubsystem();
       onWelcomeSplashFinished = maybeRunPostSplashBootActions;
       armLaunchResumeListeners();
       if (welcomeSplashDone || !isWelcomeSplashBlockingScreen()) {
