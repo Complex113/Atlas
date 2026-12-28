@@ -181,3 +181,9 @@ What it should do: tapping Continue with Google presents the sign-in over Atlas,
 This is the only place in the app where the user leaves the page during a sign-in, so nothing else about accounts should change.
 
 The request side and the session already work: the app now sends a return address the account service accepts when it runs inside the shell, and the shell forwards the session token, so an email-and-password sign-in syncs from the phone. What is missing is only the trip out to Google and back.
+
+## For the 1.12.1 pass: icons for the three account buttons
+
+The account screen's three buttons — Create account, Sign in and Continue with Google — need icons. Choose them, but they have to look like they belong: same visual language as the rest of Atlas, the same line weight and corner treatment the app already uses, sitting comfortably beside the existing controls rather than arriving from another app.
+
+One constraint is not yours to choose. The Google button carries Google's own mark, drawn to Google's branding rules for a "Sign in with Google" button, not an invented icon or a rough approximation of the G. A wrong Google mark is the kind of thing that gets an app flagged in review. The other two are your judgement within the design language above.

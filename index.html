@@ -34051,7 +34051,7 @@
       var ACCOUNT_AUTO_PUSH_MIN_INTERVAL_MS = 60000;
       var ACCOUNT_BOOT_PUSH_GUARD_MS = 3000;
       var ACCOUNT_SIGNOUT_PUSH_TIMEOUT_MS = 5000;
-      var ACCOUNT_PRIVACY_NOTE_TEXT = "Your training is stored in your Atlas account on Cloudflare's servers so you can get it back on another phone. Atlas keeps your email address, your password stored scrambled and never as text, and the Google or Apple account you chose to sign in with. Atlas does not sell or share your training, shows no ads, and never posts anything. The coach sends only what you type and a summary of your session to Google's Gemini to write its reply. Crash reports are kept for 30 days. Deleting your account deletes the server copy.";
+      var ACCOUNT_PRIVACY_NOTE_TEXT = "Your training is saved to your Atlas account so you can get it back on another phone. Atlas keeps your email address, your password stored scrambled, and the Google account you sign in with. Nothing is sold, shown as ads, or posted.";
 
       var accountBootStartedMs = Date.now();
       var accountAutoPushTimer = null;
@@ -34069,6 +34069,23 @@
       var pendingAccountConflict = null;
       var pendingRestoredBackupSyncPrompt = null;
       var providerAvailability = { password: true, google: false, apple: false, loaded: false, loading: false };
+      var PROVIDER_CACHE_KEY = "atlas_provider_avail_v1";
+
+      // The answer is kept on the device so the account panel opens with the Google button already
+      // in place instead of growing a second later, and it is refreshed on every launch.
+      (function hydrateProviderAvailability() {
+        try {
+          var raw = localStorage.getItem(PROVIDER_CACHE_KEY);
+          if (!raw) return;
+          var cached = JSON.parse(raw);
+          if (!cached || typeof cached !== "object") return;
+          providerAvailability.password = cached.password !== false;
+          providerAvailability.google = cached.google === true;
+          providerAvailability.apple = cached.apple === true;
+          providerAvailability.loaded = true;
+        } catch (e) {}
+      })();
+      try { ensureProviderAvailabilityLoaded(); } catch (e) {}
 
       function createDefaultAccountState() {
         return {
@@ -34467,6 +34484,13 @@
             providerAvailability.google = res.data.google === true;
             providerAvailability.apple = res.data.apple === true;
             providerAvailability.loaded = true;
+            try {
+              localStorage.setItem(PROVIDER_CACHE_KEY, JSON.stringify({
+                password: providerAvailability.password,
+                google: providerAvailability.google,
+                apple: providerAvailability.apple
+              }));
+            } catch (e) {}
             refreshAccountUiIfVisible();
           }
         }).catch(function () {
@@ -35113,6 +35137,19 @@
         var backHTML = renderSettingsBackBar("Atlas Account");
         var privacyUrl = resolvePrivacyPageUrl();
 
+        // Same button in the signed-out panel and inside both forms. While the provider answer is
+        // still unknown the button holds its place, disabled, so the panel never shifts under a tap.
+        var googleWayHTML = function (where) {
+          var id = "account-google-" + where + "-btn";
+          if (providerAvailability.google) {
+            return '<button id="' + id + '" type="button" data-action="account-oauth-start" data-provider="google" data-mode="signin" class="account-cta-btn vibrancy-tile"' + (accountBusy ? ' disabled' : '') + '>Continue with Google</button>';
+          }
+          if (!providerAvailability.loaded) {
+            return '<button id="' + id + '" type="button" class="account-cta-btn vibrancy-tile" disabled aria-busy="true">Continue with Google</button>';
+          }
+          return '';
+        };
+
         if (!isAccountSignedIn()) {
           var subBodyHTML = "";
           if (accountAuthView === "signup") {
@@ -35130,6 +35167,7 @@
                 (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
                 '<div class="account-helper-line" style="color:#cbd5e1;">The training on this phone is uploaded when your account is created.</div>' +
                 '<button id="account-signup-submit-btn" type="button" data-action="account-submit-signup" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Creating account…' : 'Create account') + '</button>' +
+                googleWayHTML("signup") +
                 '<button id="account-switch-to-login-btn" type="button" data-action="account-open-login" class="account-link-btn">I already have an account</button>' +
               '</form>';
           } else if (accountAuthView === "login") {
@@ -35145,6 +35183,7 @@
                 '</div>' +
                 (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
                 '<button id="account-login-submit-btn" type="button" data-action="account-submit-login" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Signing in…' : 'Sign in') + '</button>' +
+                googleWayHTML("login") +
                 '<button id="account-switch-to-signup-btn" type="button" data-action="account-open-signup" class="account-link-btn">Create an account instead</button>' +
               '</form>';
           } else {
@@ -35159,9 +35198,7 @@
               '<div class="account-btn-stack">' +
                 '<button id="account-open-signup-btn" type="button" data-action="account-open-signup" class="account-cta-btn glass-btn-accent">Create account</button>' +
                 '<button id="account-open-login-btn" type="button" data-action="account-open-login" class="account-cta-btn glass-btn-neutral">Sign in</button>' +
-                (providerAvailability.google
-                  ? '<button id="account-google-signin-btn" type="button" data-action="account-oauth-start" data-provider="google" data-mode="signin" class="account-cta-btn vibrancy-tile"' + (accountBusy ? ' disabled' : '') + '>Continue with Google</button>'
-                  : '') +
+                googleWayHTML("signin") +
                 (providerAvailability.apple
                   ? '<button id="account-apple-signin-btn" type="button" data-action="account-oauth-start" data-provider="apple" data-mode="signin" class="account-cta-btn vibrancy-tile"' + (accountBusy ? ' disabled' : '') + '>Continue with Apple</button>'
                   : '') +

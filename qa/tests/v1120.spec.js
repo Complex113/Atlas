@@ -36,8 +36,12 @@ const worker = (workerModule && typeof workerModule.fetch === 'function')
 const ACCOUNT_KEY = 'ppl_ab_recomp_account_v1';
 const WORKER_ORIGIN = 'https://ppl-coach.ahmedkassab2009.workers.dev';
 const PAGES_ORIGIN = 'https://ppl-recomp.pages.dev';
+// The account panel keeps a short notice and the Privacy page carries the detail, so the two are
+// checked as two strings: the panel's three sentences and the full page paragraph.
+const PANEL_PRIVACY_NOTE =
+  "Your training is saved to your Atlas account so you can get it back on another phone. Atlas keeps your email address, your password stored scrambled, and the Google account you sign in with. Nothing is sold, shown as ads, or posted.";
 const PRIVACY_NOTE =
-  "Your training is stored in your Atlas account on Cloudflare's servers so you can get it back on another phone. Atlas keeps your email address, your password stored scrambled and never as text, and the Google or Apple account you chose to sign in with. Atlas does not sell or share your training, shows no ads, and never posts anything. The coach sends only what you type and a summary of your session to Google's Gemini to write its reply. Crash reports are kept for 30 days. Deleting your account deletes the server copy.";
+  "Your training is stored in your Atlas account on Cloudflare's servers so you can get it back on another phone. Atlas keeps your email address, your password stored scrambled and never as text, and the Google account you sign in with. Atlas does not sell or share your training, shows no ads, and never posts anything. The coach sends only what you type and a summary of your session to Google's Gemini to write its reply. Crash reports are kept for 30 days. Deleting your account deletes the server copy.";
 
 function makeSampleHistory(count = 2, baseHour = 10) {
   const out = [];
@@ -891,8 +895,11 @@ test('[146] account surfaces meet 44x44px tap targets, >=16px inputs, and zero h
     const page = await ctx.newPage();
     await boot(page, { seed: { onboardingSeen: true, history: makeSampleHistory(1) } });
 
-    // Home footer carries Privacy link
-    await expect(page.locator('#home-privacy-foot a[href="/privacy.html"]')).toBeVisible();
+    // Home footer carries the Privacy link. The container is a class, and the app renders an
+    // absolute same-origin href, so match the link and resolve the path rather than a root-relative href.
+    const homePrivacy = page.locator('.home-privacy-foot a[href$="/privacy.html"]');
+    await expect(homePrivacy).toBeVisible();
+    expect(new URL(await homePrivacy.getAttribute('href'), BASE_URL).pathname).toBe('/privacy.html');
 
     await settingsPage(page, 'account');
     await page.waitForTimeout(200);
@@ -934,10 +941,12 @@ test('[146] account surfaces meet 44x44px tap targets, >=16px inputs, and zero h
     await checkSurface('signed-in');
 
     const settingsTxt = await page.locator('#view-settings').innerText();
-    expect(settingsTxt).toContain(PRIVACY_NOTE);
-    await expect(page.locator('#view-settings a[href="/privacy.html"]')).toBeVisible();
+    expect(settingsTxt).toContain(PANEL_PRIVACY_NOTE);
+    const settingsPrivacy = page.locator('#view-settings a[href$="/privacy.html"]');
+    await expect(settingsPrivacy).toBeVisible();
+    expect(new URL(await settingsPrivacy.getAttribute('href'), BASE_URL).pathname).toBe('/privacy.html');
 
-    await page.click('#account-delete-btn');
+    await page.click('#account-delete-open-btn');
     await page.waitForTimeout(180);
     await checkSurface('delete-modal');
 
