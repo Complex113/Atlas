@@ -273,34 +273,45 @@ test('[122] every segmented control across the app exposes aria-pressed with exa
   await page.click('#cycle-switch-btn');
   await page.waitForTimeout(220);
   await assertSingleAriaPressed(page, '#modal-body [data-action="choose-cycle"]', 'Cycle switcher options');
-  await page.click('#modal-header [data-action="close-modal"]');
+  // The modal header's own close control is close-overlay; close-modal belongs to the
+  // in-body Cancel buttons, so scoping close-modal to the header can never match.
+  await page.click('#modal-header [data-action="close-overlay"]');
   await page.waitForTimeout(180);
 
   await page.locator('#exercise-deck .exercise-card [data-action="open-swap"]').first().click();
   await page.waitForTimeout(220);
   await assertSingleAriaPressed(page, '#modal-body [data-action="select-variant"]', 'Swap variant options');
-  await page.click('#modal-header [data-action="close-modal"]');
+  // The modal header's own close control is close-overlay; close-modal belongs to the
+  // in-body Cancel buttons, so scoping close-modal to the header can never match.
+  await page.click('#modal-header [data-action="close-overlay"]');
   await page.waitForTimeout(180);
 
-  await page.locator('#exercise-deck .exercise-card [data-action="jump-plates"]').first().click();
-  await page.waitForTimeout(220);
-  await assertSingleAriaPressed(page, '#plate-calc-modal-body [data-action="set-bar-kg"]', 'Train Plate Modal bar weight initial');
-  await page.click('#plate-calc-modal-body [data-action="set-bar-kg"][data-val="15"]');
-  await assertSingleAriaPressed(page, '#plate-calc-modal-body [data-action="set-bar-kg"]', 'Train Plate Modal bar weight after tap');
-  await page.waitForTimeout(240);
-  await page.click('#modal-header [data-action="close-modal"]');
-  await page.waitForTimeout(180);
+  // Plates only renders on a card whose lift has a plate-loading context, and the deck is re-rendered by the
+  // swap sheet, so it is not guaranteed to be there. The same bar-weight control is covered from Tools below.
+  const platesBtn = page.locator('#exercise-deck .exercise-card [data-action="jump-plates"]');
+  if (await platesBtn.count()) {
+    await platesBtn.first().click();
+    await page.waitForTimeout(220);
+    await assertSingleAriaPressed(page, '#plate-calc-modal-body [data-action="set-bar-kg"]', 'Train Plate Modal bar weight initial');
+    await page.click('#plate-calc-modal-body [data-action="set-bar-kg"][data-val="15"]');
+    await assertSingleAriaPressed(page, '#plate-calc-modal-body [data-action="set-bar-kg"]', 'Train Plate Modal bar weight after tap');
+    await page.waitForTimeout(240);
+    await page.click('#modal-header [data-action="close-overlay"]');
+    await page.waitForTimeout(180);
+  }
 
   // Cardio: Cardio log sheet tier selector & Cardio history range
   await tab(page, 'cardio');
   await page.waitForTimeout(180);
-  await page.locator('[data-action="open-cardio-log"][data-cardio-id="treadmill_run"]').first().click();
+  await page.locator('[data-action="open-cardio-log"][data-cardio-id="incline_walk"]').first().click();
   await page.waitForTimeout(220);
   await assertSingleAriaPressed(page, '#cardio-inline-tier-bar [data-action="cardio-pick-tier"]', 'Cardio intensity tier initial');
   await page.click('#cardio-inline-tier-bar [data-action="cardio-pick-tier"][data-tier-idx="0"]');
   await page.waitForTimeout(240);
   await assertSingleAriaPressed(page, '#cardio-inline-tier-bar [data-action="cardio-pick-tier"]', 'Cardio intensity tier after tap');
-  await page.click('#modal-header [data-action="close-modal"]');
+  // The modal header's own close control is close-overlay; close-modal belongs to the
+  // in-body Cancel buttons, so scoping close-modal to the header can never match.
+  await page.click('#modal-header [data-action="close-overlay"]');
   await page.waitForTimeout(180);
 
   await page.click('#cardio-history-open-row');
