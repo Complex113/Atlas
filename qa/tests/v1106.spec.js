@@ -797,7 +797,7 @@ test('[67] every pill and chip contains its own content, and the quick strip hol
       expect(r.bad, unit + ' ' + w + ': ' + JSON.stringify(r.bad)).toEqual([]);
       expect(r.rows, unit + ' ' + w + ': the strip must hold one row').toBe(1);
       expect(r.stripOver, unit + ' ' + w + ': the strip must not overflow').toBeLessThanOrEqual(1);
-      if (w === 390) expect(r.labels.join('|')).toBe('Start|Low-Fatigue|Warm-Up');
+      if (w === 390) expect(r.labels.join('|')).toBe('Start|Deload|Low-Fatigue');
       // the Deload control lives in the cycle card's panel as the app's own switch
       await page.click('#trig-workout');
       await page.waitForTimeout(500);

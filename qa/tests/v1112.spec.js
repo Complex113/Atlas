@@ -151,7 +151,7 @@ test('[86] set-num-btn, swap-btn, edit-ex-btn, toast dismiss, rest-adj pills, an
   expect(snapBox.h).toBeGreaterThanOrEqual(TAP_FLOOR);
 });
 
-test('[87] at 840px wide, the Warm-Up pill and command rail stay completely clear of #exercise-deck', async ({ page }, info) => {
+test('[87] at 840px wide, the strip pills and command rail stay completely clear of #exercise-deck', async ({ page }, info) => {
   await boot(page);
   cover(info, ['view:train']);
 

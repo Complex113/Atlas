@@ -294,7 +294,14 @@ test('[93] all 11 remaining controls meet >=44x44pt and compact hit areas return
   await page.waitForTimeout(180);
 
   // 5: Overlay modal close (.modal-hdr .glass-close-btn) right on open
-  await page.click('[data-action="open-modal"][data-modal="warmup"]');
+  // The warm-up modal's only entry point was the strip pill that 1.13.3 moved into the workout,
+  // so this step uses another overlay with the same header close button: the reset-session confirm.
+  await page.click('#train-start-btn');
+  await page.waitForTimeout(120);
+  await page.click('#train-pause-btn');
+  await page.waitForTimeout(160);
+  await page.click('#train-reset-btn');
+  await page.waitForTimeout(220);
   await page.waitForTimeout(30);
   const modalClose = await page.locator('#modal-header .glass-close-btn').evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -356,7 +363,7 @@ test('[94] coach snapshot SLOT lines carry the exact printed card rest badge on 
   expect(capturedPayload.snapshot).toContain('| rest 150s');
 });
 
-test('[95] at 840px wide, paused #train-quick-strip keeps Resume, Reset, Track, and Warm-Up on 1 row (>=44x44pt, >=11px type, clear of #exercise-deck)', async ({ page }, info) => {
+test('[95] at 840px wide, paused #train-quick-strip keeps Resume, Reset, Deload and Low-Fatigue on 1 row (>=44x44pt, >=11px type, clear of #exercise-deck)', async ({ page }, info) => {
   await boot(page);
   cover(info, ['view:train']);
 

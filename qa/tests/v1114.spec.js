@@ -4,7 +4,7 @@
 // [98] "Recomp" is absent from visible UI copy (header subtitle, body check-in card kicker/sub-line, Check-In Change delta banner, and Body check-in logged toast) while preserving inputs and delta maths.
 // [99] Health flags card in Body & profile can be skipped, stays hidden across reloads (and omitted from coach snapshot while skipped), and can be restored from Settings -> Atlas Coach.
 // [100] Every interactive control across Train (Push A & Legs A), Tools -> Profile, and Settings draws a real >= 44x44 bounding box (.set-num-btn and .how-to-btn uniform across cards).
-// [101] At 840px wide and 390px wide, both idle (3 pills) and paused (4 pills) #train-quick-strip hold 1 row with uncut labels, visible SVG icons on all 4 paused pills, Reset styled with the exact same pill height/radius/padding as Low-Fatigue and Warm-Up, >=44x44 boxes, <=1px overflow, and zero overlap with #exercise-deck.
+// [101] At 840px wide and 390px wide, both idle (3 pills) and paused (4 pills) #train-quick-strip hold 1 row with uncut labels, visible SVG icons on all 4 paused pills, Reset styled with the exact same pill height/radius/padding as Deload and Low-Fatigue, >=44x44 boxes, <=1px overflow, and zero overlap with #exercise-deck.
 // [102] Auto-scroll to Last Set on Reopen sits in Settings -> Visible Features beside Auto-fill Sets from Target, defaults to on (centring the last set), and when switched off opens at the top (scrollY === 0) without animating.
 import { test, expect } from '@playwright/test';
 import { boot, cover, tab, toolsPage, settingsPage, typeInto, reloadAndClearSplash, BASE_URL, APP_STATE_KEY } from './helpers/atlas.js';
@@ -217,7 +217,7 @@ test('[101] paused quick strip keeps all 4 SVG icons visible, styles Reset with 
     });
     const resetEl = strip.querySelector('.is-reset-pill');
     const trackEl = strip.querySelector('[data-action="quick-toggle-shift"]');
-    const wuEl = strip.querySelector('[data-modal="warmup"]');
+    const wuEl = strip.querySelector('#quick-deload-btn');
     let resetMatchesNeighbours = true;
     if (resetEl && trackEl && wuEl) {
       const rs = getComputedStyle(resetEl);

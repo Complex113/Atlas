@@ -1102,6 +1102,102 @@
       background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.09));
       color: #ffffff;
     }
+    /* A deload is due: the pill carries a quiet amber dot, and the note above the workout says why. */
+    .quick-pill.is-deload-due {
+      border-color: rgba(251, 191, 36, 0.52);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 14px -6px rgba(251, 191, 36, 0.55);
+    }
+    .deload-due-dot {
+      width: 7px; height: 7px; border-radius:999px;
+      background:#fbbf24;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.20);
+      flex: 0 0 auto;
+      animation: deloadDotPulse 2.6s ease-in-out infinite;
+    }
+    @keyframes deloadDotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.86); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .deload-due-dot { animation: none; }
+    }
+
+    .deload-note {
+      border-radius:18px;
+      padding:12px 13px;
+      margin-bottom:12px;
+      display:flex;
+      flex-direction:column;
+      gap:9px;
+      border:1px solid rgba(251, 191, 36, 0.30);
+      background: rgba(251, 191, 36, 0.08);
+    }
+    .deload-note-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .deload-note-badge {
+      font-size:10.5px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase;
+      color:#fde68a; background: rgba(251, 191, 36, 0.16);
+      border:1px solid rgba(251, 191, 36, 0.36); border-radius:999px; padding:3px 9px;
+    }
+    .deload-note-count { font-size:11.5px; font-weight:700; color:#fcd34d; }
+    .deload-note-body { margin:0; font-size:12.5px; line-height:1.5; color:#f1f5f9; }
+    .deload-note-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .deload-note-btn { height:44px; min-height:44px; padding:0 14px; border-radius:999px; font-size:11.5px; font-weight:800; }
+
+    /* The warm-up checklist as the first card of the workout. */
+    .warmup-box {
+      border-radius:20px;
+      padding:12px 13px;
+      margin-bottom:12px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .warmup-box-head { display:flex; align-items:center; gap:9px; }
+    .warmup-box-icon {
+      width:26px; height:26px; border-radius:9px; flex:0 0 auto;
+      display:flex; align-items:center; justify-content:center;
+      background: rgba(251, 191, 36, 0.12); border:1px solid rgba(251, 191, 36, 0.28);
+    }
+    .warmup-box-titles { display:flex; flex-direction:column; min-width:0; flex:1 1 auto; }
+    .warmup-box-title { font-size:13px; font-weight:800; color:#ffffff; letter-spacing:-0.01em; }
+    .warmup-box-sub { font-size:11px; color:#94a3b8; }
+    .warmup-box-count { font-size:11.5px; font-weight:800; color:#cbd5e1; flex:0 0 auto; }
+    .warmup-box.is-complete .warmup-box-count { color: var(--accent-hex); }
+    .warmup-box-toggle {
+      width:44px; height:44px; min-width:44px; min-height:44px; flex:0 0 auto;
+      border-radius:999px; display:flex; align-items:center; justify-content:center;
+      color:#cbd5e1; background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .warmup-box-toggle svg { transition: transform 0.26s var(--spring-fluid); }
+    .warmup-box.is-collapsed .warmup-box-toggle svg { transform: rotate(-90deg); }
+    .warmup-box-body { display:flex; flex-direction:column; gap:7px; }
+    .warmup-step {
+      display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+      padding:11px 12px; min-height:44px; border-radius:14px;
+      font-size:12px; color:#e2e8f0;
+      background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.18s var(--spring-fluid);
+    }
+    .warmup-step:active { transform: scale(0.985); }
+    .warmup-step.is-done {
+      background: rgba(var(--accent-rgb), 0.16);
+      border-color: rgba(var(--accent-rgb), 0.42);
+      color:#ffffff;
+    }
+    .warmup-step.is-done .warmup-step-txt { text-decoration: line-through; opacity:0.86; }
+    .warmup-step-box {
+      width:20px; height:20px; border-radius:6px; flex:0 0 auto;
+      border:1px solid rgba(255,255,255,0.28);
+      display:flex; align-items:center; justify-content:center; font-size:11px;
+    }
+    .warmup-step.is-done .warmup-step-box {
+      border-color: rgba(var(--accent-rgb), 0.7);
+      background: rgba(var(--accent-rgb), 0.25);
+    }
+    .warmup-box-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .warmup-box-hint { font-size:10.5px; color:#94a3b8; }
+    .warmup-box-reset { height:44px; min-height:44px; padding:0 14px; border-radius:999px; font-size:11px; font-weight:700; color:#cbd5e1; }
     .quick-pill.is-start-pill {
       padding:0 6px;
       border-color: rgba(var(--accent-rgb), 0.58);
@@ -5062,6 +5158,8 @@
 
       <div id="storage-full-slot"></div>
       <div id="deload-session-slot"></div>
+      <div id="deload-note-slot"></div>
+      <div id="warmup-box-slot"></div>
       <div id="data-safety-slot"></div>
       <div id="coach-note-slot"></div>
       <div id="coach-review-slot"></div>
@@ -10763,6 +10861,8 @@
           addedExercises: {},
           variantTracks: {},
           deloadPending: false,
+          warmupBoxOpen: true,
+          deloadNoteSnoozedUntil: 0,
           dataNoticeSeen: false,
           backupReminder: { enabled: true, lastShownAt: null, snoozedUntil: null },
           onboardingSeen: false,
@@ -11529,6 +11629,8 @@
           base.cardio = cleanCardio;
         }
         base.deloadPending = !!p.deloadPending;
+        base.warmupBoxOpen = p.warmupBoxOpen !== false;
+        base.deloadNoteSnoozedUntil = Number(p.deloadNoteSnoozedUntil) > 0 ? Number(p.deloadNoteSnoozedUntil) : 0;
         base.dataNoticeSeen = !!p.dataNoticeSeen;
         if (p.backupReminder && typeof p.backupReminder === "object" && !Array.isArray(p.backupReminder)) {
           base.backupReminder = {
@@ -16324,13 +16426,15 @@
               '</button>';
           }
           var showStartPill = true;
-          var wuPillHTML = showWuPill
-            ? ('<button type="button" data-action="open-modal" data-modal="warmup" class="quick-pill glass-pill">' +
-                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.3" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>' +
-                '<span>Warm-Up</span>' +
-              '</button>')
-            : '';
-          var pillCols = 1 + (isSessionPaused ? 1 : 0) + (showWuPill ? 1 : 0);
+          // Deload is back in the strip; the warm-up checklist now lives in the workout itself.
+          var deloadDueNow = isDeloadDueNow();
+          var deloadPillHTML =
+            '<button id="quick-deload-btn" type="button" data-action="toggle-session-deload" aria-pressed="' + (state.deloadPending ? "true" : "false") + '" title="Deload: light sets across the whole cycle for this session" class="quick-pill glass-pill ' + (state.deloadPending ? "is-deload-on" : (deloadDueNow ? "is-deload-due" : "")) + '">' +
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M18 13l-6 6-6-6"/></svg>' +
+              '<span>' + (state.deloadPending ? "Deload ON" : "Deload") + '</span>' +
+              (deloadDueNow ? '<span class="deload-due-dot" aria-hidden="true"></span>' : '') +
+            '</button>';
+          var pillCols = 1 + (isSessionPaused ? 1 : 0) + 1 + 1;
           qs.setAttribute("data-cols", String(pillCols));
           qs.setAttribute("data-has-start", showStartPill ? "1" : "0");
           if (isSessionPaused) qs.setAttribute("data-paused", "1");
@@ -16346,11 +16450,11 @@
           qs.innerHTML =
             startPillHTML +
             resetPillHTML +
+            deloadPillHTML +
             '<button type="button" data-action="quick-toggle-shift" aria-pressed="' + (state.shiftMode ? "true" : "false") + '" title="Low-Fatigue Day: swap free-weight lifts to spine- and nervous-system-friendly machines for this session" class="quick-pill glass-pill ' + (state.shiftMode ? "is-shift-on" : "") + '">' +
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' +
               '<span>Low-Fatigue</span>' +
             '</button>' +
-            wuPillHTML +
             '';
         }
       }
@@ -16781,6 +16885,112 @@
         return kgPart;
       }
 
+      // A deload is due when the log itself says so: 18 finished sessions or 8 weeks since the
+      // last deload session, and at least 3 sessions in the last 3 weeks so that coming back from
+      // a break is never read as needing one. Sessions finished with Deload armed are recorded
+      // with deload:true, so the count restarts from a real deload rather than from a guess.
+      function computeDeloadDueInfo() {
+        var hist = (state && Array.isArray(state.history)) ? state.history : [];
+        if (!hist.length) return { due: false, sessions: 0, weeks: 0, recent: 0 };
+        var since = 0;
+        var lastDeloadTs = 0;
+        for (var i = 0; i < hist.length; i++) {
+          var h = hist[i] || {};
+          var ts = h.timestamp ? Date.parse(h.timestamp) : (Number(h.id) || 0);
+          if (h.deload) { lastDeloadTs = ts; break; }
+          since++;
+        }
+        // History is newest first, so the oldest entry is the last one: that is where the count
+        // starts when no deload has ever been recorded.
+        var oldestEntry = hist[hist.length - 1] || {};
+        var oldestTs = oldestEntry.timestamp ? Date.parse(oldestEntry.timestamp) : (Number(oldestEntry.id) || 0);
+        var nowMs = Date.now();
+        var sinceTs = lastDeloadTs || oldestTs || nowMs;
+        var weeks = Math.max(0, (nowMs - sinceTs) / (7 * 86400000));
+        var recent = 0;
+        for (var j = 0; j < hist.length; j++) {
+          var t2 = hist[j] && hist[j].timestamp ? Date.parse(hist[j].timestamp) : 0;
+          if (t2 && (nowMs - t2) <= 21 * 86400000) recent++;
+        }
+        var due = recent >= 3 && (since >= 18 || weeks >= 8);
+        return { due: due, sessions: since, weeks: Math.floor(weeks), recent: recent, hadDeload: Boolean(lastDeloadTs) };
+      }
+
+      function isDeloadDueNow() {
+        if (!state || state.deloadPending) return false;
+        return computeDeloadDueInfo().due;
+      }
+
+      function renderDeloadNote() {
+        var slot = document.getElementById("deload-note-slot");
+        if (!slot) return;
+        if (!isDeloadDueNow()) { slot.innerHTML = ""; return; }
+        var snoozed = Number(state.deloadNoteSnoozedUntil) > Date.now();
+        if (snoozed) { slot.innerHTML = ""; return; }
+        var info = computeDeloadDueInfo();
+        var spanTxt = info.sessions + " session" + (info.sessions === 1 ? "" : "s") + " and " + info.weeks + " week" + (info.weeks === 1 ? "" : "s") + (info.hadDeload ? " since your last deload" : " since you started logging");
+        slot.innerHTML =
+          '<div id="deload-note" class="deload-note glass-well" role="status">' +
+            '<div class="deload-note-top">' +
+              '<span class="deload-note-badge">Deload due</span>' +
+              '<span class="deload-note-count tabular">' + esc(spanTxt) + '</span>' +
+            '</div>' +
+            '<p class="deload-note-body">Coaches recommend a lighter week every 6 to 8 weeks: same movements, around 60% of your usual loads. Tap Deload in the strip, or here, to arm it for this session.</p>' +
+            '<div class="deload-note-actions">' +
+              '<button type="button" data-action="arm-deload-from-note" class="glass-btn-accent deload-note-btn">Deload this session</button>' +
+              '<button type="button" data-action="snooze-deload-note" class="glass-pill deload-note-btn">Not yet</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderWarmupBox() {
+        var slot = document.getElementById("warmup-box-slot");
+        if (!slot) return;
+        if (!isFeatureVisible("warmupChecklist")) { slot.innerHTML = ""; return; }
+        var wk = getActiveWorkout();
+        if (!wk || !wk.id) { slot.innerHTML = ""; return; }
+        var steps = getWarmupStepsForWorkout(wk);
+        if (!steps || !steps.length) { slot.innerHTML = ""; return; }
+        var done = 0;
+        for (var i = 0; i < steps.length; i++) {
+          if (state.warmupChecks[wk.id + "_" + i]) done++;
+        }
+        var open = state.warmupBoxOpen !== false;
+        var bodyHTML = open
+          ? ('<div class="warmup-box-body">' +
+              steps.map(function (step, idx) {
+                var k = wk.id + "_" + idx;
+                var on = !!state.warmupChecks[k];
+                return '<button type="button" data-action="toggle-warmup" data-key="' + k + '" aria-pressed="' + (on ? "true" : "false") + '" class="warmup-step' + (on ? " is-done" : "") + '">' +
+                  '<span class="warmup-step-box" aria-hidden="true">' + (on ? "✓" : "") + '</span>' +
+                  '<span class="warmup-step-txt">' + esc(step) + '</span>' +
+                '</button>';
+              }).join("") +
+              '<div class="warmup-box-foot">' +
+                '<span class="warmup-box-hint">Tap a line when you have done it.</span>' +
+                '<button type="button" data-action="reset-warmup" class="glass-pill warmup-box-reset">Reset</button>' +
+              '</div>' +
+            '</div>')
+          : "";
+        slot.innerHTML =
+          '<div id="warmup-box" class="warmup-box glass-panel' + (open ? "" : " is-collapsed") + (done === steps.length ? " is-complete" : "") + '">' +
+            '<div class="warmup-box-head">' +
+              '<span class="warmup-box-icon" aria-hidden="true">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.3" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>' +
+              '</span>' +
+              '<div class="warmup-box-titles">' +
+                '<span class="warmup-box-title">Warm-Up</span>' +
+                '<span class="warmup-box-sub">' + esc(wk.title) + ' · 5 min</span>' +
+              '</div>' +
+              '<span class="warmup-box-count tabular">' + done + '/' + steps.length + '</span>' +
+              '<button type="button" data-action="toggle-warmup-box" aria-expanded="' + (open ? "true" : "false") + '" aria-label="' + (open ? "Minimise the warm-up checklist" : "Show the warm-up checklist") + '" class="warmup-box-toggle">' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
+              '</button>' +
+            '</div>' +
+            bodyHTML +
+          '</div>';
+      }
+
       function renderDeloadBanner() {
         var slot = document.getElementById("deload-session-slot");
         if (!slot) return;
@@ -16916,6 +17126,8 @@
         }
         renderStorageFullBanner();
         renderDeloadBanner();
+        renderDeloadNote();
+        renderWarmupBox();
         renderDataSafetySlot();
         renderCoachNoteSlot();
         renderCoachReviewSlot();
@@ -24068,7 +24280,8 @@
             durationMin: durMin,
             overloads: unlocked,
             setDetails: setDetails,
-            lissCompleted: lissWasDone
+            lissCompleted: lissWasDone,
+            deload: Boolean(cand.deloadPending)
           };
           if (lissWasDone && committedLiss) {
             historyEntry.lissModeId = committedLiss.id;
@@ -28386,8 +28599,39 @@
           triggerHaptic("light");
           saveState();
           renderHeader();
+          renderWarmupBox();
           if (activeModal === "warmup") renderModal();
           if (activeTab === "tools") renderToolsView();
+          return;
+        }
+
+        if (act === "toggle-warmup-box") {
+          state.warmupBoxOpen = state.warmupBoxOpen === false;
+          triggerHaptic("light");
+          saveState();
+          renderWarmupBox();
+          return;
+        }
+
+        if (act === "arm-deload-from-note") {
+          if (!state.deloadPending) {
+            state.deloadPending = true;
+            triggerHaptic("medium");
+            saveState();
+            renderHeader();
+            renderDeck();
+          }
+          return;
+        }
+
+        if (act === "snooze-deload-note") {
+          // Seven days of quiet. The dot on the Deload pill stays, so the indicator never
+          // disappears, only the note does.
+          state.deloadNoteSnoozedUntil = Date.now() + 7 * 86400000;
+          triggerHaptic("light");
+          saveState();
+          renderDeloadNote();
+          renderHeader();
           return;
         }
         if (act === "backup-share") { closeMenus(); shareOrSaveBackup(); return; }
