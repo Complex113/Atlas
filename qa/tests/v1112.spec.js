@@ -19,6 +19,18 @@ test('[84] ticking or unticking a set while scrolled down never moves the page o
   await typeInto(targetRow.locator('input[data-input-field="kg"]'), '60');
   await typeInto(targetRow.locator('input[data-input-field="reps"]'), '8');
 
+  // Tap by coordinates rather than locator.click(): since 1.13.1 the ticked row carries a 460ms
+  // settle animation, and Playwright re-scrolls an animating element into view before clicking,
+  // which moves the page itself. A real finger does not do that, and this check is about the app.
+  const tapSet = async () => {
+    const box = await targetRow.locator('[data-action="toggle-set"]').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(60);
+    await page.mouse.down();
+    await page.waitForTimeout(40);
+    await page.mouse.up();
+  };
+
   const beforeTick = await targetRow.evaluate((el) => {
     const sh = document.getElementById('app-shell');
     const scrollerTop = document.body.classList.contains('has-active-rest') ? sh.scrollTop : window.scrollY;
@@ -27,7 +39,7 @@ test('[84] ticking or unticking a set while scrolled down never moves the page o
   expect(beforeTick.scrollerTop).toBeGreaterThan(150);
 
   // Tick set -> starts rest timer (toggles body.has-active-rest on); row and scroll offset must stay completely still.
-  await targetRow.locator('[data-action="toggle-set"]').click();
+  await tapSet();
   await page.waitForTimeout(250);
   await expect(page.locator('#rest-dock')).toBeVisible();
 
@@ -40,7 +52,7 @@ test('[84] ticking or unticking a set while scrolled down never moves the page o
   expect(Math.abs(afterTick.scrollerTop - beforeTick.scrollerTop)).toBeLessThanOrEqual(2);
 
   // Untick set -> cancels rest timer (toggles body.has-active-rest off); row and scroll offset must still stay put.
-  await targetRow.locator('[data-action="toggle-set"]').click();
+  await tapSet();
   await page.waitForTimeout(250);
 
   const afterUntick = await targetRow.evaluate((el) => {

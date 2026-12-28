@@ -5159,10 +5159,10 @@
       <div id="storage-full-slot"></div>
       <div id="deload-session-slot"></div>
       <div id="deload-note-slot"></div>
-      <div id="warmup-box-slot"></div>
       <div id="data-safety-slot"></div>
       <div id="coach-note-slot"></div>
       <div id="coach-review-slot"></div>
+      <div id="warmup-box-slot"></div>
 
       <section id="exercise-deck" aria-label="Workout Exercises">
         <article class="exercise-card glass-panel">
@@ -17050,35 +17050,6 @@
             '</div>';
           return;
         }
-        var rem = state.backupReminder;
-        if (backupReminderDue && rem && rem.enabled !== false && histLen >= 5 && !isWorkoutInProgress()) {
-          var ageTxt = formatBackupAgeDays(state.lastBackupAt);
-          var copyTxt = (!state.lastBackupAt || !ageTxt)
-            ? "Your log lives on this phone and has never been backed up."
-            : ("Your log lives on this phone. Last backup: " + ageTxt + ".");
-          slot.innerHTML =
-            '<div id="backup-reminder-banner" class="deload-session-banner glass-well" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-              '<span style="flex:1;min-width:190px;font-weight:600;">' + esc(copyTxt) + '</span>' +
-              '<span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
-                '<button type="button" data-action="safety-backup-now" class="glass-btn-accent" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:800;">Back up now</button>' +
-                '<button type="button" data-action="snooze-backup-reminder" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:700;color:#cbd5e1;">Later</button>' +
-              '</span>' +
-            '</div>';
-          if (!backupReminderShownThisLoad) {
-            backupReminderShownThisLoad = true;
-            try {
-              var prevShownIso = state.backupReminder.lastShownAt;
-              state.backupReminder.lastShownAt = new Date().toISOString();
-              var nextShownJson = JSON.stringify(state);
-              if (safeStorageSet(STORAGE_KEY, nextShownJson)) {
-                lastCommittedStateJson = nextShownJson;
-              } else {
-                state.backupReminder.lastShownAt = prevShownIso;
-              }
-            } catch (e) {}
-          }
-          return;
-        }
         slot.innerHTML = "";
       }
 
@@ -21355,10 +21326,6 @@
                   '<button type="button" data-action="save-snapshot-manual" class="glass-btn-neutral" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;">Save a snapshot now</button>' +
                   '<button type="button" data-action="delete-all-snapshots" class="glass-btn-neutral" style="height:44px;min-height:44px;border-radius:999px;font-size:11.5px;font-weight:700;color:#cbd5e1;">Delete all snapshots</button>' +
                 '</div>' +
-              '</div>' +
-              '<div id="vault-reminder-row" class="sheet-row vibrancy-tile">' +
-                '<div><div class="sheet-label">Remind me to back up</div><div class="sheet-desc">Quiet reminder above the deck after 5 sessions when due</div></div>' +
-                '<button type="button" data-action="toggle-backup-reminder" class="ios-switch ' + (remOn ? "is-on" : "") + '" aria-label="Remind me to back up"><span class="ios-knob"></span></button>' +
               '</div>' +
             '</div>' +
           '</div>';
