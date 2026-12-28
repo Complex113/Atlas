@@ -167,3 +167,7 @@ CREATE TABLE IF NOT EXISTS auth_throttle (
 ## 7. Unfinished items
 
 - None. All `1.12.0` specification items and `1.12.0` addendum items (Part A & Part B) are complete and ready to deploy.
+
+## Direct fix applied outside the Gemini pass (1.12.0 → 1.12.1)
+
+`worker/worker.js` line 69 of the system prompt stated "A tick on a row with no load and no reps is refused" unconditionally, which contradicted line 73 ("a blank row is not a refusal when a grey target number is shown"). The model followed 69 and told users a blank row is refused, while the app at `index.html:27478-27522` fills from the grey prescription and refuses only when the row still has no load and no reps afterwards (`if (row.done && row.kg === "" && row.reps === "")`, line 27514). All four QA passes confirmed the app accepts the set. Line 69 now reads: "A tick is refused only when the row still has no load and no reps after that fill: the row does not read as done and you are told to log the load or the reps first. With a prescribed rep or load on the row it is never refused." Check [72] now asserts both halves against the app as well as the coach.

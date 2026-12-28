@@ -1063,10 +1063,60 @@ test('[72] the coach never calls a Prev number a target, on repeated asks in Met
     expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed (target )?load|no target load|do not have a prescribed)/i);
   }
 
-  const tickAnswer = await ask('kg', 'If I tick a blank set row that has history, does it fill or is it refused?');
+  // The app's real rule, both halves. With a prescribed target on the row a tick fills the prescribed
+  // fields, leaves an unprescribed load empty and accepts the set; a tick is refused only when the row
+  // still has no load and no reps afterwards.
+  const tickAnswer = await ask('kg', 'If I tick a blank set row that has a prescribed rep target, does it fill or is it refused?');
   expect(tickAnswer, 'no answer for the blank row question').toBeTruthy();
-  expect(tickAnswer, 'the coach said a blank row with history fills nothing').not.toMatch(/(does nothing|nothing happens|will not fill|won't fill)/i);
+  expect(tickAnswer, 'the coach said a blank row with a prescription fills nothing').not.toMatch(/(does nothing|nothing happens|will not fill|won't fill)/i);
   expect(tickAnswer, 'the coach did not say the row fills').toMatch(/\bfill/i);
+
+  // Half one, measured on the app: a prescription on the row, nothing typed, the tick is accepted.
+  await page.evaluate((k) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.onboardingSeen = true;
+    st.unitSystem = 'kg';
+    st.history = [];
+    st.benchmarks = {};
+    st.logs = {};
+    st.visibleFeatures = Object.assign({}, st.visibleFeatures, { autoFillPrev: true });
+    localStorage.setItem(k, JSON.stringify(st));
+  }, APP_STATE_KEY);
+  await reloadAndClearSplash(page);
+  await page.locator('.set-row').first().locator('[data-action="toggle-set"]').click();
+  await page.waitForTimeout(250);
+  const rxState = await page.evaluate(() => {
+    const row = document.querySelector('.set-row');
+    return {
+      done: row.className.includes('is-done'),
+      kg: row.querySelector('input[data-input-field="kg"]').value,
+      reps: row.querySelector('input[data-input-field="reps"]').value,
+    };
+  });
+  expect(rxState.done, 'a blank row with a prescribed rep target is accepted when ticked').toBe(true);
+  expect(rxState.reps, 'the tick filled the prescribed reps').not.toBe('');
+  expect(rxState.kg, 'the tick left the unprescribed load empty').toBe('');
+
+  // Half two, measured on the app: nothing to fill, so the tick is refused and explained.
+  await page.evaluate((k) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.onboardingSeen = true;
+    st.unitSystem = 'kg';
+    st.history = [];
+    st.benchmarks = {};
+    st.logs = {};
+    st.visibleFeatures = Object.assign({}, st.visibleFeatures, { autoFillPrev: false });
+    localStorage.setItem(k, JSON.stringify(st));
+  }, APP_STATE_KEY);
+  await reloadAndClearSplash(page);
+  await page.locator('.set-row').first().locator('[data-action="toggle-set"]').click();
+  await page.waitForTimeout(250);
+  const refused = await page.evaluate(() => {
+    const row = document.querySelector('.set-row');
+    return { done: row.className.includes('is-done'), body: document.body.innerText };
+  });
+  expect(refused.done, 'a row with nothing to fill and nothing typed is not logged').toBe(false);
+  expect(refused.body, 'the refusal is explained').toMatch(/Log the load or the reps/i);
 });
 
 test('[71] an armed deload keeps a visible banner with a one-tap cancel, before and after a reload', async ({ page }, info) => {
