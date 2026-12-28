@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.13.4" />
+  <meta id="meta-app-version" name="app-version" content="1.13.5" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -1150,9 +1150,14 @@
       margin-bottom:12px;
       display:flex;
       flex-direction:column;
-      gap:10px;
+      gap:0;
     }
-    .warmup-box-head { display:flex; align-items:center; gap:9px; }
+    .warmup-box-head {
+      display:flex; align-items:center; gap:9px;
+      margin-bottom:10px;
+      transition: margin-bottom 0.3s var(--spring-fluid);
+    }
+    .warmup-box.is-collapsed .warmup-box-head { margin-bottom:0; }
     .warmup-box-icon {
       width:26px; height:26px; border-radius:9px; flex:0 0 auto;
       display:flex; align-items:center; justify-content:center;
@@ -1169,9 +1174,23 @@
       color:#cbd5e1; background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
       transition: background 0.2s ease, border-color 0.2s ease;
     }
-    .warmup-box-toggle svg { transition: transform 0.26s var(--spring-fluid); }
+    .warmup-box-toggle svg { transition: transform 0.3s var(--spring-fluid); }
     .warmup-box.is-collapsed .warmup-box-toggle svg { transform: rotate(-90deg); }
-    .warmup-box-body { display:flex; flex-direction:column; gap:7px; }
+    .warmup-box-body {
+      display:flex; flex-direction:column; gap:7px;
+      max-height:900px;
+      opacity:1;
+      overflow:hidden;
+      /* One eased movement, no overshoot, on the same curve as the rest of the app. */
+      transition: max-height 0.34s var(--spring-fluid), opacity 0.26s var(--spring-fluid);
+    }
+    .warmup-box.is-collapsed .warmup-box-body {
+      max-height:0;
+      opacity:0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .warmup-box-body, .warmup-box-head, .warmup-box-toggle svg { transition-duration: 0.01ms; }
+    }
     .warmup-step {
       display:flex; align-items:center; gap:10px; width:100%; text-align:left;
       padding:11px 12px; min-height:44px; border-radius:14px;
@@ -1179,13 +1198,13 @@
       background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09);
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.18s var(--spring-fluid);
     }
+    .warmup-step-txt { font-weight:500; }
     .warmup-step:active { transform: scale(0.985); }
     .warmup-step.is-done {
       background: rgba(var(--accent-rgb), 0.16);
       border-color: rgba(var(--accent-rgb), 0.42);
       color:#ffffff;
     }
-    .warmup-step.is-done .warmup-step-txt { text-decoration: line-through; opacity:0.86; }
     .warmup-step-box {
       width:20px; height:20px; border-radius:6px; flex:0 0 auto;
       border:1px solid rgba(255,255,255,0.28);
@@ -1195,8 +1214,7 @@
       border-color: rgba(var(--accent-rgb), 0.7);
       background: rgba(var(--accent-rgb), 0.25);
     }
-    .warmup-box-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-    .warmup-box-hint { font-size:10.5px; color:#94a3b8; }
+    .warmup-box-foot { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
     .warmup-box-reset { height:44px; min-height:44px; padding:0 14px; border-radius:999px; font-size:11px; font-weight:700; color:#cbd5e1; }
     .quick-pill.is-start-pill {
       padding:0 6px;
@@ -5706,6 +5724,12 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.13.5", date: "December 28, 2026", features: [
+          "The warm-up card opens and closes in one smooth movement. The checklist eases shut to its header and back, the chevron turns with it, and the workout below slides up and down with the card instead of jumping.",
+          "The warm-up checklist lines are set heavier, so they are easier to read at a glance while you tick them off."
+        ], fixes: [
+          "A line you have ticked keeps its colour and its tick but is no longer struck through, and the hint under the checklist is gone."
+        ] },
         { version: "1.13.4", date: "December 28, 2026", fixes: [
           "The last note saying your training lives on this phone and not on a server is gone. With accounts and sync it was no longer true, and Atlas does not make a claim about where your training lives that it cannot keep. Backup Vault is unchanged and still exports whenever you want."
         ] },
@@ -16966,8 +16990,8 @@
           if (state.warmupChecks[wk.id + "_" + i]) done++;
         }
         var open = state.warmupBoxOpen !== false;
-        var bodyHTML = open
-          ? ('<div class="warmup-box-body">' +
+        // The body is always in the DOM so the collapse can animate; the card's class drives it.
+        var bodyHTML = ('<div class="warmup-box-body">' +
               steps.map(function (step, idx) {
                 var k = wk.id + "_" + idx;
                 var on = !!state.warmupChecks[k];
@@ -16977,11 +17001,9 @@
                 '</button>';
               }).join("") +
               '<div class="warmup-box-foot">' +
-                '<span class="warmup-box-hint">Tap a line when you have done it.</span>' +
                 '<button type="button" data-action="reset-warmup" class="glass-pill warmup-box-reset">Reset</button>' +
               '</div>' +
-            '</div>')
-          : "";
+            '</div>');
         slot.innerHTML =
           '<div id="warmup-box" class="warmup-box glass-panel' + (open ? "" : " is-collapsed") + (done === steps.length ? " is-complete" : "") + '">' +
             '<div class="warmup-box-head">' +
@@ -24035,7 +24057,7 @@
           body.innerHTML = steps.map(function (step, i) {
             var k = wk.id + "_" + i;
             var on = !!state.warmupChecks[k];
-            return '<button type="button" data-action="toggle-warmup" data-key="' + k + '" class="' + (on ? "glass-btn-accent" : "glass-well") + '" style="width:100%;text-align:left;padding:12px;border-radius:15px;display:flex;align-items:center;gap:10px;font-size:12px;' + (on ? "text-decoration:line-through;opacity:0.86;" : "") + '">' +
+            return '<button type="button" data-action="toggle-warmup" data-key="' + k + '" class="' + (on ? "glass-btn-accent" : "glass-well") + '" style="width:100%;text-align:left;padding:12px;border-radius:15px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:500;' + (on ? "opacity:0.92;" : "") + '">' +
               '<span style="width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,0.28);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;">' + (on ? "✓" : "") + '</span>' +
               '<span>' + esc(step) + '</span>' +
             '</button>';
@@ -28569,10 +28591,62 @@
         }
 
         if (act === "toggle-warmup-box") {
-          state.warmupBoxOpen = state.warmupBoxOpen === false;
+          var wuBox = document.getElementById("warmup-box");
+          var willOpen = state.warmupBoxOpen === false;
+          state.warmupBoxOpen = willOpen;
           triggerHaptic("light");
           saveState();
-          renderWarmupBox();
+          if (wuBox) {
+            // Toggle the class and let CSS run the height, opacity and chevron together. Re-rendering
+            // here would replace the element mid-transition and snap it.
+            var wuBody = wuBox.querySelector(".warmup-box-body");
+            if (wuBody) {
+              // Travel the body's real height in both directions. Animating max-height between 0 and
+              // the 900px cap makes the close sit still while the cap is still above the content and
+              // then drop in a few frames, and the open finish almost instantly. The start height is
+              // pinned with transitions off, otherwise the pin itself becomes the transition's origin
+              // and the card closes from the cap instead of from where it is.
+              var fromH = wuBody.getBoundingClientRect().height;
+              var toH = 0;
+              wuBody.style.transition = "none";
+              wuBody.style.maxHeight = fromH + "px";
+              void wuBody.offsetHeight;
+              if (willOpen) {
+                // Measure the open height with the cap lifted: scrollHeight under a zero cap comes up
+                // short of the real card.
+                wuBody.style.maxHeight = "none";
+                toH = Math.ceil(wuBody.getBoundingClientRect().height);
+                wuBody.style.maxHeight = fromH + "px";
+                void wuBody.offsetHeight;
+              }
+              wuBody.style.transition = "";
+              wuBody.style.maxHeight = toH + "px";
+              // One listener at a time: a second tap mid-flight must not leave the previous open's
+              // listener behind to clear the cap when the card closes.
+              if (wuBody.__wuOpened) {
+                wuBody.removeEventListener("transitionend", wuBody.__wuOpened);
+                wuBody.__wuOpened = null;
+              }
+              if (willOpen) {
+                wuBody.__wuOpened = function wuBodyOpened(e) {
+                  if (e.propertyName !== "max-height") return;
+                  wuBody.removeEventListener("transitionend", wuBodyOpened);
+                  wuBody.__wuOpened = null;
+                  // Hand the height back to the stylesheet so later content changes are not clipped.
+                  wuBody.style.maxHeight = "";
+                };
+                wuBody.addEventListener("transitionend", wuBody.__wuOpened);
+              }
+            }
+            wuBox.classList.toggle("is-collapsed", !willOpen);
+            var wuToggle = wuBox.querySelector(".warmup-box-toggle");
+            if (wuToggle) {
+              wuToggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
+              wuToggle.setAttribute("aria-label", willOpen ? "Minimise the warm-up checklist" : "Show the warm-up checklist");
+            }
+          } else {
+            renderWarmupBox();
+          }
           return;
         }
 

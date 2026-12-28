@@ -173,19 +173,32 @@ test('[166] the warm-up card is the first thing in the workout and remembers bei
   const countAfter = await page.locator('.warmup-box-count').innerText();
   expect(countAfter).not.toBe(countBefore);
 
+  // The collapse is animated since 1.13.5, so the rows stay in the DOM and the body closes to zero height.
+  const bodyHeight = () => page.evaluate(() => Math.round(document.querySelector('.warmup-box-body').getBoundingClientRect().height));
+  expect(await bodyHeight()).toBeGreaterThan(40);
   await page.click('[data-action="toggle-warmup-box"]');
-  await page.waitForTimeout(350);
-  expect(await page.locator('.warmup-step').count()).toBe(0);
+  await page.waitForTimeout(60);
+  const mid = await bodyHeight();
+  expect(mid).toBeGreaterThan(0);
+  expect(mid).toBeLessThan(await page.evaluate(() => 900));
+  await page.waitForTimeout(700);
+  expect(await bodyHeight()).toBe(0);
+  expect(await page.locator('[data-action="toggle-warmup-box"]').getAttribute('aria-expanded')).toBe('false');
   await page.reload({ waitUntil: 'load' });
   await page.waitForTimeout(2600);
   await page.evaluate(() => { const s = document.getElementById('welcome-splash'); if (s) s.remove(); });
   await page.waitForTimeout(200);
   const afterReload = await page.evaluate(() => {
     const box = document.getElementById('warmup-box');
-    return { collapsed: !!box && box.classList.contains('is-collapsed'), steps: document.querySelectorAll('.warmup-step').length, count: box ? box.querySelector('.warmup-box-count').textContent : '' };
+    const body = document.querySelector('.warmup-box-body');
+    return {
+      collapsed: !!box && box.classList.contains('is-collapsed'),
+      bodyHeight: body ? Math.round(body.getBoundingClientRect().height) : -1,
+      count: box ? box.querySelector('.warmup-box-count').textContent : '',
+    };
   });
   expect(afterReload.collapsed).toBe(true);
-  expect(afterReload.steps).toBe(0);
+  expect(afterReload.bodyHeight).toBe(0);
   expect(afterReload.count).toBe(countAfter);
 });
 

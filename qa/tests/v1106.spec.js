@@ -344,13 +344,21 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.13.4',
+    version: '1.13.5',
     groups: [
+      {
+        key: 'features',
+        label: 'Features',
+        items: [
+          'The warm-up card opens and closes in one smooth movement. The checklist eases shut to its header and back, the chevron turns with it, and the workout below slides up and down with the card instead of jumping.',
+          'The warm-up checklist lines are set heavier, so they are easier to read at a glance while you tick them off.',
+        ],
+      },
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'The last note saying your training lives on this phone and not on a server is gone. With accounts and sync it was no longer true, and Atlas does not make a claim about where your training lives that it cannot keep. Backup Vault is unchanged and still exports whenever you want.',
+          'A line you have ticked keeps its colour and its tick but is no longer struck through, and the hint under the checklist is gone.',
         ],
       },
     ],
