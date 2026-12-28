@@ -1059,3 +1059,48 @@ test('[148] Addendum A: choosing a programme on onboarding step 5 whose day coun
   expect(finalSt.weeklyGoal).toBe(4);
   await ctx.close();
 });
+
+test('[149] arming deload fills loads on whichever day is in view, not only the day that was open when it was armed', async ({ page }, info) => {
+  cover(info, ['view:train', 'flow:set-check']);
+  await boot(page, { seed: { onboardingSeen: true, activeCycle: 'ppl', activeWorkoutId: 'pullA', logs: {}, history: [] } });
+  await page.waitForTimeout(400);
+
+  // Record one Pull A session so that day has a last session to deload from.
+  const row = page.locator('.exercise-card[data-slot-id="1"] .set-row').first();
+  await typeInto(row.locator('input[data-input-field="kg"]'), '60');
+  await typeInto(row.locator('input[data-input-field="reps"]'), '8');
+  await row.locator('[data-action="toggle-set"]').click();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('finish-session-btn').click());
+  await page.waitForTimeout(400);
+  await page.click('#confirm-finish-session-btn');
+  await page.waitForTimeout(700);
+
+  // Arm deload on the day the app moved to, which has no history of its own.
+  const armedOn = await page.evaluate(() => {
+    const b = document.querySelector('[data-action="toggle-session-deload"]');
+    if (b) b.click();
+    return JSON.parse(localStorage.getItem('ppl_ab_recomp_state_v8')).activeWorkoutId;
+  });
+  await page.waitForTimeout(350);
+  expect(armedOn).not.toBe('pullA');
+  const beforeSwitch = await page.locator('#exercise-deck input[data-input-field="kg"]').evaluateAll((els) => els.map((e) => e.value));
+  expect(beforeSwitch.every((v) => v === '')).toBe(true);
+
+  // Switch to the day that has a last session, through the app's own workout picker.
+  await page.click('#trig-workout');
+  await page.waitForTimeout(400);
+  await page.click('#sheet-workout [data-pick-workout="pullA"]');
+  await page.waitForTimeout(1000);
+
+  const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), APP_STATE_KEY);
+  expect(st.activeWorkoutId).toBe('pullA');
+  expect(st.deloadPending).toBe(true);
+  const afterSwitch = await page.locator('#exercise-deck input[data-input-field="kg"]').evaluateAll((els) => els.map((e) => e.value));
+  // 60 kg at ~60% rounded to the nearest 2.5 kg is 35.
+  expect(afterSwitch[0]).toBe('35');
+
+  const banner = await page.locator('#deload-session-banner').innerText();
+  expect(banner).toContain('of last session');
+  expect(banner).toContain('Cards with no last session are left for you to type');
+});
