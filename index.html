@@ -4725,10 +4725,22 @@
       #view-train.is-active > #finish-storage-full-slot:empty {
         display: none;
       }
+      /* The warm-up card rides above the workout deck in the right column. Left out of the grid it
+         fell into a single 24th-column cell and rendered as a 28px sliver with the Reset button
+         hanging outside it. */
+      #view-train.is-active > #warmup-box-slot {
+        grid-column: 12 / -1;
+        grid-row: 1;
+        min-width: 0;
+      }
+      #view-train.is-active > #warmup-box-slot:empty { display: none; }
       #view-train.is-active > #exercise-deck {
         grid-column: 12 / -1;
-        grid-row: 1 / span 10;
+        grid-row: 2 / span 10;
         min-width: 0;
+      }
+      #view-train.is-active > #warmup-box-slot:empty ~ #exercise-deck {
+        grid-row: 1 / span 10;
       }
       /* Stats Dashboard: 24-column Multi-Panel Analytics Grid */
       #view-tools .studio-stack.is-stats-grid {
@@ -4770,6 +4782,9 @@
       #view-train.is-active > #liss-deck,
       #view-train.is-active > #finish-storage-full-slot {
         grid-column: 1 / span 9;
+      }
+      #view-train.is-active > #warmup-box-slot {
+        grid-column: 10 / -1;
       }
       #view-train.is-active > #exercise-deck {
         grid-column: 10 / -1;
@@ -32924,6 +32939,20 @@
           if (hfSnapLine) lines.push(hfSnapLine);
         }
         lines.push("Track: " + (state.shiftMode ? "low-fatigue day (machine track)" : "standard track") + ".");
+        // The card above the exercises is the warm-up he actually does. Without this line the coach
+        // answered warm-up questions from a generic ramp-up and named none of the four items.
+        var warmSteps = getWarmupStepsForWorkout(wk);
+        if (warmSteps && warmSteps.length) {
+          var warmTicked = 0;
+          for (var wi = 0; wi < warmSteps.length; wi++) {
+            if (state.warmupChecks[wk.id + "_" + wi]) warmTicked++;
+          }
+          lines.push(
+            "Warm-up checklist for today's workout (the card above the exercises; when asked about the warm-up, answer with these items in this order and do not substitute a generic ramp-up): " +
+            warmSteps.map(function (stepTxt, stepIdx) { return (stepIdx + 1) + ") " + sanitizeSnapshotField(stepTxt, 90); }).join("; ") +
+            ". Ticked so far: " + warmTicked + " of " + warmSteps.length + "."
+          );
+        }
         lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + formatSessionTonnage(st.vol, state) + " tonnage, about " + st.remMin + " min left.");
         function formatSnapshotBestSetSummary(doneMetaArr, unitStr) {
           if (!doneMetaArr || !doneMetaArr.length) return "";
@@ -34385,7 +34414,11 @@
               showToast("Atlas is still answering — wait a moment", false);
               return;
             }
-            coachSend(el.getAttribute("data-prompt"));
+            // A chip caught while the drawer is still settling used to answer its own canned prompt
+            // and swallow the question he had just typed. If there is text in the box, that wins.
+            var typedEl = coachNode("coach-input");
+            var typedTxt = typedEl && typedEl.value ? String(typedEl.value).trim() : "";
+            coachSend(typedTxt || el.getAttribute("data-prompt"));
             return;
           }
           if (act === "coach-clear") {
