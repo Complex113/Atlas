@@ -20348,7 +20348,11 @@
                   '<span class="settings-menu-icon" aria-hidden="true">' + r.icon + '</span>' +
                   '<div style="min-width:0;">' +
                     '<div class="settings-menu-title">' + esc(r.title) + '</div>' +
-                    '<div class="settings-menu-sub truncate tabular">' + esc(r.sub) + '</div>' +
+                    ((Array.isArray(r.subLines) && r.subLines.length)
+                      ? r.subLines.map(function (line, lineIdx) {
+                          return '<div class="settings-menu-sub' + (lineIdx === 0 ? ' tabular' : '') + '" style="white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word;">' + esc(line) + '</div>';
+                        }).join("")
+                      : '<div class="settings-menu-sub truncate tabular">' + esc(r.sub) + '</div>') +
                   '</div>' +
                 '</div>' +
                 '<span class="settings-menu-right">' +
@@ -20461,7 +20465,8 @@
           var accountTopRow = {
             page: "account",
             title: "Atlas Account",
-            sub: getSettingsAccountRowSubtitle(),
+            sub: getSettingsAccountRowStatus(),
+            subLines: getSettingsAccountRowSubLines(),
             icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
           };
 
@@ -34538,27 +34543,33 @@
           " \u2022 " + formatCommaInt(kbNum) + " KB";
       }
 
-      function getSettingsAccountRowSubtitle() {
+      // The Settings row shows the address on one line and the sync state on the next, so neither
+      // gets cut off with an ellipsis when the address is long.
+      function getSettingsAccountRowStatus() {
         if (accountState && accountState.sessionGone && !accountState.token) {
           return "Sign in again to sync";
         }
         if (!isAccountSignedIn()) {
           return "Sign in to keep your training in your account";
         }
-        var em = accountState.user.email;
         if (accountState.heldServerMeta) {
-          return em + " \u2022 Update waiting until this session is finished";
+          return "Update waiting until this session is finished";
         }
         if (accountState.conflictDeferred) {
-          return em + " \u2022 This phone and your account have different training";
+          return "This phone and your account have different training";
         }
         if (accountState.offline) {
-          return em + " \u2022 Offline, will sync later";
+          return "Offline, will sync later";
         }
         if (!accountState.lastSyncedAt) {
-          return em + " \u2022 Not synced yet";
+          return "Not synced yet";
         }
-        return em + " \u2022 " + formatAccountRelativeSyncTime(accountState.lastSyncedAt, true);
+        return formatAccountRelativeSyncTime(accountState.lastSyncedAt, true);
+      }
+
+      function getSettingsAccountRowSubLines() {
+        if (!isAccountSignedIn() || !accountState.user || !accountState.user.email) return null;
+        return [String(accountState.user.email), getSettingsAccountRowStatus()];
       }
 
       function refreshAccountUiIfVisible() {
