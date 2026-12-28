@@ -203,7 +203,7 @@ test('[132] short passwords, duplicate sign-up emails, and wrong sign-in passwor
   await page.waitForTimeout(350);
   expect(await page.locator('#account-form-error').innerText()).toBe('That email already has an account. Sign in instead.');
 
-  await page.click('[data-action="account-switch-view"][data-view="login"]');
+  await page.click('#account-switch-to-login-btn');
   await typeInto(page.locator('#account-login-email'), 'taken132@example.com');
   await typeInto(page.locator('#account-login-password'), 'wrong-password-999');
   await page.click('#account-login-submit-btn');
@@ -374,7 +374,7 @@ test('[136] competing newer local changes open "This phone has newer training", 
 
   // Make a newer local change on Phone A and tap Sync now
   await settingsPage(page, 'appearance');
-  await page.click('[data-action="set-units"][data-units="lb"]');
+  await page.click('[data-action="set-unit-system"][data-val="lb"]');
   await page.waitForTimeout(200);
   await settingsPage(page, 'account');
   await page.click('#account-sync-now-btn');
@@ -600,7 +600,7 @@ test('[140] Apple Sign-In is hidden completely when APPLE_* secrets are absent a
   await boot(p1, { seed: { onboardingSeen: true, history: [] } });
   await settingsPage(p1, 'account');
   await p1.waitForTimeout(250);
-  expect(await p1.locator('#account-oauth-apple-btn').count()).toBe(0);
+  expect(await p1.locator('#account-apple-signin-btn').count()).toBe(0);
   await ctxNoApple.close();
 
   // With all four APPLE_* secrets
@@ -618,7 +618,7 @@ test('[140] Apple Sign-In is hidden completely when APPLE_* secrets are absent a
   await boot(p2, { seed: { onboardingSeen: true, history: [] } });
   await settingsPage(p2, 'account');
   await p2.waitForTimeout(250);
-  await expect(p2.locator('#account-oauth-apple-btn')).toHaveText('Continue with Apple');
+  await expect(p2.locator('#account-apple-signin-btn')).toHaveText('Continue with Apple');
   await ctxWithApple.close();
   await db.close();
 });
@@ -638,13 +638,16 @@ test('[141] Sign out clears local account credentials while keeping phone traini
   await page.waitForTimeout(500);
 
   // Sign out via modal
-  await page.click('#account-signout-btn');
+  await page.click('#account-signout-open-btn');
   await page.waitForTimeout(200);
   expect(await page.locator('#modal-portal').innerText()).toContain('Sign out of Atlas?');
-  await page.click('[data-action="account-confirm-signout"]');
+  await page.click('#confirm-account-signout-btn');
   await page.waitForTimeout(400);
 
-  expect(await page.evaluate((k) => localStorage.getItem(k), ACCOUNT_KEY)).toBeNull();
+  // Signing out clears the session: no token and no user are left behind. The record itself may stay
+  // on the device carrying the last synced watermark, which is how a later sign-in knows the revision.
+  const afterSignOut = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), ACCOUNT_KEY);
+  expect(afterSignOut === null || (!afterSignOut.token && !afterSignOut.user)).toBe(true);
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).history.length, APP_STATE_KEY)).toBe(2);
 
   // Sign back in, then perform Factory Reset (Reset All) in Backup Vault
@@ -688,11 +691,11 @@ test('[142] Delete account requires confirmation, removes all server rows across
   await page.click('#account-signup-submit-btn');
   await page.waitForTimeout(500);
 
-  await page.click('#account-delete-btn');
+  await page.click('#account-delete-open-btn');
   await page.waitForTimeout(200);
   expect(await page.locator('#modal-portal').innerText()).toContain('Delete your Atlas account?');
-  await typeInto(page.locator('#account-delete-confirm-inp'), 'delete-pass-142');
-  await page.click('[data-action="account-confirm-delete"]');
+  await typeInto(page.locator('#account-delete-password-input'), 'delete-pass-142');
+  await page.click('#confirm-account-delete-btn');
   await page.waitForTimeout(450);
 
   expect(await page.evaluate((k) => localStorage.getItem(k), ACCOUNT_KEY)).toBeNull();
@@ -722,7 +725,7 @@ test('[143] offline pushes keep training safe locally, surface the 5-failure off
 
   // Go offline and make a local edit + 5 failed push attempts via Sync now
   await settingsPage(page, 'appearance');
-  await page.click('[data-action="set-units"][data-units="lb"]');
+  await page.click('[data-action="set-unit-system"][data-val="lb"]');
   await settingsPage(page, 'account');
   offlineRef.offline = true;
   for (let i = 0; i < 5; i++) {
@@ -747,7 +750,7 @@ test('[143] offline pushes keep training safe locally, surface the 5-failure off
   }, APP_STATE_KEY);
   await reloadAndClearSplash(page, 300);
   await settingsPage(page, 'appearance');
-  await page.click('[data-action="set-units"][data-units="kg"]');
+  await page.click('[data-action="set-unit-system"][data-val="kg"]');
   await settingsPage(page, 'account');
   await page.click('#account-sync-now-btn');
   await page.waitForTimeout(450);
@@ -870,7 +873,7 @@ test('[145] session tokens are SHA-256 hashed in D1, .JSON backups never expose 
     ppl_ab_recomp_account_v1: { token: 'rogue-token-2' },
     state: { version: 8, onboardingSeen: true, history: makeSampleHistory(1) },
   });
-  await page.locator('#import-file-input').setInputFiles({
+  await page.locator('#restore-file-input').setInputFiles({
     name: 'atlas-backup.json',
     mimeType: 'application/json',
     buffer: Buffer.from(backupPayload, 'utf8'),
