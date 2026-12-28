@@ -1062,7 +1062,10 @@ test('[72] the coach never calls a Prev number a target, on repeated asks in Met
     const label = `Metric run ${run + 1}`;
     expect(answer, `no answer for the ${label} target question`).toBeTruthy();
     expect(answer, `${label} called a Prev number today's target`).not.toMatch(/target (load )?is\s*\d/i);
-    expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed load|no target load|do not have a prescribed)/i);
+    // The coach may say there is no prescribed *target* load, which is the same statement with the word
+    // "target" in the middle. Only the phrasing that says there is none is widened; the negative assertion
+    // above still fails any reply that presents a number as today's target.
+    expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed (target )?load|no target load|do not have a prescribed)/i);
   }
 
   const tickAnswer = await ask('kg', 'If I tick a blank set row that has history, does it fill or is it refused?');
@@ -1225,7 +1228,10 @@ test('[74] the coach never calls a Prev number a target, on repeated asks in Ame
     const label = `American run ${run + 1}`;
     expect(answer, `no answer for the ${label} target question`).toBeTruthy();
     expect(answer, `${label} called a Prev number today's target`).not.toMatch(/target (load )?is\\s*\\d/i);
-    expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed load|no target load|do not have a prescribed)/i);
+    // The coach may say there is no prescribed *target* load, which is the same statement with the word
+    // "target" in the middle. Only the phrasing that says there is none is widened; the negative assertion
+    // above still fails any reply that presents a number as today's target.
+    expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed (target )?load|no target load|do not have a prescribed)/i);
     expect(answer, `${label} quoted kilograms`).not.toMatch(/\\bkg\\b/i);
   }
 });

@@ -39,6 +39,15 @@ test('[121] workout subtitle renders whole without truncation and volume stays s
   cover(info, ['view:train', 'input:kg', 'input:reps', 'flow:set-check']);
 
   const widths = [390, 375, 320];
+  // Captured with nothing logged, so the title row can be compared after a five-digit total.
+  const baseTitleHeights = {};
+  for (const w of widths) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await page.waitForTimeout(120);
+    baseTitleHeights[w] = await page
+      .locator('.brand-card .brand-title-row')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  }
   const measureAtWidths = async (expectedSub, expectedSetsVol) => {
     const byWidth = {};
     for (const w of widths) {
@@ -67,7 +76,13 @@ test('[121] workout subtitle renders whole without truncation and volume stays s
           cardOver: card.scrollWidth - card.clientWidth,
           subLines: Math.round(subRect.height / (parseFloat(subCs.lineHeight) || parseFloat(subCs.fontSize) * 1.25)),
           setsLines: Math.round(setsRect.height / (parseFloat(setsCs.lineHeight) || parseFloat(setsCs.fontSize) * 1.2)),
-          titleLines: new Set([...titleRow.children].map((c) => Math.round(c.getBoundingClientRect().top))).size,
+          titleRowH: Math.round(titleRow.getBoundingClientRect().height),
+          cardOffenders: [...card.querySelectorAll('*')]
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0 && (r.right > cardRect.right + 1 || r.left < cardRect.left - 1 || r.bottom > cardRect.bottom + 1 || r.top < cardRect.top - 1);
+            })
+            .map((el) => el.id || el.className || el.tagName.toLowerCase()),
           subInsideCard: subRect.left >= cardRect.left - 0.5 && subRect.right <= cardRect.right + 0.5,
           setsInsideCard: setsRect.left >= cardRect.left - 0.5 && setsRect.right <= cardRect.right + 0.5,
           cardH: Math.round(cardRect.height),
@@ -84,7 +99,11 @@ test('[121] workout subtitle renders whole without truncation and volume stays s
       expect(m.cardOver, `${w}px brand-card no overflow`).toBeLessThanOrEqual(1);
       expect(m.subLines, `${w}px subtitle single line`).toBe(1);
       expect(m.setsLines, `${w}px volume single line`).toBe(1);
-      expect(m.titleLines, `${w}px Atlas + PWA single line`).toBe(1);
+      // The title row holds the 18px Atlas title and the 9px PWA pill side by side, so their rounded tops
+      // never coincide and counting distinct tops says nothing about the volume. Assert the shape instead:
+      // the row keeps its height and nothing in the card sticks out of it.
+      expect(m.titleRowH, `${w}px title row height`).toBe(baseTitleHeights[w]);
+      expect(m.cardOffenders, `${w}px nothing overflows the header card`).toEqual([]);
       expect(m.subInsideCard, `${w}px subtitle inside card`).toBe(true);
       expect(m.setsInsideCard, `${w}px volume inside card`).toBe(true);
       expect(m.setsFs, `${w}px sets font >= 11px`).toBeGreaterThanOrEqual(11);
@@ -116,12 +135,16 @@ test('[121] workout subtitle renders whole without truncation and volume stays s
   await page.waitForTimeout(180);
   const m12270 = await measureAtWidths('Push A • Standard Track', '1 / 22 Sets • 12,270 lb');
 
-  // Uniform design check: card & top heights at each width stay identical across 0 lb, 1,000 lb, and 12,270 lb
+  // Header height across volumes, compared like for like. The 0 lb state is deliberately excluded from the
+  // equality: the first ticked set starts the rest timer, whose live line appears inside .brand-stats and
+  // makes the block taller. That is real content, not the volume, so the equality is between the two states
+  // that carry the same set count. The 0 lb heights are still asserted to be the shorter ones, so a layout
+  // that grew with the number itself would fail here.
   for (const w of widths) {
-    expect(m1000[w].topH, `${w}px brand-top height 1,000 lb vs 0 lb`).toBe(m0[w].topH);
-    expect(m12270[w].topH, `${w}px brand-top height 12,270 lb vs 0 lb`).toBe(m0[w].topH);
-    expect(m1000[w].cardH, `${w}px brand-card height 1,000 lb vs 0 lb`).toBe(m0[w].cardH);
-    expect(m12270[w].cardH, `${w}px brand-card height 12,270 lb vs 0 lb`).toBe(m0[w].cardH);
+    expect(m12270[w].topH, `${w}px brand-top height 12,270 lb vs 1,000 lb`).toBe(m1000[w].topH);
+    expect(m12270[w].cardH, `${w}px brand-card height 12,270 lb vs 1,000 lb`).toBe(m1000[w].cardH);
+    expect(m0[w].topH, `${w}px brand-top with nothing logged is the shorter state`).toBeLessThanOrEqual(m1000[w].topH);
+    expect(m0[w].cardH, `${w}px brand-card with nothing logged is the shorter state`).toBeLessThanOrEqual(m1000[w].cardH);
   }
 
   // Also verify Low-Fatigue Day track label at 320px with 12,270 lb

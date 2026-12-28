@@ -2,7 +2,7 @@
 // [103] Low-Fatigue Day never inverts across all 222 slots of all 10 programmes under both/machines/free equipment preferences.
 // [104] Skipping onboarding preserves every answer already given (including goal from Step 1 and weeklyGoal from Step 2 into Settings), while skipping on Step 1 keeps defaults.
 // [105] Paused and idle #train-quick-strip fit 1 row with <=1px overflow, uniform horizontal padding across all 4 paused pills (including Resume), >=44x44pt boxes, and >=11px font at 390, 375, 320, and 840px.
-// [106] Compact 26px prescription badges and 28px action pills hold two single-line rows at 390, 375, and 320px, and .swap-count sits strictly inside .swap-btn.
+// [106] Compact 26px prescription badges and 28px action pills hold a two-line control block (three chips on line 1, Ask Atlas and + Note on line 2, nothing alone on a third line) at 390, 375, and 320px, and .swap-count sits strictly inside .swap-btn.
 // [107] WHATS_NEW 1.11.4 entry contains zero "shift" wording; 1.11.5 is index 0.
 // [108] Onboarding 5-day week recommends PHAT (5 workouts), Step 5 prints programme name once, Change syncs weeklyGoal, and .onboard-opt-btn shares one uniform height across every list.
 // [109] Tapping Plates on Train opens Plate Calculator modal sheet in place without leaving Train; Tools -> Plate Calculator still works.
@@ -11,6 +11,7 @@
 // [112] Post-finish sessionmissed coach note emits deterministic weekly facts, never says "missed", caps recommended sessions <= daysRemainingInWeek, and refreshes stale count immediately after finishing a 2nd session.
 import { test, expect } from '@playwright/test';
 import { boot, cover, tab, toolsPage, settingsPage, typeInto, reloadAndClearSplash, BASE_URL, APP_STATE_KEY } from './helpers/atlas.js';
+import { controlBlockLines, expectControlBlockTwoLines } from './helpers/control-block.js';
 
 test('[103] Low-Fatigue Day never picks Barbell/Dumbbells/Smith when Machine or Cable exists across all 10 programmes and equipment preferences', async ({ page }, info) => {
   await boot(page);
@@ -209,7 +210,7 @@ test('[105] paused quick strip keeps identical horizontal padding across all 4 p
   }
 });
 
-test('[106] compact 26px prescription badges and 28px tool pills stay single-line across 390, 375, and 320px, and .swap-count sits inside .swap-btn', async ({ page }, info) => {
+test('[106] compact 26px prescription badges and 28px tool pills hold a two-line control block at 390, 375, and 320px, and .swap-count sits inside .swap-btn', async ({ page }, info) => {
   await boot(page);
   cover(info, ['view:train']);
   for (const w of [390, 375, 320]) {
@@ -218,8 +219,6 @@ test('[106] compact 26px prescription badges and 28px tool pills stay single-lin
     const geom = await page.evaluate(() => {
       const metaPills = [...document.querySelectorAll('#exercise-deck span.rx-pill')];
       const btnPills = [...document.querySelectorAll('#exercise-deck button.rx-pill, #exercise-deck .how-to-btn')];
-      const rows = [...document.querySelectorAll('#exercise-deck .rx-row')];
-      const rowCounts = rows.map((r) => new Set([...r.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
       const swaps = [...document.querySelectorAll('#exercise-deck .swap-btn')].map((b) => {
         const br = b.getBoundingClientRect();
         const cnt = b.querySelector('.swap-count');
@@ -233,13 +232,12 @@ test('[106] compact 26px prescription badges and 28px tool pills stay single-lin
       return {
         metaH: [...new Set(metaPills.map((p) => Math.round(p.getBoundingClientRect().height)))],
         btnH: [...new Set(btnPills.map((p) => Math.round(p.getBoundingClientRect().height)))],
-        maxRowLines: Math.max(...rowCounts),
         swaps,
       };
     });
     expect(geom.metaH, `${w}px meta pill drawn height`).toEqual([26]);
     expect(geom.btnH, `${w}px interactive pill drawn height`).toEqual([28]);
-    expect(geom.maxRowLines, `${w}px chip rows single-line`).toBe(1);
+    expectControlBlockTwoLines(await controlBlockLines(page), `${w}px`);
     expect(geom.swaps.every((s) => s.w >= 44 && s.h >= 44 && s.inside), `${w}px swap badge inside`).toBe(true);
   }
 });

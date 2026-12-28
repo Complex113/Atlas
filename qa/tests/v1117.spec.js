@@ -11,18 +11,22 @@ import {
 
 const LB_PER_KG = 2.20462262185;
 
-test('[117] session volume has no 9,999 lb ceiling (1022.5 lb x 12 -> 12,270 lb) and fits the header on one line at 390, 375, and 320px', async ({ page }, info) => {
+test('[117] session volume has no 9,999 lb ceiling (1022.5 lb x 12 -> 12,270 lb) and leaves the header card intact at 390, 375, and 320px', async ({ page }, info) => {
   await boot(page, { seed: { onboardingSeen: true, unitSystem: 'lb', visibleFeatures: { autoFillPrev: false } } });
   cover(info, ['view:train', 'input:kg', 'input:reps', 'flow:set-check']);
 
-  const measureHeaderHeight = async () =>
-    page.locator('.brand-card .brand-top').evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  const measureTitleRowHeight = async () =>
+    page.locator('.brand-card .brand-title-row').evaluate((el) => Math.round(el.getBoundingClientRect().height));
 
-  const baseHeights = {};
+  // The title row's height is captured with no weight logged, so it can be compared after a five-digit total.
+  // The card's own height is deliberately not compared against a zero-weight baseline here: the first ticked
+  // set starts the rest timer, whose live line sits inside .brand-stats and makes the block taller, which is
+  // real content rather than the volume. Height across volumes is asserted like for like in [121].
+  const baseTitleHeights = {};
   for (const w of [390, 375, 320]) {
     await page.setViewportSize({ width: w, height: 844 });
     await page.waitForTimeout(120);
-    baseHeights[w] = await measureHeaderHeight();
+    baseTitleHeights[w] = await measureTitleRowHeight();
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(120);
@@ -54,27 +58,42 @@ test('[117] session volume has no 9,999 lb ceiling (1022.5 lb x 12 -> 12,270 lb)
       const top = document.querySelector('.brand-card .brand-top');
       const sets = document.querySelector('.brand-card .brand-sets');
       const titleRow = document.querySelector('.brand-card .brand-title-row');
-      const titleKidsTops = [...titleRow.children].map((c) => Math.round(c.getBoundingClientRect().top));
       const setsRect = sets.getBoundingClientRect();
       const topRect = top.getBoundingClientRect();
       const cs = getComputedStyle(sets);
+      const card = document.querySelector('.brand-card');
+      const cardRect = card.getBoundingClientRect();
+      // Nothing inside the header card may stick out of it, whichever way the numbers grow.
+      const offenders = [...card.querySelectorAll('*')]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && (r.right > cardRect.right + 1 || r.left < cardRect.left - 1 || r.bottom > cardRect.bottom + 1 || r.top < cardRect.top - 1);
+        })
+        .map((el) => el.id || el.className || el.tagName.toLowerCase());
       return {
         topH: Math.round(topRect.height),
+        titleRowH: Math.round(titleRow.getBoundingClientRect().height),
         topOver: top.scrollWidth - top.clientWidth,
         setsOver: sets.scrollWidth - sets.clientWidth,
         setsLines: Math.round(setsRect.height / (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2)),
-        titleLines: new Set(titleKidsTops).size,
+        setsText: (sets.textContent || '').replace(/\s+/g, ' ').trim(),
         insideRight: setsRect.right <= topRect.right + 1,
         fontSize: parseFloat(cs.fontSize),
+        cardOffenders: offenders,
       };
     });
+    // The title row holds the 18px title and the small PWA pill side by side, so its children never share a
+    // rounded top and counting distinct tops says nothing about the volume. What matters is that the five-digit
+    // stats text stays on one line, that the title row's height is the same as it was with no weight logged,
+    // and that nothing in the header card sticks out of it.
     expect(hdrAudit.topOver, `${w}px brand-top horizontal overflow`).toBeLessThanOrEqual(1);
     expect(hdrAudit.setsOver, `${w}px brand-sets horizontal overflow`).toBeLessThanOrEqual(1);
     expect(hdrAudit.setsLines, `${w}px brand-sets single line`).toBeLessThanOrEqual(1);
-    expect(hdrAudit.titleLines, `${w}px brand-title-row single line`).toBe(1);
+    expect(hdrAudit.setsText, `${w}px five-digit volume on the stats line`).toContain('12,270 lb');
+    expect(hdrAudit.titleRowH, `${w}px title row height unchanged from the zero-weight case`).toBe(baseTitleHeights[w]);
+    expect(hdrAudit.cardOffenders, `${w}px nothing overflows the header card`).toEqual([]);
     expect(hdrAudit.insideRight, `${w}px brand-sets inside card`).toBe(true);
     expect(hdrAudit.fontSize, `${w}px >=11px header text floor`).toBeGreaterThanOrEqual(11);
-    expect(hdrAudit.topH, `${w}px header height unchanged`).toBe(baseHeights[w]);
   }
 });
 
