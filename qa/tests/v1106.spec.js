@@ -339,22 +339,15 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.7',
+    version: '1.11.8',
     groups: [
-      {
-        key: 'features',
-        label: 'Features',
-        items: [
-          'Cardio sessions now explain the one-minute minimum as soon as a live timer starts and keep Finish & save disabled until the clock reaches 01:00.',
-        ],
-      },
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'Session volume now uses one full-precision calculation across the Train header, the Finish Session confirmation, and the Atlas Review card, with no 9,999 ceiling on five-digit totals and clean single-line header spacing down to 320-pixel screens.',
-          'Widened the set-row Load field so four-digit decimal weights like 1022.5 remain visible in full while typing and after blurring at 390, 375, and 320 pixels without clipping Previous.',
-          'Skipping guided setup after choosing your weekly training days now preserves your selected day target in Settings, and all exercise prescription badges and set-number buttons clear the 44-by-44-point touch minimum.',
+          'Asking Atlas what you lifted in your last session or what you benched last time now reads sets ticked in your active workout alongside earlier saved sessions, including dumbbell and machine bench variations.',
+          'Every segmented control across Train, Cardio, Statistics, Tools, Guided Setup, and Settings now reports its active choice consistently with aria-pressed before and after a reload.',
+          'Moved the active workout subtitle onto its own full-width header line so workout names and track labels stay whole alongside five-digit pound volumes down to 320-pixel screens.',
         ],
       },
     ],
@@ -1232,10 +1225,7 @@ test('[74] the coach never calls a Prev number a target, on repeated asks in Ame
     const label = `American run ${run + 1}`;
     expect(answer, `no answer for the ${label} target question`).toBeTruthy();
     expect(answer, `${label} called a Prev number today's target`).not.toMatch(/target (load )?is\\s*\\d/i);
-    // The coach may say there is no prescribed *target* load, which is the same statement with the word
-    // "target" in the middle. Only the phrasing that says there is none is widened; the negative assertion
-    // above still fails any reply that presents a number as today's target.
-    expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed (target )?load|no target load|do not have a prescribed)/i);
+    expect(answer, `${label} did not say there is no load target`).toMatch(/(no load target|no prescribed load|no target load|do not have a prescribed)/i);
     expect(answer, `${label} quoted kilograms`).not.toMatch(/\\bkg\\b/i);
   }
 });

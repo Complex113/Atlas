@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.11.7" />
+  <meta id="meta-app-version" name="app-version" content="1.11.8" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -823,10 +823,11 @@
       padding: var(--sp-200);
     }
     .brand-top {
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      column-gap: 8px;
+      row-gap: 6px;
       min-height: var(--sp-600);
     }
     .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -859,6 +860,7 @@
       text-transform: none;
     }
     .brand-sub { font-size: var(--fs-caption2); color: var(--text-muted); margin: var(--sp-025) 0 0; }
+    .brand-top > .brand-sub { grid-column: 1 / -1; margin: 0; line-height: 1.25; white-space: nowrap; min-width: 0; }
     .brand-stats { text-align: right; flex-shrink: 0; }
     .brand-sets { font-size: 13px; font-weight: 800; color: #ffffff; white-space: nowrap; }
     .brand-sets .vol { color: var(--accent-hex); font-weight: 800; }
@@ -3294,7 +3296,7 @@
 
     @media (max-width: 389px) {
       .brand-card { padding: 14px; }
-      .brand-top { gap: 6px; }
+      .brand-top { column-gap: 6px; row-gap: 5px; }
       .brand-left { gap: 9px; }
       .brand-icon-squircle { width: 40px; height: 40px; border-radius: 11px; }
       .brand-sets { font-size: 12.5px; letter-spacing: -0.01em; }
@@ -3315,7 +3317,7 @@
         padding-right: 10px;
       }
       .brand-card { padding: 11px; border-radius: 24px; }
-      .brand-top { gap: 6px; }
+      .brand-top { column-gap: 6px; row-gap: 5px; }
       .brand-left { gap: 7px; }
       .brand-icon-squircle { width: 34px; height: 34px; border-radius: 9px; }
       .brand-title-row { gap: 5px; }
@@ -4701,7 +4703,6 @@
                 <h1 class="brand-title">Atlas</h1>
                 <span id="pwa-badge" class="pwa-pill">PWA</span>
               </div>
-              <p id="hdr-brand-sub" class="brand-sub truncate">Liquid Glass • Strength &amp; Conditioning</p>
             </div>
           </div>
           <div class="brand-stats tabular">
@@ -4709,6 +4710,7 @@
             <div id="hdr-live-timer" class="brand-live-timer tabular hidden">00:00</div>
             <div id="hdr-eta" class="brand-eta">~56m left</div>
           </div>
+          <p id="hdr-brand-sub" class="brand-sub">Liquid Glass • Strength &amp; Conditioning</p>
         </div>
         <div class="prog-track glass-well">
           <div id="hdr-bar" class="prog-bar"></div>
@@ -5207,6 +5209,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.11.8", date: "December 27, 2026", fixes: [
+          "Asking Atlas what you lifted in your last session or what you benched last time now reads sets ticked in your active workout alongside earlier saved sessions, including dumbbell and machine bench variations.",
+          "Every segmented control across Train, Cardio, Statistics, Tools, Guided Setup, and Settings now reports its active choice consistently with aria-pressed before and after a reload.",
+          "Moved the active workout subtitle onto its own full-width header line so workout names and track labels stay whole alongside five-digit pound volumes down to 320-pixel screens."
+        ] },
         { version: "1.11.7", date: "December 27, 2026", features: [
           "Cardio sessions now explain the one-minute minimum as soon as a live timer starts and keep Finish & save disabled until the clock reaches 01:00."
         ], fixes: [
@@ -12381,7 +12388,7 @@
               goalRows.map(function (r) {
                 var picked = normalizeLifterGoal(ob.goal) === r.val;
                 return (
-                  '<button type="button" data-action="onboard-pick-goal" data-goal="' + esc(r.val) + '" class="onboard-opt-btn vibrancy-tile' + (picked ? ' is-picked' : '') + '">' +
+                  '<button type="button" data-action="onboard-pick-goal" data-goal="' + esc(r.val) + '" aria-pressed="' + (picked ? "true" : "false") + '" class="onboard-opt-btn vibrancy-tile' + (picked ? ' is-picked' : '') + '">' +
                     '<span style="font-size:14.5px;font-weight:800;color:#ffffff;">' + esc(r.val) + '</span>' +
                     '<span style="font-size:12px;color:#94a3b8;">' + esc(r.sub) + '</span>' +
                   '</button>'
@@ -12398,7 +12405,7 @@
                 [2, 3, 4, 5, 6].map(function (dNum) {
                   var picked = ob.weeklyGoal === dNum;
                   return (
-                    '<button type="button" data-action="onboard-pick-days" data-days="' + dNum + '" class="onboard-day-btn vibrancy-tile' + (picked ? ' is-picked' : '') + '">' +
+                    '<button type="button" data-action="onboard-pick-days" data-days="' + dNum + '" aria-pressed="' + (picked ? "true" : "false") + '" class="onboard-day-btn vibrancy-tile' + (picked ? ' is-picked' : '') + '">' +
                       '<span>' + dNum + '</span>' +
                       '<span style="font-size:10px;font-weight:700;color:#94a3b8;">days</span>' +
                     '</button>'
@@ -12421,7 +12428,7 @@
               expRows.map(function (r) {
                 var picked = ob.exp === r.val;
                 return (
-                  '<button type="button" data-action="onboard-pick-exp" data-exp="' + r.val + '" class="onboard-opt-btn vibrancy-tile' + (picked ? ' is-picked' : '') + '">' +
+                  '<button type="button" data-action="onboard-pick-exp" data-exp="' + r.val + '" aria-pressed="' + (picked ? "true" : "false") + '" class="onboard-opt-btn vibrancy-tile' + (picked ? ' is-picked' : '') + '">' +
                     '<span style="font-size:14.5px;font-weight:800;color:#ffffff;">' + esc(r.title) + '</span>' +
                     '<span style="font-size:12px;color:#94a3b8;">' + esc(r.sub) + '</span>' +
                   '</button>'
@@ -12443,7 +12450,7 @@
               eqRows.map(function (r) {
                 var picked = ob.equip === r.val;
                 return (
-                  '<button type="button" data-action="onboard-pick-equip" data-equip="' + r.val + '" class="onboard-opt-btn vibrancy-tile' + (picked ? ' is-picked' : '') + '">' +
+                  '<button type="button" data-action="onboard-pick-equip" data-equip="' + r.val + '" aria-pressed="' + (picked ? "true" : "false") + '" class="onboard-opt-btn vibrancy-tile' + (picked ? ' is-picked' : '') + '">' +
                     '<span style="font-size:14.5px;font-weight:800;color:#ffffff;">' + esc(r.title) + '</span>' +
                     '<span style="font-size:12px;color:#94a3b8;">' + esc(r.sub) + '</span>' +
                   '</button>'
@@ -15736,7 +15743,7 @@
               var tot = w.exercises.reduce(function (a, e) { return a + e.sets; }, 0);
               var isCur = id === state.activeWorkoutId;
               var isNext = id === state.nextWorkoutId;
-              return '<button type="button" data-action="pick-workout" data-pick-workout="' + id + '" class="cycle-tile vibrancy-tile ' + (isCur ? "is-active" : "") + '">' +
+              return '<button type="button" data-action="pick-workout" data-pick-workout="' + id + '" aria-pressed="' + (isCur ? "true" : "false") + '" class="cycle-tile vibrancy-tile ' + (isCur ? "is-active" : "") + '">' +
                 '<span class="cycle-tile-title">' + esc(w.title) + '</span>' +
                 '<span class="cycle-tile-desc">' + esc(w.shortDesc) + '</span>' +
                 '<div class="cycle-tile-foot">' +
@@ -16508,7 +16515,7 @@
         var desc = activeModeObj.desc;
         var modeBtnsHTML = allModes.map(function (mItem, idx) {
           return (
-            '<button type="button" data-action="liss-mode" data-val="' + esc(mItem.id) + '" class="seg-btn ' + (idx === mIdx ? "is-active" : "") + '">' +
+            '<button type="button" data-action="liss-mode" data-val="' + esc(mItem.id) + '" aria-pressed="' + (idx === mIdx ? "true" : "false") + '" class="seg-btn ' + (idx === mIdx ? "is-active" : "") + '">' +
               '<span class="seg-btn-lbl">' + esc(mItem.name) + '</span>' +
             '</button>'
           );
@@ -16555,12 +16562,15 @@
                   '<button type="button" data-action="liss-reset" class="glass-btn-neutral" style="height:44px;min-height:44px;min-width:64px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:600;">Reset</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="seg-track" data-cols="3" style="width:100%;padding:4px;border-radius:16px;">' +
-                '<div class="seg-thumb" style="--idx:' + (state.liss.preset === "custom" ? 2 : (state.liss.preset === "20" ? 1 : 0)) + ';top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:10px;"></div>' +
-                '<button type="button" data-action="liss-dur" data-val="15" class="seg-btn ' + (state.liss.preset === "15" ? "is-active" : "") + '" style="height:44px;min-height:44px;font-size:12px;">15m</button>' +
-                '<button type="button" data-action="liss-dur" data-val="20" class="seg-btn ' + (state.liss.preset === "20" ? "is-active" : "") + '" style="height:44px;min-height:44px;font-size:12px;">20m</button>' +
-                '<button type="button" data-action="liss-dur" data-val="custom" class="seg-btn ' + (state.liss.preset === "custom" ? "is-active" : "") + '" style="height:44px;min-height:44px;font-size:12px;">Custom</button>' +
-              '</div>' +
+              (function () {
+                var lissDurIdx = state.liss.preset === "custom" ? 2 : (state.liss.preset === "20" ? 1 : 0);
+                return '<div class="seg-track" data-cols="3" style="width:100%;padding:4px;border-radius:16px;">' +
+                  '<div class="seg-thumb" style="--idx:' + lissDurIdx + ';top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:10px;"></div>' +
+                  '<button type="button" data-action="liss-dur" data-val="15" aria-pressed="' + (lissDurIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (lissDurIdx === 0 ? "is-active" : "") + '" style="height:44px;min-height:44px;font-size:12px;">15m</button>' +
+                  '<button type="button" data-action="liss-dur" data-val="20" aria-pressed="' + (lissDurIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (lissDurIdx === 1 ? "is-active" : "") + '" style="height:44px;min-height:44px;font-size:12px;">20m</button>' +
+                  '<button type="button" data-action="liss-dur" data-val="custom" aria-pressed="' + (lissDurIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (lissDurIdx === 2 ? "is-active" : "") + '" style="height:44px;min-height:44px;font-size:12px;">Custom</button>' +
+                '</div>';
+              })() +
               (state.liss.preset === "custom"
                 ? '<div class="liss-custom-row">' +
                     '<span class="liss-custom-lbl">Custom Duration</span>' +
@@ -16657,7 +16667,7 @@
             '<div class="seg-track" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr));">' +
               '<div class="seg-thumb" style="--idx:' + activeIdx + ';width:calc((100% - 8px)/' + n + ');"></div>' +
               options.map(function (opt, idx) {
-                return '<button type="button" data-action="' + actionName + '" data-val="' + esc(opt.val) + '" class="seg-btn ' + (idx === activeIdx ? "is-active" : "") + '">' + esc(opt.label) + '</button>';
+                return '<button type="button" data-action="' + actionName + '" data-val="' + esc(opt.val) + '" aria-pressed="' + (idx === activeIdx ? "true" : "false") + '" class="seg-btn ' + (idx === activeIdx ? "is-active" : "") + '">' + esc(opt.label) + '</button>';
               }).join("") +
             '</div>'
           );
@@ -16665,7 +16675,7 @@
         return (
           '<div class="cycle-filter-strip">' +
             options.map(function (opt, idx) {
-              return '<button type="button" data-action="' + actionName + '" data-val="' + esc(opt.val) + '" class="cycle-filter-pill ' + (idx === activeIdx ? "glass-btn-accent" : "glass-pill") + '">' + esc(opt.label) + '</button>';
+              return '<button type="button" data-action="' + actionName + '" data-val="' + esc(opt.val) + '" aria-pressed="' + (idx === activeIdx ? "true" : "false") + '" class="cycle-filter-pill ' + (idx === activeIdx ? "glass-btn-accent" : "glass-pill") + '">' + esc(opt.label) + '</button>';
             }).join("") +
           '</div>'
         );
@@ -16933,9 +16943,9 @@
             '</div>' +
             '<div class="seg-track tabular" data-cols="3" style="padding:4px;">' +
               '<div class="seg-thumb" style="--idx:' + rIdx + ';"></div>' +
-              '<button type="button" data-action="cardio-history-range" data-range="30d" class="seg-btn ' + (rIdx === 0 ? 'is-active' : '') + '" style="min-height:44px;height:44px;">30 Days</button>' +
-              '<button type="button" data-action="cardio-history-range" data-range="90d" class="seg-btn ' + (rIdx === 1 ? 'is-active' : '') + '" style="min-height:44px;height:44px;">90 Days</button>' +
-              '<button type="button" data-action="cardio-history-range" data-range="all" class="seg-btn ' + (rIdx === 2 ? 'is-active' : '') + '" style="min-height:44px;height:44px;">All (' + allCardio.length + ')</button>' +
+              '<button type="button" data-action="cardio-history-range" data-range="30d" aria-pressed="' + (rIdx === 0 ? 'true' : 'false') + '" class="seg-btn ' + (rIdx === 0 ? 'is-active' : '') + '" style="min-height:44px;height:44px;">30 Days</button>' +
+              '<button type="button" data-action="cardio-history-range" data-range="90d" aria-pressed="' + (rIdx === 1 ? 'true' : 'false') + '" class="seg-btn ' + (rIdx === 1 ? 'is-active' : '') + '" style="min-height:44px;height:44px;">90 Days</button>' +
+              '<button type="button" data-action="cardio-history-range" data-range="all" aria-pressed="' + (rIdx === 2 ? 'true' : 'false') + '" class="seg-btn ' + (rIdx === 2 ? 'is-active' : '') + '" style="min-height:44px;height:44px;">All (' + allCardio.length + ')</button>' +
             '</div>' +
             listHTML +
           '</div>'
@@ -18175,8 +18185,8 @@
           ? ('<div id="cardio-inline-picker" class="glass-well" style="padding:10px 11px;border-radius:15px;display:flex;flex-direction:column;gap:8px;">' +
               '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">' +
                 quickChipDefs.map(function (qc) {
-                  var isSel = entry && entry.id === qc.id;
-                  return '<button type="button" data-action="cardio-quick-pick-draft" data-cardio-id="' + qc.id + '" class="' + (isSel ? "glass-btn-accent" : "glass-pill") + '" style="min-height:44px;height:44px;padding:0 6px;border-radius:12px;font-size:11.5px;font-weight:800;" class="truncate">' + esc(qc.lbl) + '</button>';
+                  var isSel = !!(entry && entry.id === qc.id);
+                  return '<button type="button" data-action="cardio-quick-pick-draft" data-cardio-id="' + qc.id + '" aria-pressed="' + (isSel ? "true" : "false") + '" class="truncate ' + (isSel ? "glass-btn-accent" : "glass-pill") + '" style="min-height:44px;height:44px;padding:0 6px;border-radius:12px;font-size:11.5px;font-weight:800;">' + esc(qc.lbl) + '</button>';
                 }).join("") +
               '</div>' +
               '<select id="cardio-log-exercise-select" aria-label="Choose cardio activity" class="glass-input" style="min-height:44px;height:44px;padding:0 12px;text-align:left;font-size:16px;background:rgba(15,23,42,0.82);">' +
@@ -18187,14 +18197,17 @@
           : '';
 
         var inlineTierHTML = (entry && entry.tiers.length > 1)
-          ? ('<div id="cardio-inline-tier-bar">' +
-              '<div class="seg-track tabular" data-cols="' + entry.tiers.length + '" style="padding:4px;">' +
-                '<div class="seg-thumb" style="--idx:' + Math.min(d.tierIndex, entry.tiers.length - 1) + ';"></div>' +
-                entry.tiers.map(function (t, idx) {
-                  return '<button type="button" data-action="cardio-pick-tier" data-tier-idx="' + idx + '" class="seg-btn ' + (idx === d.tierIndex ? "is-active" : "") + '" style="min-height:44px;height:44px;font-size:11.5px;">' + esc(t.label) + ' (' + t.met.toFixed(1) + ')</button>';
-                }).join("") +
-              '</div>' +
-            '</div>')
+          ? (function () {
+              var tierActIdx = Math.max(0, Math.min(Number(d.tierIndex) || 0, entry.tiers.length - 1));
+              return '<div id="cardio-inline-tier-bar">' +
+                '<div class="seg-track tabular" data-cols="' + entry.tiers.length + '" style="padding:4px;">' +
+                  '<div class="seg-thumb" style="--idx:' + tierActIdx + ';"></div>' +
+                  entry.tiers.map(function (t, idx) {
+                    return '<button type="button" data-action="cardio-pick-tier" data-tier-idx="' + idx + '" aria-pressed="' + (idx === tierActIdx ? "true" : "false") + '" class="seg-btn ' + (idx === tierActIdx ? "is-active" : "") + '" style="min-height:44px;height:44px;font-size:11.5px;">' + esc(t.label) + ' (' + t.met.toFixed(1) + ')</button>';
+                  }).join("") +
+                '</div>' +
+              '</div>';
+            })()
           : (entry && tier
               ? '<div class="tabular" style="font-size:11px;color:#94a3b8;text-align:center;">MET ' + tier.met.toFixed(1) + (tier.code ? (' • Compendium ' + esc(tier.code)) : ' • estimate, no published row') + '</div>'
               : '');
@@ -18514,9 +18527,9 @@
               '</div>' +
               '<div class="seg-track" data-cols="3">' +
                 '<div class="seg-thumb" style="--idx:' + fIdx + ';"></div>' +
-                '<button type="button" data-action="stats-range" data-days="0" class="seg-btn ' + (fIdx === 0 ? "is-active" : "") + '">All Time</button>' +
-                '<button type="button" data-action="stats-range" data-days="30" class="seg-btn ' + (fIdx === 1 ? "is-active" : "") + '">Last 30 Days</button>' +
-                '<button type="button" data-action="stats-range" data-days="7" class="seg-btn ' + (fIdx === 2 ? "is-active" : "") + '">Last 7 Days</button>' +
+                '<button type="button" data-action="stats-range" data-days="0" aria-pressed="' + (fIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (fIdx === 0 ? "is-active" : "") + '">All Time</button>' +
+                '<button type="button" data-action="stats-range" data-days="30" aria-pressed="' + (fIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (fIdx === 1 ? "is-active" : "") + '">Last 30 Days</button>' +
+                '<button type="button" data-action="stats-range" data-days="7" aria-pressed="' + (fIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (fIdx === 2 ? "is-active" : "") + '">Last 7 Days</button>' +
               '</div>' +
 
               '<div class="kpi-grid tabular">' +
@@ -18854,6 +18867,20 @@
 
       function syncToolsPlateOutputsInPlace() {
         var pieces = buildToolsPlatePieces();
+        var syncBarOpts = pieces.unit === "lb" ? [45, 35, 25, 0] : [20, 15, 10, 0];
+        var syncBarIdx = Math.max(0, syncBarOpts.indexOf(pieces.barVal));
+        var barHostIds = ["view-tools", "plate-calc-modal-body"];
+        for (var bhi = 0; bhi < barHostIds.length; bhi++) {
+          var bHost = document.getElementById(barHostIds[bhi]);
+          if (bHost) {
+            var bBtns = bHost.querySelectorAll('[data-action="set-bar-kg"]');
+            for (var bbi = 0; bbi < bBtns.length; bbi++) {
+              var isBarAct = bbi === syncBarIdx;
+              bBtns[bbi].classList.toggle("is-active", isBarAct);
+              bBtns[bbi].setAttribute("aria-pressed", isBarAct ? "true" : "false");
+            }
+          }
+        }
         var pfxList = ["tool-plate-", "modal-plate-"];
         for (var pi = 0; pi < pfxList.length; pi++) {
           var pfx = pfxList[pi];
@@ -18939,7 +18966,9 @@
           var btns = trackEl.querySelectorAll('[data-action="hrz-mode"]');
           for (var bi = 0; bi < btns.length; bi++) {
             var bMode = btns[bi].getAttribute("data-mode") === "hrr" ? 1 : 0;
-            btns[bi].classList.toggle("is-active", bMode === modeIdx);
+            var isHrzAct = bMode === modeIdx;
+            btns[bi].classList.toggle("is-active", isHrzAct);
+            btns[bi].setAttribute("aria-pressed", isHrzAct ? "true" : "false");
           }
         }
         var noticeWrap = document.getElementById("hrz-notice-slot");
@@ -19033,6 +19062,7 @@
         for (var pi = 0; pi < presetBtns.length; pi++) {
           var isAct = tpI.preset === presetBtns[pi].getAttribute("data-preset");
           presetBtns[pi].className = isAct ? "glass-btn-accent" : "glass-pill";
+          presetBtns[pi].setAttribute("aria-pressed", isAct ? "true" : "false");
         }
         if (!intervalsTimerState.running) {
           var clkI = document.getElementById("interval-live-clock");
@@ -19378,10 +19408,10 @@
                   '<span class="section-cap">Bar / Sled Base Weight</span>' +
                   '<div class="seg-track" data-cols="4">' +
                     '<div class="seg-thumb" style="--idx:' + barIdx + ';"></div>' +
-                    '<button type="button" data-action="set-bar-kg" data-val="' + barOpts[0] + '" class="seg-btn ' + (barIdx === 0 ? "is-active" : "") + '">' + barOpts[0] + ' ' + platePieces.unit + ' Bar</button>' +
-                    '<button type="button" data-action="set-bar-kg" data-val="' + barOpts[1] + '" class="seg-btn ' + (barIdx === 1 ? "is-active" : "") + '">' + barOpts[1] + ' ' + platePieces.unit + ' Bar</button>' +
-                    '<button type="button" data-action="set-bar-kg" data-val="' + barOpts[2] + '" class="seg-btn ' + (barIdx === 2 ? "is-active" : "") + '">' + barOpts[2] + ' ' + platePieces.unit + ' EZ</button>' +
-                    '<button type="button" data-action="set-bar-kg" data-val="0" class="seg-btn ' + (barIdx === 3 ? "is-active" : "") + '">0 ' + platePieces.unit + ' Sled</button>' +
+                    '<button type="button" data-action="set-bar-kg" data-val="' + barOpts[0] + '" aria-pressed="' + (barIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (barIdx === 0 ? "is-active" : "") + '">' + barOpts[0] + ' ' + platePieces.unit + ' Bar</button>' +
+                    '<button type="button" data-action="set-bar-kg" data-val="' + barOpts[1] + '" aria-pressed="' + (barIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (barIdx === 1 ? "is-active" : "") + '">' + barOpts[1] + ' ' + platePieces.unit + ' Bar</button>' +
+                    '<button type="button" data-action="set-bar-kg" data-val="' + barOpts[2] + '" aria-pressed="' + (barIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (barIdx === 2 ? "is-active" : "") + '">' + barOpts[2] + ' ' + platePieces.unit + ' EZ</button>' +
+                    '<button type="button" data-action="set-bar-kg" data-val="0" aria-pressed="' + (barIdx === 3 ? "true" : "false") + '" class="seg-btn ' + (barIdx === 3 ? "is-active" : "") + '">0 ' + platePieces.unit + ' Sled</button>' +
                   '</div>' +
                 '</div>' +
                 '<div style="display:flex;align-items:center;gap:7px;" class="tabular">' +
@@ -19466,7 +19496,7 @@
                 '<div class="grid-2">' +
                   presets.map(function (pr) {
                     var activePr = intCfg.preset === pr.id;
-                    return '<button type="button" data-action="interval-preset" data-preset="' + pr.id + '" class="' + (activePr ? "glass-btn-accent" : "glass-pill") + '" style="min-height:44px;height:44px;border-radius:13px;font-size:12px;font-weight:800;">' + esc(pr.lbl) + '</button>';
+                    return '<button type="button" data-action="interval-preset" data-preset="' + pr.id + '" aria-pressed="' + (activePr ? "true" : "false") + '" class="' + (activePr ? "glass-btn-accent" : "glass-pill") + '" style="min-height:44px;height:44px;border-radius:13px;font-size:12px;font-weight:800;">' + esc(pr.lbl) + '</button>';
                   }).join("") +
                 '</div>' +
                 '<div class="grid-3 tabular">' +
@@ -19593,8 +19623,8 @@
                       '<div style="font-size:11.5px;color:#cbd5e1;">Estimated ceiling: <strong style="color:#ffffff;">' + Math.round(maxEstZ) + ' bpm</strong> (of an estimated maximum from birth year ' + profZ.birthYear + ')</div>' +
                       '<div id="hrz-mode-seg-track" class="seg-track" data-cols="2" style="padding:4px;">' +
                         '<div class="seg-thumb" style="--idx:' + modeIdx + ';"></div>' +
-                        '<button type="button" data-action="hrz-mode" data-mode="pctMax" class="seg-btn ' + (modeIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">% of Estimated Max</button>' +
-                        '<button type="button" data-action="hrz-mode" data-mode="hrr" class="seg-btn ' + (modeIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Karvonen Reserve</button>' +
+                        '<button type="button" data-action="hrz-mode" data-mode="pctMax" aria-pressed="' + (modeIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (modeIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">% of Estimated Max</button>' +
+                        '<button type="button" data-action="hrz-mode" data-mode="hrr" aria-pressed="' + (modeIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (modeIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Karvonen Reserve</button>' +
                       '</div>' +
                       '<div>' +
                         '<label for="hrz-rhr-inp" class="section-cap">Resting Heart Rate (bpm, optional for Karvonen)</label>' +
@@ -19683,9 +19713,9 @@
                   '<span class="section-cap" style="margin:0;">Sex</span>' +
                   '<div class="seg-track" data-cols="3" style="padding:4px;">' +
                     '<div class="seg-thumb" style="--idx:' + sexIdx + ';"></div>' +
-                    '<button type="button" data-action="set-profile-sex" data-sex="" class="seg-btn ' + (sexIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unset</button>' +
-                    '<button type="button" data-action="set-profile-sex" data-sex="male" class="seg-btn ' + (sexIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Male</button>' +
-                    '<button type="button" data-action="set-profile-sex" data-sex="female" class="seg-btn ' + (sexIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Female</button>' +
+                    '<button type="button" data-action="set-profile-sex" data-sex="" aria-pressed="' + (sexIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (sexIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unset</button>' +
+                    '<button type="button" data-action="set-profile-sex" data-sex="male" aria-pressed="' + (sexIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (sexIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Male</button>' +
+                    '<button type="button" data-action="set-profile-sex" data-sex="female" aria-pressed="' + (sexIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (sexIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Female</button>' +
                   '</div>' +
                   '<div style="font-size:11px;color:#94a3b8;">stored on your profile; shared with Atlas only when Share my details is on</div>' +
                 '</div>' +
@@ -19715,27 +19745,27 @@
                       '<span class="section-cap" style="margin:0;">Elevated cholesterol</span>' +
                       '<div class="seg-track" data-cols="3" style="padding:4px;">' +
                         '<div class="seg-thumb" style="--idx:' + cholIdx + ';"></div>' +
-                        '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="" class="seg-btn ' + (cholIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
-                        '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="false" class="seg-btn ' + (cholIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">No</button>' +
-                        '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="true" class="seg-btn ' + (cholIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Yes</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="" aria-pressed="' + (cholIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (cholIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="false" aria-pressed="' + (cholIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (cholIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">No</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="cholesterolHigh" data-val="true" aria-pressed="' + (cholIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (cholIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Yes</button>' +
                       '</div>' +
                     '</div>' +
                     '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                       '<span class="section-cap" style="margin:0;">Low vitamin D</span>' +
                       '<div class="seg-track" data-cols="3" style="padding:4px;">' +
                         '<div class="seg-thumb" style="--idx:' + vitIdx + ';"></div>' +
-                        '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="" class="seg-btn ' + (vitIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
-                        '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="false" class="seg-btn ' + (vitIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">No</button>' +
-                        '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="true" class="seg-btn ' + (vitIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Yes</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="" aria-pressed="' + (vitIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (vitIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="false" aria-pressed="' + (vitIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (vitIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">No</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="vitaminDLow" data-val="true" aria-pressed="' + (vitIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (vitIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Yes</button>' +
                       '</div>' +
                     '</div>' +
                     '<div class="glass-well" style="padding:11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:6px;">' +
                       '<span class="section-cap" style="margin:0;">Medications</span>' +
                       '<div class="seg-track" data-cols="3" style="padding:4px;">' +
                         '<div class="seg-thumb" style="--idx:' + medIdx + ';"></div>' +
-                        '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="" class="seg-btn ' + (medIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
-                        '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="none" class="seg-btn ' + (medIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">None</button>' +
-                        '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="prescribed" class="seg-btn ' + (medIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Prescribed</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="" aria-pressed="' + (medIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (medIdx === 0 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Unknown</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="none" aria-pressed="' + (medIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (medIdx === 1 ? "is-active" : "") + '" style="min-height:44px;height:44px;">None</button>' +
+                        '<button type="button" data-action="set-health-flag" data-flag="medications" data-val="prescribed" aria-pressed="' + (medIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (medIdx === 2 ? "is-active" : "") + '" style="min-height:44px;height:44px;">Prescribed</button>' +
                       '</div>' +
                     '</div>' +
                   '</div>'
@@ -20020,7 +20050,7 @@
           var themesHTML = THEME_PRESETS.map(function (t) {
             var sel = state.themePreset === t.id;
             return (
-              '<button type="button" data-action="set-theme-preset" data-val="' + t.id + '" class="theme-card vibrancy-tile ' + (sel ? "is-selected" : "") + '">' +
+              '<button type="button" data-action="set-theme-preset" data-val="' + t.id + '" aria-pressed="' + (sel ? "true" : "false") + '" class="theme-card vibrancy-tile ' + (sel ? "is-selected" : "") + '">' +
                 '<span class="theme-orb-preview" style="background:' + t.grad + ';"></span>' +
                 '<div style="min-width:0;flex:1;">' +
                   '<div class="truncate" style="font-size:12px;font-weight:800;color:#ffffff;">' + esc(t.name) + '</div>' +
@@ -20054,10 +20084,10 @@
                   '<span class="section-cap">Optical Glass Refraction Density</span>' +
                   '<div class="seg-track" data-cols="4">' +
                     '<div class="seg-thumb" style="--idx:' + gIdx + ';"></div>' +
-                    '<button type="button" data-action="set-glass" data-val="clear" class="seg-btn ' + (gIdx === 0 ? "is-active" : "") + '">Clear</button>' +
-                    '<button type="button" data-action="set-glass" data-val="balanced" class="seg-btn ' + (gIdx === 1 ? "is-active" : "") + '">Balanced</button>' +
-                    '<button type="button" data-action="set-glass" data-val="frosted" class="seg-btn ' + (gIdx === 2 ? "is-active" : "") + '">Frosted</button>' +
-                    '<button type="button" data-action="set-glass" data-val="oled" class="seg-btn ' + (gIdx === 3 ? "is-active" : "") + '">OLED</button>' +
+                    '<button type="button" data-action="set-glass" data-val="clear" aria-pressed="' + (gIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (gIdx === 0 ? "is-active" : "") + '">Clear</button>' +
+                    '<button type="button" data-action="set-glass" data-val="balanced" aria-pressed="' + (gIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (gIdx === 1 ? "is-active" : "") + '">Balanced</button>' +
+                    '<button type="button" data-action="set-glass" data-val="frosted" aria-pressed="' + (gIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (gIdx === 2 ? "is-active" : "") + '">Frosted</button>' +
+                    '<button type="button" data-action="set-glass" data-val="oled" aria-pressed="' + (gIdx === 3 ? "true" : "false") + '" class="seg-btn ' + (gIdx === 3 ? "is-active" : "") + '">OLED</button>' +
                   '</div>' +
                 '</div>' +
                 '<div class="divider"></div>' +
@@ -20120,8 +20150,8 @@
                   '<span class="section-cap">Low-Fatigue Day (Spine &amp; Nervous-System Machine Track)</span>' +
                   '<div class="seg-track" data-cols="2">' +
                     '<div class="seg-thumb" style="--idx:' + (state.shiftMode ? 1 : 0) + ';"></div>' +
-                    '<button type="button" data-action="set-shift" data-val="false" class="seg-btn ' + (!state.shiftMode ? "is-active" : "") + '">Standard</button>' +
-                    '<button type="button" data-action="set-shift" data-val="true" class="seg-btn ' + (state.shiftMode ? "is-active" : "") + '">Low-Fatigue Day</button>' +
+                    '<button type="button" data-action="set-shift" data-val="false" aria-pressed="' + (!state.shiftMode ? "true" : "false") + '" class="seg-btn ' + (!state.shiftMode ? "is-active" : "") + '">Standard</button>' +
+                    '<button type="button" data-action="set-shift" data-val="true" aria-pressed="' + (state.shiftMode ? "true" : "false") + '" class="seg-btn ' + (state.shiftMode ? "is-active" : "") + '">Low-Fatigue Day</button>' +
                   '</div>' +
                 '</div>' +
 
@@ -20129,8 +20159,8 @@
                   '<span class="section-cap">Workout Logger View Density</span>' +
                   '<div class="seg-track" data-cols="2">' +
                     '<div class="seg-thumb" style="--idx:' + (state.density === "minimal" ? 1 : 0) + ';"></div>' +
-                    '<button type="button" data-action="set-density" data-val="pro" class="seg-btn ' + (state.density === "pro" ? "is-active" : "") + '">Pro Logger (' + resolveGlobalUnitSystem() + ' × rep)</button>' +
-                    '<button type="button" data-action="set-density" data-val="minimal" class="seg-btn ' + (state.density === "minimal" ? "is-active" : "") + '">Minimal Focus</button>' +
+                    '<button type="button" data-action="set-density" data-val="pro" aria-pressed="' + (state.density !== "minimal" ? "true" : "false") + '" class="seg-btn ' + (state.density !== "minimal" ? "is-active" : "") + '">Pro Logger (' + resolveGlobalUnitSystem() + ' × rep)</button>' +
+                    '<button type="button" data-action="set-density" data-val="minimal" aria-pressed="' + (state.density === "minimal" ? "true" : "false") + '" class="seg-btn ' + (state.density === "minimal" ? "is-active" : "") + '">Minimal Focus</button>' +
                   '</div>' +
                 '</div>' +
 
@@ -20153,9 +20183,9 @@
                   '<span class="section-cap">Prescribed Rest Duration Multiplier</span>' +
                   '<div class="seg-track" data-cols="3">' +
                     '<div class="seg-thumb" style="--idx:' + scIdx + ';"></div>' +
-                    '<button type="button" data-action="set-rest-scale" data-val="0.75" class="seg-btn ' + (scIdx === 0 ? "is-active" : "") + '">0.75× Fast</button>' +
-                    '<button type="button" data-action="set-rest-scale" data-val="1" class="seg-btn ' + (scIdx === 1 ? "is-active" : "") + '">1.0× Standard</button>' +
-                    '<button type="button" data-action="set-rest-scale" data-val="1.25" class="seg-btn ' + (scIdx === 2 ? "is-active" : "") + '">1.25× Heavy</button>' +
+                    '<button type="button" data-action="set-rest-scale" data-val="0.75" aria-pressed="' + (scIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (scIdx === 0 ? "is-active" : "") + '">0.75× Fast</button>' +
+                    '<button type="button" data-action="set-rest-scale" data-val="1" aria-pressed="' + (scIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (scIdx === 1 ? "is-active" : "") + '">1.0× Standard</button>' +
+                    '<button type="button" data-action="set-rest-scale" data-val="1.25" aria-pressed="' + (scIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (scIdx === 2 ? "is-active" : "") + '">1.25× Heavy</button>' +
                   '</div>' +
                 '</div>' +
 
@@ -20163,10 +20193,10 @@
                   '<span class="section-cap">Quick-Rest Pill Preset</span>' +
                   '<div class="seg-track tabular" data-cols="4">' +
                     '<div class="seg-thumb" style="--idx:' + qrIdx + ';"></div>' +
-                    '<button type="button" data-action="set-quick-rest" data-val="60" class="seg-btn ' + (qrIdx === 0 ? "is-active" : "") + '">60s</button>' +
-                    '<button type="button" data-action="set-quick-rest" data-val="90" class="seg-btn ' + (qrIdx === 1 ? "is-active" : "") + '">90s</button>' +
-                    '<button type="button" data-action="set-quick-rest" data-val="120" class="seg-btn ' + (qrIdx === 2 ? "is-active" : "") + '">120s</button>' +
-                    '<button type="button" data-action="set-quick-rest" data-val="150" class="seg-btn ' + (qrIdx === 3 ? "is-active" : "") + '">150s</button>' +
+                    '<button type="button" data-action="set-quick-rest" data-val="60" aria-pressed="' + (qrIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (qrIdx === 0 ? "is-active" : "") + '">60s</button>' +
+                    '<button type="button" data-action="set-quick-rest" data-val="90" aria-pressed="' + (qrIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (qrIdx === 1 ? "is-active" : "") + '">90s</button>' +
+                    '<button type="button" data-action="set-quick-rest" data-val="120" aria-pressed="' + (qrIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (qrIdx === 2 ? "is-active" : "") + '">120s</button>' +
+                    '<button type="button" data-action="set-quick-rest" data-val="150" aria-pressed="' + (qrIdx === 3 ? "true" : "false") + '" class="seg-btn ' + (qrIdx === 3 ? "is-active" : "") + '">150s</button>' +
                   '</div>' +
                 '</div>' +
 
@@ -20736,6 +20766,14 @@
       function animateSeg(btn, newIdx, doneCb) {
         triggerHaptic("selection");
         var track = btn && btn.closest ? btn.closest(".seg-track") : null;
+        if (track && track.querySelectorAll) {
+          var segBtns = track.querySelectorAll(".seg-btn");
+          for (var sbi = 0; sbi < segBtns.length; sbi++) {
+            var isTarget = sbi === newIdx;
+            segBtns[sbi].classList.toggle("is-active", isTarget);
+            segBtns[sbi].setAttribute("aria-pressed", isTarget ? "true" : "false");
+          }
+        }
         var thumb = track ? track.querySelector(".seg-thumb") : null;
         if (thumb) {
           thumb.style.setProperty("--idx", String(newIdx));
@@ -21793,9 +21831,9 @@
                       : "Use imported rule: Imported CSV numbers replace existing PREV on matched exercises.")) +
               '</div>' +
               '<div class="grid-3">' +
-                '<button type="button" data-action="csv-conflict-policy" data-policy="newer" class="' + (pol === "newer" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Newer wins</button>' +
-                '<button type="button" data-action="csv-conflict-policy" data-policy="keep" class="' + (pol === "keep" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Keep existing</button>' +
-                '<button type="button" data-action="csv-conflict-policy" data-policy="imported" class="' + (pol === "imported" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Use imported</button>' +
+                '<button type="button" data-action="csv-conflict-policy" data-policy="newer" aria-pressed="' + (pol === "newer" ? "true" : "false") + '" class="' + (pol === "newer" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Newer wins</button>' +
+                '<button type="button" data-action="csv-conflict-policy" data-policy="keep" aria-pressed="' + (pol === "keep" ? "true" : "false") + '" class="' + (pol === "keep" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Keep existing</button>' +
+                '<button type="button" data-action="csv-conflict-policy" data-policy="imported" aria-pressed="' + (pol === "imported" ? "true" : "false") + '" class="' + (pol === "imported" ? "glass-btn-accent" : "glass-btn-neutral") + '" style="height:44px;min-height:44px;border-radius:999px;font-size:12px;font-weight:700;">Use imported</button>' +
               '</div>' +
             '</div>' +
             '<div id="csv-preview-list" style="display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow-y:auto;padding-right:2px;">' +
@@ -21833,7 +21871,7 @@
                   ? '<span class="mini-tag" style="color:var(--accent-hex);border-color:rgba(var(--accent-rgb),0.40);">' + (c.progression.mode === "wave" ? "Wave TM" : "Auto +kg") + '</span>'
                   : '';
                 return (
-                  '<button type="button" data-action="choose-cycle" data-cycle="' + esc(c.id) + '" class="' + (isCur ? "glass-btn-accent" : "vibrancy-tile") + '" style="width:100%;text-align:left;padding:13px;border-radius:18px;display:flex;flex-direction:column;gap:5px;">' +
+                  '<button type="button" data-action="choose-cycle" data-cycle="' + esc(c.id) + '" aria-pressed="' + (isCur ? "true" : "false") + '" class="' + (isCur ? "glass-btn-accent" : "vibrancy-tile") + '" style="width:100%;text-align:left;padding:13px;border-radius:18px;display:flex;flex-direction:column;gap:5px;">' +
                     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
                       '<span style="font-size:14px;font-weight:800;color:#ffffff;">' + esc(c.name) + '</span>' +
                       '<span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
@@ -22533,7 +22571,7 @@
               : (bmSum ? '<span class="tabular" style="color:#bae6fd;">Prev: ' + esc(bmSum) + "</span>" : '<span style="color:#94a3b8;">Ready</span>');
 
             return (
-              '<button type="button" data-action="select-variant" data-slot="' + esc(ex.slotId) + '" data-vkey="' + vKey + '" class="' + (isSel ? "glass-btn-accent" : "vibrancy-tile") + '" style="width:100%;text-align:left;padding:12px;border-radius:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<button type="button" data-action="select-variant" data-slot="' + esc(ex.slotId) + '" data-vkey="' + vKey + '" aria-pressed="' + (isSel ? "true" : "false") + '" class="' + (isSel ? "glass-btn-accent" : "vibrancy-tile") + '" style="width:100%;text-align:left;padding:12px;border-radius:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
                 '<div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:4px;">' +
                   '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">' +
                     '<span class="mini-tag ' + (vKey === "shift" ? "is-shift" : "") + '" style="font-weight:800;">' + esc(VARIANT_LABELS[vKey]) + '</span>' +
@@ -22836,10 +22874,10 @@
                 '<span class="section-cap">Bar / Sled Base Weight</span>' +
                 '<div class="seg-track" data-cols="4">' +
                   '<div class="seg-thumb" style="--idx:' + pmBarIdx + ';"></div>' +
-                  '<button type="button" data-action="set-bar-kg" data-val="' + pmBarOpts[0] + '" class="seg-btn ' + (pmBarIdx === 0 ? "is-active" : "") + '">' + pmBarOpts[0] + ' ' + pmPieces.unit + ' Bar</button>' +
-                  '<button type="button" data-action="set-bar-kg" data-val="' + pmBarOpts[1] + '" class="seg-btn ' + (pmBarIdx === 1 ? "is-active" : "") + '">' + pmBarOpts[1] + ' ' + pmPieces.unit + ' Bar</button>' +
-                  '<button type="button" data-action="set-bar-kg" data-val="' + pmBarOpts[2] + '" class="seg-btn ' + (pmBarIdx === 2 ? "is-active" : "") + '">' + pmBarOpts[2] + ' ' + pmPieces.unit + ' EZ</button>' +
-                  '<button type="button" data-action="set-bar-kg" data-val="0" class="seg-btn ' + (pmBarIdx === 3 ? "is-active" : "") + '">0 ' + pmPieces.unit + ' Sled</button>' +
+                  '<button type="button" data-action="set-bar-kg" data-val="' + pmBarOpts[0] + '" aria-pressed="' + (pmBarIdx === 0 ? "true" : "false") + '" class="seg-btn ' + (pmBarIdx === 0 ? "is-active" : "") + '">' + pmBarOpts[0] + ' ' + pmPieces.unit + ' Bar</button>' +
+                  '<button type="button" data-action="set-bar-kg" data-val="' + pmBarOpts[1] + '" aria-pressed="' + (pmBarIdx === 1 ? "true" : "false") + '" class="seg-btn ' + (pmBarIdx === 1 ? "is-active" : "") + '">' + pmBarOpts[1] + ' ' + pmPieces.unit + ' Bar</button>' +
+                  '<button type="button" data-action="set-bar-kg" data-val="' + pmBarOpts[2] + '" aria-pressed="' + (pmBarIdx === 2 ? "true" : "false") + '" class="seg-btn ' + (pmBarIdx === 2 ? "is-active" : "") + '">' + pmBarOpts[2] + ' ' + pmPieces.unit + ' EZ</button>' +
+                  '<button type="button" data-action="set-bar-kg" data-val="0" aria-pressed="' + (pmBarIdx === 3 ? "true" : "false") + '" class="seg-btn ' + (pmBarIdx === 3 ? "is-active" : "") + '">0 ' + pmPieces.unit + ' Sled</button>' +
                 '</div>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:7px;" class="tabular">' +
@@ -22977,6 +23015,7 @@
           var reviewRepsOnlyCount = 0;
           candSt.performed.forEach(function (p) {
             var completeSetsForEx = [];
+            var allDoneSetsForEx = [];
             var doneForEx = 0;
             (p.logs || []).slice(0, p.setsPrescribed).filter(function (s) { return s && s.done; }).forEach(function (s) {
               doneForEx++;
@@ -22984,6 +23023,7 @@
               var rClean = (s.reps !== undefined && s.reps !== "") ? sanitizeReps(s.reps) : "";
               var hasLoad = kClean !== "" && parseFloat(kClean) > 0;
               var hasReps = rClean !== "" && parseInt(rClean, 10) > 0;
+              allDoneSetsForEx.push({ kg: kClean, reps: rClean });
               if (hasLoad && hasReps) {
                 completeSetsForEx.push({ kg: kClean, reps: rClean });
               } else if (hasLoad) {
@@ -23010,7 +23050,8 @@
               tonnageKg: p.tonnageKg,
               bestKg: p.bestKg,
               bestReps: p.bestReps,
-              e1rm: p.e1rm
+              e1rm: p.e1rm,
+              sets: allDoneSetsForEx
             });
 
             var oldPrev = getBenchmarkRowsForVariant(p.variantId);
@@ -25824,7 +25865,9 @@
           if (wgWrap && wgWrap.querySelectorAll) {
             var allTiles = wgWrap.querySelectorAll("[data-pick-workout]");
             for (var ti = 0; ti < allTiles.length; ti++) {
-              allTiles[ti].classList.toggle("is-active", allTiles[ti].getAttribute("data-pick-workout") === pickId);
+              var isTilePick = allTiles[ti].getAttribute("data-pick-workout") === pickId;
+              allTiles[ti].classList.toggle("is-active", isTilePick);
+              allTiles[ti].setAttribute("aria-pressed", isTilePick ? "true" : "false");
             }
           }
           setTimeout(function () {
@@ -31325,6 +31368,30 @@
         return cnt;
       }
 
+      function formatSavedDetailSetsForSnapshot(d, unitStr, isBwEquip) {
+        var u = unitStr === "lb" ? "lb" : "kg";
+        if (d && Array.isArray(d.sets) && d.sets.length) {
+          var parts = [];
+          for (var si = 0; si < d.sets.length; si++) {
+            var sr = d.sets[si];
+            if (!sr) continue;
+            var hasK = sr.kg !== undefined && sr.kg !== "" && parseFloat(sr.kg) > 0;
+            var hasR = sr.reps !== undefined && sr.reps !== "" && parseInt(sr.reps, 10) > 0;
+            if (hasK && hasR) {
+              parts.push("S" + (si + 1) + " " + formatKgAmountInUnit(sr.kg, u, true) + " x " + sanitizeSnapshotField(sr.reps, 8));
+            } else if (hasK) {
+              parts.push("S" + (si + 1) + " " + formatKgAmountInUnit(sr.kg, u, true) + " (reps not logged)");
+            } else if (hasR) {
+              parts.push("S" + (si + 1) + " " + sanitizeSnapshotField(sr.reps, 8) + (isBwEquip ? " bodyweight reps" : " reps (no load logged)"));
+            }
+          }
+          if (parts.length) return parts.join(", ");
+        }
+        var bLoad = (d && Number(d.bestKg) > 0) ? formatKgAmountInUnit(d.bestKg, u, true) : "BW";
+        var bReps = (!d || d.bestReps === null || d.bestReps === undefined) ? "?" : String(d.bestReps);
+        return bLoad + " x " + bReps;
+      }
+
       // Compact, factual picture of the session the coach reasons over (top-anchored so the 8,800-char slice never cuts programme/position/lap/progression).
       function buildRecentLiftsSnapshotBlock(st, wk) {
         var out = [];
@@ -31336,20 +31403,31 @@
           var nm = (v && v.name) || (ex && ex.name) || "";
           if (nm) inWorkout[String(nm).trim().toLowerCase()] = 1;
         });
-        var cutoff = Date.now() - 14 * 86400000;
         var byLift = {};
         var order = [];
         st.history.forEach(function (h) {
           if (!h || !Array.isArray(h.setDetails)) return;
           var ts = new Date(h.timestamp).getTime();
-          if (isNaN(ts) || ts < cutoff) return;
+          if (isNaN(ts)) ts = 0;
           h.setDetails.forEach(function (d) {
-            if (!d || !d.name) return;
+            if (!d || !d.name || !(Number(d.setsDone) > 0)) return;
             var key = String(d.name).trim().toLowerCase();
             if (!key || inWorkout[key]) return;
             if (!byLift[key]) { byLift[key] = []; order.push(key); }
             if (byLift[key].length < 2) {
-              byLift[key].push({ ts: ts, variantId: d.variantId || "", name: String(d.name).trim(), bestKg: d.bestKg, bestReps: d.bestReps, e1rm: d.e1rm, setsDone: d.setsDone, date: formatShortDate(h.timestamp) });
+              byLift[key].push({
+                ts: ts,
+                variantId: d.variantId || "",
+                name: String(d.name).trim(),
+                equipment: d.equipment || "",
+                bestKg: d.bestKg,
+                bestReps: d.bestReps,
+                e1rm: d.e1rm,
+                setsDone: d.setsDone,
+                sets: Array.isArray(d.sets) ? d.sets : null,
+                workoutName: h.workoutName || "",
+                date: formatShortDate(h.timestamp)
+              });
             }
           });
         });
@@ -31362,23 +31440,23 @@
           var e1 = Number(newest.e1rm);
           var e0 = arr.length > 1 ? Number(arr[1].e1rm) : null;
           var stalled = (arr.length > 1 && isFinite(e1) && isFinite(e0)) ? (e1 <= e0 + 0.1) : false;
-          var loadTxt = (Number(newest.bestKg) > 0) ? formatKgAmountInUnit(newest.bestKg, rlUnit, false) : "BW";
-          var repsTxt = (newest.bestReps === null || newest.bestReps === undefined) ? "?" : String(newest.bestReps);
+          var setsSummary = formatSavedDetailSetsForSnapshot(newest, rlUnit, !!BW_EQUIP[newest.equipment]);
           var e1DispTxt = (isFinite(e1) && e1 > 0) ? formatE1rmInUnit(e1, rlUnit, true) : ("? " + rlUnit);
-          var line = "- " + sanitizeSnapshotField(newest.name, 40) + ": " + newest.date + " " + loadTxt + " x " + repsTxt +
-            " (" + (Number(newest.setsDone) || 0) + " sets), e1RM " + e1DispTxt + ", stalled: " + (stalled ? "yes" : "no");
+          var wkFrom = newest.workoutName ? (" [" + sanitizeSnapshotField(newest.workoutName, 26) + "]") : "";
+          var line = "- " + sanitizeSnapshotField(newest.name, 44) + ": " + newest.date + wkFrom + " — " +
+            plural(Number(newest.setsDone) || 0, "set") + " (" + setsSummary + "), e1RM " + e1DispTxt + ", stalled: " + (stalled ? "yes" : "no");
           rows.push({ ts: newest.ts, line: line });
         });
         rows.sort(function (a, b) { return b.ts - a.ts; });
         var picked = [];
         var used = 0;
-        for (var i = 0; i < rows.length && picked.length < 6; i++) {
-          if (used + rows[i].line.length + 1 > 700) break;
+        for (var i = 0; i < rows.length && picked.length < 8; i++) {
+          if (used + rows[i].line.length + 1 > 950) break;
           picked.push(rows[i].line);
           used += rows[i].line.length + 1;
         }
         if (!picked.length) return out;
-        out.push("Recent lifts (not in today's workout, last 14 days):");
+        out.push("Recent lifts (from earlier saved sessions, outside today's open slots):");
         return out.concat(picked);
       }
 
@@ -31467,6 +31545,51 @@
         }
         lines.push("Track: " + (state.shiftMode ? "low-fatigue day (machine track)" : "standard track") + ".");
         lines.push("Logged today: " + st.done + " of " + plural(st.total, "set") + ", " + formatSessionTonnage(st.vol, state) + " tonnage, about " + st.remMin + " min left.");
+        var currentLoggedLiftLines = [];
+        for (var clIdx = 0; clIdx < wk.exercises.length; clIdx++) {
+          var clEx = wk.exercises[clIdx];
+          var clActiveVar = getSlotVariant(wk.id, clEx);
+          var clVarsToCheck = [clActiveVar];
+          if (!isSingleVariantSlot(clEx)) {
+            VARIANT_KEYS.forEach(function (cvk) {
+              var cvOpt = clEx.variants && clEx.variants[cvk];
+              if (cvOpt && cvOpt.id !== clActiveVar.id) clVarsToCheck.push(cvOpt);
+            });
+          }
+          for (var cvi = 0; cvi < clVarsToCheck.length; cvi++) {
+            var cv = clVarsToCheck[cvi];
+            if (!cv) continue;
+            var cvUnit = resolveEffectiveVariantUnit(cv);
+            var cvIsBw = !!BW_EQUIP[cv.equipment];
+            var cvLogs = Array.isArray(state.logs[cv.id]) ? state.logs[cv.id].slice(0, clEx.sets) : [];
+            var cvDoneParts = [];
+            for (var csi = 0; csi < cvLogs.length; csi++) {
+              var crow = cvLogs[csi];
+              if (crow && crow.done) {
+                var cKgTxt = (crow.kg !== undefined && crow.kg !== "") ? formatKgAmountInUnit(crow.kg, cvUnit, true) : "";
+                var cRpTxt = (crow.reps !== undefined && crow.reps !== "") ? sanitizeSnapshotField(crow.reps, 8) : "";
+                if (cKgTxt && cRpTxt) cvDoneParts.push("S" + (csi + 1) + " " + cKgTxt + " x " + cRpTxt);
+                else if (cKgTxt) cvDoneParts.push("S" + (csi + 1) + " " + cKgTxt + " (reps not logged)");
+                else if (cRpTxt) cvDoneParts.push("S" + (csi + 1) + " " + cRpTxt + (cvIsBw ? " bodyweight reps" : " reps (no load logged)"));
+              }
+            }
+            if (cvDoneParts.length) {
+              currentLoggedLiftLines.push(
+                "  - " + sanitizeSnapshotField(cv.name, 48) + " [" + sanitizeSnapshotField(cv.equipment, 16) + "] (" +
+                sanitizeSnapshotField(clEx.target, 32) + "): " + plural(cvDoneParts.length, "set") + " logged (" + cvDoneParts.join(", ") + ")"
+              );
+            }
+          }
+        }
+        if (currentLoggedLiftLines.length) {
+          lines.push(
+            "Current session logged lifts (" + sanitizeSnapshotField(wk.title, 44) + ", " +
+            formatShortDate(new Date().toISOString()) + " — active session; ticked sets count as logged history):"
+          );
+          for (var cli = 0; cli < currentLoggedLiftLines.length; cli++) {
+            lines.push(currentLoggedLiftLines[cli]);
+          }
+        }
         lines.push(
           "Weekly hard sets (7d): Chest " + (wSets[0] || 0) +
           ", Back " + (wSets[1] || 0) +
@@ -31493,13 +31616,27 @@
         if (state.history.length) {
           recentLines.push("");
           recentLines.push("Recent sessions (newest first):");
-          state.history.slice(0, recentCap).forEach(function (h) {
+          state.history.slice(0, recentCap).forEach(function (h, hIdx) {
             var hCycMeta = getCycleMeta(resolveHistoryCycleId(h));
+            var hLiftSummaries = [];
+            if (Array.isArray(h.setDetails)) {
+              for (var hdi = 0; hdi < h.setDetails.length; hdi++) {
+                var hd = h.setDetails[hdi];
+                if (!hd || !hd.name || !(Number(hd.setsDone) > 0)) continue;
+                var hdUnit = resolveEffectiveUnitByExerciseNameOrId(hd.variantId || "", hd.name, state);
+                var hdSetsTxt = formatSavedDetailSetsForSnapshot(hd, hdUnit, !!BW_EQUIP[hd.equipment]);
+                hLiftSummaries.push(sanitizeSnapshotField(hd.name, 40) + " (" + plural(Number(hd.setsDone) || 0, "set") + ": " + hdSetsTxt + ")");
+              }
+            }
+            var hLiftsClause = hLiftSummaries.length ? (" | lifts: " + hLiftSummaries.join("; ")) : "";
+            var hLiftCap = hIdx === 0 ? 900 : 420;
+            if (hLiftsClause.length > hLiftCap) hLiftsClause = hLiftsClause.slice(0, hLiftCap - 3) + "...";
             recentLines.push(
               "- " + formatShortDate(h.timestamp) + " [" + sanitizeSnapshotField(hCycMeta.shortName || hCycMeta.name, 22) + "]: " +
               sanitizeSnapshotField(h.workoutName, 36) + ", " + h.completedSets + "/" + plural(h.totalSets, "set") +
               ", " + formatSessionTonnage(h.tonnageKg, state) +
-              (h.overloads && h.overloads.length ? ", overload on " + sanitizeSnapshotField(h.overloads.join(", "), 70) : "")
+              (h.overloads && h.overloads.length ? ", overload on " + sanitizeSnapshotField(h.overloads.join(", "), 70) : "") +
+              hLiftsClause
             );
           });
         }

@@ -24,8 +24,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: '1.11.7'
-  BUILD_NUMBER: '75'
+  APP_VERSION: '1.11.8'
+  BUILD_NUMBER: '76'
 
 jobs:
   build:
@@ -57,7 +57,7 @@ jobs:
       - name: Prepare web assets and verify version sync
         run: |
           set -euo pipefail
-          EXPECTED=5fd044a1b9f3f87de0ed68ae2754ad0de2e5be530695d7590a025f6f2b2503ec
+          EXPECTED=17c5fd045b2946ad06135b62cf1752d1139422ac1f6a7124d120b11f142a6512
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"

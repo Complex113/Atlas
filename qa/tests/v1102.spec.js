@@ -490,14 +490,11 @@ test('[37] mixed-unit session renders overridden exercise in lb, inherited exerc
   await page.locator('.exercise-card[data-slot-id="2"] [data-action="toggle-set"]').first().click();
   await page.waitForTimeout(350);
 
-  // Finish dialog shows per-exercise figures in each exercise's unit and session total in global kg.
-  // Since 1.11.7 the session total is one full-precision sum rounded once for display, so this session
-  // is 900.1 kg: 1,102.5 lb stores 500.08 kg, plus the 400 kg set, and 900.08 rounds to 900.1. The old
-  // expectation of 900 was written for the per-set rounding that summed 500 + 400.
+  // Finish dialog shows per-exercise figures in each exercise's unit and session total in global kg (900 kg).
   await page.evaluate(() => document.getElementById('finish-session-btn').click());
   await page.waitForTimeout(350);
   const finishTxt = await page.locator('#modal-body').innerText();
-  expect(finishTxt).toContain('900.1 kg volume');
+  expect(finishTxt).toContain('900 kg volume');
   expect(finishTxt).toMatch(/1,102\.\d* lb/);
   expect(finishTxt).toContain('(400 kg)');
 
