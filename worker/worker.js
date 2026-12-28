@@ -1,4 +1,4 @@
-// Atlas 1.12.0 - Coach, Accounts & Sync worker
+// Atlas 1.12.2 - Coach, Accounts & Sync worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?(ppl-recomp|atlasfit)\.pages\.dev$/;
@@ -6594,7 +6594,7 @@ export function buildCoachRetryPrompt(message, guard) {
 
 
 // ============================================================================
-// Atlas 1.12.0 — Accounts, Sign-In and Server Sync (Cloudflare D1 `DB`)
+// Atlas 1.12.2 — Accounts, Sign-In and Server Sync (Cloudflare D1 `DB`)
 // ============================================================================
 
 const PBKDF2_ITERATIONS = 100000; // Hard Cloudflare Workers WebCrypto ceiling; do not raise.
@@ -8027,7 +8027,7 @@ export default {
         const match = lookupVerifiedExerciseMedia(qId, qName);
         return jsonResponse({ ok: true, match: match }, 200, origin);
       }
-      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.12.0", model: MODELS[0] }, 200, origin);
+      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.12.2", model: MODELS[0] }, 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405, origin);
