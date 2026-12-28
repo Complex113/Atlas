@@ -1,7 +1,7 @@
 // Atlas 1.11.9 - Coach worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
-const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?ppl-recomp\.pages\.dev$/;
+const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?(ppl-recomp|atlasfit)\.pages\.dev$/;
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma-4-31b-it"];
 
