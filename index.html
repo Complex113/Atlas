@@ -19226,7 +19226,7 @@
                 ? unifiedTimeline
                 : unifiedTimeline.filter(function (r) { return r.kind !== "cardio"; });
               return (
-            '<div class="studio-card glass-panel">' +
+            '<div class="studio-card glass-panel" id="stats-logbook-card">' +
               '<div class="studio-hdr">' +
                 '<div>' +
                   '<span class="studio-kicker">Training Logbook</span>' +
@@ -19754,6 +19754,22 @@
         if (tbl) tbl.innerHTML = out.rowsHTML;
       }
 
+      // A Performance intelligence row can point at one card inside the Statistics screen
+      // instead of its top: the logbook and the aerobic summary are the two he asked to find.
+      function scrollToStatsAnchor(key) {
+        var el = key === "logbook"
+          ? document.getElementById("stats-logbook-card")
+          : (key === "aerobic" ? document.getElementById("stats-cardio-weekly-card") : null);
+        if (!el || !el.getBoundingClientRect) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        var rect = el.getBoundingClientRect();
+        var curY = window.scrollY || window.pageYOffset || 0;
+        var top = Math.max(0, Math.round(rect.top + curY - 12));
+        window.scrollTo({ top: top, behavior: "smooth" });
+      }
+
       function renderToolsView() {
         renderToolsViewInner();
         if (window.__numSync) window.__numSync();
@@ -19894,14 +19910,36 @@
             });
           }
 
+          var wkMenu = computeWeeklyCardioSummary(state);
+          var logbookSub = plural(an.sessions, "session") + " logged, newest first";
+          var aerobicSub = wkMenu.sessions
+            ? (plural(wkMenu.sessions, "session") + " • " + wkMenu.minutes + " min this week")
+            : "No cardio logged this week";
+
           var perfRows = [];
           if (isFeatureVisible("toolStats")) {
             perfRows.push({
               page: "stats",
-              title: "History & statistics",
+              title: "History & Statistics",
               sub: statsSub,
               icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>'
             });
+            perfRows.push({
+              page: "stats",
+              anchor: "logbook",
+              title: "Training Logbook",
+              sub: logbookSub,
+              icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>'
+            });
+            if (isFeatureVisible("cardioInStats")) {
+              perfRows.push({
+                page: "stats",
+                anchor: "aerobic",
+                title: "Aerobic Conditioning",
+                sub: aerobicSub,
+                icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>'
+              });
+            }
           }
 
           host.innerHTML =
@@ -20343,7 +20381,7 @@
         }).map(function (g) {
           var rowsHTML = g.rows.map(function (r) {
             return (
-              '<button type="button" data-action="' + esc(actionName) + '" data-page="' + esc(r.page) + '" class="settings-menu-item vibrancy-tile">' +
+              '<button type="button" data-action="' + esc(actionName) + '" data-page="' + esc(r.page) + '"' + (r.anchor ? ' data-anchor="' + esc(r.anchor) + '"' : '') + ' class="settings-menu-item vibrancy-tile">' +
                 '<div class="settings-menu-left">' +
                   '<span class="settings-menu-icon" aria-hidden="true">' + r.icon + '</span>' +
                   '<div style="min-width:0;">' +
@@ -20464,7 +20502,7 @@
 
           var perfPointerRow = {
             page: "stats",
-            title: "Performance intelligence",
+            title: "Performance Intelligence",
             sub: "History, statistics and timeline",
             icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>'
           };
@@ -25512,6 +25550,11 @@
             }).catch(function () {});
           }
           renderToolsView();
+          var jumpAnchor = btn.getAttribute("data-anchor") || "";
+          if (jumpAnchor) {
+            requestAnimationFrame(function () { scrollToStatsAnchor(jumpAnchor); });
+            return;
+          }
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
