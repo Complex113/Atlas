@@ -235,3 +235,30 @@ test('[167] the deload indicator follows the log, and arming it clears the note 
   expect(quiet.note).toBe(false);
   expect(quiet.dot).toBe(false);
 });
+
+test('[168] nothing in the app claims the training is only on this phone', async ({ page }, info) => {
+  cover(info, ['view:train', 'page:settings:backup']);
+  const banned = ['not on a server', 'lives on this phone', 'Export a backup from Settings, Backup Vault whenever'];
+  const scan = async (where) => {
+    const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+    const hits = banned.filter((b) => text.toLowerCase().includes(b.toLowerCase()));
+    expect(hits, where + ' still carries: ' + hits.join(' | ')).toEqual([]);
+  };
+
+  // A brand new log: this is where the removed notice used to appear.
+  await boot(page, { seed: { onboardingSeen: true, history: [] } });
+  await page.waitForTimeout(600);
+  await scan('the Train screen with an empty log');
+  const slot = await page.evaluate(() => (document.getElementById('data-safety-slot') || {}).innerHTML || '');
+  expect(slot).toBe('');
+
+  // Settings, and Backup Vault where the removed switch used to live.
+  await page.click('[data-action="switch-tab"][data-tab="settings"]');
+  await page.waitForTimeout(400);
+  await scan('the Settings menu');
+  await settingsPage(page, 'vault');
+  await page.waitForTimeout(400);
+  await scan('Backup Vault');
+  expect(await page.locator('#vault-reminder-row').count()).toBe(0);
+  expect(await page.locator('[data-action="toggle-backup-reminder"]').count()).toBe(0);
+});
