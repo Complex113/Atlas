@@ -339,16 +339,15 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.12.1',
+    version: '1.12.2',
     groups: [
       {
-        key: 'fixes',
-        label: 'Bug fixes',
+        key: 'features',
+        label: 'Features',
         items: [
-          'Signing in on the iPhone app now starts properly instead of failing before the sign-in screen opens, and your account session now reaches the server from the app, so training syncs from the phone and not only from the browser.',
-          "The Settings menu's Backup Vault row now shows the same backup date and time as the Backup Vault screen instead of only the month and day.",
-          'Asking Atlas whether a blank set is refused now gets the real rule: a set with a planned rep or weight on it is accepted and fills from the plan, and only a set with neither a plan nor a typed weight or rep is refused.',
-          'Signing up no longer counts against the per-address attempt limit, so a shared address cannot lock itself out by signing people up, and repeated wrong passwords are now limited per account rather than per address. The message you see while waiting says how long the wait really is.',
+          'Signing in with Google on the iPhone now happens inside Atlas: the sign-in sheet opens over the app, and when you finish you come straight back to the app already signed in, with your training in your account. If you cancel, you land back on the account screen with a plain message and nothing half-signed-in.',
+          "The three account buttons now carry icons: Create account, Sign in, and Continue with Google with Google's own mark. They sit in the same visual language as the rest of Atlas, so the account screen looks like the app rather than a web page dropped into it.",
+          'Atlas no longer contacts the account service when you open it. Unless you open the account screen yourself, nothing account-related is requested at all.',
         ],
       },
     ],
