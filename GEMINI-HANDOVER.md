@@ -16,8 +16,8 @@ So always return **complete files with their full contents**, never snippets, di
 | --- | --- |
 | Version | `1.10.6` |
 | Commit | `8dbe3c0357dec9aaed318cb025fea85279200a49` |
-| Live page | https://ppl-recomp.pages.dev |
-| Worker | https://ppl-coach.ahmedkassab2009.workers.dev, version `1.10.6`, deployment `47208296` |
+| Live page | https://atlasfit.pages.dev (also served at https://ppl-recomp.pages.dev) |
+| Worker | https://ppl-coach.ahmedkassab2009.workers.dev, version `1.11.10` |
 | `index.html` | 1,678,501 bytes, SHA-256 `1dc8d085af83ce98790015d07041fcc145b5d996176db75432293e6e647ac90a` |
 | Repo | github.com/Complex113/Atlas (public) |
 

@@ -162,7 +162,8 @@ class MainActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val host = request.url?.host?.lowercase() ?: return false
-                    return !(host == "ppl-recomp.pages.dev" || host.endsWith(".ppl-recomp.pages.dev"))
+                    return !(host == "ppl-recomp.pages.dev" || host.endsWith(".ppl-recomp.pages.dev") ||
+                        host == "atlasfit.pages.dev" || host.endsWith(".atlasfit.pages.dev"))
                 }
             }
         }
@@ -257,6 +258,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val LIVE_URL = "https://ppl-recomp.pages.dev/"
+        private const val LIVE_URL = "https://atlasfit.pages.dev/"
     }
 }

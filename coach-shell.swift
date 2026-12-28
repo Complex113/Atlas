@@ -114,7 +114,7 @@ enum RestActivity {
 class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
 
     static let coachHost = "ppl-coach.ahmedkassab2009.workers.dev"
-    static let allowedOrigin = "https://ppl-recomp.pages.dev"
+    static let allowedOrigin = "https://atlasfit.pages.dev"
     static let handlerName = "pplCoachProxy"
     static let restHandlerName = "atlasRest"
     static let coachHandlerName = "atlasCoach"

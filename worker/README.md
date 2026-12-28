@@ -5,7 +5,7 @@ The Cloudflare Worker behind Atlas Coach, verified exercise illustrations, photo
 - Script name: `ppl-coach`
 - URL: `https://ppl-coach.ahmedkassab2009.workers.dev/`
 - Shape: ES module Worker (`export default { async fetch(request, env) }`)
-- Origin policy: CORS-checked against `https://ppl-recomp.pages.dev` (including `*.ppl-recomp.pages.dev` preview subdomains) plus native shell requests.
+- Origin policy: CORS-checked against `https://atlasfit.pages.dev` and `https://ppl-recomp.pages.dev` (each including its `*.<host>` preview subdomains) plus native shell requests.
 
 ## Endpoints & actions
 

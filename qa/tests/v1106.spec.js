@@ -339,16 +339,15 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.11.9',
+    version: '1.11.10',
     groups: [
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'Asking Atlas how a lift or movement like your press is progressing or what your best set is now reads sets logged in your active workout alongside saved sessions, naming your actual logged weights, reps, and top set before noting when no earlier workout exists to compare against.',
-          'Your chosen Statistics time range (All Time, Last 30 Days, or Last 7 Days) now saves to your device state and persists across app reloads and backup restores.',
-          'Backup Vault now updates Last backup immediately and across reloads whenever a manual snapshot, pre-reset snapshot, automatic snapshot, or JSON file backup exists on your device, reading Never only when no backups are present.',
-          'Reserved the live session clock line inside the Train header from launch so ticking your first set never grows the header card or moves the row under your finger at any screen width.',
+          'Fixed a missing number-formatting helper in the coach snapshot builder and hardened message sending so asking Atlas a typed question after logging a set always completes cleanly or shows a plain retry message without locking the Send button.',
+          'Typing an exercise setup note now saves automatically when you leave the field or press Enter as well as when you tap Save, and keeps your typed text open with a clear notice if device storage cannot save it.',
+          'Unified the Statistics Volume Lifted total, session average, and best-session figures onto one unit conversion and rounding path so single-session averages match total volume identically in both pounds and kilograms.',
         ],
       },
     ],

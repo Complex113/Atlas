@@ -1,24 +1,24 @@
-# Atlas (`v1.11.9`)
+# Atlas (`v1.11.10`)
 
 Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, a Cloudflare Worker (`worker/worker.js`) for Atlas Coach and Gemini vision photo matching, and a Playwright QA gate (`qa/`).
 
-Live web app: `https://ppl-recomp.pages.dev`
+Live web app: `https://atlasfit.pages.dev` (previous address `https://ppl-recomp.pages.dev` is still served)
 Coach & photo-match Worker: `https://ppl-coach.ahmedkassab2009.workers.dev/`
 
 ## Version pins
 
 | File | Key | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.11.9` |
-| `worker/worker.js` | `service: "ppl-coach", version` | `1.11.9` |
-| `.github/workflows/ios.yml` | `APP_VERSION` | `1.11.9` |
-| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `77` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `b5c84415a7b126f11ca766dd2babf95368549a69860420492abceb53d4e2b2aa` |
-| `widget/Info.plist` | `CFBundleShortVersionString` | `1.11.9` |
-| `widget/Info.plist` | `CFBundleVersion` | `77` |
+| `index.html` | `<meta id="meta-app-version">` | `1.11.10` |
+| `worker/worker.js` | `service: "ppl-coach", version` | `1.11.10` |
+| `.github/workflows/ios.yml` | `APP_VERSION` | `1.11.10` |
+| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `78` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `aab5f50652f1a78aa54f621f6119ac88a5e0a02aaf2a23e8db8cca7f367ecdb4` |
+| `widget/Info.plist` | `CFBundleShortVersionString` | `1.11.10` |
+| `widget/Info.plist` | `CFBundleVersion` | `78` |
 | `android/app/build.gradle` | `applicationId` / `namespace` | `com.ahmedkassab.atlas` / `com.ahmedkassab.pplrecomp` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `1.11.9` / `70` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.11.9` / `70` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `1.11.10` / `71` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.11.10` / `71` |
 
 ## Repository layout
 

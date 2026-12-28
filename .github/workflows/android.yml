@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ANDROID_VERSION_NAME: '1.11.9'
-  ANDROID_VERSION_CODE: '70'
+  ANDROID_VERSION_NAME: '1.11.10'
+  ANDROID_VERSION_CODE: '71'
 
 jobs:
   build:
@@ -134,5 +134,5 @@ jobs:
           else
             gh release create "$TAG" Atlas-Android.apk \
               --title "Atlas Android ${ANDROID_VERSION_NAME} (sideload APK)" \
-              --notes "Android wrapper around the live Atlas web app at https://ppl-recomp.pages.dev. Sideload only: enable install from unknown sources. Same signing key as every future build, so updates install over the top."
+              --notes "Android wrapper around the live Atlas web app at https://atlasfit.pages.dev. Sideload only: enable install from unknown sources. Same signing key as every future build, so updates install over the top."
           fi

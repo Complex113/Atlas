@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.11.9" />
+  <meta id="meta-app-version" name="app-version" content="1.11.10" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -5215,6 +5215,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.11.10", date: "December 28, 2026", fixes: [
+          "Fixed a missing number-formatting helper in the coach snapshot builder and hardened message sending so asking Atlas a typed question after logging a set always completes cleanly or shows a plain retry message without locking the Send button.",
+          "Typing an exercise setup note now saves automatically when you leave the field or press Enter as well as when you tap Save, and keeps your typed text open with a clear notice if device storage cannot save it.",
+          "Unified the Statistics Volume Lifted total, session average, and best-session figures onto one unit conversion and rounding path so single-session averages match total volume identically in both pounds and kilograms."
+        ] },
         { version: "1.11.9", date: "December 27, 2026", fixes: [
           "Asking Atlas how a lift or movement like your press is progressing or what your best set is now reads sets logged in your active workout alongside saved sessions, naming your actual logged weights, reps, and top set before noting when no earlier workout exists to compare against.",
           "Your chosen Statistics time range (All Time, Last 30 Days, or Last 7 Days) now saves to your device state and persists across app reloads and backup restores.",
@@ -15527,7 +15532,7 @@
         return {
           sessions: filtered.length,
           totalTonnage: totalTonnage,
-          avgTonnage: filtered.length ? Math.round(totalTonnage / filtered.length) : 0,
+          avgTonnage: filtered.length ? (totalTonnage / filtered.length) : 0,
           bestTonnage: bestTonnage,
           totalSets: totalSets,
           totalOverloads: totalOverloads,
@@ -15883,6 +15888,7 @@
       }
 
       var unsavedNoteDrafts = {};
+      var noteSaveErrorByVariant = {};
       var liftChartVariantId = null;
 
       function isTextEntryElement(el) {
@@ -16000,9 +16006,11 @@
         var match = resolveActiveDeckExerciseByVariant(variantId);
         var card = findDeckCardForVariant(variantId);
         if (!match || !card) return false;
-        var oldNoteEl = card.querySelector(".note-editor, .note-box");
-        if (oldNoteEl && oldNoteEl.parentNode) {
-          oldNoteEl.parentNode.removeChild(oldNoteEl);
+        var oldNoteEls = card.querySelectorAll(".note-editor, .note-box, .note-save-error");
+        for (var oni = 0; oni < oldNoteEls.length; oni++) {
+          if (oldNoteEls[oni] && oldNoteEls[oni].parentNode) {
+            oldNoteEls[oni].parentNode.removeChild(oldNoteEls[oni]);
+          }
         }
         if (!isFeatureVisible("exerciseNotes")) {
           var hiddenBtn = card.querySelector('.rx-row [data-action="toggle-ex-note"]');
@@ -16014,13 +16022,14 @@
         var baseNoteId = baseAddedVariantId(v.id);
         var rawPinnedNote = state.exerciseNotes[v.id] !== undefined ? state.exerciseNotes[v.id] : state.exerciseNotes[baseNoteId];
         var noteText = String(rawPinnedNote !== undefined ? rawPinnedNote : (ex.setupNote || "")).trim();
-        var editingNote = openNoteVariantId === v.id;
+        var noteErrMsg = noteSaveErrorByVariant[v.id] || "";
+        var editingNote = openNoteVariantId === v.id || !!noteErrMsg;
         var draftNoteVal = Object.prototype.hasOwnProperty.call(unsavedNoteDrafts, v.id) ? unsavedNoteDrafts[v.id] : noteText;
 
         var rxNoteBtn = card.querySelector('.rx-row [data-action="toggle-ex-note"]');
         if (rxNoteBtn) {
-          rxNoteBtn.classList.toggle("has-note", !!noteText);
-          rxNoteBtn.textContent = noteText ? "Note ✓" : "+ Note";
+          rxNoteBtn.classList.toggle("has-note", !!noteText && !noteErrMsg);
+          rxNoteBtn.textContent = (noteText && !noteErrMsg) ? "Note ✓" : "+ Note";
         }
 
         var anchorAfterCue = card.querySelector(".cue-line");
@@ -16029,9 +16038,10 @@
         if (editingNote) {
           wrapper.innerHTML =
             '<div class="note-editor">' +
-              '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left" style="padding:0 12px;height:44px;min-height:44px;font-size:16px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
+              '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left"' + (noteErrMsg ? ' aria-invalid="true"' : '') + ' style="padding:0 12px;height:44px;min-height:44px;font-size:16px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
               '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:44px;min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;font-size:12px;font-weight:800;flex-shrink:0;">Save</button>' +
-            '</div>';
+            '</div>' +
+            (noteErrMsg ? '<div class="note-save-error derived-inline-msg" role="alert" style="margin-top:6px;color:#fecaca;">' + esc(noteErrMsg) + '</div>' : '');
         } else if (noteText) {
           wrapper.innerHTML =
             '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="note-box" aria-label="Edit setup note for ' + esc(v.name) + '" style="width:100%;text-align:left;">' +
@@ -16039,15 +16049,85 @@
               '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:0.75;flex-shrink:0;"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' +
             '</button>';
         }
-        var newEl = wrapper.firstElementChild;
-        if (newEl) {
+        while (wrapper.firstElementChild) {
+          var newEl = wrapper.firstElementChild;
           if (setContainer && setContainer.parentNode === card) {
             card.insertBefore(newEl, setContainer);
           } else if (anchorAfterCue && anchorAfterCue.nextSibling) {
             card.insertBefore(newEl, anchorAfterCue.nextSibling);
+            anchorAfterCue = newEl;
           } else {
             card.appendChild(newEl);
           }
+        }
+        return true;
+      }
+
+      function commitExerciseNote(svId, opts) {
+        if (!svId) return true;
+        var o = opts || {};
+        var source = o.source || "save";
+        var baseSvId = baseAddedVariantId(svId);
+        var sinp = o.inputEl || document.getElementById("note-inp-" + svId);
+        var hasDraft = Object.prototype.hasOwnProperty.call(unsavedNoteDrafts, svId);
+        if (!sinp && !hasDraft && openNoteVariantId !== svId) return true;
+        var match = resolveActiveDeckExerciseByVariant(svId);
+        var prevPinned = state.exerciseNotes[svId] !== undefined
+          ? state.exerciseNotes[svId]
+          : state.exerciseNotes[baseSvId];
+        var prevEffective = String(prevPinned !== undefined ? prevPinned : ((match && match.ex && match.ex.setupNote) || "")).trim();
+        var rawVal = sinp ? String(sinp.value || "") : (hasDraft ? String(unsavedNoteDrafts[svId] || "") : prevEffective);
+        var txtVal = rawVal.trim().slice(0, 180);
+        var changed = txtVal !== prevEffective || (txtVal !== "" && state.exerciseNotes[svId] !== txtVal);
+
+        unsavedNoteDrafts[svId] = rawVal;
+        if (changed) {
+          if (txtVal) {
+            state.exerciseNotes[svId] = txtVal;
+            if (baseSvId !== svId) state.exerciseNotes[baseSvId] = txtVal;
+          } else {
+            delete state.exerciseNotes[svId];
+            if (baseSvId !== svId) delete state.exerciseNotes[baseSvId];
+            if (match && match.ex && match.ex.setupNote) match.ex.setupNote = "";
+          }
+          if (!saveState()) {
+            openNoteVariantId = svId;
+            unsavedNoteDrafts[svId] = rawVal;
+            noteSaveErrorByVariant[svId] = "Note could not be saved — device storage is full.";
+            if (!syncDeckCardNoteInPlace(svId)) {
+              renderDeck();
+            }
+            return false;
+          }
+        }
+
+        delete unsavedNoteDrafts[svId];
+        delete noteSaveErrorByVariant[svId];
+
+        if (o.deferDomClose) {
+          setTimeout(function () {
+            if (openNoteVariantId === svId) {
+              openNoteVariantId = null;
+              if (!syncDeckCardNoteInPlace(svId)) {
+                renderDeck();
+              }
+            }
+          }, 0);
+        } else {
+          openNoteVariantId = null;
+          if (source === "save" || source === "enter") {
+            blurActiveTextInput();
+          }
+          if (!syncDeckCardNoteInPlace(svId)) {
+            renderDeck();
+          }
+        }
+
+        if (source === "save" || (source === "enter" && (changed || txtVal))) {
+          triggerHaptic("light");
+          showToast(txtVal ? "Setup note pinned" : "Setup note cleared", false);
+        } else if (changed) {
+          triggerHaptic("light");
         }
         return true;
       }
@@ -16260,7 +16340,8 @@
           var isBw = !!BW_EQUIP[v.equipment];
           var rawPinnedNote = state.exerciseNotes[v.id] !== undefined ? state.exerciseNotes[v.id] : state.exerciseNotes[baseNoteId];
           var noteText = String(rawPinnedNote !== undefined ? rawPinnedNote : (ex.setupNote || "")).trim();
-          var editingNote = openNoteVariantId === v.id;
+          var noteErrMsg = noteSaveErrorByVariant[v.id] || "";
+          var editingNote = openNoteVariantId === v.id || !!noteErrMsg;
           var draftNoteVal = Object.prototype.hasOwnProperty.call(unsavedNoteDrafts, v.id) ? unsavedNoteDrafts[v.id] : noteText;
 
           var effUnit = resolveEffectiveVariantUnit(v);
@@ -16483,9 +16564,10 @@
             if (editingNote) {
               noteHTML =
                 '<div class="note-editor">' +
-                  '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left" style="padding:0 12px;height:44px;min-height:44px;font-size:16px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
+                  '<input id="note-inp-' + esc(v.id) + '" type="text" class="glass-input is-left"' + (noteErrMsg ? ' aria-invalid="true"' : '') + ' style="padding:0 12px;height:44px;min-height:44px;font-size:16px;font-weight:600;" placeholder="Pin setup (e.g. Seat 4, Pad 2, Cable pin 3)" value="' + esc(draftNoteVal) + '" />' +
                   '<button type="button" data-action="save-ex-note" data-var-id="' + esc(v.id) + '" class="glass-btn-accent" style="height:44px;min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;font-size:12px;font-weight:800;flex-shrink:0;">Save</button>' +
-                '</div>';
+                '</div>' +
+                (noteErrMsg ? '<div class="note-save-error derived-inline-msg" role="alert" style="margin-top:6px;color:#fecaca;">' + esc(noteErrMsg) + '</div>' : '');
             } else if (noteText) {
               noteHTML =
                 '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="note-box" aria-label="Edit setup note for ' + esc(v.name) + '" style="width:100%;text-align:left;">' +
@@ -16545,7 +16627,7 @@
                       ? '<button type="button" data-action="jump-plates" data-kg="' + esc(seedKg || "60") + '" data-unit="' + effUnit + '" data-equip="' + esc(v.equipment) + '" data-name="' + esc(v.name) + '" class="rx-pill is-tool">Plates</button>'
                       : '') +
                     (showNoteBtn
-                      ? '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="rx-pill is-tool ' + (noteText ? "has-note" : "") + '">' + (noteText ? "Note ✓" : "+ Note") + '</button>'
+                      ? '<button type="button" data-action="toggle-ex-note" data-var-id="' + esc(v.id) + '" class="rx-pill is-tool ' + ((noteText && !noteErrMsg) ? "has-note" : "") + '">' + ((noteText && !noteErrMsg) ? "Note ✓" : "+ Note") + '</button>'
                       : '') +
                   '</div>')
                 : '') +
@@ -18506,7 +18588,7 @@
         var an = computeAnalytics(statsFilterDays);
         var fIdx = statsFilterDays === 0 ? 0 : (statsFilterDays === 30 ? 1 : 2);
         var goalPct = Math.min(100, Math.round((an.thisWeekCount / Math.max(1, state.weeklyGoal)) * 100));
-        var tonFmt = formatCompactTonnageInGlobalUnit(an.totalTonnage, 10000, " ");
+        var tonFmt = formatSessionTonnage(an.totalTonnage);
 
         var presentLiftCycleMap = {};
         an.liftBoard.forEach(function (l) { presentLiftCycleMap[normalizeCycleId(l.cycleId)] = 1; });
@@ -22908,7 +22990,7 @@
           var cdEntry = resolveDraftCatalogueEntry(cardioDraft);
           var cdName = cdEntry ? cdEntry.name : "Cardio session";
           var cdSec = getCardioDraftElapsedSec(cardioDraft);
-          var cdClock = formatMMSS(cdSec);
+          var cdClock = formatCardioLiveClock(cdSec);
           hdr.innerHTML =
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
               '<div style="min-width:0;">' +
@@ -23563,6 +23645,7 @@
         stopRestAndClear();
         clearAllS1AutoFillLinks();
         unsavedNoteDrafts = {};
+        noteSaveErrorByVariant = {};
         confirmResetAll = false;
         confirmDeleteSnapshots = false;
         backupReminderDue = evaluateBackupReminderDue();
@@ -24451,6 +24534,7 @@
         stopRestAndClear();
         clearAllS1AutoFillLinks();
         unsavedNoteDrafts = {};
+        noteSaveErrorByVariant = {};
         confirmResetAll = false;
         confirmDeleteSnapshots = false;
         backupReminderDue = evaluateBackupReminderDue();
@@ -26286,45 +26370,27 @@
           var nv = btn.getAttribute("data-var-id");
           var prevOpenNote = openNoteVariantId;
           if (prevOpenNote) {
-            var prevInp = document.getElementById("note-inp-" + prevOpenNote);
-            if (prevInp) unsavedNoteDrafts[prevOpenNote] = prevInp.value;
+            if (!commitExerciseNote(prevOpenNote, { source: prevOpenNote === nv ? "toggle" : "blur" })) {
+              return;
+            }
+            if (prevOpenNote === nv) {
+              blurActiveTextInput();
+              return;
+            }
           }
-          openNoteVariantId = prevOpenNote === nv ? null : nv;
-          if (prevOpenNote && prevOpenNote !== nv) {
-            syncDeckCardNoteInPlace(prevOpenNote);
-          }
+          openNoteVariantId = nv;
           if (!syncDeckCardNoteInPlace(nv)) {
             renderDeck();
           }
           if (openNoteVariantId) {
             var ninp = document.getElementById("note-inp-" + openNoteVariantId);
             if (ninp) ninp.focus();
-          } else {
-            blurActiveTextInput();
           }
           return;
         }
         if (act === "save-ex-note") {
           var svId = btn.getAttribute("data-var-id");
-          var baseSvId = baseAddedVariantId(svId);
-          var sinp = document.getElementById("note-inp-" + svId);
-          var txtVal = sinp ? String(sinp.value || "").trim().slice(0, 180) : "";
-          delete unsavedNoteDrafts[svId];
-          if (txtVal) {
-            state.exerciseNotes[svId] = txtVal;
-            if (baseSvId !== svId) state.exerciseNotes[baseSvId] = txtVal;
-          } else {
-            delete state.exerciseNotes[svId];
-            if (baseSvId !== svId) delete state.exerciseNotes[baseSvId];
-          }
-          if (!saveState()) return;
-          triggerHaptic("light");
-          openNoteVariantId = null;
-          blurActiveTextInput();
-          if (!syncDeckCardNoteInPlace(svId)) {
-            renderDeck();
-          }
-          showToast(txtVal ? "Setup note pinned" : "Setup note cleared", false);
+          commitExerciseNote(svId, { source: "save" });
           return;
         }
         if (act === "cycle-set-tag") {
@@ -27565,6 +27631,7 @@
           rebuildVariantMeta(state);
           clearAllS1AutoFillLinks();
           unsavedNoteDrafts = {};
+          noteSaveErrorByVariant = {};
             tappedLockedFeatureKey = "";
           confirmResetAll = false;
           confirmRestoreDay = false;
@@ -28400,7 +28467,15 @@
         if (syncAddExerciseFieldElement(inp)) return;
         if (syncEditExerciseFieldElement(inp)) return;
         if (inp.id && inp.id.indexOf("note-inp-") === 0) {
-          unsavedNoteDrafts[inp.id.slice(9)] = inp.value;
+          var noteDraftVid = inp.id.slice(9);
+          unsavedNoteDrafts[noteDraftVid] = inp.value;
+          if (noteSaveErrorByVariant[noteDraftVid]) {
+            delete noteSaveErrorByVariant[noteDraftVid];
+            inp.removeAttribute("aria-invalid");
+            var noteCard = findDeckCardForVariant(noteDraftVid);
+            var oldErr = noteCard ? noteCard.querySelector(".note-save-error") : null;
+            if (oldErr && oldErr.parentNode) oldErr.parentNode.removeChild(oldErr);
+          }
           return;
         }
         if (inp.id === "liss-custom-input") {
@@ -28616,6 +28691,32 @@
 
       document.addEventListener("focusout", function (e) {
         var inp = e.target;
+        if (inp && inp.id && inp.id.indexOf("note-inp-") === 0) {
+          var blurNoteVid = inp.id.slice(9);
+          if (openNoteVariantId !== blurNoteVid) return;
+          if (!document.body || !document.body.contains(inp)) return;
+          unsavedNoteDrafts[blurNoteVid] = inp.value;
+          var rel = e.relatedTarget;
+          var relActionBtn = (rel && rel.closest) ? rel.closest("[data-action]") : null;
+          var relAct = relActionBtn ? relActionBtn.getAttribute("data-action") : "";
+          var relVar = relActionBtn ? relActionBtn.getAttribute("data-var-id") : "";
+          if ((relAct === "save-ex-note" || relAct === "toggle-ex-note") && relVar === blurNoteVid) {
+            setTimeout(function () {
+              var stillInp = document.getElementById("note-inp-" + blurNoteVid);
+              if (openNoteVariantId === blurNoteVid && document.activeElement !== stillInp) {
+                commitExerciseNote(blurNoteVid, { source: "blur", inputEl: stillInp || inp });
+              }
+            }, 80);
+            return;
+          }
+          var clickedOtherButton = !!(rel && rel.closest && rel.closest("button, [data-action], a"));
+          commitExerciseNote(blurNoteVid, {
+            source: "blur",
+            inputEl: inp,
+            deferDomClose: clickedOtherButton
+          });
+          return;
+        }
         if (inp && inp.id === "edit-ex-name" && activeModal === "edit-exercise" && editExerciseDraft) {
           if (String(inp.value || "").trim() !== "") {
             editExerciseTouched.name = true;
@@ -29321,6 +29422,11 @@
           }
           return;
         }
+        if ((e.key === "Enter" || e.keyCode === 13) && e.target && e.target.id && e.target.id.indexOf("note-inp-") === 0) {
+          e.preventDefault();
+          commitExerciseNote(e.target.id.slice(9), { source: "enter", inputEl: e.target });
+          return;
+        }
         if ((e.key === "Enter" || e.keyCode === 13) && activeModal === "edit-exercise" && e.target && e.target.id === "edit-ex-cue") {
           e.preventDefault();
           return;
@@ -29455,6 +29561,12 @@
           positionPopover(openMenu);
         }
       }, { passive: true });
+
+      window.addEventListener("pagehide", function () {
+        if (openNoteVariantId) {
+          commitExerciseNote(openNoteVariantId, { source: "blur" });
+        }
+      });
 
       document.addEventListener("visibilitychange", function () {
         if (document.hidden) {
@@ -31652,7 +31764,7 @@
           }
           if (!bestLoad || !bestVol) return "";
           var volRounded = Math.round(bestVol.dispVol * 10) / 10;
-          var volTxt = addThousandsCommas(formatCleanNumber(volRounded)) + " " + unitStr;
+          var volTxt = formatCleanWithCommas(volRounded) + " " + unitStr;
           if (bestLoad.setNum === bestVol.setNum) {
             return "S" + bestLoad.setNum + " " + bestLoad.loadTxt + " x " + bestLoad.repsTxt + " (heaviest load " + bestLoad.loadTxt + ", set volume " + volTxt + ")";
           }
@@ -32895,6 +33007,8 @@
         coachSend(msg, explicitExerciseCtx || null);
       }
 
+      var COACH_SEND_ERROR_LINE = "The message could not be sent. Try again.";
+
       function coachSend(text, explicitExerciseCtx) {
         if (!isFeatureVisible("atlasTab")) return;
         var msg = String(text === undefined || text === null ? "" : text).trim();
@@ -32913,88 +33027,101 @@
         saveCoachMessages();
         renderCoachMessages();
 
-        var targetEx = (explicitExerciseCtx && (explicitExerciseCtx.exerciseId || explicitExerciseCtx.exerciseName))
-          ? explicitExerciseCtx
-          : detectNamedProgrammeExercise(msg);
-
-        var mediaDone = false;
-        var resolvedMedia = null;
-        var assistantMsgRef = null;
-
-        var mediaPromise = targetEx
-          ? requestExerciseMediaFromServer(targetEx).then(function (readyMedia) {
-              mediaDone = true;
-              resolvedMedia = readyMedia;
-              if (assistantMsgRef && !assistantMsgRef.error && readyMedia) {
-                assistantMsgRef.media = readyMedia;
-                assistantMsgRef.mediaReady = true;
-                saveCoachMessages();
-                renderCoachMessages();
-              }
-              return readyMedia;
-            })
-          : Promise.resolve(null);
-
-        var payload = {
-          installId: getOrCreateInstallId(),
-          message: msg,
-          snapshot: buildCoachSnapshot(),
-          history: priorTurns,
-          unit: resolveGlobalUnitSystem()
-        };
-
-        fetch(COACH_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }).then(function (res) {
-          return res.json().then(function (data) {
-            return { ok: res.ok, data: data };
-          });
-        }).then(function (out) {
-          if (!out.ok || !out.data || typeof out.data.reply !== "string" || !out.data.reply) {
-            throw new Error((out.data && (out.data.error || out.data.detail)) || "coach_error");
-          }
-          var cleanReply = String(out.data.reply).replace(/\be1\s*[.,]?\s*RM\b/gi, "e1RM");
-          var turnObj = { role: "assistant", content: cleanReply };
-          assistantMsgRef = turnObj;
-          coachMessages.push(turnObj);
-          triggerHaptic("success");
-          var waitMedia = mediaDone
-            ? Promise.resolve(resolvedMedia)
-            : Promise.race([
-                mediaPromise,
-                new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2500); })
-              ]);
-          return waitMedia.then(function (settledMedia) {
-            var finalMedia = settledMedia || resolvedMedia || (targetEx ? buildVisualInstructionMedia(targetEx) : null);
-            if (finalMedia && !turnObj.error) {
-              turnObj.media = finalMedia;
-              turnObj.mediaReady = true;
-            }
-          });
-        }).catch(function (err) {
-          return mediaPromise.then(function (offlineMedia) {
-            var errTurn = {
-              role: "assistant",
-              content: "Atlas can't reach the server right now. Check your signal and send that again.",
-              error: true
-            };
-            var finalOfflineMedia = offlineMedia || (targetEx ? buildVisualInstructionMedia(targetEx) : null);
-            if (finalOfflineMedia) {
-              errTurn.error = false;
-              errTurn.media = finalOfflineMedia;
-              errTurn.mediaReady = true;
-            }
-            assistantMsgRef = errTurn;
-            coachMessages.push(errTurn);
-            try { console.warn("coach request failed", err); } catch (e) {}
-          });
-        }).then(function () {
+        var settled = false;
+        function settleCoachSend() {
+          if (settled) return;
+          settled = true;
           coachBusy = false;
-          saveCoachMessages();
+          try { saveCoachMessages(); } catch (sErr) {}
           renderCoachMessages();
-        });
+        }
+        function pushCoachSendError(err) {
+          var errTurn = {
+            role: "assistant",
+            content: COACH_SEND_ERROR_LINE,
+            error: true
+          };
+          coachMessages.push(errTurn);
+          try { console.warn("coach request failed", err); } catch (e) {}
+          return errTurn;
+        }
+
+        try {
+          var targetEx = (explicitExerciseCtx && (explicitExerciseCtx.exerciseId || explicitExerciseCtx.exerciseName))
+            ? explicitExerciseCtx
+            : detectNamedProgrammeExercise(msg);
+
+          var mediaDone = false;
+          var resolvedMedia = null;
+          var assistantMsgRef = null;
+
+          var mediaPromise = Promise.resolve().then(function () {
+            if (!targetEx) return null;
+            return requestExerciseMediaFromServer(targetEx);
+          }).then(function (readyMedia) {
+            mediaDone = true;
+            resolvedMedia = readyMedia;
+            if (assistantMsgRef && !assistantMsgRef.error && readyMedia) {
+              assistantMsgRef.media = readyMedia;
+              assistantMsgRef.mediaReady = true;
+              saveCoachMessages();
+              renderCoachMessages();
+            }
+            return readyMedia;
+          }).catch(function () {
+            mediaDone = true;
+            return null;
+          });
+
+          var payload = {
+            installId: getOrCreateInstallId(),
+            message: msg,
+            snapshot: buildCoachSnapshot(),
+            history: priorTurns,
+            unit: resolveGlobalUnitSystem()
+          };
+          var bodyJson = JSON.stringify(payload);
+
+          Promise.resolve().then(function () {
+            return fetch(COACH_ENDPOINT, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: bodyJson
+            });
+          }).then(function (res) {
+            if (!res) throw new Error("coach_no_response");
+            return res.json().then(function (data) {
+              return { ok: res.ok, data: data };
+            });
+          }).then(function (out) {
+            if (!out.ok || !out.data || typeof out.data.reply !== "string" || !out.data.reply.trim()) {
+              throw new Error((out.data && (out.data.error || out.data.detail)) || "coach_error");
+            }
+            var cleanReply = String(out.data.reply).replace(/\be1\s*[.,]?\s*RM\b/gi, "e1RM");
+            var turnObj = { role: "assistant", content: cleanReply };
+            assistantMsgRef = turnObj;
+            coachMessages.push(turnObj);
+            triggerHaptic("success");
+            var waitMedia = mediaDone
+              ? Promise.resolve(resolvedMedia)
+              : Promise.race([
+                  mediaPromise,
+                  new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2500); })
+                ]);
+            return waitMedia.then(function (settledMedia) {
+              var finalMedia = settledMedia || resolvedMedia || (targetEx ? buildVisualInstructionMedia(targetEx) : null);
+              if (finalMedia && !turnObj.error) {
+                turnObj.media = finalMedia;
+                turnObj.mediaReady = true;
+              }
+            });
+          }).catch(function (err) {
+            assistantMsgRef = pushCoachSendError(err);
+          }).then(settleCoachSend, settleCoachSend);
+        } catch (syncErr) {
+          pushCoachSendError(syncErr);
+          settleCoachSend();
+        }
       }
 
       function submitCoachInput() {

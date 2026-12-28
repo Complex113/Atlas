@@ -1,34 +1,33 @@
-# Atlas `1.11.9` Handover
+# Atlas `1.11.10` Handover
 
 ## Version & Integrity Pins
 
 | File | Pin / Field | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.11.9` |
-| `index.html` | `WHATS_NEW[0].version` | `"1.11.9"` |
-| `index.html` | Byte size | `1799537` bytes |
-| `index.html` | SHA-256 | `b5c84415a7b126f11ca766dd2babf95368549a69860420492abceb53d4e2b2aa` |
+| `index.html` | `<meta id="meta-app-version">` | `1.11.10` |
+| `index.html` | `WHATS_NEW[0].version` | `"1.11.10"` |
+| `index.html` | Byte size | `1805842` bytes |
+| `index.html` | SHA-256 | `aab5f50652f1a78aa54f621f6119ac88a5e0a02aaf2a23e8db8cca7f367ecdb4` |
 | `coach-shell.swift` | SHA-256 (locked, untouched) | `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd` (`27,313` bytes) |
-| `worker/worker.js` | Comment header & `service: "ppl-coach", version` | `1.11.9` |
-| `.github/workflows/ios.yml` | `APP_VERSION` / `BUILD_NUMBER` / `EXPECTED` | `'1.11.9'` / `'77'` / `b5c84415a7b126f11ca766dd2babf95368549a69860420492abceb53d4e2b2aa` |
-| `widget/Info.plist` | `CFBundleShortVersionString` / `CFBundleVersion` | `1.11.9` / `77` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `"1.11.9"` / `70` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `'1.11.9'` / `'70'` |
+| `worker/worker.js` | Comment header & `service: "ppl-coach", version` | `1.11.10` |
+| `.github/workflows/ios.yml` | `APP_VERSION` / `BUILD_NUMBER` / `EXPECTED` | `'1.11.10'` / `'78'` / `aab5f50652f1a78aa54f621f6119ac88a5e0a02aaf2a23e8db8cca7f367ecdb4` |
+| `widget/Info.plist` | `CFBundleShortVersionString` / `CFBundleVersion` | `1.11.10` / `78` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `"1.11.10"` / `71` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `'1.11.10'` / `'71'` |
 
-## Summary of `1.11.9` Changes
+## Summary of `1.11.10` Changes
 
-1. **Coach Grounding for Progress, Best-Set, and Generic Movement (`"press"`) Questions (`index.html`, `worker/worker.js`, `qa/tests/v1118.spec.js` `[123]`)**:
-   - Enriched `buildCoachSnapshot()` with per-lift `best set today` facts (comparing load and set volume `load x reps` in the active unit) and replaced misleading `trend: no history yet` when sets are ticked `done` in the open workout with `trend: active session logged today (no earlier saved session before today to compare against)`.
-   - Extended `extractSnapshotLoggedHistory`, `matchLoggedEntriesForQuestion`, `analyzeCoachQuestion`, `extractQuestionGuardContextNote`, and `evaluateCoachReplyGuard` in `worker/worker.js` so progress, best-set, and generic movement-word queries (`"press"`) read active-session logged sets alongside saved history, prioritise logged presses over unlogged slots, state today's logged weights and reps before noting when no earlier session exists to compare against (never claiming no history or baseline when sets are logged), and name the actual best set (`1,022.5 lb x 12`). Extended existing check `[123]` in `qa/tests/v1118.spec.js`.
-2. **Persisted Statistics Time Range Across Reloads & Restores (`index.html`, `qa/tests/v1119.spec.js` `[124]`)**:
-   - Added `statsRangeDays` (`0` = All Time, `30` = Last 30 Days, `7` = Last 7 Days) to `createDefaultToolPrefs()` and `sanitizeToolPrefs()`, saved on tap in `[data-action="stats-range"]`, and synced across boot, `renderStatsView()`, backup restores, and factory resets while preserving `All Time` default on fresh profiles and exact single `aria-pressed="true"` state.
-3. **Backup Vault `Last backup:` Reflects On-Device Snapshots & File Exports (`index.html`, `qa/tests/v1119.spec.js` `[125]`)**:
-   - Added `resolveLatestBackupInfo()` checking both `state.lastBackupAt` (JSON file exports) and verified on-device snapshot slots in `SNAP_INDEX_KEY` (manual snapshots, pre-factory-reset snapshots, post-session/restore/import snapshots) so `Last backup:` reads `Never` only when no backups exist, and immediately names the most recent backup with its timestamp before and after reload.
-4. **Reserved Live Session Clock Line in `.brand-stats` (`index.html`, `qa/tests/v1119.spec.js` `[126]`)**:
-   - Reserved `#hdr-live-timer`'s layout line from launch (`#hdr-live-timer.hidden { display: block !important; visibility: hidden !important; pointer-events: none; }`) matching `#hdr-eta`, eliminating the `+2.39 px` (`390px`) to `+11.3 px` (`320px`) header card growth on the first set tick so tapped set rows move `0.00 px` at `390`, `375`, and `320` pixels (and `[84]`, `[117]`, and `[121]` all pass with `0 px` drift).
+1. **Coach Typed-Question Fix, Call-Site Verification & Send Resilience (`index.html`, `qa/tests/v11110.spec.js` `[127]`)**:
+   - Replaced the undefined `addThousandsCommas(formatCleanNumber(volRounded))` call in `formatSnapshotBestSetSummary` with the existing `formatCleanWithCommas(volRounded)` helper (and replaced the latent undefined `formatMMSS(cdSec)` call in `cancel-cardio-confirm` with `formatCardioLiveClock(cdSec)` so every helper call site across `index.html` resolves cleanly), keeping the `best set today` snapshot summary shape intact (`S3 1,022.5 lb x 12 (heaviest load 1,022.5 lb, set volume 12,270 lb)`).
+   - Wrapped `coachSend` in a synchronous `try/catch` and unified asynchronous `settleCoachSend` handler so any exception in payload construction or network/server failure clears `coachBusy = false`, removes `.coach-typing`, replaces it with a single plain error coach bubble (`"The message could not be sent. Try again."`), and re-enables `#coach-send` so subsequent messages send immediately without reloading.
+2. **Exercise Card Setup Note Auto-Commit & Storage Failure Guard (`index.html`, `qa/tests/v11110.spec.js` `[128]`)**:
+   - Added `commitExerciseNote` and wired `#note-inp-<variantId>` to commit on `focusout` (`blur`), on `Enter`, on the `Save` button, and when closing via the `Note` pill, persisting `state.exerciseNotes` across reloads without silently discarding typed notes.
+   - Guarded storage failures (`!saveState()`) so an uncommittable note never looks committed: `.note-editor` remains open with the user's typed text intact and renders an inline `role="alert"` status line (`"Note could not be saved — device storage is full."`).
+3. **Unified Statistics `VOLUME LIFTED`, `Avg`, and `Best` Path (`index.html`, `qa/tests/v11110.spec.js` `[129]`)**:
+   - Removed the premature integer-kilogram `Math.round(totalTonnage / filtered.length)` in `computeAnalytics` and routed `VOLUME LIFTED`, `Avg`, and `Best` in `renderStatsView` through the single `formatSessionTonnage` conversion and rounding path (`kgVolumeToUnitDisplayNum` -> `formatCleanWithCommas`), guaranteeing character-for-character equality on single-session logs (`12,270 lb` in American, `5,565.6 kg` in Metric) and exact multi-session means in both unit systems.
 
-## Gate Suite (`133` Checks Across `20` Spec Files)
+## Gate Suite (`136` Checks Across `21` Spec Files)
 
-- Numbered checks `[1]` through `[126]` plus standing surface checks `[S1]` through `[S7]` (`133` total).
+- Numbered checks `[1]` through `[129]` plus standing surface checks `[S1]` through `[S7]` (`136` total).
 - Run per file from `qa/` against `http://127.0.0.1:8811`:
-  `cd qa && npx playwright test tests/v1119.spec.js tests/v1118.spec.js tests/v1112.spec.js tests/v1106.spec.js --reporter=list`
+  `cd qa && npx playwright test tests/v11110.spec.js tests/v1119.spec.js tests/v1118.spec.js tests/v1117.spec.js tests/v1106.spec.js --reporter=list`
