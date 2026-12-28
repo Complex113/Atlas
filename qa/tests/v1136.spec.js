@@ -122,6 +122,8 @@ test('[171] a question typed while Atlas is answering is kept and sent next', as
   await page.click('#coach-send');
   await page.waitForTimeout(250);
   // typed and sent while the first answer is still on its way
+  // Send stays live while the answer streams: the message is queued rather than refused.
+  expect(await page.locator('#coach-send').isDisabled()).toBe(false);
   await page.fill('#coach-input', 'What is in my warm-up today?');
   await page.click('#coach-send');
   await page.waitForTimeout(200);
@@ -134,4 +136,36 @@ test('[171] a question typed while Atlas is answering is kept and sent next', as
   expect(thread).toContain('first question');
   expect(thread).toContain('What is in my warm-up today?');
   expect(thread).toContain('answer to What is in my warm-up today?');
+});
+
+test('[172] Reset clears the card on screen, not only the stored checks', async ({ page }) => {
+  await boot(page, { seed: { onboardingSeen: true, history: historySeed(20, 20), activeCycle: 'upperLower' } });
+  await page.waitForTimeout(500);
+
+  const read = () => page.evaluate(() => ({
+    count: document.querySelector('.warmup-box-count').textContent.trim(),
+    done: document.querySelectorAll('.warmup-step.is-done').length,
+    stored: Object.keys(JSON.parse(localStorage.getItem('ppl_ab_recomp_state_v8') || '{}').warmupChecks || {}).length,
+    complete: document.getElementById('warmup-box').classList.contains('is-complete'),
+  }));
+
+  await page.locator('.warmup-step').first().click();
+  await page.waitForTimeout(300);
+  const ticked = await read();
+  expect(ticked.count).toBe('1/4');
+  expect(ticked.done).toBe(1);
+  expect(ticked.stored).toBe(1);
+
+  await page.click('[data-action="reset-warmup"]');
+  await page.waitForTimeout(300);
+  const afterReset = await read();
+  // The card repaints immediately: no reload, no stale count, no stale tick.
+  expect(afterReset.count).toBe('0/4');
+  expect(afterReset.done).toBe(0);
+  expect(afterReset.stored).toBe(0);
+  expect(afterReset.complete).toBe(false);
+
+  // And it is still 0/4 two seconds later, so nothing re-painted the old count back.
+  await page.waitForTimeout(2000);
+  expect((await read()).count).toBe('0/4');
 });

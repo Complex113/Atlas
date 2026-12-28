@@ -1,6 +1,6 @@
 # Atlas (`v1.13.6`)
 
-Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with optional Atlas Accounts & Cloudflare D1 Server Sync (`worker/worker.js` + `worker/migrations/0001_accounts_sync.sql`), a root privacy policy page (`privacy.html`), an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, and a 171-check Playwright QA gate (`qa/`).
+Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with optional Atlas Accounts & Cloudflare D1 Server Sync (`worker/worker.js` + `worker/migrations/0001_accounts_sync.sql`), a root privacy policy page (`privacy.html`), an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, and a 172-check Playwright QA gate (`qa/`).
 
 Live web app: `https://atlasfit.pages.dev` (previous address `https://ppl-recomp.pages.dev` is still served)
 Privacy policy: `https://atlasfit.pages.dev/privacy.html` (also at `https://ppl-recomp.pages.dev/privacy.html`)
@@ -14,7 +14,7 @@ Coach, account, sync & photo-match Worker: `https://ppl-coach.ahmedkassab2009.wo
 | `worker/worker.js` | `service: "ppl-coach", version` | `1.13.6` |
 | `.github/workflows/ios.yml` | `APP_VERSION` | `1.13.6` |
 | `.github/workflows/ios.yml` | `BUILD_NUMBER` | `89` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `443f1e840263f21521fbdfc73c42cbe9e0ad583a348e2cec1806f5d443a0dcac` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `47a996c55c466b214636101c12547e7feac254294e68168f07e26c3982ba3a74` |
 | `widget/Info.plist` | `CFBundleShortVersionString` | `1.13.6` |
 | `widget/Info.plist` | `CFBundleVersion` | `89` |
 | `android/app/build.gradle` | `applicationId` / `namespace` | `com.ahmedkassab.atlas` / `com.ahmedkassab.pplrecomp` |
