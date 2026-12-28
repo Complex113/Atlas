@@ -697,8 +697,16 @@
       padding-left:14px;
       padding-right:14px;
       padding-bottom:calc(max(var(--safe-bottom), 10px) + 78px);
-      transition: transform 0.36s var(--spring-fluid);
+      transition: transform 0.36s var(--spring-fluid), opacity 0.3s var(--spring-fluid);
       transform-origin: center top;
+    }
+    /* First run: the home screen never paints before onboarding. It fades in underneath the
+       onboarding screen when that closes. */
+    html.first-run-pending #app-shell,
+    html.first-run-pending #bottom-bar,
+    html.first-run-pending #rest-dock {
+      opacity: 0;
+      visibility: hidden;
     }
     .quicklook-banner {
       margin-bottom:12px;
@@ -2980,6 +2988,28 @@
       display: flex;
       visibility: visible;
     }
+    /* The handoff from the splash: one eased rise, once per open, not per step. */
+    .onboarding-screen.is-open.is-entering {
+      animation: onboardingScreenIn 0.34s var(--spring-fluid) both;
+    }
+    /* The handoff out: the screen fades off the app underneath instead of vanishing. */
+    .onboarding-screen.is-closing,
+    .onboarding-screen.is-closing * {
+      visibility: visible;
+    }
+    .onboarding-screen.is-closing {
+      display: flex;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s var(--spring-fluid);
+    }
+    .onboarding-screen.is-closing * {
+      pointer-events: none !important;
+    }
+    @keyframes onboardingScreenIn {
+      from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.996); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
     .onboard-top-bar {
       width: 100%;
       max-width: 460px;
@@ -4880,6 +4910,24 @@
     .tabbar [data-action="switch-tab"]:active{transform:scale(.92)}
     #hdr-live-timer{transition:color 300ms ease}
   </style>
+  <script>
+    /* First run: keep the app shell out of the very first paint. Onboarding decides what the
+       first screen is, and it is opaque, so nothing is hidden once it opens. A returning lifter
+       (onboardingSeen true) never gets the class and boots exactly as before. */
+    (function () {
+      try {
+        var raw = localStorage.getItem("ppl_ab_recomp_state_v8");
+        var seen = false;
+        if (raw) {
+          var st = JSON.parse(raw);
+          seen = !!(st && st.onboardingSeen === true);
+        }
+        if (!seen) document.documentElement.classList.add("first-run-pending");
+      } catch (e) {
+        document.documentElement.classList.add("first-run-pending");
+      }
+    })();
+  </script>
 </head>
 <body data-theme="push" data-shift="false">
   <div id="safe-area-probe" aria-hidden="true" style="position:fixed;top:0;left:0;width:0;height:0;pointer-events:none;visibility:hidden;padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);"></div>
@@ -12774,20 +12822,27 @@
         host.classList.add("is-open");
         setElementInertHidden(host, false);
 
+        var isAccountStep = ob.step === 6;
         var stepLbl = "Step " + ob.step + " of 5";
         var dotsHTML = [1, 2, 3, 4, 5].map(function (sIdx) {
           var cls = sIdx === ob.step ? "is-active" : (sIdx < ob.step ? "is-done" : "");
           return '<span class="onboard-dot ' + cls + '"></span>';
         }).join("");
 
-        var topBarHTML =
-          '<div class="onboard-top-bar">' +
-            '<div style="display:flex;align-items:center;gap:10px;">' +
-              '<span class="mini-tag is-shift">' + esc(stepLbl) + '</span>' +
-              '<div class="onboard-progress-dots" aria-hidden="true">' + dotsHTML + '</div>' +
-            '</div>' +
-            '<button id="onboard-skip-btn" type="button" data-action="onboard-skip" class="onboard-skip-btn glass-pill">' + (onboardingMode === "reopen" ? "Close" : "Skip") + '</button>' +
-          '</div>';
+        // The account screen comes after the five setup steps, so it carries no step count and
+        // no top-bar Skip: its own two buttons are the whole choice.
+        var topBarHTML = isAccountStep
+          ? '<div class="onboard-top-bar">' +
+              '<span class="mini-tag is-shift">Almost done</span>' +
+              '<span aria-hidden="true" style="width:44px;"></span>' +
+            '</div>'
+          : '<div class="onboard-top-bar">' +
+              '<div style="display:flex;align-items:center;gap:10px;">' +
+                '<span class="mini-tag is-shift">' + esc(stepLbl) + '</span>' +
+                '<div class="onboard-progress-dots" aria-hidden="true">' + dotsHTML + '</div>' +
+              '</div>' +
+              '<button id="onboard-skip-btn" type="button" data-action="onboard-skip" class="onboard-skip-btn glass-pill">' + (onboardingMode === "reopen" ? "Close" : "Skip") + '</button>' +
+            '</div>';
 
         var stepBodyHTML = "";
         if (ob.step === 1) {
@@ -12903,6 +12958,32 @@
             '</div>';
         }
 
+        if (ob.step === 6) {
+          stepBodyHTML =
+            '<div class="onboard-shell onboard-step-enter">' +
+              '<span class="studio-kicker">Your training</span>' +
+              '<h1 id="onboard-step-heading" tabindex="-1" class="onboard-heading">Keep your training safe</h1>' +
+              '<p class="onboard-lead">An account copies this phone\'s training to your account, so a new phone gets it back. Create one now, or skip and do it later from Settings.</p>' +
+              '<div class="onboard-rec-card glass-panel" style="display:flex;flex-direction:column;gap:9px;">' +
+                '<div style="display:flex;gap:9px;align-items:flex-start;">' +
+                  '<span aria-hidden="true" style="width:6px;height:6px;border-radius:999px;background:var(--accent-hex);margin-top:6px;flex:0 0 auto;"></span>' +
+                  '<span style="font-size:13px;line-height:1.45;color:#f1f5f9;">Your sessions, programmes and backups follow you to a new phone.</span>' +
+                '</div>' +
+                '<div style="display:flex;gap:9px;align-items:flex-start;">' +
+                  '<span aria-hidden="true" style="width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,0.30);margin-top:6px;flex:0 0 auto;"></span>' +
+                  '<span style="font-size:13px;line-height:1.45;color:#cbd5e1;">Sign in on any phone and your training comes back.</span>' +
+                '</div>' +
+                '<div style="display:flex;gap:9px;align-items:flex-start;">' +
+                  '<span aria-hidden="true" style="width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,0.30);margin-top:6px;flex:0 0 auto;"></span>' +
+                  '<span style="font-size:13px;line-height:1.45;color:#94a3b8;">Skip it and everything stays on this phone, exactly as it is now.</span>' +
+                '</div>' +
+              '</div>' +
+              '<button id="onboard-account-create-btn" type="button" data-action="onboard-account-create" class="onboard-cta-btn glass-btn-accent">Create an account</button>' +
+              '<button id="onboard-account-skip-btn" type="button" data-action="onboard-account-skip" class="onboard-cta-btn glass-btn-neutral">Skip for now</button>' +
+              '<button type="button" data-action="onboard-back" class="onboard-back-btn glass-btn-neutral">← Back</button>' +
+            '</div>';
+        }
+
         host.innerHTML = topBarHTML + stepBodyHTML;
         syncBodyScrollLock();
         focusOnboardingHeading();
@@ -12913,12 +12994,26 @@
         onboardingDraft = createDefaultOnboardingDraft();
         onboardingFromSummary = false;
         onboardingOpen = true;
+        var onbHost = document.getElementById("onboarding-screen");
+        if (onbHost) {
+          onbHost.__closeToken = (onbHost.__closeToken || 0) + 1;
+          onbHost.classList.remove("is-closing");
+          onbHost.classList.add("is-entering");
+          setTimeout(function () {
+            var h = document.getElementById("onboarding-screen");
+            if (h) h.classList.remove("is-entering");
+          }, 420);
+        }
+        // The shell stays hidden for as long as onboarding is up. The screen is opaque, but it
+        // fades in over 340ms, and a revealed shell showed through that fade. It is revealed in
+        // closeOnboardingScreen instead, so the two fade past each other and never overlap.
         renderOnboardingScreen();
         renderDataSafetySlot();
       }
 
       function closeOnboardingScreen() {
         onboardingOpen = false;
+        try { document.documentElement.classList.remove("first-run-pending"); } catch (e) {}
         onboardingDraft = null;
         onboardingFromSummary = false;
         var host = document.getElementById("onboarding-screen");
@@ -12926,9 +13021,23 @@
           if (document.activeElement && host.contains && host.contains(document.activeElement) && document.activeElement.blur) {
             document.activeElement.blur();
           }
+          var wasOpen = host.classList.contains("is-open");
           host.classList.remove("is-open");
+          host.classList.remove("is-entering");
           setElementInertHidden(host, true);
-          host.innerHTML = "";
+          if (wasOpen) {
+            // Fade off the screen underneath, then clear. A reopen cancels the clear.
+            host.classList.add("is-closing");
+            var closeToken = (host.__closeToken || 0) + 1;
+            host.__closeToken = closeToken;
+            setTimeout(function () {
+              if (!host || host.__closeToken !== closeToken) return;
+              host.classList.remove("is-closing");
+              host.innerHTML = "";
+            }, 260);
+          } else {
+            host.innerHTML = "";
+          }
         }
         syncBodyScrollLock();
         renderDataSafetySlot();
@@ -13133,10 +13242,43 @@
         showToast("Switched to " + nextMeta.name + " (" + landedTitle + "). Your " + prevMeta.short + " edits are kept.", false);
       }
 
+      // Painted, not merely present: the splash keeps its element while its own fade runs, so a
+      // flag check says "gone" while the wordmark is still on screen.
+      function isWelcomeSplashPainted() {
+        var sp = document.getElementById("welcome-splash");
+        if (!sp || !sp.parentNode) return false;
+        if (sp.classList.contains("is-gone")) return false;
+        try {
+          var cs = window.getComputedStyle ? window.getComputedStyle(sp) : null;
+          if (cs) {
+            if (cs.display === "none" || cs.visibility === "hidden") return false;
+            if (parseFloat(cs.opacity || "1") <= 0.02) return false;
+          }
+        } catch (e) {}
+        return true;
+      }
+
       function maybeOpenOnboardingAfterSplash() {
         if (!appBootComplete) return;
         if (!isEligibleForOnboarding(state)) return;
         if (onboardingOpen) return;
+        // The splash clears itself over its last 15%, so opening on a timer put onboarding on
+        // screen while the wordmark was still fading: two screens at once. Wait for it to be
+        // gone, with a cap so a stuck splash can never hold the app shut.
+        if (isWelcomeSplashPainted()) {
+          var waitedMs = 0;
+          var pollMs = 40;
+          var waitTimer = setInterval(function () {
+            waitedMs += pollMs;
+            if (onboardingOpen) { clearInterval(waitTimer); return; }
+            if (!isEligibleForOnboarding(state)) { clearInterval(waitTimer); return; }
+            if (!isWelcomeSplashPainted() || waitedMs >= 3000) {
+              clearInterval(waitTimer);
+              if (!onboardingOpen) openOnboardingScreen("first-run");
+            }
+          }, pollMs);
+          return;
+        }
         openOnboardingScreen("first-run");
       }
 
@@ -26635,7 +26777,41 @@
         }
 
         if (act === "onboard-start") {
+          // First run ends on the account screen rather than dropping straight to the home
+          // screen: the account can be created there or skipped.
+          if (onboardingMode === "first-run" && onboardingDraft && onboardingDraft.step === 5) {
+            onboardingDraft.step = 6;
+            triggerHaptic("selection");
+            renderOnboardingScreen();
+            return;
+          }
           commitOnboardingChoice(null);
+          return;
+        }
+
+        if (act === "onboard-account-skip") {
+          triggerHaptic("light");
+          commitOnboardingChoice(null);
+          return;
+        }
+
+        if (act === "onboard-account-create") {
+          // Commit the programme first so the account screen opens onto a finished app, then
+          // land on the real sign-up page with a Skip of its own.
+          commitOnboardingChoice(null);
+          accountFromOnboarding = true;
+          accountAuthView = "signup";
+          accountFormError = "";
+          switchTab("settings");
+          settingsPage = "account";
+          renderSettingsView();
+          return;
+        }
+
+        if (act === "account-skip-onboarding") {
+          accountFromOnboarding = false;
+          accountAuthView = "panel";
+          switchTab("train");
           return;
         }
 
@@ -34253,6 +34429,10 @@
 
       function maybeRunPostSplashBootActions() {
         maybeOpenOnboardingAfterSplash();
+        // Belt and braces: if this launch does not end in onboarding, nothing may stay hidden.
+        if (!onboardingOpen) {
+          try { document.documentElement.classList.remove("first-run-pending"); } catch (e) {}
+        }
         if (!launchResumeHandled && !isWelcomeSplashBlockingScreen()) {
           runBoundedLaunchResumeScroll();
         }
@@ -34327,6 +34507,7 @@
       var accountResetDraft = { password: "", confirm: "" };
       var accountResetError = "";
       var accountFormDraft = { email: "", password: "" };
+      var accountFromOnboarding = false;
       var accountFormError = "";
       var accountModalDraft = { currentPassword: "", newPassword: "", deletePassword: "", deleteWord: "" };
       var accountModalError = "";
@@ -35493,6 +35674,7 @@
                 '<button id="account-signup-submit-btn" type="button" data-action="account-submit-signup" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + ACCOUNT_CREATE_ICON_SVG + '<span>' + (accountBusy ? 'Creating account…' : 'Create account') + '</span></button>' +
                 googleWayHTML("signup") +
                 '<button id="account-switch-to-login-btn" type="button" data-action="account-open-login" class="account-link-btn">I already have an account</button>' +
+                (accountFromOnboarding ? '<button id="account-skip-onboarding-btn" type="button" data-action="account-skip-onboarding" class="account-link-btn" style="min-height:44px;font-weight:700;">Skip for now: create an account later</button>' : '') +
               '</form>';
           } else if (accountAuthView === "login") {
             subBodyHTML =
@@ -35579,6 +35761,7 @@
                   ? '<button id="account-apple-signin-btn" type="button" data-action="account-oauth-start" data-provider="apple" data-mode="signin" class="account-cta-btn vibrancy-tile"' + (accountBusy ? ' disabled' : '') + '>Continue with Apple</button>'
                   : '') +
               '</div>' +
+              (accountFromOnboarding ? '<button id="account-skip-onboarding-btn" type="button" data-action="account-skip-onboarding" class="account-link-btn" style="min-height:44px;font-weight:700;">Skip for now: create an account later</button>' : '') +
               '<div id="account-signedout-footnote" class="account-helper-line" style="text-align:center;">Your email and password are all Atlas keeps. No posts, no ads.</div>';
           }
 
@@ -35839,6 +36022,11 @@
               return;
             }
             applyAuthenticatedSession(res.data, { isNewSignup: true });
+            if (accountFromOnboarding) {
+              accountFromOnboarding = false;
+              accountAuthView = "panel";
+              switchTab("train");
+            }
           }).catch(function () {
             accountBusy = false;
             accountFormError = "Can't reach your account right now. Try again when you're online.";
