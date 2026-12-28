@@ -35693,6 +35693,7 @@
                 googleWayHTML("login") +
                 '<button id="account-forgot-open-btn" type="button" data-action="account-open-forgot" class="account-link-btn">Forgot password?</button>' +
                 '<button id="account-switch-to-signup-btn" type="button" data-action="account-open-signup" class="account-link-btn">Create an account instead</button>' +
+                (accountFromOnboarding ? '<button id="account-skip-onboarding-btn" type="button" data-action="account-skip-onboarding" class="account-link-btn" style="min-height:44px;font-weight:700;">Skip for now: create an account later</button>' : '') +
               '</form>';
           } else if (accountAuthView === "forgot") {
             subBodyHTML =
