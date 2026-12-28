@@ -1,6 +1,6 @@
-# Atlas (`v1.13.1`)
+# Atlas (`v1.13.2`)
 
-Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with optional Atlas Accounts & Cloudflare D1 Server Sync (`worker/worker.js` + `worker/migrations/0001_accounts_sync.sql`), a root privacy policy page (`privacy.html`), an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, and a 157-check Playwright QA gate (`qa/`).
+Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with optional Atlas Accounts & Cloudflare D1 Server Sync (`worker/worker.js` + `worker/migrations/0001_accounts_sync.sql`), a root privacy policy page (`privacy.html`), an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, and a 158-check Playwright QA gate (`qa/`).
 
 Live web app: `https://atlasfit.pages.dev` (previous address `https://ppl-recomp.pages.dev` is still served)
 Privacy policy: `https://atlasfit.pages.dev/privacy.html` (also at `https://ppl-recomp.pages.dev/privacy.html`)
@@ -10,16 +10,16 @@ Coach, account, sync & photo-match Worker: `https://ppl-coach.ahmedkassab2009.wo
 
 | File | Key | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.13.1` |
-| `worker/worker.js` | `service: "ppl-coach", version` | `1.13.1` |
-| `.github/workflows/ios.yml` | `APP_VERSION` | `1.13.1` |
-| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `84` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `3cd289450282a1d6aa8c7889e9d577918c039b19d9386c6b415605f2e2639a08` |
-| `widget/Info.plist` | `CFBundleShortVersionString` | `1.13.1` |
-| `widget/Info.plist` | `CFBundleVersion` | `84` |
+| `index.html` | `<meta id="meta-app-version">` | `1.13.2` |
+| `worker/worker.js` | `service: "ppl-coach", version` | `1.13.2` |
+| `.github/workflows/ios.yml` | `APP_VERSION` | `1.13.2` |
+| `.github/workflows/ios.yml` | `BUILD_NUMBER` | `85` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `098ccbc69d8389c86b84e87eb92a047b0da51c11d195a29e13555b119f5d9b8d` |
+| `widget/Info.plist` | `CFBundleShortVersionString` | `1.13.2` |
+| `widget/Info.plist` | `CFBundleVersion` | `85` |
 | `android/app/build.gradle` | `applicationId` / `namespace` | `com.ahmedkassab.atlas` / `com.ahmedkassab.pplrecomp` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `1.13.1` / `77` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.13.1` / `77` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `1.13.2` / `78` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.13.2` / `78` |
 
 ## Repository layout
 

@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.13.1" />
+  <meta id="meta-app-version" name="app-version" content="1.13.2" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -1128,15 +1128,19 @@
         radial-gradient(120% 120% at 50% 0%, rgba(var(--accent-rgb), 0.34), rgba(var(--accent-rgb), 0.10));
       border: 1px solid rgba(255, 255, 255, 0.28);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), 0 4px 12px rgba(0, 0, 0, 0.45);
-      transform: translate3d(calc(var(--idx, 0) * 100%), 0, 0);
-      transition: transform 0.34s var(--spring-bounce);
+      /* Same as the tab lens: slide on translate, stretch on scale, so the stretch
+         toggling mid-slide cannot restart the slide. */
+      transform: none;
+      translate: calc(var(--idx, 0) * 100%) 0;
+      scale: 1 1;
+      transition: translate 0.34s var(--spring-fluid), scale 0.2s var(--spring-bounce);
     }
     .seg-track[data-cols="2"] .seg-thumb { width: calc((100% - 8px) / 2); }
     .seg-track[data-cols="3"] .seg-thumb { width: calc((100% - 8px) / 3); }
     .seg-track[data-cols="4"] .seg-thumb { width: calc((100% - 8px) / 4); }
     .seg-track[data-cols="5"] .seg-thumb { width: calc((100% - 8px) / 5); }
     .seg-thumb.is-stretching {
-      transform: translate3d(calc(var(--idx, 0) * 100%), 0, 0) scaleX(1.07) scaleY(0.93);
+      scale: 1.05 0.93;
     }
     .seg-btn {
       position: relative;
@@ -2135,10 +2139,10 @@
       width: calc((100% - 8px) / 3);
       height: var(--tap-min);
       bottom: auto;
-      transform: translate3d(calc(var(--col, 0) * 100%), calc(var(--row, 0) * 48px), 0);
+      translate: calc(var(--col, 0) * 100%) calc(var(--row, 0) * 48px);
     }
     .seg-track.liss-mode-track .seg-thumb.is-stretching {
-      transform: translate3d(calc(var(--col, 0) * 100%), calc(var(--row, 0) * 48px), 0) scaleX(1.05) scaleY(0.94);
+      scale: 1.04 0.94;
     }
     .seg-track.liss-mode-track .seg-btn {
       height: var(--tap-min);
@@ -2691,11 +2695,17 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.46),
         0 6px 18px -4px rgba(0, 0, 0, 0.55),
         0 0 18px -5px rgba(var(--accent-rgb), 0.42);
-      transform: translate3d(calc(var(--tab-idx, 0) * 100%), 0, 0);
-      transition: transform 0.36s var(--spring-bounce);
+      /* The slide lives on the independent translate property and the stretch on scale,
+         so adding or removing the stretch mid-slide cannot restart the slide's easing.
+         The slide's curve never passes its destination, so the lens stays in the track
+         even on the longest jump; 6% of one slot of stretch stays inside the 4px inset. */
+      transform: none;
+      translate: calc(var(--tab-idx, 0) * 100%) 0;
+      scale: 1 1;
+      transition: translate 0.36s var(--spring-fluid), scale 0.22s var(--spring-bounce);
     }
     #bottom-bar-lens.is-stretching {
-      transform: translate3d(calc(var(--tab-idx, 0) * 100%), 0, 0) scaleX(1.09) scaleY(0.92);
+      scale: 1.06 0.92;
     }
     .nav-tab-btn {
       position: relative;
@@ -5550,6 +5560,10 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.13.2", date: "December 28, 2026", fixes: [
+          "The highlight behind the selected tab now slides from slot to slot and stays inside the bar. It used to carry on past its destination and swing outside the bar's edge on a long jump before settling.",
+          "The same overshoot is gone from the segmented controls (Metric/American, Standard/Low-Fatigue Day, Pro Logger/Minimal Focus and the rest) and from the settings switches, whose thumb no longer pokes past the end of its track."
+        ] },
         { version: "1.13.1", date: "December 28, 2026", features: [
           "Panels, pills and input wells now read as one sheet of dark glass: brighter rims, a deeper drop under each card, and wells that sit further back, so a card holds its place on a bright screen.",
           "Rows and buttons answer your finger. A ticked set settles with a small spring, the tick pops, a pill squashes slightly while you press it, and the rest bar slides up over about four tenths of a second instead of appearing at once."

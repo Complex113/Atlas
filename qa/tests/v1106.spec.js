@@ -344,21 +344,14 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.13.1',
+    version: '1.13.2',
     groups: [
-      {
-        key: 'features',
-        label: 'Features',
-        items: [
-          'Panels, pills and input wells now read as one sheet of dark glass: brighter rims, a deeper drop under each card, and wells that sit further back, so a card holds its place on a bright screen.',
-          'Rows and buttons answer your finger. A ticked set settles with a small spring, the tick pops, a pill squashes slightly while you press it, and the rest bar slides up over about four tenths of a second instead of appearing at once.',
-        ],
-      },
       {
         key: 'fixes',
         label: 'Bug fixes',
         items: [
-          'Asking you to confirm your email only happens when Atlas can actually send mail, so a build with no working sender can never ask for proof it has no way to deliver and leave you unable to sign in.',
+          'The highlight behind the selected tab now slides from slot to slot and stays inside the bar. It used to carry on past its destination and swing outside the bar\'s edge on a long jump before settling.',
+          'The same overshoot is gone from the segmented controls (Metric/American, Standard/Low-Fatigue Day, Pro Logger/Minimal Focus and the rest) and from the settings switches, whose thumb no longer pokes past the end of its track.',
         ],
       },
     ],
