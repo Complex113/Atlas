@@ -227,3 +227,13 @@ What it should do:
 - The move changes where they are, not what they are: every figure, chart, filter and unit toggle behaves exactly as it does today.
 - Anything that links to them from elsewhere in the app points at the new home, with no dead ends and no second copy that can drift out of step.
 - Settings keeps a single pointer to the new home rather than the whole screen again.
+
+## For the same pass: no automatic scroll until a session has actually started
+
+Opening a workout currently scrolls the deck on its own. If the lifter has not pressed start, that scroll is an unasked-for movement: they are looking at the top of the workout, and the app slides them somewhere else.
+
+What it should do:
+
+- Opening a workout without starting a session leaves the scroll exactly where it is. Nothing moves on its own.
+- Once a session is actually running, the automatic scroll behaves as it does today — it is helpful then, because there is a set to be on.
+- The rule is about whether a session is running, not about how long the screen has been open or how many times it has been drawn.
