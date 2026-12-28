@@ -753,11 +753,12 @@ test('[143] offline pushes keep training safe locally, surface the 5-failure off
   await db.close();
 });
 
-test('[144] auth rate limits enforce 5 signups/hr per IP and 10 failed logins/hr per email with SHA-256 hashed auth_throttle keys', async () => {
+test('[144] auth rate limits count only failures: five failed signups/hr per IP and 10 failed logins/hr per email, successes never count, SHA-256 hashed auth_throttle keys', async () => {
   const db = await createInMemoryD1();
   const env = { DB: db, GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsec' };
 
-  for (let i = 1; i <= 5; i++) {
+  // Successful signups from one address are not failures and must not trip the ceiling.
+  for (let i = 1; i <= 6; i++) {
     const r = await callWorkerDirect(env, '/auth/signup', {
       method: 'POST',
       ip: '198.51.100.44',
@@ -765,14 +766,27 @@ test('[144] auth rate limits enforce 5 signups/hr per IP and 10 failed logins/hr
     });
     expect(r.status).toBe(201);
   }
+
+  // Real failures do count: five email_taken refusals, then the sixth attempt is refused outright.
+  for (let i = 1; i <= 5; i++) {
+    const r = await callWorkerDirect(env, '/auth/signup', {
+      method: 'POST',
+      ip: '198.51.100.44',
+      body: { email: 'rl1@example.com', password: 'rate-limit-pass' },
+    });
+    expect(r.status).toBe(409);
+    expect(r.json.error).toBe('email_taken');
+  }
   const sixth = await callWorkerDirect(env, '/auth/signup', {
     method: 'POST',
     ip: '198.51.100.44',
-    body: { email: 'rl6@example.com', password: 'rate-limit-pass' },
+    body: { email: 'rl7@example.com', password: 'rate-limit-pass' },
   });
   expect(sixth.status).toBe(429);
-  expect(sixth.json.message).toBe('Too many attempts. Try again in a few minutes.');
+  expect(sixth.json.message).toBe('Too many attempts. Try again in up to an hour.');
 
+  // Login keeps the per-email ceiling and no longer has a per-address one: ten wrong passwords
+  // from ten different addresses still lock the account, which the address ceiling could not do alone.
   for (let i = 1; i <= 10; i++) {
     const r = await callWorkerDirect(env, '/auth/login', {
       method: 'POST',
@@ -787,14 +801,34 @@ test('[144] auth rate limits enforce 5 signups/hr per IP and 10 failed logins/hr
     body: { email: 'rl1@example.com', password: 'wrong-password-x' },
   });
   expect(eleventh.status).toBe(429);
-  expect(eleventh.json.message).toBe('Too many attempts. Try again in a few minutes.');
+  expect(eleventh.json.message).toBe('Too many attempts. Try again in up to an hour.');
 
-  const rows = (await db.prepare('SELECT key FROM auth_throttle').all()).results;
-  expect(rows.length).toBeGreaterThan(0);
-  for (const row of rows) {
-    expect(row.key).not.toContain('rl1@example.com');
-    expect(row.key).not.toContain('198.51.100.');
-    expect(row.key).toMatch(/^(signup_ip|login_email|login_ip):[0-9a-f]{64}$/);
+  // The correct password from a fresh address is still refused while the email is locked.
+  const rightPwWhileLocked = await callWorkerDirect(env, '/auth/login', {
+    method: 'POST',
+    ip: '198.51.100.251',
+    body: { email: 'rl1@example.com', password: 'rate-limit-pass' },
+  });
+  expect(rightPwWhileLocked.status).toBe(429);
+
+  // A different account from a fresh address is unaffected by another address's signup failures.
+  const otherSignup = await callWorkerDirect(env, '/auth/signup', {
+    method: 'POST',
+    ip: '203.0.113.9',
+    body: { email: 'rl-free@example.com', password: 'rate-limit-pass' },
+  });
+  expect(otherSignup.status).toBe(201);
+
+  // Stored keys are SHA-256 of "atlas_throttle:<scope>:<value>", so neither the address nor the
+  // email appears in the table in the clear.
+  const sha = (v) => crypto.createHash('sha256').update(v).digest('base64url');
+  const keys = (await db.prepare('SELECT key FROM auth_throttle').all()).results.map((r) => r.key);
+  expect(keys).toContain(sha('atlas_throttle:signup_ip:198.51.100.44'));
+  expect(keys).toContain(sha('atlas_throttle:login_email:rl1@example.com'));
+  for (const k of keys) {
+    expect(k).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(k).not.toContain('rl1@example.com');
+    expect(k).not.toContain('198.51.100.');
   }
   await db.close();
 });

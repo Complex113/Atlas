@@ -6605,7 +6605,6 @@ const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const HANDOFF_CODE_TTL_MS = 60 * 1000;
 const THROTTLE_WINDOW_MS = 60 * 60 * 1000;
 const LOGIN_EMAIL_LIMIT_PER_HOUR = 10;
-const LOGIN_IP_LIMIT_PER_HOUR = 30;
 const SIGNUP_IP_LIMIT_PER_HOUR = 5;
 const MAX_SNAPSHOT_BYTES = 1900000;
 const ID_ALPHABET_32 = "0123456789abcdefghjkmnpqrstvwxyz";
@@ -7426,7 +7425,7 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       const nowIso = new Date(nowMs).toISOString();
       const signupIpKey = await throttleKeyFor("signup_ip", clientIp);
       if (await isAuthThrottled(db, signupIpKey, SIGNUP_IP_LIMIT_PER_HOUR, nowMs)) {
-        return accountError("rate_limited", "Too many attempts. Try again in a few minutes.", 429, origin);
+        return accountError("rate_limited", "Too many attempts. Try again in up to an hour.", 429, origin);
       }
 
       const body = await readJsonBodySafe(request);
@@ -7466,8 +7465,7 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         throw insErr;
       }
 
-      // Count against the 5-signups-per-IP-per-hour ceiling as well.
-      await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
+      // A successful signup is not a failure and does not count against the ceiling.
 
       const sess = await issueSessionForUser(db, userId, nowMs);
       return jsonResponse({
@@ -7490,14 +7488,10 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       const rawEmail = body && typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       const rawPassword = body && typeof body.password === "string" ? body.password : "";
 
-      const loginIpKey = await throttleKeyFor("login_ip", clientIp);
       const loginEmailKey = rawEmail ? await throttleKeyFor("login_email", rawEmail) : null;
 
-      if (await isAuthThrottled(db, loginIpKey, LOGIN_IP_LIMIT_PER_HOUR, nowMs)) {
-        return accountError("rate_limited", "Too many attempts. Try again in a few minutes.", 429, origin);
-      }
       if (loginEmailKey && await isAuthThrottled(db, loginEmailKey, LOGIN_EMAIL_LIMIT_PER_HOUR, nowMs)) {
-        return accountError("rate_limited", "Too many attempts. Try again in a few minutes.", 429, origin);
+        return accountError("rate_limited", "Too many attempts. Try again in up to an hour.", 429, origin);
       }
 
       const emailCheck = normalizeAndValidateEmail(rawEmail);
@@ -7511,7 +7505,6 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       );
 
       if (!emailCheck.ok || !rawPassword || !userRow || !verifyRes.ok) {
-        await recordAuthThrottleFailure(db, loginIpKey, nowIso, nowMs);
         if (loginEmailKey) {
           await recordAuthThrottleFailure(db, loginEmailKey, nowIso, nowMs);
         }
