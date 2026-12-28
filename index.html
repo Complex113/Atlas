@@ -32870,6 +32870,57 @@
         return out.concat(picked);
       }
 
+      // Under a burst of questions the model carried the previous lift's rest into the next answer.
+      // The lift named in this message is pinned here, with its own day and figures, as the subject.
+      function normalizeLiftText(raw) {
+        return String(raw === undefined || raw === null ? "" : raw).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      }
+
+      // Finds the lift named in the question itself. Longer names win, and a trailing parenthetical
+      // ("Incline Dumbbell Press (30°)") is also matched without it, since people ask without it.
+      function findProgrammeLiftInText(text) {
+        var hay = " " + normalizeLiftText(text) + " ";
+        if (hay.trim() === "") return null;
+        var best = null;
+        for (var di = 0; di < WORKOUT_ORDER.length; di++) {
+          var dayWk = getWorkoutById(WORKOUT_ORDER[di]);
+          if (!dayWk || !Array.isArray(dayWk.exercises)) continue;
+          for (var ei = 0; ei < dayWk.exercises.length; ei++) {
+            var dayEx = dayWk.exercises[ei];
+            var dayVar = getSlotVariant(dayWk.id, dayEx);
+            var full = normalizeLiftText(dayVar && dayVar.name);
+            if (!full) continue;
+            var shortName = normalizeLiftText(String(dayVar.name).replace(/\s*\([^)]*\)\s*$/, ""));
+            var needles = shortName && shortName !== full ? [full, shortName] : [full];
+            for (var ni = 0; ni < needles.length; ni++) {
+              var needle = needles[ni];
+              if (needle.length < 4) continue;
+              if (hay.indexOf(" " + needle + " ") < 0) continue;
+              if (!best || needle.length > best.matchedLength) {
+                best = {
+                  name: dayVar.name,
+                  matchedLength: needle.length,
+                  dayTitle: dayWk.title,
+                  dayNumber: di + 1,
+                  sets: dayEx.sets,
+                  reps: dayVar.repsText,
+                  restSec: Math.round((Number(dayEx.restSec) || 0) * (Number(state.restScale) || 1))
+                };
+              }
+            }
+          }
+        }
+        return best;
+      }
+
+      function buildCoachQuestionSubjectLine(messageText) {
+        var found = findProgrammeLiftInText(messageText);
+        if (!found) return "";
+        return "\nQuestion subject (the only lift this answer is about, taken from the current question and never from an earlier turn): " +
+          found.name + " — Day " + found.dayNumber + " " + found.dayTitle + ", " + found.sets + " sets x " + found.reps +
+          ", rest " + found.restSec + "s. Quote these figures; do not reuse a figure from a previous question.";
+      }
+
       function buildCoachSnapshot() {
         var actCycId = normalizeCycleId(state.activeCycle);
         var cycMeta = getCycleMeta(actCycId);
@@ -32905,8 +32956,10 @@
           "The active day's exercise lines print it as 'N sets x reps | RIR | rest Ns', and the next session preview prints " +
           "sets, reps and rest for its lifts. Never state a standard, typical or recommended rest for a movement type, " +
           "never round or adjust these numbers, and never describe a substituted figure as the plan. If a lift is not on " +
-          "the active day, say so plainly; give its figure only if this snapshot prints it for another day, otherwise give " +
-          "no number at all."
+          "the active day, say that it is not on today's workout, then name the day it IS on and quote that day's figures " +
+          "from the programme list below; never say a lift is not on his programme when the list carries it. Only when the " +
+          "list has no such lift may you say it is not in the programme, and then any general range must be labelled as " +
+          "general advice, not as his plan."
         );
         var snapGoal = sanitizeProfileObject(state && state.profile).goal;
         lines.push("Goal: " + sanitizeSnapshotField(snapGoal, 40) + ".");
@@ -32938,6 +32991,23 @@
           "Training frequency: " + (plannedFreq > 0 ? (plannedFreq + " planned " + (plannedFreq === 1 ? "session" : "sessions") + "/week") : "no plan set") +
           ", " + completed28d + " logged in the last 4 weeks."
         );
+        // The whole programme, day by day: without it the coach could only see today and the next
+        // session, so a lift on a later day looked like it was not in the programme at all.
+        var progLiftLines = [];
+        for (var pdi = 0; pdi < WORKOUT_ORDER.length; pdi++) {
+          var pdId = WORKOUT_ORDER[pdi];
+          var pdWk = getWorkoutById(pdId);
+          if (!pdWk || !Array.isArray(pdWk.exercises) || !pdWk.exercises.length) continue;
+          var pdItems = pdWk.exercises.map(function (pdEx) {
+            var pdV = getSlotVariant(pdWk.id, pdEx);
+            var pdRest = Math.round((Number(pdEx.restSec) || 0) * (Number(state.restScale) || 1));
+            return sanitizeSnapshotField(pdV.name, 44) + " (" + pdEx.sets + "x" + sanitizeSnapshotField(pdV.repsText, 12) + ", rest " + pdRest + "s)";
+          });
+          progLiftLines.push("Day " + (pdi + 1) + " " + sanitizeSnapshotField(pdWk.title, 34) + ": " + pdItems.join("; "));
+        }
+        if (progLiftLines.length) {
+          lines.push("Programme lifts by day (the same sets, reps and rest the card prints): " + progLiftLines.join(" | ") + ".");
+        }
         var progLine = buildProgressionSnapshotLine(actCycId, cycMeta);
         if (progLine) {
           lines.push(progLine);
@@ -34252,6 +34322,46 @@
       }
 
       var COACH_SEND_ERROR_LINE = "The message could not be sent. Try again.";
+      var COACH_RATE_LINE = "Atlas is taking a lot of questions at once. Give it a second and send that again.";
+
+      // One quiet retry: a dropped connection or a 5xx used to surface as "could not be sent" even
+      // though the same question went through a second later. A 4xx is a real answer and is not retried.
+      function coachFetchOnce(bodyJson) {
+        return fetch(COACH_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: bodyJson
+        }).then(function (res) {
+          return res.json().then(function (data) {
+            return { ok: res.ok, status: res.status, data: data };
+          });
+        });
+      }
+      function coachFetchWithRetry(bodyJson) {
+        function waitThenRetry(ms) {
+          return new Promise(function (resolve) { setTimeout(resolve, ms); }).then(function () {
+            return coachFetchOnce(bodyJson);
+          });
+        }
+        // A dropped connection is retried once; a 429 is the Worker's own rate limit, which clears in
+        // about a second, so it gets two backed-off tries before the sheet says so.
+        return coachFetchOnce(bodyJson).catch(function () { return waitThenRetry(400); }).then(function (out) {
+          if (out && out.ok && out.data && typeof out.data.reply === "string" && out.data.reply.trim()) return out;
+          if (out && out.status === 429) {
+            // The Worker answers 429 quota_exceeded when the model provider's quota is hit by a burst.
+            // It clears within seconds, so three backed-off tries usually carry the question through.
+            return waitThenRetry(700).then(function (second) {
+              if (second && second.ok) return second;
+              return waitThenRetry(1600);
+            }).then(function (third) {
+              if (third && third.ok) return third;
+              return waitThenRetry(3200);
+            });
+          }
+          if (out && out.status >= 500) return waitThenRetry(400);
+          return out;
+        });
+      }
 
 
       function coachSend(text, explicitExerciseCtx) {
@@ -34283,9 +34393,10 @@
           if (coachQueue.length) setTimeout(drainCoachQueue, 0);
         }
         function pushCoachSendError(err) {
+          var limited = String((err && err.message) || "").indexOf("429") >= 0 || String((err && err.message) || "").indexOf("rate") >= 0;
           var errTurn = {
             role: "assistant",
-            content: COACH_SEND_ERROR_LINE,
+            content: limited ? COACH_RATE_LINE : COACH_SEND_ERROR_LINE,
             error: true
           };
           coachMessages.push(errTurn);
@@ -34323,26 +34434,18 @@
           var payload = {
             installId: getOrCreateInstallId(),
             message: msg,
-            snapshot: buildCoachSnapshot(),
+            snapshot: buildCoachSnapshot() + buildCoachQuestionSubjectLine(msg),
             history: priorTurns,
             unit: resolveGlobalUnitSystem()
           };
           var bodyJson = JSON.stringify(payload);
 
           Promise.resolve().then(function () {
-            return fetch(COACH_ENDPOINT, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: bodyJson
-            });
-          }).then(function (res) {
-            if (!res) throw new Error("coach_no_response");
-            return res.json().then(function (data) {
-              return { ok: res.ok, data: data };
-            });
+            return coachFetchWithRetry(bodyJson);
           }).then(function (out) {
+            if (!out) throw new Error("coach_no_response");
             if (!out.ok || !out.data || typeof out.data.reply !== "string" || !out.data.reply.trim()) {
-              throw new Error((out.data && (out.data.error || out.data.detail)) || "coach_error");
+              throw new Error((out.data && (out.data.error || out.data.detail)) || ("coach_error_" + (out.status || 0)));
             }
             var cleanReply = String(out.data.reply).replace(/\be1\s*[.,]?\s*RM\b/gi, "e1RM");
             var turnObj = { role: "assistant", content: cleanReply };
