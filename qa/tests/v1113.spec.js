@@ -12,6 +12,11 @@ test('[90] tapping to dismiss #welcome-splash at any point during its 4s hold or
   await boot(page);
   cover(info, ['view:train', 'input:reps']);
 
+  // 1.12.2: the deck only scrolls to the last set once a session is running,
+  // so start it before seeding the input the reopen scroll looks for.
+  await page.click('[data-action="start-workout"]');
+  await page.waitForTimeout(150);
+
   // Seed lastInput deep down the Push A deck (Slot 3 Set 2).
   const targetRow = page.locator('.set-row[data-set-row-key="pa_3_std_1"]');
   await targetRow.scrollIntoViewIfNeeded();

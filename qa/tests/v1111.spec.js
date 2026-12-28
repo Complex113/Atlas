@@ -97,6 +97,11 @@ test('[80] paused session offers Reset beside Resume, confirms in the app modal,
 test('[81] reopening mid-workout animates smoothly (~450ms) to centre the target set row, stops on user input, and jumps instantly under reduced motion', async ({ page }, info) => {
   cover(info, ['view:train', 'input:reps']);
 
+  // 1.12.2: the deck only scrolls to the last set once a session is running,
+  // so start it before seeding the input the reopen scroll looks for.
+  await page.click('[data-action="start-workout"]');
+  await page.waitForTimeout(150);
+
   // Type into Machine Chest Press (Slot 3, pa_3_std) Set 2 Reps on Push A.
   const targetRow = page.locator('.set-row[data-set-row-key="pa_3_std_1"]');
   await targetRow.scrollIntoViewIfNeeded();

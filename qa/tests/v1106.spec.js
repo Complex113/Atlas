@@ -38,6 +38,11 @@ test('[54] reopening mid-workout scrolls the last typed or ticked set row into v
   const beforeTop = await targetRow.evaluate((el) => el.getBoundingClientRect().top);
   expect(beforeTop).toBeGreaterThan(844);
 
+  // 1.12.2: the deck only scrolls to the last set once a session is running,
+  // so start it before seeding the input the reopen scroll looks for.
+  await page.click('[data-action="start-workout"]');
+  await page.waitForTimeout(150);
+
   // Scroll down, type into set 2 of that exercise, then reset scroll to 0 and reload (simulating app close & reopen).
   await targetRow.scrollIntoViewIfNeeded();
   const kgInp = targetRow.locator('input[data-input-field="kg"]');

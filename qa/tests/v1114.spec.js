@@ -302,6 +302,11 @@ test('[102] Auto-scroll to Last Set on Reopen sits beside Auto-fill Sets from Ta
   await boot(page);
   cover(info, ['page:settings:features', 'switch:autoScrollResume', 'view:train']);
 
+  // 1.12.2: the deck only scrolls to the last set once a session is running,
+  // so start it before seeding the input the reopen scroll looks for.
+  await page.click('[data-action="start-workout"]');
+  await page.waitForTimeout(150);
+
   // Seed lastInput deep on Push A (Slot 3 Set 2)
   const targetRow = page.locator('.set-row[data-set-row-key="pa_3_std_1"]');
   await targetRow.scrollIntoViewIfNeeded();
