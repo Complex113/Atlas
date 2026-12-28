@@ -7,7 +7,10 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MIGRATION_PATH = path.resolve(__dirname, '../../../worker/migrations/0001_accounts_sync.sql');
+const MIGRATION_DIR = path.resolve(__dirname, '../../../worker/migrations');
+// Every migration in order, so the test database matches what the Worker expects after a deploy.
+const MIGRATION_PATHS = fs.readdirSync(MIGRATION_DIR).filter((f) => f.endsWith('.sql')).sort()
+  .map((f) => path.join(MIGRATION_DIR, f));
 
 const PYTHON_SQLITE_DRIVER = `
 import json, sqlite3, sys
@@ -157,9 +160,10 @@ async function createNodeSqliteBackendIfAvailable() {
   }
 }
 
-export async function createInMemoryD1({ migrationPath = MIGRATION_PATH } = {}) {
+export async function createInMemoryD1({ migrationPath = MIGRATION_PATHS } = {}) {
   const backend = (await createNodeSqliteBackendIfAvailable()) || createPythonSqliteBackend();
-  const schemaSql = fs.readFileSync(migrationPath, 'utf8');
+  const paths = Array.isArray(migrationPath) ? migrationPath : [migrationPath];
+  const schemaSql = paths.map((p) => fs.readFileSync(p, 'utf8')).join('\n');
   await backend.exec('PRAGMA foreign_keys = ON;\n' + schemaSql);
 
   function makeBoundStatement(sql, params = []) {

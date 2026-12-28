@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.12.1" />
+  <meta id="meta-app-version" name="app-version" content="1.12.2" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4659,8 +4659,36 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 9px;
+        gap: 10px;
         text-align: center;
+      }
+      .account-btn-icon {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 18px;
+        display: block;
+        pointer-events: none;
+      }
+      .account-google-btn {
+        background: #131314;
+        border: 1px solid #8e918f;
+        color: #e3e3e3;
+        font-weight: 600;
+        letter-spacing: 0;
+        box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.5);
+        transition: transform 0.2s var(--spring-bounce), background 0.2s ease, border-color 0.2s ease;
+      }
+      .account-google-btn:hover:not(:disabled) {
+        background: #1b1b1d;
+        border-color: #a8abaa;
+      }
+      .account-google-btn:active:not(:disabled) {
+        background: #232326;
+        transform: scale(0.978);
+      }
+      .account-google-btn:disabled {
+        opacity: 0.58;
+        cursor: default;
       }
       .account-danger-btn {
         background: rgba(244, 63, 94, 0.16);
@@ -5069,6 +5097,95 @@
     (function () {
       "use strict";
 
+      // iOS ASWebAuthenticationSession trampoline: forwards start -> provider and callback -> atlasfit://
+      // without touching normal website or Android sessions, and exits before booting the local app state.
+      var NATIVE_OAUTH_BRIDGE_KEY = "atlas_native_oauth_bridge";
+      var NATIVE_OAUTH_SCHEME = "atlasfit";
+      function clearNativeOAuthBridgeMarker() {
+        var secAttr = (window.location && window.location.protocol === "https:") ? "; Secure" : "";
+        try { sessionStorage.removeItem(NATIVE_OAUTH_BRIDGE_KEY); } catch (e) {}
+        try { localStorage.removeItem(NATIVE_OAUTH_BRIDGE_KEY); } catch (e) {}
+        try { document.cookie = NATIVE_OAUTH_BRIDGE_KEY + "=; Path=/; Max-Age=0; SameSite=Lax" + secAttr; } catch (e) {}
+      }
+      function readNativeOAuthBridgeMarker() {
+        var raw = "";
+        try { raw = sessionStorage.getItem(NATIVE_OAUTH_BRIDGE_KEY) || ""; } catch (e) {}
+        if (!raw) {
+          try { raw = localStorage.getItem(NATIVE_OAUTH_BRIDGE_KEY) || ""; } catch (e) {}
+        }
+        if (!raw) {
+          try {
+            var parts = String(document.cookie || "").split(";");
+            for (var i = 0; i < parts.length; i++) {
+              var c = parts[i].replace(/^\s+/, "");
+              if (c.indexOf(NATIVE_OAUTH_BRIDGE_KEY + "=") === 0) {
+                raw = decodeURIComponent(c.slice(NATIVE_OAUTH_BRIDGE_KEY.length + 1));
+                break;
+              }
+            }
+          } catch (e) {}
+        }
+        if (!raw) return null;
+        try {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.scheme === NATIVE_OAUTH_SCHEME && typeof parsed.exp === "number" && parsed.exp > Date.now()) {
+            return parsed;
+          }
+        } catch (e) {}
+        clearNativeOAuthBridgeMarker();
+        return null;
+      }
+      function runNativeOAuthBrowserTrampoline() {
+        if (window.__atlasNativeShell || window.AtlasAndroid) return false;
+        var search = "";
+        try { search = String(window.location.search || ""); } catch (e) { return false; }
+        if (!search || search === "?") {
+          clearNativeOAuthBridgeMarker();
+          return false;
+        }
+        var params;
+        try { params = new URLSearchParams(search); } catch (e) { return false; }
+        var startRaw = (params.get("native_oauth_start") || "").trim();
+        if (startRaw) {
+          var reqScheme = String(params.get("native_scheme") || NATIVE_OAUTH_SCHEME).trim().toLowerCase();
+          if (reqScheme !== NATIVE_OAUTH_SCHEME) {
+            clearNativeOAuthBridgeMarker();
+            return false;
+          }
+          var targetUrl = null;
+          try { targetUrl = new URL(startRaw); } catch (e) { targetUrl = null; }
+          if (!targetUrl || targetUrl.protocol !== "https:" || (targetUrl.hostname !== "accounts.google.com" && targetUrl.hostname !== "appleid.apple.com")) {
+            clearNativeOAuthBridgeMarker();
+            return false;
+          }
+          var marker = JSON.stringify({ scheme: NATIVE_OAUTH_SCHEME, exp: Date.now() + 600000 });
+          var secAttr = (window.location && window.location.protocol === "https:") ? "; Secure" : "";
+          try { sessionStorage.setItem(NATIVE_OAUTH_BRIDGE_KEY, marker); } catch (e) {}
+          try { localStorage.setItem(NATIVE_OAUTH_BRIDGE_KEY, marker); } catch (e) {}
+          try { document.cookie = NATIVE_OAUTH_BRIDGE_KEY + "=" + encodeURIComponent(marker) + "; Path=/; Max-Age=600; SameSite=Lax" + secAttr; } catch (e) {}
+          window.__atlasNativeOAuthBridgeHandled = true;
+          window.location.replace(targetUrl.href);
+          return true;
+        }
+        var hasHandoff = Boolean((params.get("handoff") || "").trim());
+        var hasAuthErr = Boolean((params.get("auth_error") || "").trim());
+        if (hasHandoff || hasAuthErr) {
+          var activeBridge = readNativeOAuthBridgeMarker();
+          if (activeBridge) {
+            clearNativeOAuthBridgeMarker();
+            window.__atlasNativeOAuthBridgeHandled = true;
+            window.location.replace(activeBridge.scheme + "://oauth-callback" + search);
+            return true;
+          }
+          return false;
+        }
+        clearNativeOAuthBridgeMarker();
+        return false;
+      }
+      if (runNativeOAuthBrowserTrampoline()) {
+        return;
+      }
+
       // Fail-safe Welcome Splash controller (4.0s hold / 1.4s reduced; consumes every tap while up or fading, then detaches completely once gone)
       var welcomeCleared = false;
       var welcomeFullyGone = false;
@@ -5370,6 +5487,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.12.2", date: "December 28, 2026", features: [
+          "Signing in with Google on the iPhone now happens inside Atlas: the sign-in sheet opens over the app, and when you finish you come straight back to the app already signed in, with your training in your account. If you cancel, you land back on the account screen with a plain message and nothing half-signed-in.",
+          "The three account buttons now carry icons: Create account, Sign in, and Continue with Google with Google's own mark. They sit in the same visual language as the rest of Atlas, so the account screen looks like the app rather than a web page dropped into it.",
+          "Atlas no longer contacts the account service when you open it. Unless you open the account screen yourself, nothing account-related is requested at all."
+        ] },
         { version: "1.12.1", date: "December 28, 2026", fixes: [
           "Signing in on the iPhone app now starts properly instead of failing before the sign-in screen opens, and your account session now reaches the server from the app, so training syncs from the phone and not only from the browser.",
           "The Settings menu's Backup Vault row now shows the same backup date and time as the Backup Vault screen instead of only the month and day.",
@@ -12732,10 +12854,14 @@
           state.profile.goal = DEFAULT_LIFTER_GOAL;
           state.profile.goalChosen = false;
         }
+        // A skip with no day count chosen leaves the target at the programme it installs: Push / Pull /
+        // Legs is six days, so the target is six. A target of four against a six-day programme is the
+        // inconsistent state the onboarding sweep found. A day count the lifter actually picked is
+        // kept, because that is their own answer.
         if (onboardingDraft && onboardingDraft.daysChosen && [2, 3, 4, 5, 6].indexOf(Number(onboardingDraft.weeklyGoal)) >= 0) {
           state.weeklyGoal = Number(onboardingDraft.weeklyGoal);
         } else {
-          state.weeklyGoal = 4;
+          state.weeklyGoal = 6;
         }
         if (onboardingDraft && onboardingDraft.equipChosen) {
           state.profile.equipPref = (onboardingDraft.equip === "machines" || onboardingDraft.equip === "free") ? onboardingDraft.equip : "both";
@@ -16399,6 +16525,14 @@
         }
       }
 
+      // The rounding happens in kilos, so the note says that in kilos and says plainly when the app is
+      // showing pounds instead of pretending the step is a pound step.
+      function deloadRoundingNote() {
+        var kgPart = "rounded to 2.5 kg, or 2 kg for dumbbells";
+        if (state && state.unitSystem === "lb") return kgPart + ", then shown in pounds";
+        return kgPart;
+      }
+
       function renderDeloadBanner() {
         var slot = document.getElementById("deload-session-slot");
         if (!slot) return;
@@ -16419,12 +16553,19 @@
               }
             });
           }
+          // Say exactly where the fill happens: a card with no last session and no held prescription
+          // is left for the lifter to type, so the banner must not promise numbers there.
           var basisBannerPhrase = (hasHeldRxBasis && !hasPrevBasis)
             ? "of your held prescription"
-            : ((hasHeldRxBasis && hasPrevBasis) ? "of last session or held prescription" : "of last session");
+            : ((hasHeldRxBasis && hasPrevBasis)
+              ? "of last session, or of your held prescription where there is no last session"
+              : "of last session");
+          var emptyNote = hasHeldRxBasis
+            ? " Cards with neither a last session nor a prescription are left for you to type."
+            : " Cards with no last session are left for you to type.";
           slot.innerHTML =
             '<div id="deload-session-banner" class="deload-session-banner glass-well" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-              '<span style="flex:1;min-width:195px;">Deload session · loads at ~60% ' + basisBannerPhrase + ' (rounded to 2.5 kg / 2 kg DB). Type over any cell.</span>' +
+              '<span style="flex:1;min-width:195px;">Deload session · loads at ~60% ' + basisBannerPhrase + ' (' + deloadRoundingNote() + ').' + emptyNote + ' Type over any cell.</span>' +
               '<button id="cancel-deload-btn" type="button" data-action="cancel-session-deload" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:800;color:#f1f5f9;flex-shrink:0;">Cancel deload</button>' +
             '</div>';
         } else {
@@ -16518,6 +16659,13 @@
       }
 
       function renderDeck() {
+        // While a deload is armed the fill happens here, as the card is drawn, so it follows whichever
+        // day is on screen: arm it on a day with no history, switch to one that has some, and the loads
+        // fill. Only untouched rows are filled, so anything typed stays.
+        if (state.deloadPending) {
+          var deloadWk = getActiveWorkout();
+          if (deloadWk && deloadWk.id) applyWorkoutDeloadPrefill(deloadWk.id);
+        }
         renderStorageFullBanner();
         renderDeloadBanner();
         renderDataSafetySlot();
@@ -32203,7 +32351,7 @@
           lines.push(progLine);
         }
         if (state.deloadPending) {
-          lines.push("Deload status: Manual ~60% deload (rounded to 2.5 kg / 2 kg DB) is armed for this session; progression holds.");
+          lines.push("Deload status: Manual ~60% deload (" + deloadRoundingNote() + ") is armed for this session; progression holds.");
         }
         var nextPreview = buildNextWorkoutPreviewLine(actCycId, tomorrowWk);
         if (nextPreview) {
@@ -34085,7 +34233,8 @@
           providerAvailability.loaded = true;
         } catch (e) {}
       })();
-      try { ensureProviderAvailabilityLoaded(); } catch (e) {}
+      // Nothing is fetched here: the provider answer is read from the cache above and refreshed when the
+      // account screen opens, so a launch that never touches accounts makes no account request at all.
 
       function createDefaultAccountState() {
         return {
@@ -35133,6 +35282,30 @@
         } catch (e) {}
       }
 
+      var ACCOUNT_CREATE_ICON_SVG =
+        '<svg class="account-btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>' +
+          '<circle cx="9" cy="7" r="4"/>' +
+          '<line x1="19" y1="8" x2="19" y2="14"/>' +
+          '<line x1="16" y1="11" x2="22" y2="11"/>' +
+        '</svg>';
+
+      var ACCOUNT_SIGNIN_ICON_SVG =
+        '<svg class="account-btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>' +
+          '<polyline points="10 17 15 12 10 7"/>' +
+          '<line x1="15" y1="12" x2="3" y2="12"/>' +
+        '</svg>';
+
+      var ACCOUNT_GOOGLE_G_SVG =
+        '<svg class="account-btn-icon account-google-g" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">' +
+          '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+          '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+          '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+          '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
+          '<path fill="none" d="M0 0h48v48H0z"/>' +
+        '</svg>';
+
       function renderAtlasAccountSettingsHTML() {
         var backHTML = renderSettingsBackBar("Atlas Account");
         var privacyUrl = resolvePrivacyPageUrl();
@@ -35142,10 +35315,10 @@
         var googleWayHTML = function (where) {
           var id = "account-google-" + where + "-btn";
           if (providerAvailability.google) {
-            return '<button id="' + id + '" type="button" data-action="account-oauth-start" data-provider="google" data-mode="signin" class="account-cta-btn vibrancy-tile"' + (accountBusy ? ' disabled' : '') + '>Continue with Google</button>';
+            return '<button id="' + id + '" type="button" data-action="account-oauth-start" data-provider="google" data-mode="signin" class="account-cta-btn account-google-btn"' + (accountBusy ? ' disabled' : '') + '>' + ACCOUNT_GOOGLE_G_SVG + '<span>Continue with Google</span></button>';
           }
           if (!providerAvailability.loaded) {
-            return '<button id="' + id + '" type="button" class="account-cta-btn vibrancy-tile" disabled aria-busy="true">Continue with Google</button>';
+            return '<button id="' + id + '" type="button" class="account-cta-btn account-google-btn" disabled aria-busy="true">' + ACCOUNT_GOOGLE_G_SVG + '<span>Continue with Google</span></button>';
           }
           return '';
         };
@@ -35166,7 +35339,7 @@
                 '</div>' +
                 (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
                 '<div class="account-helper-line" style="color:#cbd5e1;">The training on this phone is uploaded when your account is created.</div>' +
-                '<button id="account-signup-submit-btn" type="button" data-action="account-submit-signup" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Creating account…' : 'Create account') + '</button>' +
+                '<button id="account-signup-submit-btn" type="button" data-action="account-submit-signup" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + ACCOUNT_CREATE_ICON_SVG + '<span>' + (accountBusy ? 'Creating account…' : 'Create account') + '</span></button>' +
                 googleWayHTML("signup") +
                 '<button id="account-switch-to-login-btn" type="button" data-action="account-open-login" class="account-link-btn">I already have an account</button>' +
               '</form>';
@@ -35182,7 +35355,7 @@
                   '<input id="account-login-password" type="password" autocomplete="current-password" class="account-text-input" value="' + esc(accountFormDraft.password) + '" />' +
                 '</div>' +
                 (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
-                '<button id="account-login-submit-btn" type="button" data-action="account-submit-login" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Signing in…' : 'Sign in') + '</button>' +
+                '<button id="account-login-submit-btn" type="button" data-action="account-submit-login" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + ACCOUNT_SIGNIN_ICON_SVG + '<span>' + (accountBusy ? 'Signing in…' : 'Sign in') + '</span></button>' +
                 googleWayHTML("login") +
                 '<button id="account-switch-to-signup-btn" type="button" data-action="account-open-signup" class="account-link-btn">Create an account instead</button>' +
               '</form>';
@@ -35196,8 +35369,8 @@
                 ? '<div id="account-status-banner" class="account-status-banner ' + (accountBannerTone ? ('is-' + accountBannerTone) : '') + '" role="status">' + esc(accountBannerMessage) + '</div>'
                 : '') +
               '<div class="account-btn-stack">' +
-                '<button id="account-open-signup-btn" type="button" data-action="account-open-signup" class="account-cta-btn glass-btn-accent">Create account</button>' +
-                '<button id="account-open-login-btn" type="button" data-action="account-open-login" class="account-cta-btn glass-btn-neutral">Sign in</button>' +
+                '<button id="account-open-signup-btn" type="button" data-action="account-open-signup" class="account-cta-btn glass-btn-accent">' + ACCOUNT_CREATE_ICON_SVG + '<span>Create account</span></button>' +
+                '<button id="account-open-login-btn" type="button" data-action="account-open-login" class="account-cta-btn glass-btn-neutral">' + ACCOUNT_SIGNIN_ICON_SVG + '<span>Sign in</span></button>' +
                 googleWayHTML("signin") +
                 (providerAvailability.apple
                   ? '<button id="account-apple-signin-btn" type="button" data-action="account-oauth-start" data-provider="apple" data-mode="signin" class="account-cta-btn vibrancy-tile"' + (accountBusy ? ' disabled' : '') + '>Continue with Apple</button>'
@@ -35470,8 +35643,13 @@
           if (accountBusy) return true;
           var prov = btn.getAttribute("data-provider") || "google";
           var mode = btn.getAttribute("data-mode") === "link" ? "link" : "signin";
+          var nativeFlow = hasIosNativeOAuthSession();
           accountBusy = true;
           accountFormError = "";
+          accountBannerMessage = "";
+          // Inside the shell the return leg comes back through the app's own scheme, and this nonce is
+          // what proves the returning code belongs to this attempt. It is sent again at redemption.
+          pendingNativeOAuthNonce = nativeFlow ? makeNativeOAuthNonce() : "";
           refreshAccountUiIfVisible();
           accountApiFetch("/auth/start", {
             method: "POST",
@@ -35479,23 +35657,41 @@
             jsonBody: {
               provider: prov,
               mode: mode,
-              returnOrigin: resolveAppReturnOrigin()
+              returnOrigin: resolveAppReturnOrigin(),
+              nativeReturn: nativeFlow,
+              nativeNonce: nativeFlow ? pendingNativeOAuthNonce : ""
             }
           }).then(function (res) {
-            accountBusy = false;
             if (res.status === 401) {
+              accountBusy = false;
               handleAccountSessionUnauthorized();
               return;
             }
             if (!res.ok || !res.data || !res.data.url) {
-              accountFormError = (res.data && res.data.message) ? res.data.message : "Could not start sign-in.";
+              accountBusy = false;
+              setAccountOAuthFeedbackMessage(
+                (res.data && res.data.message) ? res.data.message : "Could not start sign-in.",
+                "warn"
+              );
               refreshAccountUiIfVisible();
               return;
             }
+            if (hasIosNativeOAuthSession()) {
+              window.__atlasStartNativeOAuth(res.data.url).then(function (nativeRes) {
+                handleNativeOAuthResult(nativeRes);
+              }).catch(function () {
+                accountBusy = false;
+                setAccountOAuthFeedbackMessage("Sign-in could not be completed. Try again.", "warn");
+                refreshAccountUiIfVisible();
+              });
+              return;
+            }
+            accountBusy = false;
+            clearNativeOAuthBridgeMarker();
             window.location.assign(res.data.url);
           }).catch(function () {
             accountBusy = false;
-            accountFormError = "Can't reach your account right now.";
+            setAccountOAuthFeedbackMessage("Can't reach your account right now.", "warn");
             refreshAccountUiIfVisible();
           });
           return true;
@@ -35868,7 +36064,113 @@
         }
       });
 
+      var pendingNativeOAuthNonce = "";
+
+      function makeNativeOAuthNonce() {
+        try {
+          var bytes = new Uint8Array(24);
+          (window.crypto || window.msCrypto).getRandomValues(bytes);
+          var out = "";
+          for (var i = 0; i < bytes.length; i++) { out += ("0" + bytes[i].toString(16)).slice(-2); }
+          return out;
+        } catch (e) {
+          return String(Date.now()) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+        }
+      }
+
+      function hasIosNativeOAuthSession() {
+        return Boolean(
+          typeof window.__atlasStartNativeOAuth === "function" &&
+          window.webkit &&
+          window.webkit.messageHandlers &&
+          window.webkit.messageHandlers.atlasAuth
+        );
+      }
+
+      function setAccountOAuthFeedbackMessage(msg, tone) {
+        activeTab = "settings";
+        settingsPage = "account";
+        if (!isAccountSignedIn() && (accountAuthView === "signup" || accountAuthView === "login")) {
+          accountFormError = msg;
+          accountBannerMessage = "";
+          accountBannerTone = "";
+        } else {
+          accountFormError = "";
+          accountBannerMessage = msg;
+          accountBannerTone = tone || "warn";
+        }
+      }
+
+      function mapAccountOAuthErrorMessage(authErr, isCancelled) {
+        if (isCancelled || authErr === "cancelled") {
+          return "Sign-in was cancelled.";
+        }
+        if (authErr === "identity_already_linked") {
+          return "That Google or Apple account is already linked to another Atlas account.";
+        }
+        return "Sign-in was cancelled or could not be completed.";
+      }
+
+      function completeAccountHandoffCode(handoffCode) {
+        var cleanCode = String(handoffCode || "").trim();
+        if (!cleanCode) {
+          accountBusy = false;
+          setAccountOAuthFeedbackMessage("Sign-in could not be completed. Try again.", "warn");
+          renderAll();
+          return Promise.resolve({ ok: false });
+        }
+        activeTab = "settings";
+        settingsPage = "account";
+        accountBusy = true;
+        accountFormError = "";
+        accountBannerMessage = "";
+        renderAll();
+        return accountApiFetch("/auth/handoff", {
+          method: "POST",
+          auth: false,
+          jsonBody: { code: cleanCode, nativeNonce: pendingNativeOAuthNonce || "" }
+        }).then(function (res) {
+          accountBusy = false;
+          if (!res.ok || !res.data || !res.data.token) {
+            setAccountOAuthFeedbackMessage(
+              (res.data && res.data.message) ? res.data.message : "Sign-in code expired. Try signing in again.",
+              "error"
+            );
+            refreshAccountUiIfVisible();
+            return { ok: false };
+          }
+          accountBannerMessage = "";
+          accountBannerTone = "";
+          accountFormError = "";
+          return applyAuthenticatedSession(res.data, { isNewSignup: false });
+        }).catch(function () {
+          accountBusy = false;
+          setAccountOAuthFeedbackMessage("Can't reach your account right now.", "warn");
+          refreshAccountUiIfVisible();
+          return { ok: false };
+        });
+      }
+
+      function handleNativeOAuthResult(nativeRes) {
+        if (nativeRes && nativeRes.ok && nativeRes.handoff) {
+          return completeAccountHandoffCode(nativeRes.handoff);
+        }
+        accountBusy = false;
+        var cancelled = Boolean(nativeRes && (nativeRes.cancelled || nativeRes.authError === "cancelled"));
+        var errCode = (nativeRes && nativeRes.authError) ? String(nativeRes.authError) : "";
+        var msg = (cancelled || errCode)
+          ? mapAccountOAuthErrorMessage(errCode, cancelled)
+          : "Sign-in was cancelled or could not be completed.";
+        setAccountOAuthFeedbackMessage(msg, "warn");
+        renderAll();
+        return Promise.resolve({ ok: false });
+      }
+      window.__atlasHandleNativeOAuthCallback = handleNativeOAuthResult;
+
       function initAccountSubsystem() {
+        if (window.__atlasNativeOAuthBridgeHandled) {
+          return;
+        }
         var handoffCode = "";
         var authErr = "";
         try {
@@ -35893,29 +36195,7 @@
         }
 
         if (handoffCode) {
-          activeTab = "settings";
-          settingsPage = "account";
-          accountBusy = true;
-          renderAll();
-          accountApiFetch("/auth/handoff", {
-            method: "POST",
-            auth: false,
-            jsonBody: { code: handoffCode }
-          }).then(function (res) {
-            accountBusy = false;
-            if (!res.ok || !res.data || !res.data.token) {
-              accountBannerMessage = (res.data && res.data.message) ? res.data.message : "Sign-in code expired. Try signing in again.";
-              accountBannerTone = "error";
-              refreshAccountUiIfVisible();
-              return;
-            }
-            applyAuthenticatedSession(res.data, { isNewSignup: false });
-          }).catch(function () {
-            accountBusy = false;
-            accountBannerMessage = "Can't reach your account right now.";
-            accountBannerTone = "warn";
-            refreshAccountUiIfVisible();
-          });
+          completeAccountHandoffCode(handoffCode);
           return;
         }
 

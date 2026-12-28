@@ -25,8 +25,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: '1.12.1'
-  BUILD_NUMBER: '80'
+  APP_VERSION: '1.12.2'
+  BUILD_NUMBER: '81'
 
 jobs:
   build:
@@ -58,7 +58,7 @@ jobs:
       - name: Prepare web assets and verify version sync
         run: |
           set -euo pipefail
-          EXPECTED=4c1917fdb326ee4bc2a39825126984e8c4eb7fb4b0b2d1d9f078b3a434a240e5
+          EXPECTED=bc31597fee3648d96e380c704109fd152f9d8cd719849ebcc749c19074edd159
           ACTUAL=$(shasum -a 256 index.html | awk '{print $1}')
           echo "index.html sha256: $ACTUAL"
           echo "index.html bytes:  $(wc -c < index.html | tr -d ' ')"
@@ -145,6 +145,13 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSSupportsLiveActivities bool true" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSSupportsLiveActivities true" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription 'Atlas uses the camera to photograph a gym machine so you can match it to an exercise in the catalogue.'" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Atlas uses the camera to photograph a gym machine so you can match it to an exercise in the catalogue.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :NSPhotoLibraryUsageDescription 'Atlas reads the single photo you pick to match a gym machine to an exercise in the catalogue.'" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Atlas reads the single photo you pick to match a gym machine to an exercise in the catalogue.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.ahmedkassab.pplrecomp.oauth" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleTypeRole string Editor" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string atlasfit" "$PLIST"
           plutil -p "$PLIST"
 
       - name: Ensure shared scheme

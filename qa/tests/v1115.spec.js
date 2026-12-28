@@ -115,7 +115,8 @@ test('[104] onboarding Skip keeps every answer already given (goal and weekly da
     const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), APP_STATE_KEY);
     expect(st.profile?.goal).toBe('General fitness');
     expect(st.profile?.goalChosen).toBe(false);
-    expect(st.weeklyGoal).toBe(4);
+    // A skip installs Push / Pull / Legs, which is six days, so the target matches the programme.
+    expect(st.weeklyGoal).toBe(6);
     expect(st.activeCycle).toBe('ppl');
     await ctx.close();
   }
@@ -132,7 +133,7 @@ test('[104] onboarding Skip keeps every answer already given (goal and weekly da
     await page.waitForTimeout(250);
     const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), APP_STATE_KEY);
     expect(st.profile?.goal).toBe('Lose fat');
-    expect(st.weeklyGoal).toBe(4);
+    expect(st.weeklyGoal).toBe(6);
     await ctx.close();
   }
 

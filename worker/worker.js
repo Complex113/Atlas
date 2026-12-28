@@ -5082,6 +5082,7 @@ function lookupVerifiedExerciseMedia(exerciseId, exerciseName) {
 
 function isAllowedAppOrigin(origin, env) {
   if (typeof origin !== "string" || !origin) return false;
+  if (origin === NATIVE_RETURN_ORIGIN) return true;
   if (ORIGIN_RE.test(origin)) return true;
   if (env && env.ALLOW_LOCALHOST_ORIGIN === "1" && /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(origin)) {
     return true;
@@ -6881,15 +6882,22 @@ async function authenticateBearerSession(request, db) {
   };
 }
 
-async function createHandoffRedirectResponse(db, returnOrigin, userId) {
+const NATIVE_RETURN_ORIGIN = "atlasfit://oauth";
+const NATIVE_NONCE_RE = /^[A-Za-z0-9_-]{16,128}$/;
+
+async function createHandoffRedirectResponse(db, returnOrigin, userId, nativeNonce) {
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
   const expIso = new Date(nowMs + HANDOFF_CODE_TTL_MS).toISOString();
   const code = randomBase64Url(32);
   await db.prepare(
-    "INSERT INTO handoff_codes (code, user_id, created_at, expires_at, used_at) VALUES (?, ?, ?, ?, NULL)"
-  ).bind(code, userId, nowIso, expIso).run();
-  const target = returnOrigin.replace(/\/+$/, "") + "/?handoff=" + encodeURIComponent(code);
+    "INSERT INTO handoff_codes (code, user_id, created_at, expires_at, used_at, native_nonce) VALUES (?, ?, ?, ?, NULL, ?)"
+  ).bind(code, userId, nowIso, expIso, nativeNonce || null).run();
+  // The app's return leg carries the code in its own scheme, and the code only redeems with the
+  // same nonce this attempt started with, so a link somebody else builds cannot sign a phone in.
+  const target = (returnOrigin === NATIVE_RETURN_ORIGIN)
+    ? NATIVE_RETURN_ORIGIN + "?handoff=" + encodeURIComponent(code)
+    : returnOrigin.replace(/\/+$/, "") + "/?handoff=" + encodeURIComponent(code);
   return new Response(null, {
     status: 303,
     headers: {
@@ -7022,7 +7030,7 @@ async function handleGoogleCallback(request, env, reqUrl) {
   if (!stateParam) return new Response("Invalid OAuth state", { status: 400 });
 
   const stateRow = await env.DB.prepare(
-    "SELECT state, provider, mode, user_id, return_origin, code_verifier, expires_at FROM oauth_states WHERE state = ?"
+    "SELECT state, provider, mode, user_id, return_origin, code_verifier, expires_at, native_nonce FROM oauth_states WHERE state = ?"
   ).bind(stateParam).first();
   if (stateRow) {
     await env.DB.prepare("DELETE FROM oauth_states WHERE state = ?").bind(stateParam).run();
@@ -7091,7 +7099,7 @@ async function handleGoogleCallback(request, env, reqUrl) {
     if (!resolved.ok) {
       return createOAuthErrorRedirect(stateRow.return_origin, resolved.reason);
     }
-    return await createHandoffRedirectResponse(env.DB, stateRow.return_origin, resolved.userId);
+    return await createHandoffRedirectResponse(env.DB, stateRow.return_origin, resolved.userId, stateRow.native_nonce);
   } catch (e) {
     return createOAuthErrorRedirect(stateRow.return_origin, "oauth_failed");
   }
@@ -7218,7 +7226,7 @@ async function handleAppleCallback(request, env, reqUrl) {
 
   if (!stateParam) return new Response("Invalid OAuth state", { status: 400 });
   const stateRow = await env.DB.prepare(
-    "SELECT state, provider, mode, user_id, return_origin, code_verifier, expires_at FROM oauth_states WHERE state = ?"
+    "SELECT state, provider, mode, user_id, return_origin, code_verifier, expires_at, native_nonce FROM oauth_states WHERE state = ?"
   ).bind(stateParam).first();
   if (stateRow) {
     await env.DB.prepare("DELETE FROM oauth_states WHERE state = ?").bind(stateParam).run();
@@ -7287,7 +7295,7 @@ async function handleAppleCallback(request, env, reqUrl) {
     if (!resolved.ok) {
       return createOAuthErrorRedirect(stateRow.return_origin, resolved.reason);
     }
-    return await createHandoffRedirectResponse(env.DB, stateRow.return_origin, resolved.userId);
+    return await createHandoffRedirectResponse(env.DB, stateRow.return_origin, resolved.userId, stateRow.native_nonce);
   } catch (e) {
     return createOAuthErrorRedirect(stateRow.return_origin, "oauth_failed");
   }
@@ -7572,7 +7580,20 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
 
       const provider = body.provider === "google" || body.provider === "apple" ? body.provider : "";
       const mode = body.mode === "signin" || body.mode === "link" ? body.mode : "";
-      const returnOrigin = typeof body.returnOrigin === "string" ? body.returnOrigin.trim().replace(/\/+$/, "") : "";
+      let returnOrigin = typeof body.returnOrigin === "string" ? body.returnOrigin.trim().replace(/\/+$/, "") : "";
+
+      // The iPhone shell asks for its own scheme as the return target and proves the attempt with a
+      // nonce it generated. Without that nonce the native target is refused, so the app's return leg
+      // cannot be opened by anything that simply asks for it.
+      let nativeNonce = null;
+      if (body.nativeReturn === true) {
+        const candidate = typeof body.nativeNonce === "string" ? body.nativeNonce.trim() : "";
+        if (!NATIVE_NONCE_RE.test(candidate)) {
+          return accountError("invalid_input", "Invalid sign-in request.", 400, origin);
+        }
+        nativeNonce = candidate;
+        returnOrigin = NATIVE_RETURN_ORIGIN;
+      }
 
       if (!provider || !mode || !isAllowedAppOrigin(returnOrigin, env)) {
         return accountError("invalid_input", "Invalid sign-in request.", 400, origin);
@@ -7599,8 +7620,8 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         const codeVerifier = randomBase64Url(32);
         const codeChallenge = await sha256Base64Url(codeVerifier);
         await db.prepare(
-          "INSERT INTO oauth_states (state, provider, mode, user_id, return_origin, code_verifier, created_at, expires_at) VALUES (?, 'google', ?, ?, ?, ?, ?, ?)"
-        ).bind(stateToken, mode, linkUserId, returnOrigin, codeVerifier, nowIso, expIso).run();
+          "INSERT INTO oauth_states (state, provider, mode, user_id, return_origin, code_verifier, created_at, expires_at, native_nonce) VALUES (?, 'google', ?, ?, ?, ?, ?, ?, ?)"
+        ).bind(stateToken, mode, linkUserId, returnOrigin, codeVerifier, nowIso, expIso, nativeNonce).run();
 
         const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
         authUrl.searchParams.set("client_id", String(env.GOOGLE_CLIENT_ID));
@@ -7617,8 +7638,8 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       // Apple Sign-In (form_post)
       const appleNonce = randomBase64Url(24);
       await db.prepare(
-        "INSERT INTO oauth_states (state, provider, mode, user_id, return_origin, code_verifier, created_at, expires_at) VALUES (?, 'apple', ?, ?, ?, ?, ?, ?)"
-      ).bind(stateToken, mode, linkUserId, returnOrigin, appleNonce, nowIso, expIso).run();
+        "INSERT INTO oauth_states (state, provider, mode, user_id, return_origin, code_verifier, created_at, expires_at, native_nonce) VALUES (?, 'apple', ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(stateToken, mode, linkUserId, returnOrigin, appleNonce, nowIso, expIso, nativeNonce).run();
 
       const appleUrl = new URL("https://appleid.apple.com/auth/authorize");
       appleUrl.searchParams.set("client_id", String(env.APPLE_SERVICES_ID));
@@ -7639,10 +7660,17 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         return accountError("invalid_input", "Sign-in code is invalid or expired.", 400, origin);
       }
       const row = await db.prepare(
-        "SELECT code, user_id, expires_at, used_at FROM handoff_codes WHERE code = ?"
+        "SELECT code, user_id, expires_at, used_at, native_nonce FROM handoff_codes WHERE code = ?"
       ).bind(code).first();
       if (!row) {
         return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
+      }
+      // A code minted for the app's return leg only redeems with the nonce that attempt started with.
+      if (row.native_nonce) {
+        const providedNonce = body && typeof body.nativeNonce === "string" ? body.nativeNonce.trim() : "";
+        if (!providedNonce || providedNonce !== row.native_nonce) {
+          return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
+        }
       }
       // Single use, deleted immediately on use.
       await db.prepare("DELETE FROM handoff_codes WHERE code = ?").bind(code).run();

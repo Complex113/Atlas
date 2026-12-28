@@ -7,6 +7,7 @@ import SwiftUI
 import ActivityKit
 import UserNotifications
 import WidgetKit
+import AuthenticationServices
 
 enum AtlasThemePalette {
     static let validIcons: Set<String> = [
@@ -111,18 +112,24 @@ enum RestActivity {
     }
 }
 
-class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
+class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler, UNUserNotificationCenterDelegate, ASWebAuthenticationPresentationContextProviding {
 
     static let coachHost = "ppl-coach.ahmedkassab2009.workers.dev"
     static let allowedOrigin = "https://atlasfit.pages.dev"
+    static let oauthCallbackScheme = "atlasfit"
     static let handlerName = "pplCoachProxy"
     static let restHandlerName = "atlasRest"
     static let coachHandlerName = "atlasCoach"
     static let iconHandlerName = "atlasIcon"
     static let hapticsHandlerName = "atlasHaptics"
     static let widgetHandlerName = "atlasWidget"
+    static let authHandlerName = "atlasAuth"
     static var shellInstalled = false
     private var pendingActiveIconChange: (hasPending: Bool, requested: String?) = (false, nil)
+    private var activeAuthSession: ASWebAuthenticationSession?
+    private var pendingAuthRequestId: String?
+    private var pendingInboundAuthPayloadJSON: String?
+    private var lastHandledAuthSignature: String?
 
     #if DEBUG
     static let selfTestHandlerName = "pplCoachSelfTest"
@@ -188,6 +195,26 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
               }, 120000);
             });
           };
+          var authPending = {};
+          var authSeq = 0;
+          window.__atlasAuthResolve = function (id, res) {
+            var p = authPending[id];
+            if (!p) { return; }
+            delete authPending[id];
+            p.resolve(res || { ok: false, error: "empty_auth_response" });
+          };
+          window.__atlasStartNativeOAuth = function (authUrl) {
+            var id = "a" + (++authSeq);
+            return new Promise(function (resolve, reject) {
+              authPending[id] = { resolve: resolve, reject: reject };
+              try {
+                window.webkit.messageHandlers.atlasAuth.postMessage({ id: id, url: String(authUrl || "") });
+              } catch (e) {
+                delete authPending[id];
+                reject(new Error("native_auth_unavailable"));
+              }
+            });
+          };
         })();
         """
     }
@@ -197,10 +224,16 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         UNUserNotificationCenter.current().delegate = self
         NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handleCapacitorOpenURL(_:)),
+                                               name: .capacitorOpenURL, object: nil)
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if let launchURL = ApplicationDelegateProxy.shared.lastURL {
+            handleInboundOAuthURL(launchURL)
+        }
+        flushPendingInboundAuthPayload(retriesRemaining: 20)
         #if DEBUG
         runDebugSelfTestIfRequested()
         #endif
@@ -213,6 +246,9 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     }
 
     @objc private func appBecameActive() {
+        if let launchURL = ApplicationDelegateProxy.shared.lastURL {
+            handleInboundOAuthURL(launchURL)
+        }
         if pendingActiveIconChange.hasPending {
             let requested = pendingActiveIconChange.requested
             pendingActiveIconChange = (false, nil)
@@ -240,6 +276,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             controller.add(self, name: CoachBridgeViewController.iconHandlerName)
             controller.add(self, name: CoachBridgeViewController.hapticsHandlerName)
             controller.add(self, name: CoachBridgeViewController.widgetHandlerName)
+            controller.add(self, name: CoachBridgeViewController.authHandlerName)
             #if DEBUG
             controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
             #endif
@@ -270,6 +307,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }
         if message.name == CoachBridgeViewController.widgetHandlerName {
             handleWidget(message.body)
+            return
+        }
+        if message.name == CoachBridgeViewController.authHandlerName {
+            handleNativeAuth(message.body)
             return
         }
         #if DEBUG
@@ -462,6 +503,214 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 "if(typeof window.__atlasOpenWebCoach==='function'){window.__atlasOpenWebCoach(\(promptLiteral));}",
                 completionHandler: nil
             )
+        }
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        if let window = self.view.window {
+            return window
+        }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        for scene in scenes {
+            if let keyWin = scene.windows.first(where: { $0.isKeyWindow }) {
+                return keyWin
+            }
+            if let firstWin = scene.windows.first {
+                return firstWin
+            }
+        }
+        return ASPresentationAnchor()
+    }
+
+    private static func jsonObjectLiteral(_ dict: [String: Any]) -> String {
+        guard JSONSerialization.isValidJSONObject(dict),
+              let data = try? JSONSerialization.data(withJSONObject: dict, options: []),
+              let json = String(data: data, encoding: .utf8) else {
+            return "{\"ok\":false,\"error\":\"serialization_failed\"}"
+        }
+        return json
+    }
+
+    private static func parseOAuthCallbackPayload(from url: URL) -> (signature: String, payload: [String: Any])? {
+        guard url.scheme?.lowercased() == oauthCallbackScheme else { return nil }
+        guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        let items = comps.queryItems ?? []
+        let handoff = (items.first(where: { $0.name == "handoff" })?.value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let authErr = (items.first(where: { $0.name == "auth_error" })?.value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !handoff.isEmpty {
+            return (
+                signature: "handoff:\(handoff)",
+                payload: ["ok": true, "handoff": handoff]
+            )
+        }
+        if !authErr.isEmpty {
+            return (
+                signature: "error:\(authErr):\(url.absoluteString)",
+                payload: [
+                    "ok": false,
+                    "cancelled": authErr == "cancelled",
+                    "authError": authErr
+                ]
+            )
+        }
+        return nil
+    }
+
+    private func resolvePendingNativeAuth(requestId: String, payload: [String: Any]) {
+        let reqLiteral = CoachBridgeViewController.jsString(requestId)
+        let jsonLiteral = CoachBridgeViewController.jsonObjectLiteral(payload)
+        let script = "if(typeof window.__atlasAuthResolve==='function'){window.__atlasAuthResolve(\(reqLiteral), \(jsonLiteral));}"
+        DispatchQueue.main.async { [weak self] in
+            self?.webView?.evaluateJavaScript(script, completionHandler: nil)
+        }
+    }
+
+    private func flushPendingInboundAuthPayload(retriesRemaining: Int) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, let payloadJSON = self.pendingInboundAuthPayloadJSON else { return }
+            guard let wv = self.webView else {
+                if retriesRemaining > 0 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                        self?.flushPendingInboundAuthPayload(retriesRemaining: retriesRemaining - 1)
+                    }
+                }
+                return
+            }
+            let script = "(typeof window.__atlasHandleNativeOAuthCallback==='function')?(window.__atlasHandleNativeOAuthCallback(\(payloadJSON)),true):false"
+            wv.evaluateJavaScript(script) { [weak self] result, _ in
+                guard let self = self else { return }
+                if (result as? Bool) == true {
+                    if self.pendingInboundAuthPayloadJSON == payloadJSON {
+                        self.pendingInboundAuthPayloadJSON = nil
+                    }
+                } else if retriesRemaining > 0 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                        self?.flushPendingInboundAuthPayload(retriesRemaining: retriesRemaining - 1)
+                    }
+                }
+            }
+        }
+    }
+
+    @objc private func handleCapacitorOpenURL(_ notification: Notification) {
+        if let u = notification.userInfo?["url"] as? URL {
+            handleInboundOAuthURL(u)
+        } else if let s = notification.userInfo?["url"] as? String, let u = URL(string: s) {
+            handleInboundOAuthURL(u)
+        } else if let u = notification.object as? URL {
+            handleInboundOAuthURL(u)
+        } else if let u = ApplicationDelegateProxy.shared.lastURL {
+            handleInboundOAuthURL(u)
+        }
+    }
+
+    private func handleInboundOAuthURL(_ url: URL) {
+        guard let parsed = CoachBridgeViewController.parseOAuthCallbackPayload(from: url) else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if self.lastHandledAuthSignature == parsed.signature {
+                return
+            }
+            self.lastHandledAuthSignature = parsed.signature
+            if ApplicationDelegateProxy.shared.lastURL == url {
+                ApplicationDelegateProxy.shared.lastURL = nil
+            }
+            if let existingSession = self.activeAuthSession {
+                self.activeAuthSession = nil
+                existingSession.cancel()
+            }
+            if let reqId = self.pendingAuthRequestId {
+                self.pendingAuthRequestId = nil
+                self.resolvePendingNativeAuth(requestId: reqId, payload: parsed.payload)
+            } else {
+                self.pendingInboundAuthPayloadJSON = CoachBridgeViewController.jsonObjectLiteral(parsed.payload)
+                self.flushPendingInboundAuthPayload(retriesRemaining: 20)
+            }
+        }
+    }
+
+    private func handleNativeAuth(_ body: Any) {
+        guard let payload = body as? [String: Any],
+              let requestId = payload["id"] as? String else { return }
+        let rawUrl = (payload["url"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard let providerURL = URL(string: rawUrl),
+              providerURL.scheme?.lowercased() == "https",
+              let host = providerURL.host?.lowercased(),
+              (host == "accounts.google.com" || host == "appleid.apple.com") else {
+            resolvePendingNativeAuth(requestId: requestId, payload: ["ok": false, "error": "invalid_auth_url"])
+            return
+        }
+
+        var bridgeComps = URLComponents(string: CoachBridgeViewController.allowedOrigin + "/")
+        bridgeComps?.queryItems = [
+            URLQueryItem(name: "native_oauth_start", value: providerURL.absoluteString),
+            URLQueryItem(name: "native_scheme", value: CoachBridgeViewController.oauthCallbackScheme)
+        ]
+        guard let launchURL = bridgeComps?.url else {
+            resolvePendingNativeAuth(requestId: requestId, payload: ["ok": false, "error": "bridge_url_failed"])
+            return
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if let prevReqId = self.pendingAuthRequestId {
+                self.pendingAuthRequestId = nil
+                self.resolvePendingNativeAuth(requestId: prevReqId, payload: ["ok": false, "cancelled": true])
+            }
+            if let prevSession = self.activeAuthSession {
+                self.activeAuthSession = nil
+                prevSession.cancel()
+            }
+
+            self.pendingAuthRequestId = requestId
+            let completion: ASWebAuthenticationSession.CompletionHandler = { [weak self] callbackURL, error in
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.activeAuthSession = nil
+                    guard self.pendingAuthRequestId == requestId else { return }
+                    self.pendingAuthRequestId = nil
+
+                    if let callbackURL = callbackURL,
+                       let parsed = CoachBridgeViewController.parseOAuthCallbackPayload(from: callbackURL) {
+                        self.lastHandledAuthSignature = parsed.signature
+                        self.resolvePendingNativeAuth(requestId: requestId, payload: parsed.payload)
+                        return
+                    }
+
+                    if let nsErr = error as NSError?,
+                       nsErr.domain == ASWebAuthenticationSessionErrorDomain,
+                       nsErr.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+                        self.resolvePendingNativeAuth(requestId: requestId, payload: ["ok": false, "cancelled": true])
+                        return
+                    }
+
+                    let errMsg = error?.localizedDescription ?? "auth_failed"
+                    self.resolvePendingNativeAuth(requestId: requestId, payload: ["ok": false, "error": errMsg])
+                }
+            }
+
+            let session: ASWebAuthenticationSession
+            if #available(iOS 17.4, *) {
+                session = ASWebAuthenticationSession(
+                    url: launchURL,
+                    callback: .customScheme(CoachBridgeViewController.oauthCallbackScheme),
+                    completionHandler: completion
+                )
+            } else {
+                session = ASWebAuthenticationSession(
+                    url: launchURL,
+                    callbackURLScheme: CoachBridgeViewController.oauthCallbackScheme,
+                    completionHandler: completion
+                )
+            }
+            session.presentationContextProvider = self
+            session.prefersEphemeralWebBrowserSession = false
+            self.activeAuthSession = session
+            if !session.start() {
+                self.activeAuthSession = nil
+                self.pendingAuthRequestId = nil
+                self.resolvePendingNativeAuth(requestId: requestId, payload: ["ok": false, "error": "session_start_failed"])
+            }
         }
     }
 
