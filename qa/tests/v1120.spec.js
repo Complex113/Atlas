@@ -21,11 +21,17 @@
 
 import crypto from 'node:crypto';
 import { test, expect } from '@playwright/test';
-import worker from '../../worker/worker.js';
+import workerModule from '../../worker/worker.js';
 import { createInMemoryD1 } from './helpers/d1-sqlite.js';
 import {
   APP_STATE_KEY, BASE_URL, boot, tab, settingsPage, typeInto, reloadAndClearSplash, cover,
 } from './helpers/atlas.js';
+
+// worker/worker.js sits outside qa/, where no package.json marks it as a module, so the default
+// export can arrive as the module namespace instead of the object with fetch on it. Accept either.
+const worker = (workerModule && typeof workerModule.fetch === 'function')
+  ? workerModule
+  : (workerModule && workerModule.default) || workerModule;
 
 const ACCOUNT_KEY = 'ppl_ab_recomp_account_v1';
 const WORKER_ORIGIN = 'https://ppl-coach.ahmedkassab2009.workers.dev';

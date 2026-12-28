@@ -75,6 +75,16 @@ test('[S4] the console stays clean through a full pass', async ({ page }, info) 
     if (/Failed to load resource/i.test(t)) return; // asset 404s are the server's, not the app's
     errors.push(`console: ${t.slice(0, 200)}`);
   });
+  // The account screen asks the Worker which sign-in methods are live. From the local QA origin that
+  // request is a genuine cross-origin refusal, and the browser logs the CORS failure itself, which the
+  // page cannot suppress. Answer it here so this pass measures the app's console, not the network's.
+  await page.route('https://ppl-coach.ahmedkassab2009.workers.dev/**', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ password: true, google: false, apple: false }),
+    })
+  );
   await boot(page);
   await tab(page, 'cardio');
   await tab(page, 'tools');

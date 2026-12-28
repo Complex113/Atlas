@@ -117,6 +117,26 @@ test('[125] Backup Vault Last backup reads Never with no backups, agrees with Se
     for (let s = 1; s <= 5; s++) localStorage.removeItem(`atlas_snap_${s}`);
     localStorage.setItem('atlas_snap_index', JSON.stringify({ next: 1, lastAppVersion: curVer, slots: [] }));
   });
+
+  // Every reload below is the same build, so the recorded build version is kept as the app wrote it and
+  // stamped back before each reload. Without that a reload looks like an upgrade, the app writes a
+  // 'before an upgrade' snapshot and the 0 / 5 expectation can never hold.
+  const buildVer = await page.evaluate(() => {
+    try {
+      const idx = JSON.parse(localStorage.getItem('atlas_snap_index') || 'null');
+      return (idx && typeof idx.lastAppVersion === 'string') ? idx.lastAppVersion : '';
+    } catch (e) { return ''; }
+  });
+  const stampIndexVersion = async () => {
+    if (!buildVer) return;
+    await page.evaluate((ver) => {
+      try {
+        const idx = JSON.parse(localStorage.getItem('atlas_snap_index') || 'null') || {};
+        const slots = Array.isArray(idx.slots) ? idx.slots : [];
+        localStorage.setItem('atlas_snap_index', JSON.stringify({ next: idx.next || 1, lastAppVersion: ver, slots }));
+      } catch (e) {}
+    }, buildVer);
+  };
   await reloadAndClearSplash(page, 180);
 
   const readLastBackupValue = async () =>
@@ -144,6 +164,7 @@ test('[125] Backup Vault Last backup reads Never with no backups, agrees with Se
   expect(await page.locator('#vault-snapshots-section').innerText()).toContain('1 / 5 on device');
   expect(await readMenuVaultSub()).toContain(`Last backup: ${manualDateMatch[1]}`);
 
+  await stampIndexVersion();
   await reloadAndClearSplash(page, 200);
   expect(await readMenuVaultSub()).toContain(`Last backup: ${manualDateMatch[1]}`);
   await settingsPage(page, 'vault');
@@ -164,6 +185,7 @@ test('[125] Backup Vault Last backup reads Never with no backups, agrees with Se
   expect(await page.locator('#vault-snapshots-section').innerText()).toContain('2 / 5 on device');
   expect(await readMenuVaultSub()).toContain(`Last backup: ${resetDateMatch[1]}`);
 
+  await stampIndexVersion();
   await reloadAndClearSplash(page, 200);
   await settingsPage(page, 'vault');
   expect(await readLastBackupValue()).toBe(afterResetBeforeReload);
@@ -188,6 +210,7 @@ test('[125] Backup Vault Last backup reads Never with no backups, agrees with Se
   expect(exportDateMatch).not.toBeNull();
   expect(await readMenuVaultSub()).toContain(`Last backup: ${exportDateMatch[1]}`);
 
+  await stampIndexVersion();
   await reloadAndClearSplash(page, 200);
   expect(await readMenuVaultSub()).toContain(`Last backup: ${exportDateMatch[1]}`);
   await settingsPage(page, 'vault');
