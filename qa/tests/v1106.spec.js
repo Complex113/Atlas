@@ -344,15 +344,15 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   });
 
   expect(topEntry).toEqual({
-    version: '1.12.3',
+    version: '1.13.0',
     groups: [
       {
-        key: 'fixes',
-        label: 'Bug fixes',
+        key: 'features',
+        label: 'Features',
         items: [
-          'Atlas now draws every screen from one set of spacing, type and corner-radius steps, so screens that used to sit a few pixels apart line up with each other.',
-          'Settings rows print their second line in full instead of cutting it off, and the pills in a row are spaced evenly rather than crowding one end.',
-          'The small capital label above each card is now the same size everywhere, so a screen reads as one set instead of drifting between sections.',
+          'Forgetting your password is no longer the end of your account. Tap Forgot password? on the sign-in screen, and Atlas emails a link that lets you set a new one. The link works once, expires in half an hour, and using it signs you out everywhere else, so a lost phone cannot stay signed in.',
+          'New accounts get a confirmation email, and the account screen keeps a reminder with a Resend button until the address is confirmed. Atlas writes from atlasfitcoach@gmail.com, which sometimes lands in spam, so the screen tells you to look there.',
+          'Atlas never says whether an address has an account: ask for a reset link with an address that has never signed up and the answer reads exactly the same as any other, so the screen cannot be used to find out who is registered.',
         ],
       },
     ],

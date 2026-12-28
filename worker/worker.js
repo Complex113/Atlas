@@ -1,4 +1,4 @@
-// Atlas 1.12.2 - Coach, Accounts & Sync worker
+// Atlas 1.13.0 - Coach, Accounts & Sync worker
 // Calls the Gemini API over HTTPS. The key stays server-side as a secret; the page only ever sees JSON.
 
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?(ppl-recomp|atlasfit)\.pages\.dev$/;
@@ -6594,7 +6594,7 @@ export function buildCoachRetryPrompt(message, guard) {
 
 
 // ============================================================================
-// Atlas 1.12.2 — Accounts, Sign-In and Server Sync (Cloudflare D1 `DB`)
+// Atlas 1.13.0 — Accounts, Sign-In, Email Proof, Password Reset and Server Sync (Cloudflare D1 `DB`)
 // ============================================================================
 
 const PBKDF2_ITERATIONS = 100000; // Hard Cloudflare Workers WebCrypto ceiling; do not raise.
@@ -6608,6 +6608,242 @@ const THROTTLE_WINDOW_MS = 60 * 60 * 1000;
 const LOGIN_EMAIL_LIMIT_PER_HOUR = 10;
 const SIGNUP_IP_LIMIT_PER_HOUR = 5;
 const MAX_SNAPSHOT_BYTES = 1900000;
+
+// ---------------------------------------------------------------------------
+// Email verification and password reset (1.13.0)
+// The mail transport is chosen by one secret: BREVO_API_KEY present means real mail
+// goes out through Brevo, absent means the stub that reports success and sends nothing.
+// REQUIRE_VERIFIED_EMAIL is the second switch: it decides whether an unproven address
+// is allowed to sign in, so the feature can ship before the sender is approved.
+// ---------------------------------------------------------------------------
+const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+const EMAIL_REQUEST_PER_EMAIL_PER_HOUR = 3;
+const EMAIL_REQUEST_PER_IP_PER_HOUR = 10;
+const RESET_CONFIRM_PER_IP_PER_HOUR = 20;
+const MAIL_TIMEOUT_MS = 8000;
+const DEFAULT_MAIL_FROM = "atlasfitcoach@gmail.com";
+const DEFAULT_APP_ORIGIN = "https://atlasfit.pages.dev";
+const EMAIL_TOKEN_RE = /^[A-Za-z0-9_-]{20,200}$/;
+const EMAIL_SENT_GENERIC_MESSAGE = "If that address has an Atlas account, a link is on its way.";
+const RESET_LINK_INVALID_MESSAGE = "That reset link has expired or has already been used. Ask for a new one.";
+
+function isEmailVerificationRequired(env) {
+  const raw = (env && typeof env.REQUIRE_VERIFIED_EMAIL === "string") ? env.REQUIRE_VERIFIED_EMAIL.trim().toLowerCase() : "";
+  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+}
+
+function getMailSettings(env) {
+  const apiKey = (env && typeof env.BREVO_API_KEY === "string") ? env.BREVO_API_KEY.trim() : "";
+  const fromRaw = (env && typeof env.MAIL_FROM === "string") ? env.MAIL_FROM.trim() : "";
+  return {
+    apiKey: apiKey,
+    from: fromRaw || DEFAULT_MAIL_FROM,
+    fromName: "Atlas",
+    transport: apiKey ? "brevo" : "stub"
+  };
+}
+
+function resolveAppOrigin(env) {
+  const raw = (env && typeof env.APP_ORIGIN === "string") ? env.APP_ORIGIN.trim().replace(/\/+$/, "") : "";
+  if (raw && /^https:\/\/[A-Za-z0-9.-]+$/.test(raw)) return raw;
+  return DEFAULT_APP_ORIGIN;
+}
+
+async function sendTransactionalEmail(env, mail) {
+  const cfg = getMailSettings(env);
+  if (cfg.transport === "stub") {
+    // No sender is wired up yet: report success so the flow finishes, and say so to the caller.
+    return { ok: true, stubbed: true, transport: "stub" };
+  }
+  const payload = {
+    sender: { email: cfg.from, name: cfg.fromName },
+    to: [{ email: mail.to }],
+    replyTo: { email: cfg.from, name: cfg.fromName },
+    subject: mail.subject,
+    textContent: mail.text,
+    htmlContent: mail.html
+  };
+  let timer = null;
+  try {
+    const controller = (typeof AbortController === "function") ? new AbortController() : null;
+    if (controller) {
+      timer = setTimeout(function () { try { controller.abort(); } catch (e) {} }, MAIL_TIMEOUT_MS);
+    }
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": cfg.apiKey,
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      body: JSON.stringify(payload),
+      signal: controller ? controller.signal : undefined
+    });
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!res.ok) {
+      let detail = "";
+      try { detail = String((await res.text()) || "").slice(0, 300); } catch (e) {}
+      console.log("atlas_mail_failed status=" + String(res.status) + " " + detail);
+      return { ok: false, transport: "brevo", status: res.status, detail: detail };
+    }
+    return { ok: true, transport: "brevo" };
+  } catch (e) {
+    if (timer) clearTimeout(timer);
+    const message = String(e && e.message ? e.message : e);
+    console.log("atlas_mail_failed " + message);
+    return { ok: false, transport: "brevo", error: message };
+  }
+}
+
+function mailFrameHTML(heading, lines, ctaLabel, ctaUrl, footLine) {
+  let body = "";
+  for (let i = 0; i < lines.length; i++) {
+    body += '<p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#1f2937;">' + lines[i] + "</p>";
+  }
+  const cta = ctaUrl
+    ? '<p style="margin:0 0 18px 0;"><a href="' + ctaUrl + '" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#2563eb;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">' + ctaLabel + "</a></p>" +
+      '<p style="margin:0 0 14px 0;font-size:13px;line-height:1.6;color:#6b7280;word-break:break-all;">If the button does not work, paste this into your browser:<br />' + ctaUrl + "</p>"
+    : "";
+  return '<!doctype html><html><body style="margin:0;padding:24px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;">' +
+    '<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:14px;padding:28px;">' +
+    '<p style="margin:0 0 18px 0;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#2563eb;font-weight:700;">Atlas</p>' +
+    '<h1 style="margin:0 0 16px 0;font-size:21px;line-height:1.3;color:#111827;">' + heading + "</h1>" +
+    body +
+    cta +
+    (footLine ? '<p style="margin:18px 0 0 0;font-size:12.5px;line-height:1.6;color:#6b7280;">' + footLine + "</p>" : "") +
+    "</div></body></html>";
+}
+
+function buildVerificationMail(to, link) {
+  const spamLine = "Can't see it in your inbox? Check your spam folder and mark it as not spam, so the next Atlas email reaches you.";
+  return {
+    to: to,
+    subject: "Confirm your Atlas email",
+    text: [
+      "Confirm your email for Atlas",
+      "",
+      "Open this link to confirm your email address:",
+      link,
+      "",
+      "The link works once and expires in 24 hours.",
+      "",
+      spamLine,
+      "",
+      "If you did not create an Atlas account, ignore this email and nothing changes."
+    ].join("\n"),
+    html: mailFrameHTML(
+      "Confirm your email",
+      [
+        "Open the link below to confirm this address for your Atlas account.",
+        "The link works once and expires in 24 hours."
+      ],
+      "Confirm my email",
+      link,
+      spamLine + " If you did not create an Atlas account, ignore this email and nothing changes."
+    )
+  };
+}
+
+function buildPasswordResetMail(to, link) {
+  const spamLine = "Can't see it in your inbox? Check your spam folder and mark it as not spam, so the next Atlas email reaches you.";
+  return {
+    to: to,
+    subject: "Reset your Atlas password",
+    text: [
+      "Reset your Atlas password",
+      "",
+      "Open this link to choose a new password:",
+      link,
+      "",
+      "The link works once, expires in 30 minutes, and signing in on every other device is ended when you use it.",
+      "",
+      spamLine,
+      "",
+      "If you did not ask for this, ignore this email. Your password has not changed."
+    ].join("\n"),
+    html: mailFrameHTML(
+      "Reset your password",
+      [
+        "Open the link below to choose a new password for your Atlas account.",
+        "The link works once and expires in 30 minutes. Using it signs you out everywhere else."
+      ],
+      "Choose a new password",
+      link,
+      spamLine + " If you did not ask for this, ignore this email. Your password has not changed."
+    )
+  };
+}
+
+function buildGoogleOnlyMail(to, appOrigin) {
+  const spamLine = "Can't see it in your inbox? Check your spam folder and mark it as not spam, so the next Atlas email reaches you.";
+  return {
+    to: to,
+    subject: "Your Atlas account signs in with Google",
+    text: [
+      "You asked to reset your Atlas password.",
+      "",
+      "This address signs in to Atlas with Google, so there is no password to reset.",
+      "",
+      "If you want a password as well, open Atlas, go to Settings, then Atlas Account, and tap Set a password.",
+      "",
+      spamLine,
+      "",
+      "If you did not ask for this, ignore this email. Nothing has changed."
+    ].join("\n"),
+    html: mailFrameHTML(
+      "You sign in with Google",
+      [
+        "You asked to reset your Atlas password, but this address signs in to Atlas with Google, so there is no password to reset.",
+        "If you want a password as well, open Atlas, go to Settings, then Atlas Account, and tap Set a password."
+      ],
+      "Open Atlas",
+      appOrigin,
+      spamLine + " If you did not ask for this, ignore this email. Nothing has changed."
+    )
+  };
+}
+
+async function issueEmailToken(db, userId, email, kind, ttlMs, nowMs) {
+  const nowIso = new Date(nowMs).toISOString();
+  const expiresIso = new Date(nowMs + ttlMs).toISOString();
+  const rawToken = randomBase64Url(32);
+  const tokenHash = await sha256Base64Url(rawToken);
+  // One live link per kind: asking again retires the previous one.
+  await db.prepare(
+    "UPDATE email_tokens SET used_at = ? WHERE user_id = ? AND kind = ? AND used_at IS NULL"
+  ).bind(nowIso, userId, kind).run();
+  await db.prepare(
+    "INSERT INTO email_tokens (id, user_id, kind, token_hash, email, created_at, expires_at, used_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)"
+  ).bind(generateId26(), userId, kind, tokenHash, email, nowIso, expiresIso).run();
+  return rawToken;
+}
+
+async function consumeEmailToken(db, rawToken, kind, nowIso) {
+  if (typeof rawToken !== "string" || !EMAIL_TOKEN_RE.test(rawToken)) return null;
+  const tokenHash = await sha256Base64Url(rawToken);
+  const row = await db.prepare(
+    "SELECT id, user_id, email FROM email_tokens WHERE token_hash = ? AND kind = ? AND used_at IS NULL AND expires_at > ?"
+  ).bind(tokenHash, kind, nowIso).first();
+  if (!row) return null;
+  const marked = await db.prepare(
+    "UPDATE email_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL"
+  ).bind(nowIso, row.id).run();
+  const changes = (marked && marked.meta && typeof marked.meta.changes === "number") ? marked.meta.changes : 0;
+  if (changes !== 1) return null;
+  return row;
+}
+
+function emailRedirectResponse(appOrigin, query) {
+  return new Response(null, {
+    status: 303,
+    headers: {
+      "Location": appOrigin + "/?" + query,
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer"
+    }
+  });
+}
 const ID_ALPHABET_32 = "0123456789abcdefghjkmnpqrstvwxyz";
 
 const UTF8_ENC = new TextEncoder();
@@ -6792,6 +7028,8 @@ function validateNewPassword(rawPassword, normalizedEmail) {
 function getProviderAvailability(env) {
   return {
     password: true,
+    verificationRequired: isEmailVerificationRequired(env),
+    mailDelivery: getMailSettings(env).transport,
     google: Boolean(env && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
     apple: Boolean(
       env &&
@@ -7475,10 +7713,35 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
 
       // A successful signup is not a failure and does not count against the ceiling.
 
+      const mailSettings = getMailSettings(env);
+      let verificationSent = false;
+      try {
+        const verifyToken = await issueEmailToken(db, userId, emailCheck.email, "verify", VERIFY_TOKEN_TTL_MS, nowMs);
+        const verifyLink = reqUrl.origin + "/auth/verify/confirm?token=" + encodeURIComponent(verifyToken);
+        const mail = await sendTransactionalEmail(env, buildVerificationMail(emailCheck.email, verifyLink));
+        verificationSent = Boolean(mail && mail.ok && !mail.stubbed);
+      } catch (mailErr) {
+        verificationSent = false;
+      }
+
+      // Until the sender is approved the server keeps letting people in unproven, so a signup is
+      // never stranded waiting for a mail that cannot arrive. One secret turns the gate on.
+      if (isEmailVerificationRequired(env)) {
+        return jsonResponse({
+          verificationRequired: true,
+          verificationSent: verificationSent,
+          delivery: mailSettings.transport,
+          email: emailCheck.email,
+          message: "Confirm your email to finish creating your account."
+        }, 202, origin);
+      }
+
       const sess = await issueSessionForUser(db, userId, nowMs);
       return jsonResponse({
         token: sess.token,
         expiresAt: sess.expiresAt,
+        verificationSent: verificationSent,
+        delivery: mailSettings.transport,
         user: {
           id: userId,
           email: emailCheck.email,
@@ -7526,6 +7789,16 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         ).bind(upgradedHash, nowIso, userRow.id).run();
       }
 
+      // Checked after the password, so a wrong password never reveals which addresses are unproven.
+      if (isEmailVerificationRequired(env) && Number(userRow.email_proven) !== 1) {
+        return accountError(
+          "email_unverified",
+          "Confirm your email before signing in. Check your inbox, and your spam folder.",
+          403,
+          origin
+        );
+      }
+
       const sess = await issueSessionForUser(db, userRow.id, nowMs);
       return jsonResponse({
         token: sess.token,
@@ -7571,6 +7844,142 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       ).bind(nowIso, auth.user.id, auth.sessionId).run();
 
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+
+    // POST /auth/verify/request
+    // Always answers the same sentence, whether or not the address has an account.
+    if (method === "POST" && pathname === "/auth/verify/request") {
+      const clientIp = extractClientIp(request);
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const ipKey = await throttleKeyFor("email_req_ip", clientIp);
+      if (await isAuthThrottled(db, ipKey, EMAIL_REQUEST_PER_IP_PER_HOUR, nowMs)) {
+        return accountError("rate_limited", "Too many attempts. Try again in up to an hour.", 429, origin);
+      }
+      await recordAuthThrottleFailure(db, ipKey, nowIso, nowMs);
+
+      const body = await readJsonBodySafe(request);
+      const emailCheck = normalizeAndValidateEmail(body && body.email);
+      const emailKey = await throttleKeyFor("email_req_email", emailCheck.ok ? emailCheck.email : "invalid");
+      const emailThrottled = await isAuthThrottled(db, emailKey, EMAIL_REQUEST_PER_EMAIL_PER_HOUR, nowMs);
+      if (!emailThrottled) {
+        await recordAuthThrottleFailure(db, emailKey, nowIso, nowMs);
+      }
+
+      if (emailCheck.ok && !emailThrottled) {
+        const user = await db.prepare("SELECT id, email, email_proven FROM users WHERE email = ?").bind(emailCheck.email).first();
+        if (user && Number(user.email_proven) !== 1) {
+          const rawToken = await issueEmailToken(db, user.id, user.email, "verify", VERIFY_TOKEN_TTL_MS, nowMs);
+          const link = reqUrl.origin + "/auth/verify/confirm?token=" + encodeURIComponent(rawToken);
+          await sendTransactionalEmail(env, buildVerificationMail(user.email, link));
+        }
+      }
+
+      return jsonResponse({
+        ok: true,
+        delivery: getMailSettings(env).transport,
+        message: EMAIL_SENT_GENERIC_MESSAGE
+      }, 200, origin);
+    }
+
+    // POST /auth/reset/request
+    if (method === "POST" && pathname === "/auth/reset/request") {
+      const clientIp = extractClientIp(request);
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const ipKey = await throttleKeyFor("email_req_ip", clientIp);
+      if (await isAuthThrottled(db, ipKey, EMAIL_REQUEST_PER_IP_PER_HOUR, nowMs)) {
+        return accountError("rate_limited", "Too many attempts. Try again in up to an hour.", 429, origin);
+      }
+      await recordAuthThrottleFailure(db, ipKey, nowIso, nowMs);
+
+      const body = await readJsonBodySafe(request);
+      const emailCheck = normalizeAndValidateEmail(body && body.email);
+      const emailKey = await throttleKeyFor("email_req_email", emailCheck.ok ? emailCheck.email : "invalid");
+      const emailThrottled = await isAuthThrottled(db, emailKey, EMAIL_REQUEST_PER_EMAIL_PER_HOUR, nowMs);
+      if (!emailThrottled) {
+        await recordAuthThrottleFailure(db, emailKey, nowIso, nowMs);
+      }
+
+      if (emailCheck.ok && !emailThrottled) {
+        const user = await db.prepare("SELECT id, email, password_hash FROM users WHERE email = ?").bind(emailCheck.email).first();
+        if (user) {
+          if (user.password_hash === null || user.password_hash === undefined) {
+            // An account that signs in with Google has no password to reset, so the mail says so
+            // instead of handing out a link that would quietly add a password nobody asked for.
+            await sendTransactionalEmail(env, buildGoogleOnlyMail(user.email, resolveAppOrigin(env)));
+          } else {
+            const rawToken = await issueEmailToken(db, user.id, user.email, "reset", RESET_TOKEN_TTL_MS, nowMs);
+            const link = resolveAppOrigin(env) + "/?reset=" + encodeURIComponent(rawToken);
+            await sendTransactionalEmail(env, buildPasswordResetMail(user.email, link));
+          }
+        }
+      }
+
+      return jsonResponse({
+        ok: true,
+        delivery: getMailSettings(env).transport,
+        message: EMAIL_SENT_GENERIC_MESSAGE
+      }, 200, origin);
+    }
+
+    // POST /auth/reset/confirm
+    // The password is checked before the link is spent, so a rejected password never burns the link.
+    if (method === "POST" && pathname === "/auth/reset/confirm") {
+      const clientIp = extractClientIp(request);
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const ipKey = await throttleKeyFor("reset_confirm_ip", clientIp);
+      if (await isAuthThrottled(db, ipKey, RESET_CONFIRM_PER_IP_PER_HOUR, nowMs)) {
+        return accountError("rate_limited", "Too many attempts. Try again in up to an hour.", 429, origin);
+      }
+      await recordAuthThrottleFailure(db, ipKey, nowIso, nowMs);
+
+      const body = await readJsonBodySafe(request);
+      const rawToken = (body && typeof body.token === "string") ? body.token.trim() : "";
+      const newPassword = (body && typeof body.password === "string") ? body.password : "";
+      if (!EMAIL_TOKEN_RE.test(rawToken)) {
+        return accountError("invalid_token", RESET_LINK_INVALID_MESSAGE, 400, origin);
+      }
+
+      const tokenHash = await sha256Base64Url(rawToken);
+      const tokenRow = await db.prepare(
+        "SELECT id, user_id FROM email_tokens WHERE token_hash = ? AND kind = 'reset' AND used_at IS NULL AND expires_at > ?"
+      ).bind(tokenHash, nowIso).first();
+      if (!tokenRow) {
+        return accountError("invalid_token", RESET_LINK_INVALID_MESSAGE, 400, origin);
+      }
+      const user = await db.prepare("SELECT id, email FROM users WHERE id = ?").bind(tokenRow.user_id).first();
+      if (!user) {
+        return accountError("invalid_token", RESET_LINK_INVALID_MESSAGE, 400, origin);
+      }
+      const pwCheck = validateNewPassword(newPassword, user.email);
+      if (!pwCheck.ok) {
+        return accountError("invalid_input", pwCheck.message, 400, origin);
+      }
+
+      const marked = await db.prepare(
+        "UPDATE email_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL"
+      ).bind(nowIso, tokenRow.id).run();
+      const changes = (marked && marked.meta && typeof marked.meta.changes === "number") ? marked.meta.changes : 0;
+      if (changes !== 1) {
+        return accountError("invalid_token", RESET_LINK_INVALID_MESSAGE, 400, origin);
+      }
+
+      const nextHash = await hashPasswordVersioned(newPassword);
+      // Holding the link proves the mailbox, so the address counts as proven from here on.
+      await db.prepare(
+        "UPDATE users SET password_hash = ?, password_updated_at = ?, email_proven = 1, updated_at = ? WHERE id = ?"
+      ).bind(nextHash, nowIso, nowIso, user.id).run();
+      // A finished reset ends every existing session, this device included.
+      await db.prepare(
+        "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL"
+      ).bind(nowIso, user.id).run();
+
+      return jsonResponse({
+        ok: true,
+        message: "Password changed. Sign in with your new password."
+      }, 200, origin);
     }
 
     // POST /auth/start
@@ -7825,6 +8234,9 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
     if (method === "POST" && pathname === "/sync/push") {
       const auth = await authenticateBearerSession(request, db);
       if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+      if (isEmailVerificationRequired(env) && !auth.user.emailProven) {
+        return accountError("email_unverified", "Confirm your email to sync your training.", 403, origin);
+      }
 
       let rawBody = "";
       try {
@@ -7961,6 +8373,9 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
     if (method === "GET" && pathname === "/sync/pull") {
       const auth = await authenticateBearerSession(request, db);
       if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
+      if (isEmailVerificationRequired(env) && !auth.user.emailProven) {
+        return accountError("email_unverified", "Confirm your email to sync your training.", 403, origin);
+      }
 
       const row = await db.prepare(
         "SELECT revision, payload, taken_at, updated_at FROM snapshots WHERE user_id = ?"
@@ -8007,6 +8422,25 @@ export default {
     if (request.method === "POST" && pathname === "/auth/apple/callback") {
       return await handleAppleCallback(request, env, reqUrl);
     }
+    // The confirmation link is opened from a mail client, so it arrives without an Origin header
+    // and is handled ahead of the browser-origin guard, next to the OAuth callbacks.
+    if (request.method === "GET" && pathname === "/auth/verify/confirm") {
+      const appOrigin = resolveAppOrigin(env);
+      if (!env || !env.DB) return emailRedirectResponse(appOrigin, "verify_error=server");
+      try {
+        const rawToken = (reqUrl.searchParams.get("token") || "").trim();
+        const nowIso = new Date().toISOString();
+        const row = await consumeEmailToken(env.DB, rawToken, "verify", nowIso);
+        if (!row) return emailRedirectResponse(appOrigin, "verify_error=expired");
+        await env.DB.prepare(
+          "UPDATE users SET email_proven = 1, updated_at = ? WHERE id = ?"
+        ).bind(nowIso, row.user_id).run();
+        return emailRedirectResponse(appOrigin, "verified=1");
+      } catch (e) {
+        return emailRedirectResponse(appOrigin, "verify_error=server");
+      }
+    }
+
 
     if (request.method === "OPTIONS") {
       if (!allowed) return new Response("forbidden", { status: 403 });
@@ -8027,7 +8461,7 @@ export default {
         const match = lookupVerifiedExerciseMedia(qId, qName);
         return jsonResponse({ ok: true, match: match }, 200, origin);
       }
-      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.12.2", model: MODELS[0] }, 200, origin);
+      return jsonResponse({ ok: true, service: "ppl-coach", version: "1.13.0", model: MODELS[0] }, 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405, origin);

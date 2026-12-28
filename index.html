@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.12.3" />
+  <meta id="meta-app-version" name="app-version" content="1.13.0" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -4828,6 +4828,13 @@
     #train-quick-strip { justify-content: flex-start; gap: 8px; }
     #train-quick-strip[data-paused="1"] { gap: 8px; }
     #train-quick-strip > .is-reset-pill { order: 99; margin-left: auto; }
+    /* Under 360px the four paused pills plus three 8px gaps are 6px wider than
+       the strip, so the gaps tighten there. The pills keep their size, their
+       order and their equal spacing; nothing else changes. */
+    @media (max-width: 359px) {
+      #train-quick-strip,
+      #train-quick-strip[data-paused="1"] { gap: 2px; }
+    }
   </style>
 </head>
 <body data-theme="push" data-shift="false">
@@ -5509,6 +5516,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.13.0", date: "December 28, 2026", features: [
+          "Forgetting your password is no longer the end of your account. Tap Forgot password? on the sign-in screen, and Atlas emails a link that lets you set a new one. The link works once, expires in half an hour, and using it signs you out everywhere else, so a lost phone cannot stay signed in.",
+          "New accounts get a confirmation email, and the account screen keeps a reminder with a Resend button until the address is confirmed. Atlas writes from atlasfitcoach@gmail.com, which sometimes lands in spam, so the screen tells you to look there.",
+          "Atlas never says whether an address has an account: ask for a reset link with an address that has never signed up and the answer reads exactly the same as any other, so the screen cannot be used to find out who is registered."
+        ] },
         { version: "1.12.3", date: "December 28, 2026", fixes: [
           "Atlas now draws every screen from one set of spacing, type and corner-radius steps, so screens that used to sit a few pixels apart line up with each other.",
           "Settings rows print their second line in full instead of cutting it off, and the pills in a row are spaced evenly rather than crowding one end.",
@@ -34255,7 +34267,11 @@
       var accountPushInFlight = false;
       var accountPullInFlight = false;
       var accountBusy = false;
-      var accountAuthView = "landing"; // landing | signup | login
+      var accountAuthView = "landing"; // landing | signup | login | forgot | sent | reset
+      var accountMailContext = { mode: "verify", email: "", delivery: "", sent: false, needProof: false };
+      var pendingResetToken = "";
+      var accountResetDraft = { password: "", confirm: "" };
+      var accountResetError = "";
       var accountFormDraft = { email: "", password: "" };
       var accountFormError = "";
       var accountModalDraft = { currentPassword: "", newPassword: "", deletePassword: "", deleteWord: "" };
@@ -34264,7 +34280,7 @@
       var accountBannerTone = ""; // "" | "warn" | "error"
       var pendingAccountConflict = null;
       var pendingRestoredBackupSyncPrompt = null;
-      var providerAvailability = { password: true, google: false, apple: false, loaded: false, loading: false };
+      var providerAvailability = { password: true, google: false, apple: false, verificationRequired: false, mailDelivery: "", loaded: false, loading: false };
       var PROVIDER_CACHE_KEY = "atlas_provider_avail_v1";
 
       // The answer is kept on the device so the account panel opens with the Google button already
@@ -34278,6 +34294,8 @@
           providerAvailability.password = cached.password !== false;
           providerAvailability.google = cached.google === true;
           providerAvailability.apple = cached.apple === true;
+          providerAvailability.verificationRequired = cached.verificationRequired === true;
+          providerAvailability.mailDelivery = (typeof cached.mailDelivery === "string") ? cached.mailDelivery : "";
           providerAvailability.loaded = true;
         } catch (e) {}
       })();
@@ -34685,13 +34703,17 @@
           if (res && res.ok && res.data && typeof res.data === "object") {
             providerAvailability.password = res.data.password !== false;
             providerAvailability.google = res.data.google === true;
+            providerAvailability.verificationRequired = res.data.verificationRequired === true;
+            providerAvailability.mailDelivery = (typeof res.data.mailDelivery === "string") ? res.data.mailDelivery : "";
             providerAvailability.apple = res.data.apple === true;
             providerAvailability.loaded = true;
             try {
               localStorage.setItem(PROVIDER_CACHE_KEY, JSON.stringify({
                 password: providerAvailability.password,
                 google: providerAvailability.google,
-                apple: providerAvailability.apple
+                apple: providerAvailability.apple,
+                verificationRequired: providerAvailability.verificationRequired,
+                mailDelivery: providerAvailability.mailDelivery
               }));
             } catch (e) {}
             refreshAccountUiIfVisible();
@@ -34842,6 +34864,14 @@
           if (res.status === 401) {
             handleAccountSessionUnauthorized();
             return { ok: false, reason: "unauthenticated" };
+          }
+          if (res.status === 403 && res.data && res.data.error === "email_unverified") {
+            accountState.offline = false;
+            accountBannerMessage = "Confirm your email to sync your training. Check your inbox, and your spam folder.";
+            accountBannerTone = "warn";
+            persistAccountState();
+            refreshAccountUiIfVisible();
+            return { ok: false, reason: "email_unverified" };
           }
           if (res.status === 204) {
             accountState.serverSnapshotMeta = null;
@@ -35021,6 +35051,15 @@
           if (res.status === 401) {
             handleAccountSessionUnauthorized();
             return { ok: false, reason: "unauthenticated" };
+          }
+          if (res.status === 403 && res.data && res.data.error === "email_unverified") {
+            accountState.offline = false;
+            accountState.consecutiveFailedPushes = 0;
+            accountBannerMessage = "Confirm your email to sync your training. Check your inbox, and your spam folder.";
+            accountBannerTone = "warn";
+            persistAccountState();
+            refreshAccountUiIfVisible();
+            return { ok: false, reason: "email_unverified" };
           }
           if (res.status === 400 && res.data && res.data.error === "too_large") {
             accountState.tooLargeError = true;
@@ -35322,13 +35361,17 @@
         return reconcileSignedInAccountWithServer({ isPostSignIn: true });
       }
 
-      function stripAuthQueryParamsFromUrl() {
+      function stripAuthQueryParamsFromUrl(opts) {
+        var keepReset = Boolean(opts && opts.keepReset);
         try {
           if (!window.history || typeof window.history.replaceState !== "function") return;
           var u = new URL(window.location.href);
           var changed = false;
           if (u.searchParams.has("handoff")) { u.searchParams.delete("handoff"); changed = true; }
           if (u.searchParams.has("auth_error")) { u.searchParams.delete("auth_error"); changed = true; }
+          if (u.searchParams.has("verified")) { u.searchParams.delete("verified"); changed = true; }
+          if (u.searchParams.has("verify_error")) { u.searchParams.delete("verify_error"); changed = true; }
+          if (!keepReset && u.searchParams.has("reset")) { u.searchParams.delete("reset"); changed = true; }
           if (changed) {
             var cleanRel = u.pathname + (u.search ? u.search : "") + (u.hash ? u.hash : "");
             window.history.replaceState({}, document.title, cleanRel);
@@ -35408,10 +35451,62 @@
                   '<label class="account-field-label" for="account-login-password">Password</label>' +
                   '<input id="account-login-password" type="password" autocomplete="current-password" class="account-text-input" value="' + esc(accountFormDraft.password) + '" />' +
                 '</div>' +
+                (accountBannerMessage ? '<div id="account-status-banner" class="account-status-banner ' + (accountBannerTone ? ('is-' + accountBannerTone) : '') + '" role="status">' + esc(accountBannerMessage) + '</div>' : '') +
                 (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
                 '<button id="account-login-submit-btn" type="button" data-action="account-submit-login" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + ACCOUNT_SIGNIN_ICON_SVG + '<span>' + (accountBusy ? 'Signing in…' : 'Sign in') + '</span></button>' +
                 googleWayHTML("login") +
+                '<button id="account-forgot-open-btn" type="button" data-action="account-open-forgot" class="account-link-btn">Forgot password?</button>' +
                 '<button id="account-switch-to-signup-btn" type="button" data-action="account-open-signup" class="account-link-btn">Create an account instead</button>' +
+              '</form>';
+          } else if (accountAuthView === "forgot") {
+            subBodyHTML =
+              '<form id="account-forgot-form" style="display:flex;flex-direction:column;gap:12px;" onsubmit="return false;">' +
+                '<p class="studio-sub" style="margin:0;font-size:13.5px;line-height:1.55;color:#e2e8f0;">Enter the email you signed up with and we will send a link to set a new password.</p>' +
+                '<div class="account-field-group">' +
+                  '<label class="account-field-label" for="account-forgot-email">Email</label>' +
+                  '<input id="account-forgot-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" class="account-text-input" value="' + esc(accountFormDraft.email) + '" />' +
+                '</div>' +
+                (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
+                '<button id="account-forgot-submit-btn" type="button" data-action="account-submit-forgot" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '><span>' + (accountBusy ? 'Sending…' : 'Send reset link') + '</span></button>' +
+                '<button id="account-forgot-back-btn" type="button" data-action="account-open-login" class="account-link-btn">Back to sign in</button>' +
+              '</form>';
+          } else if (accountAuthView === "sent") {
+            var sentEmail = accountMailContext.email ? esc(accountMailContext.email) : "your address";
+            var sentIsVerify = accountMailContext.mode !== "reset";
+            var sentBody = sentIsVerify
+              ? (accountMailContext.needProof
+                  ? 'We sent a confirmation link to <strong>' + sentEmail + '</strong>. Open it to finish creating your account.'
+                  : 'We sent a confirmation link to <strong>' + sentEmail + '</strong>.')
+              : 'If that address has an Atlas account, a link is on its way.';
+            subBodyHTML =
+              '<div style="display:flex;flex-direction:column;gap:12px;">' +
+                '<p id="account-sent-title" style="margin:0;font-size:15px;font-weight:700;color:#f8fafc;">Check your email</p>' +
+                '<p id="account-sent-body" class="studio-sub" style="margin:0;font-size:13.5px;line-height:1.55;color:#e2e8f0;">' + sentBody + '</p>' +
+                '<p id="account-sent-spam" class="studio-sub" style="margin:0;font-size:13.5px;line-height:1.55;color:#e2e8f0;">It may land in your spam folder: mail from atlasfitcoach@gmail.com often does. Mark it as not spam so the next one reaches you.</p>' +
+                (accountMailContext.delivery === "stub"
+                  ? '<div id="account-mail-stub-note" class="account-status-banner is-warn" role="status">Email sending is not switched on in this version, so nothing was sent yet.</div>'
+                  : '') +
+                (accountBannerMessage ? '<div id="account-status-banner" class="account-status-banner ' + (accountBannerTone ? ('is-' + accountBannerTone) : '') + '" role="status">' + esc(accountBannerMessage) + '</div>' : '') +
+                (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
+                '<button id="account-resend-btn" type="button" data-action="account-resend-mail" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '><span>' + (accountBusy ? 'Sending…' : 'Send it again') + '</span></button>' +
+                '<button id="account-sent-back-btn" type="button" data-action="account-open-login" class="account-link-btn">Back to sign in</button>' +
+              '</div>';
+          } else if (accountAuthView === "reset") {
+            subBodyHTML =
+              '<form id="account-reset-form" style="display:flex;flex-direction:column;gap:12px;" onsubmit="return false;">' +
+                '<p class="studio-sub" style="margin:0;font-size:13.5px;line-height:1.55;color:#e2e8f0;">Choose a new password. Using this link signs you out on every device, this one included.</p>' +
+                '<div class="account-field-group">' +
+                  '<label class="account-field-label" for="account-reset-password">New password</label>' +
+                  '<input id="account-reset-password" type="password" autocomplete="new-password" class="account-text-input" value="' + esc(accountResetDraft.password) + '" />' +
+                  '<div class="account-helper-line">8 characters or more.</div>' +
+                '</div>' +
+                '<div class="account-field-group">' +
+                  '<label class="account-field-label" for="account-reset-confirm">Type it again</label>' +
+                  '<input id="account-reset-confirm" type="password" autocomplete="new-password" class="account-text-input" value="' + esc(accountResetDraft.confirm) + '" />' +
+                '</div>' +
+                (accountResetError ? '<div id="account-reset-error" class="account-error-line" role="alert">' + esc(accountResetError) + '</div>' : '') +
+                '<button id="account-reset-submit-btn" type="button" data-action="account-submit-reset" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '><span>' + (accountBusy ? 'Saving…' : 'Save new password') + '</span></button>' +
+                '<button id="account-reset-cancel-btn" type="button" data-action="account-open-login" class="account-link-btn">Cancel</button>' +
               '</form>';
           } else {
             subBodyHTML =
@@ -35458,6 +35553,11 @@
           ? "Offline"
           : formatAccountRelativeSyncTime(accountState.lastSyncedAt, false);
         var inAccountSummary = formatAccountInYourAccountSummary();
+        // While the server requires proof, an unproven account has nothing on the server, so the row
+        // says what is actually true instead of claiming the training is in the account.
+        if (accountState.user && accountState.user.emailProven === false && providerAvailability.verificationRequired) {
+          inAccountSummary = "Confirm your email to sync";
+        }
 
         var googleIdent = null;
         var appleIdent = null;
@@ -35470,6 +35570,13 @@
         var statusLinesHTML = "";
         if (accountBannerMessage) {
           statusLinesHTML += '<div id="account-status-banner" class="account-status-banner ' + (accountBannerTone ? ('is-' + accountBannerTone) : '') + '" role="status">' + esc(accountBannerMessage) + '</div>';
+        }
+        if (accountState.user && accountState.user.emailProven === false) {
+          statusLinesHTML += providerAvailability.mailDelivery === "stub"
+            ? '<div id="account-unverified-banner" class="account-status-banner is-warn" role="status">Your email is not confirmed yet, and this version cannot send mail, so no confirmation email went out.</div>'
+            : (providerAvailability.verificationRequired
+                ? '<div id="account-unverified-banner" class="account-status-banner is-warn" role="status">Confirm your email to sync your training and to get back in if you forget your password. Check your inbox, and your spam folder.</div>'
+                : '<div id="account-unverified-banner" class="account-status-banner is-warn" role="status">Confirm your email so you can get back in if you forget your password. Check your inbox, and your spam folder.</div>');
         }
         if (accountState.heldServerMeta) {
           statusLinesHTML += '<div id="account-held-banner" class="account-status-banner is-warn" role="status">Update waiting until this session is finished.</div>';
@@ -35514,6 +35621,9 @@
                 '<button id="account-sync-now-btn" type="button" data-action="account-sync-now" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Syncing…' : 'Sync now') + '</button>' +
                 '<button id="account-signout-open-btn" type="button" data-action="account-open-signout" class="account-cta-btn glass-btn-neutral">Sign out</button>' +
               '</div>' +
+              ((accountState.user && accountState.user.emailProven === false)
+                ? '<button id="account-resend-verify-btn" type="button" data-action="account-resend-verify" class="account-pill-btn glass-btn-neutral"' + (accountBusy ? ' disabled' : '') + '>Resend confirmation email</button>'
+                : '') +
             '</div>' +
 
             '<div class="studio-card glass-panel">' +
@@ -35592,6 +35702,13 @@
         if (nPw) accountModalDraft.newPassword = nPw.value || "";
         if (dPw) accountModalDraft.deletePassword = dPw.value || "";
         if (dWd) accountModalDraft.deleteWord = dWd.value || "";
+
+        var fEm = document.getElementById("account-forgot-email");
+        var rPw = document.getElementById("account-reset-password");
+        var rCf = document.getElementById("account-reset-confirm");
+        if (fEm) accountFormDraft.email = fEm.value || "";
+        if (rPw) accountResetDraft.password = rPw.value || "";
+        if (rCf) accountResetDraft.confirm = rCf.value || "";
       }
 
       function handleAccountActionClick(act, btn) {
@@ -35607,7 +35724,9 @@
           readAccountFormInputsFromDom();
           accountAuthView = "login";
           accountFormError = "";
+          accountResetError = "";
           accountBannerMessage = "";
+          accountBannerTone = "";
           refreshAccountUiIfVisible();
           return true;
         }
@@ -35645,6 +35764,21 @@
             jsonBody: { email: em, password: pw }
           }).then(function (res) {
             accountBusy = false;
+            if (res.status === 202 && res.data && res.data.verificationRequired) {
+              accountMailContext = {
+                mode: "verify",
+                email: em,
+                delivery: res.data.delivery || "",
+                sent: Boolean(res.data.verificationSent),
+                needProof: true
+              };
+              accountAuthView = "sent";
+              accountFormError = "";
+              accountBannerMessage = "";
+              accountBannerTone = "";
+              refreshAccountUiIfVisible();
+              return;
+            }
             if (!res.ok || !res.data || !res.data.token) {
               accountFormError = (res.data && res.data.message) ? res.data.message : "Could not create your account. Try again.";
               refreshAccountUiIfVisible();
@@ -35678,6 +35812,15 @@
             jsonBody: { email: lem, password: lpw }
           }).then(function (res) {
             accountBusy = false;
+            if (res.status === 403 && res.data && res.data.error === "email_unverified") {
+              accountMailContext = { mode: "verify", email: lem, delivery: "", sent: false, needProof: true };
+              accountAuthView = "sent";
+              accountFormError = "";
+              accountBannerMessage = (res.data && res.data.message) ? res.data.message : "Confirm your email before signing in.";
+              accountBannerTone = "warn";
+              refreshAccountUiIfVisible();
+              return;
+            }
             if (!res.ok || !res.data || !res.data.token) {
               accountFormError = (res.data && res.data.message) ? res.data.message : "Email or password is wrong.";
               refreshAccountUiIfVisible();
@@ -35688,6 +35831,186 @@
           }).catch(function () {
             accountBusy = false;
             accountFormError = "Can't reach your account right now. Try again when you're online.";
+            refreshAccountUiIfVisible();
+          });
+          return true;
+        }
+
+        if (act === "account-open-forgot") {
+          readAccountFormInputsFromDom();
+          accountAuthView = "forgot";
+          accountFormError = "";
+          accountBannerMessage = "";
+          accountBannerTone = "";
+          refreshAccountUiIfVisible();
+          return true;
+        }
+
+        if (act === "account-submit-forgot") {
+          if (accountBusy) return true;
+          readAccountFormInputsFromDom();
+          var fem = String(accountFormDraft.email || "").trim().toLowerCase();
+          if (!fem || fem.indexOf("@") <= 0 || fem.indexOf("@") !== fem.lastIndexOf("@") || fem.indexOf("@") === fem.length - 1 || fem.length > 254) {
+            accountFormError = "Enter a valid email address.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          accountBusy = true;
+          accountFormError = "";
+          refreshAccountUiIfVisible();
+          accountApiFetch("/auth/reset/request", {
+            method: "POST",
+            auth: false,
+            jsonBody: { email: fem }
+          }).then(function (res) {
+            accountBusy = false;
+            if (!res.ok) {
+              accountFormError = (res.data && res.data.message) ? res.data.message : "Can't reach your account right now. Try again when you're online.";
+              refreshAccountUiIfVisible();
+              return;
+            }
+            accountMailContext = {
+              mode: "reset",
+              email: fem,
+              delivery: (res.data && res.data.delivery) || "",
+              sent: true,
+              needProof: false
+            };
+            accountAuthView = "sent";
+            accountFormError = "";
+            accountBannerMessage = "";
+            accountBannerTone = "";
+            refreshAccountUiIfVisible();
+          }).catch(function () {
+            accountBusy = false;
+            accountFormError = "Can't reach your account right now. Try again when you're online.";
+            refreshAccountUiIfVisible();
+          });
+          return true;
+        }
+
+        if (act === "account-resend-mail") {
+          if (accountBusy) return true;
+          var resendEmail = String(accountMailContext.email || "").trim().toLowerCase();
+          if (!resendEmail) return true;
+          var resendPath = accountMailContext.mode === "reset" ? "/auth/reset/request" : "/auth/verify/request";
+          accountBusy = true;
+          accountFormError = "";
+          refreshAccountUiIfVisible();
+          accountApiFetch(resendPath, {
+            method: "POST",
+            auth: false,
+            jsonBody: { email: resendEmail }
+          }).then(function (res) {
+            accountBusy = false;
+            if (!res.ok) {
+              accountFormError = (res.data && res.data.message) ? res.data.message : "Can't send that right now. Try again in a minute.";
+              refreshAccountUiIfVisible();
+              return;
+            }
+            accountMailContext.delivery = (res.data && res.data.delivery) || accountMailContext.delivery;
+            accountBannerMessage = (res.data && res.data.delivery === "stub")
+              ? "Email sending is not switched on in this version, so nothing was sent yet."
+              : "Sent again.";
+            accountBannerTone = (res.data && res.data.delivery === "stub") ? "warn" : "";
+            refreshAccountUiIfVisible();
+          }).catch(function () {
+            accountBusy = false;
+            accountFormError = "Can't send that right now. Try again in a minute.";
+            refreshAccountUiIfVisible();
+          });
+          return true;
+        }
+
+        if (act === "account-resend-verify") {
+          if (accountBusy) return true;
+          var verifyEmail = (accountState.user && accountState.user.email) ? String(accountState.user.email).trim().toLowerCase() : "";
+          if (!verifyEmail) return true;
+          accountBusy = true;
+          accountFormError = "";
+          refreshAccountUiIfVisible();
+          accountApiFetch("/auth/verify/request", {
+            method: "POST",
+            auth: false,
+            jsonBody: { email: verifyEmail }
+          }).then(function (res) {
+            accountBusy = false;
+            if (!res.ok) {
+              accountBannerMessage = (res.data && res.data.message) ? res.data.message : "Can't send that right now. Try again in a minute.";
+              accountBannerTone = "warn";
+              refreshAccountUiIfVisible();
+              return;
+            }
+            var stubDelivery = Boolean(res.data && res.data.delivery === "stub");
+            accountBannerMessage = stubDelivery
+              ? "Email sending is not switched on in this version, so nothing was sent yet."
+              : "Confirmation email sent. Check your inbox, and your spam folder.";
+            accountBannerTone = stubDelivery ? "warn" : "";
+            refreshAccountUiIfVisible();
+          }).catch(function () {
+            accountBusy = false;
+            accountBannerMessage = "Can't send that right now. Try again in a minute.";
+            accountBannerTone = "warn";
+            refreshAccountUiIfVisible();
+          });
+          return true;
+        }
+
+        if (act === "account-submit-reset") {
+          if (accountBusy) return true;
+          readAccountFormInputsFromDom();
+          var resetPw = String(accountResetDraft.password || "");
+          var resetConfirm = String(accountResetDraft.confirm || "");
+          if (!pendingResetToken) {
+            accountResetError = "That reset link has expired or has already been used. Ask for a new one.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          if (resetPw.length < 8) {
+            accountResetError = "Use at least 8 characters.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          if (resetPw.length > 200) {
+            accountResetError = "Use 200 characters or fewer.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          if (resetPw !== resetConfirm) {
+            accountResetError = "The two passwords do not match.";
+            refreshAccountUiIfVisible();
+            return true;
+          }
+          accountBusy = true;
+          accountResetError = "";
+          refreshAccountUiIfVisible();
+          accountApiFetch("/auth/reset/confirm", {
+            method: "POST",
+            auth: false,
+            jsonBody: { token: pendingResetToken, password: resetPw }
+          }).then(function (res) {
+            accountBusy = false;
+            if (!res.ok) {
+              var resetCode = res.data && res.data.error;
+              accountResetError = (res.data && res.data.message) ? res.data.message : "Could not save the new password. Try again.";
+              if (resetCode === "invalid_token") pendingResetToken = "";
+              refreshAccountUiIfVisible();
+              return;
+            }
+            var keptEmail = accountMailContext.email || accountFormDraft.email || "";
+            pendingResetToken = "";
+            accountResetDraft = { password: "", confirm: "" };
+            accountResetError = "";
+            stripAuthQueryParamsFromUrl();
+            clearLocalAccountOnFactoryReset();
+            accountAuthView = "login";
+            accountFormDraft = { email: keptEmail, password: "" };
+            accountBannerMessage = "Password changed. Sign in with your new password.";
+            accountBannerTone = "";
+            refreshAccountUiIfVisible();
+          }).catch(function () {
+            accountBusy = false;
+            accountResetError = "Can't reach your account right now. Try again when you're online.";
             refreshAccountUiIfVisible();
           });
           return true;
@@ -36227,14 +36550,56 @@
         }
         var handoffCode = "";
         var authErr = "";
+        var resetToken = "";
+        var verifiedFlag = "";
+        var verifyError = "";
         try {
           var params = new URLSearchParams(window.location.search || "");
           handoffCode = (params.get("handoff") || "").trim();
           authErr = (params.get("auth_error") || "").trim();
+          resetToken = (params.get("reset") || "").trim();
+          verifiedFlag = (params.get("verified") || "").trim();
+          verifyError = (params.get("verify_error") || "").trim();
         } catch (e) {}
 
-        if (handoffCode || authErr) {
-          stripAuthQueryParamsFromUrl();
+        if (handoffCode || authErr || verifiedFlag || verifyError) {
+          stripAuthQueryParamsFromUrl({ keepReset: Boolean(resetToken) });
+        }
+
+        if (verifiedFlag) {
+          activeTab = "settings";
+          settingsPage = "account";
+          accountBannerMessage = "Email confirmed. Thanks.";
+          accountBannerTone = "";
+          if (accountState && accountState.user) {
+            accountState.user.emailProven = true;
+            persistAccountState();
+          }
+          renderAll();
+        }
+
+        if (verifyError) {
+          activeTab = "settings";
+          settingsPage = "account";
+          accountBannerMessage = verifyError === "expired"
+            ? "That confirmation link has expired. Use Resend confirmation email below."
+            : "That confirmation link did not work. Use Resend confirmation email below.";
+          accountBannerTone = "warn";
+          renderAll();
+        }
+
+        if (resetToken) {
+          pendingResetToken = resetToken;
+          accountAuthView = "reset";
+          accountResetDraft = { password: "", confirm: "" };
+          accountResetError = "";
+          accountFormError = "";
+          accountBannerMessage = "";
+          accountBannerTone = "";
+          activeTab = "settings";
+          settingsPage = "account";
+          renderAll();
+          return;
         }
 
         if (authErr) {

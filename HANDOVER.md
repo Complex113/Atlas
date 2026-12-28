@@ -217,6 +217,12 @@ What it should do:
 - **A completed reset signs out every existing session on every device.** If someone's account was being used by somebody else, resetting the password must end that, everywhere, immediately. They then sign in again with the new password and their training is exactly where it was.
 - Google-only accounts are handled honestly: if the address has no password, the screen still says to check the inbox, and the message that arrives explains that they sign in with Google and can set a password from inside the app if they want one.
 
+**Done in 1.13.0, by hand.** The verification mail and the reset mail both leave through the same sender, `atlasfitcoach@gmail.com`, and the transport is one Cloudflare secret: `BREVO_API_KEY` present means real mail through Brevo, absent means a stub that reports success and sends nothing, so the whole flow was built and tested before Brevo approved the account. The app says which of the two it is rather than implying a mail is coming.
+
+What exists now: `/auth/verify/request` and `/auth/reset/request` answer the same sentence and the same status whether or not the address has an account; `GET /auth/verify/confirm` spends its token once, marks `users.email_proven` and redirects to `/?verified=1`; `/auth/reset/confirm` checks the new password before it spends the link, then revokes every session for the account. Reset links are 30 minutes, verification links 24 hours, both single use, and only the SHA-256 of each is stored (`email_tokens`, migration `0003`). A Google-only account gets a mail that explains it signs in with Google and how to set a password in the app, not a reset link. The sign-in screen carries *Forgot password?*, the sent screen carries the spam-folder warning, and an unconfirmed account shows a banner with a resend control.
+
+Not done in this pass, deliberately: the invisible bot check at sign-up (Turnstile) is still absent, and nothing yet deletes an account that is never confirmed. Both belong to the same section above and are still open.
+
 ## For the same pass: workout history and statistics belong under Performance intelligence
 
 The history and statistics live too far down in Settings — his words were that he found it "way under there". Move them under **Performance intelligence**, where someone looking at how they are progressing will actually go, and leave a way to reach them from Settings that does not duplicate the whole thing.

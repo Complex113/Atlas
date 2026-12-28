@@ -1,4 +1,4 @@
-# Atlas Coach, Accounts & Sync Worker (`v1.12.0`)
+# Atlas Coach, Accounts & Sync Worker (`v1.13.0`)
 
 Single-file ES module Cloudflare Worker (`worker/worker.js`, zero external dependencies, no build step) powering Atlas Coach, verified exercise illustrations, photo identification, optional Atlas Accounts, Cloudflare D1 training sync, and client error telemetry.
 
@@ -15,6 +15,12 @@ Single-file ES module Cloudflare Worker (`worker/worker.js`, zero external depen
 - `POST /auth/login` — Verifies email/password in constant time (running a request-scoped dummy 100k PBKDF2 derivation when the user or password hash is absent), automatically re-hashes `< 100,000` iteration hashes on success, and returns `200 { token, expiresAt, user }`. Rate-limited to `10` failed attempts per email/hr and `30` per IP/hr (`429 rate_limited`).
 - `POST /auth/logout` — Revokes the presented `Bearer` token (`204`).
 - `POST /auth/password` — Sets or changes the account password and revokes all other sessions for that user (`204`).
+- `POST /auth/verify/request` — `{ email }` sends a confirmation link to that address when it belongs to an account whose address is not yet proven. Always answers `200 { ok: true, delivery, message }` with the same sentence and the same status whether or not the address exists. Rate-limited to 3 per address per hour and 10 per IP per hour; the per-address limit answers normally rather than disclosing anything.
+- `GET /auth/verify/confirm?token=` — Opened from the mail client, so it is handled ahead of the browser-origin guard. Spends the token once, sets `users.email_proven = 1`, then `303` redirects to `${APP_ORIGIN}/?verified=1` (or `?verify_error=expired` / `?verify_error=server`). Tokens live 24 hours.
+- `POST /auth/reset/request` — `{ email }` sends a password-reset link to that address when it belongs to an account. Same generic `200` as above, same throttle buckets.
+- `POST /auth/reset/confirm` — `{ token, password }` validates the password before spending the token, sets the new hash, marks the address proven, and revokes **every** session for the user (`200 { ok: true }`), or `400 invalid_token` when the link is spent or expired. Tokens live 30 minutes.
+- `POST /auth/signup` (1.13.0) — also sends the confirmation mail and reports `verificationSent` and `delivery` (`"brevo"` or `"stub"`). With `REQUIRE_VERIFIED_EMAIL` on it answers `202 { verificationRequired: true }` and issues no session; with it off (the default) the account is signed in as before.
+- `POST /auth/login` (1.13.0) — with `REQUIRE_VERIFIED_EMAIL` on, an unproven address is refused with `403 email_unverified` **after** the password check, so a wrong password still only ever says `401 bad_credentials`.
 - `POST /auth/start` — Generates a 10-minute `oauth_states` row with PKCE `S256` (`code_verifier` + `code_challenge`) and returns `200 { url }` for Google or Apple OAuth (`mode: "signin"` or `"link"`).
 - `GET /auth/google/callback` — Exchanges Google's code + PKCE `code_verifier`, verifies the ID token claims, resolves/links the user account, stores a 60-second single-use `handoff_codes` row, and responds `303 See Other` to `${returnOrigin}/?handoff=<code>`.
 - `POST /auth/apple/callback` — Handles Apple's `response_mode=form_post`, signs an ES256 client-secret JWT with `APPLE_PRIVATE_KEY`, exchanges the code at `https://appleid.apple.com/auth/token`, verifies the RS256 `id_token` signature against Apple's JWKS (`https://appleid.apple.com/auth/keys`), resolves/links the user account, and responds `303 See Other` to `${returnOrigin}/?handoff=<code>`.
@@ -40,7 +46,11 @@ wrangler d1 migrations apply <d1-database-name> --remote
 
 | Binding / Secret | Kind | Required | Purpose |
 | --- | --- | --- | --- |
-| `DB` | D1 database | Yes | Accounts, identities, sessions, snapshots, OAuth states, handoff codes, and hashed auth rate-limit buckets. |
+| `DB` | D1 database | Yes | Accounts, identities, sessions, snapshots, OAuth states, handoff codes, hashed auth rate-limit buckets, and email verification / password-reset tokens (hashes only). |
+| `BREVO_API_KEY` | Secret | For real mail | Brevo API key. Present = transactional mail goes out through `api.brevo.com`; absent = the stub sender, which reports success and sends nothing. This one secret switches delivery on. |
+| `MAIL_FROM` | Plain text | Optional | Sender address, default `atlasfitcoach@gmail.com`. The From name is always `Atlas`. |
+| `APP_ORIGIN` | Plain text | Optional | Origin used in password-reset links, default `https://atlasfit.pages.dev`. |
+| `REQUIRE_VERIFIED_EMAIL` | Plain text | Optional | `1` / `true` refuses to sign in an account whose address is unproven, and makes signup answer `202` without a session. Absent or `0` keeps the 1.12.x behaviour. Leave it off until `BREVO_API_KEY` is live. |
 | `GEMINI_API_KEY` | Secret | Yes | Gemini API key for Atlas Coach and photo identification. |
 | `ERRORS` | KV namespace | Yes | Scrubbed 30-day crash telemetry and per-install daily coach caps. |
 | `ERRORS_READ_KEY` / `ERRORS_READ_TOKEN` | Secret / plain text | Yes | Key checked on `GET /errors`. |
