@@ -1152,6 +1152,27 @@
       flex-direction:column;
       gap:0;
     }
+    /* The card's glass is painted once at the size it reaches when open, then clipped by the card.
+       Growing the card therefore never re-rasters the 28px backdrop blur frame by frame: the drop
+       costs a layout pass and a clip change, not a fresh blurred surface every frame. */
+    .warmup-box.glass-panel {
+      overflow:hidden;
+      isolation:isolate;
+      -webkit-backdrop-filter:none;
+      backdrop-filter:none;
+    }
+    .warmup-box.glass-panel::before {
+      content:"";
+      position:absolute;
+      left:0; right:0; top:0;
+      height: var(--wu-glass-h, 100%);
+      border-radius:inherit;
+      pointer-events:none;
+      z-index:-1;
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    }
+    .warmup-box > * { position:relative; z-index:1; }
     .warmup-box-head {
       display:flex; align-items:center; gap:9px;
       width:100%; min-height:44px; padding:0;
@@ -28645,6 +28666,7 @@
               // and the card closes from the cap instead of from where it is.
               var fromH = wuBody.getBoundingClientRect().height;
               var toH = 0;
+              var glassH = 0;
               wuBody.style.transition = "none";
               wuBody.style.maxHeight = fromH + "px";
               void wuBody.offsetHeight;
@@ -28653,9 +28675,15 @@
                 // short of the real card.
                 wuBody.style.maxHeight = "none";
                 toH = Math.ceil(wuBody.getBoundingClientRect().height);
+                glassH = Math.ceil(wuBox.getBoundingClientRect().height);
                 wuBody.style.maxHeight = fromH + "px";
                 void wuBody.offsetHeight;
+              } else {
+                glassH = Math.ceil(wuBox.getBoundingClientRect().height);
               }
+              // Pin the glass surface to the open size before the first frame moves, so the blur is
+              // rasterised once for the whole drop instead of once per frame.
+              if (glassH) wuBox.style.setProperty("--wu-glass-h", glassH + "px");
               wuBody.style.transition = "";
               wuBody.style.maxHeight = toH + "px";
               // One listener at a time: a second tap mid-flight must not leave the previous open's
