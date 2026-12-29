@@ -15,6 +15,7 @@ binding = "ERRORS"
 id = "2b784896c1a9458ebe26f227c6774193"
 
 [vars]
+APP_ORIGIN = "https://atlasfit.pages.dev"
 ERRORS_READ_KEY = "L0HmUrrjxcqzWHPHLzkW5JMkhz6r9MEb60KmRVYfJbA"
 REQUIRE_VERIFIED_EMAIL = "1"
 VERIFY_EXISTING_ACCOUNTS = "1"
