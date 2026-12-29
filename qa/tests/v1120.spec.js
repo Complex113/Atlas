@@ -15,7 +15,7 @@
 // [143] Offline queue & 1.9 MB size limit: offline failures keep training safe locally, show 5-failure notice, and recover cleanly when back online; >1.9 MB snapshot shows too-big notice without retry loop.
 // [144] Rate limits & hashed throttle keys: 5/hr signup IP limit and 10/hr failed-login email limit return 429 verbatim message, and auth_throttle stores SHA-256 hex hashes only.
 // [145] Security & storage boundaries: D1 stores SHA-256 token_hash only, .JSON exports contain zero account tokens, restoring .JSON while signed in asks before overwriting server, and disallowed Origins get no CORS header.
-// [146] Layout, touch targets, input font sizes & privacy.html: 390/375/320px viewports have zero horizontal overflow, >=44x44px tap targets, >=16px inputs, and /privacy.html contains verbatim privacy note linked from Your data and home footer.
+// [146] Layout, touch targets, input font sizes & /privacy: 390/375/320px viewports have zero horizontal overflow, >=44x44px tap targets, >=16px inputs, and /privacy contains verbatim privacy note linked from Your data and home footer.
 // [147] Addendum A (mismatch): onboarding Lose fat -> 4 days -> step 5 Change -> choosing 6-day or 3-day programme asks before changing weeklyGoal; Keep 4 days preserves 4 days, confirming adopts new day count.
 // [148] Addendum A (match): onboarding Lose fat -> 4 days -> step 5 Change -> choosing a 4-day programme (PHUL) applies immediately and closes onboarding without extra prompt.
 
@@ -917,7 +917,7 @@ test('[145] session tokens are SHA-256 hashed in D1, .JSON backups never expose 
   await db.close();
 });
 
-test('[146] account surfaces meet 44x44px tap targets, >=16px inputs, and zero horizontal overflow at 390/375/320px, and /privacy.html renders the verbatim privacy note linked from Your data and footer', async ({ browser }, info) => {
+test('[146] account surfaces meet 44x44px tap targets, >=16px inputs, and zero horizontal overflow at 390/375/320px, and /privacy renders the verbatim privacy note linked from Your data and footer', async ({ browser }, info) => {
   cover(info, ['page:settings:account']);
   const db = await createInMemoryD1();
   const env = { DB: db, GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsec' };
@@ -930,9 +930,9 @@ test('[146] account surfaces meet 44x44px tap targets, >=16px inputs, and zero h
 
     // Home footer carries the Privacy link. The container is a class, and the app renders an
     // absolute same-origin href, so match the link and resolve the path rather than a root-relative href.
-    const homePrivacy = page.locator('.home-privacy-foot a[href$="/privacy.html"]');
+    const homePrivacy = page.locator('.home-privacy-foot a[href$="/privacy"]');
     await expect(homePrivacy).toBeVisible();
-    expect(new URL(await homePrivacy.getAttribute('href'), BASE_URL).pathname).toBe('/privacy.html');
+    expect(new URL(await homePrivacy.getAttribute('href'), BASE_URL).pathname).toBe('/privacy');
 
     await settingsPage(page, 'account');
     await page.waitForTimeout(200);
@@ -975,16 +975,16 @@ test('[146] account surfaces meet 44x44px tap targets, >=16px inputs, and zero h
 
     const settingsTxt = await page.locator('#view-settings').innerText();
     expect(settingsTxt).toContain(PANEL_PRIVACY_NOTE);
-    const settingsPrivacy = page.locator('#view-settings a[href$="/privacy.html"]');
+    const settingsPrivacy = page.locator('#view-settings a[href$="/privacy"]');
     await expect(settingsPrivacy).toBeVisible();
-    expect(new URL(await settingsPrivacy.getAttribute('href'), BASE_URL).pathname).toBe('/privacy.html');
+    expect(new URL(await settingsPrivacy.getAttribute('href'), BASE_URL).pathname).toBe('/privacy');
 
     await page.click('#account-delete-open-btn');
     await page.waitForTimeout(180);
     await checkSurface('delete-modal');
 
     if (w === 390) {
-      await page.goto(`${BASE_URL}/privacy.html`, { waitUntil: 'load' });
+      await page.goto(`${BASE_URL}/privacy`, { waitUntil: 'load' });
       expect(await page.locator('body').innerText()).toContain(PRIVACY_NOTE);
     }
     await ctx.close();

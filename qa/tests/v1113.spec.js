@@ -72,7 +72,21 @@ test('[91] tapping over Start or the workout cycle trigger while #welcome-splash
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
-  await page.waitForTimeout(3650);
+  // Wait for the fade itself rather than for a fixed millisecond: the splash is dismissed the moment
+  // boot finishes, so on a fast run it can already be gone at 3650ms, and then a tap reaching the app
+  // underneath is correct behaviour, not a leak. Poll until it is visibly fading but still covering.
+  await page.waitForFunction(() => {
+    const sp = document.getElementById('welcome-splash');
+    if (!sp) return false;
+    const cs = getComputedStyle(sp);
+    const o = Number(cs.opacity);
+    return cs.display !== 'none' && o > 0.05 && o < 0.95;
+  }, null, { timeout: 5000, polling: 16 });
+  const covered = await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return el ? (el.id || el.className) : null;
+  }, trigPt);
+  expect(covered).toBe('welcome-splash');
   await page.mouse.click(trigPt.x, trigPt.y);
   await page.waitForTimeout(240);
   expect(await page.locator('#sheet-workout').getAttribute('aria-hidden')).toBe('true');

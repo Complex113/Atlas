@@ -7,7 +7,12 @@ import { test, expect } from '@playwright/test';
 import {
   APP_STATE_KEY, boot, blur, reloadAndClearSplash, toolsPage, typeInto, cover,
 } from './helpers/atlas.js';
-import localWorker from '../../worker/worker.js';
+import localWorkerModule from '../../worker/worker.js';
+// worker/worker.js sits outside qa/, where no package.json marks it as a module, so the default
+// export can arrive as the module namespace instead of the object with fetch on it.
+const localWorker = (localWorkerModule && typeof localWorkerModule.fetch === 'function')
+  ? localWorkerModule
+  : (localWorkerModule && localWorkerModule.default) || localWorkerModule;
 
 // Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
 const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
