@@ -1897,6 +1897,26 @@
       gap:10px;
       text-align: left;
     }
+    /* Home nav rows carry a Settings-style leading icon tile; taller row, same tile geometry. */
+    #cardio-home-nav-card .cardio-nav-row {
+      height: auto;
+      min-height: 60px;
+      gap: 12px;
+    }
+
+    /* Narrow phones: let the title and the subtitle take a second line instead of ellipsising. */
+    @media (max-width: 379px) {
+      #cardio-home-nav-card .cardio-nav-row {
+        align-items: center;
+      }
+      #cardio-home-nav-card .cardio-nav-row > div > .truncate {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+        line-height: 1.3;
+      }
+    }
     .cardio-sub-topbar {
       display: flex;
       align-items: center;
@@ -5092,6 +5112,106 @@
     .tabbar [data-action="switch-tab"]{transition:transform 200ms cubic-bezier(.34,1.5,.5,1),color 200ms ease}
     .tabbar [data-action="switch-tab"]:active{transform:scale(.92)}
     #hdr-live-timer{transition:color 300ms ease}
+
+/* ===== Bottom bar: docked, option 07 (soft accent glow behind the active icon) ===== */
+    #bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: none;
+      margin: 0;
+      height: calc(66px + env(safe-area-inset-bottom, 0px) + 1px);
+      padding: 0 10px;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      border: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 0;
+      background: linear-gradient(180deg, rgba(11, 18, 33, 0.92) 0%, rgba(5, 9, 18, 0.97) 100%);
+      box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.55);
+      -webkit-backdrop-filter: blur(24px) saturate(200%);
+      backdrop-filter: blur(24px) saturate(200%);
+      display: grid;
+      grid-template-columns: repeat(var(--nav-cols, 5), minmax(0, 1fr));
+      align-items: center;
+      z-index: 68;
+    }
+    @media (max-width: 379px) {
+      #bottom-bar { padding-left: 6px; padding-right: 6px; }
+    }
+    /* No pill, no lens, no accent line. */
+    #bottom-bar-lens { display: none !important; }
+
+    #bottom-bar .nav-tab-btn {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      min-width: 44px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 0 0 2px;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1;
+      opacity: 1;
+      transition: color 0.18s ease;
+    }
+    #bottom-bar .nav-tab-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: #cbd5e1;
+      stroke: none;
+      filter: none;
+      position: relative;
+      z-index: 2;
+      transition: fill 0.18s ease;
+    }
+    #bottom-bar .nav-tab-btn span {
+      position: relative;
+      z-index: 2;
+    }
+    #bottom-bar .nav-tab-btn.is-active {
+      color: #ffffff;
+      font-weight: 800;
+    }
+    #bottom-bar .nav-tab-btn.is-active svg {
+      fill: var(--accent-hex);
+      stroke: none;
+      filter: none;
+    }
+    /* The glow: a soft accent disc behind the active icon, no blur, gradient stops only. */
+    #bottom-bar .nav-tab-btn.is-active::before {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      width: 60px;
+      height: 50px;
+      left: 50%;
+      top: 1px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle 24px at 50% 50%,
+        rgba(var(--accent-rgb), 0.30) 0%,
+        rgba(var(--accent-rgb), 0.10) 58%,
+        rgba(var(--accent-rgb), 0) 100%);
+    }
+    /* The bar is docked now, so content and the rest dock clear its full height. */
+    #app-shell {
+      padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px) + 12px);
+    }
+    #rest-dock {
+      bottom: calc(66px + env(safe-area-inset-bottom, 0px) + 10px);
+    }
   </style>
   <script>
     /* First run: keep the app shell out of the very first paint. Onboarding decides what the
@@ -5321,25 +5441,25 @@
 
   <!-- Floating Liquid Glass Bottom Bar: Train | Cardio | Atlas | Tools | Settings -->
   <nav id="bottom-bar" class="popover-glass" aria-label="Primary Navigation">
-    <div id="bottom-bar-lens" style="--tab-idx:0;"></div>
+    <div id="bottom-bar-lens" aria-hidden="true"></div>
     <button type="button" data-action="switch-tab" data-tab="train" class="nav-tab-btn is-active" aria-label="Train">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3 9v6"/><path d="M21 9v6"/><path d="M6.5 12h11"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-train" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><path d="M10.1 7.6v8.8M13.9 7.6v8.8" fill="none" stroke="#000" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></mask><g mask="url(#atlas-knock-train)"><rect x="1.9" y="9.2" width="2.8" height="5.6" rx="1.2"/><rect x="5.4" y="6.4" width="3.4" height="11.2" rx="1.5"/><rect x="15.2" y="6.4" width="3.4" height="11.2" rx="1.5"/><rect x="19.3" y="9.2" width="2.8" height="5.6" rx="1.2"/><rect x="6.4" y="10.9" width="11.2" height="2.2" rx="1.1"/></g></svg>
       <span>Train</span>
     </button>
     <button type="button" data-action="switch-tab" data-tab="cardio" class="nav-tab-btn" aria-label="Cardio">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.6C21 11 21.5 8.3 19.8 6.4a4.8 4.8 0 0 0-6.9.2L12 7.6l-.9-1a4.8 4.8 0 0 0-6.9-.2C2.5 8.3 3 11 4.5 12.6L12 20.2l7.5-7.6z"/><path d="M7.5 12.5h2l1.2-2.4 2 4.6 1.3-2.2h2.5"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-cardio" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><path d="M6.4 12.4h2.3l1.2-2.6 2 5 1.3-2.4h2.4" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></mask><g mask="url(#atlas-knock-cardio)"><path d="M12 20.9c-.6-.4-8.9-5.9-8.9-11.6 0-3.1 2.4-5.6 5.4-5.6 1.6 0 2.9.8 3.5 2 .6-1.2 1.9-2 3.5-2 3 0 5.4 2.5 5.4 5.6 0 5.7-8.3 11.2-8.9 11.6z"/></g></svg>
       <span>Cardio</span>
     </button>
     <button id="nav-coach-btn" type="button" data-action="coach-open" class="nav-tab-btn" aria-label="Atlas">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.2L19.5 10.5l-5.3 2.2L12 18l-2.2-5.3L4.5 10.5l5.3-2.3L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-atlas" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><path d="M12 7.4c.5 3.1 1.1 3.7 4.2 4.2-3.1.5-3.7 1.1-4.2 4.2-.5-3.1-1.1-3.7-4.2-4.2 3.1-.5 3.7-1.1 4.2-4.2z" fill="#000"/></mask><g mask="url(#atlas-knock-atlas)"><path d="M12 3.6c.85 6.1 1.9 7.15 8 8-6.1.85-7.15 1.9-8 8-.85-6.1-1.9-7.15-8-8 6.1-.85 7.15-1.9 8-8z"/><path d="M18.4 14.4c.35 2.5.75 2.9 3.25 3.25-2.5.35-2.9.75-3.25 3.25-.35-2.5-.75-2.9-3.25-3.25 2.5-.35 2.9-.75 3.25-3.25z"/></g></svg>
       <span>Atlas</span>
     </button>
     <button type="button" data-action="switch-tab" data-tab="tools" class="nav-tab-btn" aria-label="Tools">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-tools" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><circle cx="12" cy="12" r="3.9" fill="none" stroke="#000" stroke-width="1.6"/></mask><g mask="url(#atlas-knock-tools)"><path d="M12 3.1 19.7 7.6 19.7 16.4 12 20.9 4.3 16.4 4.3 7.6z"/></g></svg>
       <span>Tools</span>
     </button>
     <button type="button" data-action="switch-tab" data-tab="settings" class="nav-tab-btn" aria-label="Settings">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-settings" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="#000" stroke-width="1.6"/><path d="M12 6.6v-2M12 19.4v-2" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></mask><g mask="url(#atlas-knock-settings)"><path fill-rule="evenodd" d="M12 4.4a7.6 7.6 0 1 0 0 15.2 7.6 7.6 0 0 0 0-15.2zM12 9.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8z"/><rect x="10.9" y="1.9" width="2.2" height="3.1" rx="1.05"/><rect x="10.9" y="19" width="2.2" height="3.1" rx="1.05"/><rect x="1.9" y="10.9" width="3.1" height="2.2" rx="1.05"/><rect x="19" y="10.9" width="3.1" height="2.2" rx="1.05"/><rect x="10.9" y="1.9" width="2.2" height="3.1" rx="1.05" transform="rotate(45 12 12)"/><rect x="10.9" y="19" width="2.2" height="3.1" rx="1.05" transform="rotate(45 12 12)"/><rect x="1.9" y="10.9" width="3.1" height="2.2" rx="1.05" transform="rotate(45 12 12)"/><rect x="19" y="10.9" width="3.1" height="2.2" rx="1.05" transform="rotate(45 12 12)"/></g></svg>
       <span>Settings</span>
     </button>
   </nav>
@@ -15246,59 +15366,81 @@
       // phone is locked; the metrics refresh whenever the app is on screen.
       // ---------------------------------------------------------------------
       var cardioActivityActive = false;
+      var cardioActivityIdleTold = false;
       var cardioActivityLastPushMs = 0;
       var CARDIO_ACTIVITY_MIN_GAP_MS = 5000;
 
-      function cardioActivityMetrics() {
+      function cardioActivityMetrics(draft) {
         var out = { kcal: "", distance: "", heartRate: "", detail: "" };
-        if (!cardioDraft) return out;
-        var kcalVal = (cardioDraft.kcalStr !== undefined && cardioDraft.kcalStr !== null) ? String(cardioDraft.kcalStr).trim() : "";
-        if (!kcalVal && cardioDraft.kcalEstimate !== null && cardioDraft.kcalEstimate !== undefined) {
-          kcalVal = String(Math.round(Number(cardioDraft.kcalEstimate) || 0));
+        if (!draft) return out;
+        var kcalVal = (draft.kcalStr !== undefined && draft.kcalStr !== null) ? String(draft.kcalStr).trim() : "";
+        if (!kcalVal && draft.kcalEstimate !== null && draft.kcalEstimate !== undefined) {
+          kcalVal = String(Math.round(Number(draft.kcalEstimate) || 0));
         }
         if (kcalVal && parseFloat(kcalVal) > 0) out.kcal = kcalVal + " kcal";
-        var distVal = (cardioDraft.distanceStr !== undefined && cardioDraft.distanceStr !== null) ? String(cardioDraft.distanceStr).trim() : "";
+        var distVal = (draft.distanceStr !== undefined && draft.distanceStr !== null) ? String(draft.distanceStr).trim() : "";
         if (distVal && parseFloat(distVal) > 0) out.distance = distVal + " " + distanceUnitLabel();
-        var hrVal = (cardioDraft.avgHrStr !== undefined && cardioDraft.avgHrStr !== null) ? String(cardioDraft.avgHrStr).trim() : "";
+        var hrVal = (draft.avgHrStr !== undefined && draft.avgHrStr !== null) ? String(draft.avgHrStr).trim() : "";
         if (hrVal && parseFloat(hrVal) > 0) out.heartRate = hrVal + " bpm";
         if (!out.kcal && !out.distance && !out.heartRate) out.detail = "Cardio session";
         return out;
       }
 
+      // The session the activity follows: the draft in the open sheet, or the one
+      // still running behind a closed sheet (the resume banner). Nothing else.
+      function cardioLiveSession() {
+        if (cardioDraft && !cardioDraft.isEdit) return cardioDraft.timerRunning ? cardioDraft : null;
+        if (!cardioDraft && pendingSavedCardioDraft && pendingSavedCardioDraft.running) {
+          var restored = hydrateCardioDraftFromSaved(pendingSavedCardioDraft);
+          if (restored && restored.timerRunning) return restored;
+        }
+        return null;
+      }
+
+      function buildCardioActivityPayload(draft, nowMs) {
+        var entry = resolveDraftCatalogueEntry(draft);
+        var tier = (entry && entry.tiers) ? (entry.tiers[draft.tierIndex] || entry.tiers[0]) : null;
+        var startedAtMs = (Number(draft.timerStartedAtMs) || nowMs) - Math.round((Number(draft.timerBaseSec) || 0) * 1000);
+        var metrics = cardioActivityMetrics(draft);
+        var visuals = resolveRestThemeVisuals();
+        return {
+          activity: entry ? entry.name : "Cardio",
+          tier: tier ? String(tier.label || "") : "",
+          startedAt: startedAtMs,
+          kcal: metrics.kcal,
+          distance: metrics.distance,
+          heartRate: metrics.heartRate,
+          detail: metrics.detail,
+          iconId: visuals.iconId,
+          accentHex: visuals.accentHex
+        };
+      }
+
+      // 1.15.1 - the activity follows the session, not the last thing the sheet
+      // happened to send. Pausing, discarding or saving ends it, and a launch that
+      // finds no running session clears whatever the last one left behind.
       function syncCardioLiveActivity(force) {
         try {
           var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasCardio;
           if (!bridge) return;
-          var running = Boolean(cardioDraft && !cardioDraft.isEdit && cardioDraft.timerRunning);
-          if (!running) {
-            if (cardioActivityActive) {
+          var live = cardioLiveSession();
+          if (!live) {
+            if (cardioActivityActive || !cardioActivityIdleTold) {
               cardioActivityActive = false;
+              cardioActivityIdleTold = true;
               bridge.postMessage({ action: "end" });
             }
             return;
           }
           var nowMs = Date.now();
           if (!force && cardioActivityActive && (nowMs - cardioActivityLastPushMs) < CARDIO_ACTIVITY_MIN_GAP_MS) return;
-          var entry = resolveDraftCatalogueEntry(cardioDraft);
-          var tier = (entry && entry.tiers) ? (entry.tiers[cardioDraft.tierIndex] || entry.tiers[0]) : null;
-          var startedAtMs = (Number(cardioDraft.timerStartedAtMs) || nowMs) - Math.round((Number(cardioDraft.timerBaseSec) || 0) * 1000);
-          var metrics = cardioActivityMetrics();
-          var visuals = resolveRestThemeVisuals();
+          var payload = buildCardioActivityPayload(live, nowMs);
           var wasActive = cardioActivityActive;
           cardioActivityActive = true;
+          cardioActivityIdleTold = false;
           cardioActivityLastPushMs = nowMs;
-          bridge.postMessage({
-            action: wasActive ? "update" : "start",
-            activity: entry ? entry.name : "Cardio",
-            tier: tier ? String(tier.label || "") : "",
-            startedAt: startedAtMs,
-            kcal: metrics.kcal,
-            distance: metrics.distance,
-            heartRate: metrics.heartRate,
-            detail: metrics.detail,
-            iconId: visuals.iconId,
-            accentHex: visuals.accentHex
-          });
+          payload.action = wasActive ? "update" : "start";
+          bridge.postMessage(payload);
         } catch (e) {}
       }
 
@@ -17237,15 +17379,11 @@
         var colCount = Math.max(1, visibleList.length);
         if (bar) bar.style.setProperty("--nav-cols", String(colCount));
 
-        var activeIdx = 0;
         for (var vi = 0; vi < visibleList.length; vi++) {
           var item = visibleList[vi];
           var isAct = (coachOpen && showAtlas) ? item.isCoach : (!item.isCoach && item.tab === activeTab);
           item.btn.classList.toggle("is-active", isAct);
-          if (isAct) activeIdx = vi;
         }
-        var lens = document.getElementById("bottom-bar-lens");
-        if (lens) lens.style.setProperty("--tab-idx", String(activeIdx));
 
         ["train", "cardio", "tools", "settings"].forEach(function (v) {
           var sec = document.getElementById("view-" + v);
@@ -19042,20 +19180,29 @@
 
             '<div class="studio-card glass-panel cardio-nav-card" id="cardio-home-nav-card">' +
               '<button type="button" id="cardio-photo-id-row" data-action="photo-id-open" data-photo-target="cardio" class="cardio-nav-row vibrancy-tile">' +
+                '<span class="settings-menu-icon" aria-hidden="true">' +
+                  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' +
+                '</span>' +
                 '<div style="min-width:0;flex:1;">' +
                   '<div style="font-size:13.5px;font-weight:800;color:#ffffff;" class="truncate">Identify from a photo</div>' +
-                  '<div style="font-size:11px;color:#94a3b8;margin-top:1px;" class="truncate">Point the camera at the machine, pick the activity</div>' +
+                  '<div style="font-size:11px;color:#94a3b8;margin-top:1px;" class="truncate">Point the camera at the machine</div>' +
                 '</div>' +
                 '<svg class="settings-menu-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
               '</button>' +
               '<button type="button" id="cardio-open-catalogue-row" data-action="cardio-nav" data-sub="catalogue" class="cardio-nav-row vibrancy-tile">' +
+                '<span class="settings-menu-icon" aria-hidden="true">' +
+                  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>' +
+                '</span>' +
                 '<div style="min-width:0;flex:1;">' +
                   '<div style="font-size:13.5px;font-weight:800;color:#ffffff;" class="truncate">Browse all ' + allEntries.length + ' activities</div>' +
-                  '<div style="font-size:11px;color:#94a3b8;margin-top:1px;" class="truncate">8 Compendium families • Search &amp; custom machines</div>' +
+                  '<div style="font-size:11px;color:#94a3b8;margin-top:1px;" class="truncate">8 families • Search &amp; custom machines</div>' +
                 '</div>' +
                 '<svg class="settings-menu-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
               '</button>' +
               '<button type="button" id="cardio-history-open-row" data-action="cardio-nav" data-sub="history" class="cardio-nav-row vibrancy-tile">' +
+                '<span class="settings-menu-icon" aria-hidden="true">' +
+                  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>' +
+                '</span>' +
                 '<div style="min-width:0;flex:1;">' +
                   '<div style="font-size:13.5px;font-weight:800;color:#ffffff;" class="truncate">Progress &amp; history</div>' +
                   '<div class="truncate tabular" id="cardio-history-row-sub" style="font-size:11px;color:#94a3b8;margin-top:1px;">' + esc(oneLineProgressSub) + '</div>' +
@@ -19093,7 +19240,6 @@
       }
 
       function stopCardioDraftTimer() {
-        syncCardioLiveActivity(true);
         if (cardioTimerInterval) {
           clearInterval(cardioTimerInterval);
           cardioTimerInterval = null;
@@ -19106,6 +19252,7 @@
           cardioDraft.minStr = String(Math.floor(elapsed / 60));
           cardioDraft.secStr = String(elapsed % 60);
         }
+        syncCardioLiveActivity(true);
       }
 
       function getCardioDraftElapsedSec(draft) {
@@ -22281,6 +22428,7 @@
         if (activeTab === "settings") renderSettingsView();
         syncCardioResumeBannerClock();
         renderRestDock();
+        syncCardioLiveActivity(false);
         if (typeof renderCoachHeaderSub === "function") renderCoachHeaderSub();
         bindCloseButtonsIn(document);
       }
@@ -26605,6 +26753,7 @@
         if (act === "confirm-discard-saved-cardio-draft") {
           cardioResumeDiscardArmed = false;
           clearPersistedCardioDraft();
+          syncCardioLiveActivity(true);
           closeModal();
           triggerHaptic("light");
           renderCardioView();
