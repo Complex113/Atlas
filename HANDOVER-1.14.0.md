@@ -64,7 +64,7 @@ Settings → **Appearance & App Icon** → **Design** → **Unified**. Switch ba
 
 `index.html` meta, `worker/worker.js` `version`, `android/app/build.gradle` (`versionName` 1.14.0 / `versionCode` 84), `.github/workflows/android.yml`, `.github/workflows/ios.yml` (`APP_VERSION` 1.14.0 / `BUILD_NUMBER` 92 / `EXPECTED` recomputed), `widget/Info.plist`, `README.md`.
 
-`index.html` is `2,043,013` bytes, SHA-256 `bd5e98f46e7204c2cacc505aace737244079c540128b5571993482594b6c9d6c`.
+`index.html` is the final file on branch `feat/unified-appearance`; its SHA-256 after the 320 px rest-pill fix is `98e4a79d88a20c6b0017d27acbc0a6cee76ab49413191830b71e2ca7c61a4722`. The `EXPECTED` pin in `.github/workflows/ios.yml` was computed before that fix and must be refreshed before a build.
 
 ## 8. Screens checked in both appearances
 
