@@ -5113,32 +5113,7 @@
     .tabbar [data-action="switch-tab"]:active{transform:scale(.92)}
     #hdr-live-timer{transition:color 300ms ease}
 
-/* ===== Bottom bar: docked, option 07 (soft accent glow behind the active icon) ===== */
-    #bottom-bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      max-width: none;
-      margin: 0;
-      height: calc(66px + env(safe-area-inset-bottom, 0px) + 1px);
-      padding: 0 10px;
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      border: 0;
-      border-top: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 0;
-      background: linear-gradient(180deg, rgba(11, 18, 33, 0.92) 0%, rgba(5, 9, 18, 0.97) 100%);
-      box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.55);
-      -webkit-backdrop-filter: blur(24px) saturate(200%);
-      backdrop-filter: blur(24px) saturate(200%);
-      display: grid;
-      grid-template-columns: repeat(var(--nav-cols, 5), minmax(0, 1fr));
-      align-items: center;
-      z-index: 68;
-    }
-    @media (max-width: 379px) {
-      #bottom-bar { padding-left: 6px; padding-right: 6px; }
-    }
+/* ===== Bottom bar: floating pill (1.15.0 geometry) + option 07 glow ===== */
     /* No pill, no lens, no accent line. */
     #bottom-bar-lens { display: none !important; }
 
@@ -5148,9 +5123,8 @@
       height: 100%;
       min-width: 44px;
       min-height: 44px;
-      border: 0;
-      border-radius: 0;
       background: none;
+      border: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -5188,12 +5162,13 @@
       stroke: none;
       filter: none;
     }
-    /* The glow: a soft accent disc behind the active icon, no blur, gradient stops only. */
+    /* The glow: a soft accent disc behind the active icon, no blur, gradient stops only.
+       Width is capped so the disc stays inside the pill's rounded shape at 320. */
     #bottom-bar .nav-tab-btn.is-active::before {
       content: "";
       position: absolute;
       z-index: 0;
-      width: 60px;
+      width: min(60px, calc(100% - 8px));
       height: 50px;
       left: 50%;
       top: 1px;
@@ -5204,13 +5179,6 @@
         rgba(var(--accent-rgb), 0.30) 0%,
         rgba(var(--accent-rgb), 0.10) 58%,
         rgba(var(--accent-rgb), 0) 100%);
-    }
-    /* The bar is docked now, so content and the rest dock clear its full height. */
-    #app-shell {
-      padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px) + 12px);
-    }
-    #rest-dock {
-      bottom: calc(66px + env(safe-area-inset-bottom, 0px) + 10px);
     }
   </style>
   <script>
