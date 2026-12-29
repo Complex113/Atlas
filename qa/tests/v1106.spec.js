@@ -283,7 +283,9 @@ test('[60] Start replaces the 90s pill in the quick strip, disappears once runni
   expect(stripBefore[0].action).toBe('start-workout');
   expect(stripBefore[0].text).toBe('Start');
   expect(stripBefore[0].left).toBeLessThan(stripBefore[1].left);
-  expect(await page.locator('#hdr-live-timer').isHidden()).toBe(true);
+  // The clock sits in the Train timer hero and is on screen at rest, reading 00:00.
+  expect(await page.locator('#hdr-live-timer').isHidden()).toBe(false);
+  expect((await page.locator('#hdr-live-timer').innerText()).trim()).toBe('00:00');
 
   // Press Start.
   await page.click('#train-start-btn');
@@ -699,11 +701,12 @@ test('[66] Pause freezes the session clock, Resume picks up where it stopped, an
     return b ? { action: b.getAttribute('data-action'), text: b.textContent.trim(), w: +b.getBoundingClientRect().width.toFixed(1), left: +b.getBoundingClientRect().left.toFixed(1) } : null;
   });
 
-  // Start: one pill in the slot, play glyph, timer hidden.
+  // Start: one pill in the slot, play glyph, clock at 00:00 in the timer hero.
   const pillStart = await firstPill();
   expect(pillStart.action).toBe('start-workout');
   expect(pillStart.text).toBe('Start');
-  expect(await page.locator('#hdr-live-timer').isHidden()).toBe(true);
+  expect(await page.locator('#hdr-live-timer').isHidden()).toBe(false);
+  expect((await page.locator('#hdr-live-timer').innerText()).trim()).toBe('00:00');
 
   await page.click('#train-start-btn');
   await page.waitForTimeout(2300);
@@ -1373,4 +1376,67 @@ test('[76] the snapshot keeps last time\'s sets apart, one line per set, exactly
   expect(snap, 'set 1 history lost its reps-only wording').toMatch(/set 1: 6 reps, no load logged/);
   expect(snap, 'set 2 history lost its load-only wording').toMatch(/set 2: 20 kg for reps not logged/);
   expect(snap, 'set 3 history lost its full set').toMatch(/set 3: 20 kg x 8/);
+});
+
+test('[77] the time left falls with every set ticked, never rises, and reaches Lift Complete when the last set is ticked', async ({ page }, info) => {
+  cover(info, ['view:train', 'flow:set-check']);
+
+  const rem = async () => {
+    const txt = (await page.locator('#hdr-eta').innerText()).trim();
+    if (txt === 'Lift Complete') return 0;
+    const m = txt.match(/^~(\d+)m left$/);
+    expect(m, `time left must read "~Nm left" or "Lift Complete", got "${txt}"`).not.toBeNull();
+    return Number(m[1]);
+  };
+  const plannedTxt = (await page.locator('#timer-hero-planned').innerText()).trim();
+  expect(plannedTxt).toMatch(/^planned \d+ min$/i);
+  const plannedMin = Number(plannedTxt.match(/(\d+)/)[1]);
+
+  const beforeStart = await rem();
+  expect(beforeStart, 'a fresh Push A reads its planned length as the time left').toBe(plannedMin);
+
+  await page.click('#train-start-btn');
+  await page.waitForTimeout(300);
+  expect(await rem(), 'starting the session does not move the number').toBe(beforeStart);
+
+  const tick = async (idx) => {
+    await page.evaluate((i) => {
+      const btn = [...document.querySelectorAll('[data-action="toggle-set"]')][i];
+      if (btn) btn.click();
+    }, idx);
+    await page.waitForTimeout(260);
+    return rem();
+  };
+
+  let prev = beforeStart;
+  for (let i = 0; i < 5; i++) {
+    const now = await tick(i);
+    expect(now, `ticking set ${i + 1} must reduce the time left (was ~${prev}m, now ~${now}m)`).toBeLessThan(prev);
+    prev = now;
+    const setsTxt = (await page.locator('#timer-hero-sets').innerText()).trim();
+    expect(setsTxt).toBe(`${i + 1} of 22 sets`);
+    const done = await page.evaluate(() => document.querySelectorAll('.timer-hero-seg.is-done').length);
+    expect(done).toBe(i + 1);
+  }
+
+  // it never rises as the session goes on
+  const held = await rem();
+  await page.waitForTimeout(1500);
+  expect(await rem(), 'the number never rises on its own').toBeLessThanOrEqual(held);
+
+  // the header line on the other tabs carries the same number
+  await page.click('[data-action="switch-tab"][data-tab="tools"]');
+  await page.waitForTimeout(250);
+  expect((await page.locator('#hdr-stat-extra').innerText()).trim()).toBe(`~${held}m left`);
+  await page.click('[data-action="switch-tab"][data-tab="train"]');
+  await page.waitForTimeout(250);
+
+  // every set ticked reads Lift Complete, on the card and in the header line
+  await page.evaluate(() => {
+    [...document.querySelectorAll('[data-action="toggle-set"]')].forEach((btn) => { if (!btn.classList.contains('is-done')) btn.click(); });
+  });
+  await page.waitForTimeout(500);
+  expect((await page.locator('#hdr-eta').innerText()).trim()).toBe('Lift Complete');
+  expect((await page.locator('#timer-hero-sets').innerText()).trim()).toBe('22 of 22 sets');
+  expect(await page.evaluate(() => document.querySelectorAll('.timer-hero-seg.is-done').length)).toBe(22);
 });

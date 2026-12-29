@@ -35,7 +35,17 @@ Single-file ES module Cloudflare Worker (`worker/worker.js`, zero external depen
 - `GET /sync/pull` — Returns `204` when no snapshot exists yet, or `200` with `{ revision, takenAt, updatedAt, snapshot }` embedding the stored snapshot JSON verbatim.
 
 ### Coach, vision & telemetry (unchanged)
-- `GET /health` (or `GET /`), `POST /` (`media`, `identify`, `identify-machine`, `review`, `note`, `error`, default coach chat), and `GET /errors`.
+- `GET /health` (or `GET /`), `POST /` (`media`, `identify`, `identify-machine`, `review`, `note`, `estimate`, `error`, default coach chat), and `GET /errors`.
+
+## Per-workout time estimate (1.14.0)
+
+`POST /` with `{ "action": "estimate", "installId", "workout": { id, name, exercises[], warmup, finisher } }`.
+
+- `exercises[]` carries `{ name, sets, reps, restSec, equipment }`, with `restSec` already scaled by the user's rest setting. `warmup` is `{ minutes, steps[] }`. `finisher` is `{ mode, minutes }` for the cardio finisher set on that workout, or `null` when it is switched off.
+- The Worker estimates that one workout from its own contents, in minutes, and returns `200 { ok, minutes, reason, model, cached }`. `minutes` is always an integer in `5..240`; `reason` is one short sentence.
+- Failures: `400 bad_estimate_payload`, `429 rate_limited` / `quota_exceeded` / `daily_cap`, `502 model_error` / `empty_estimate`. The app keeps its local estimate on any of them and retries later.
+- Cache: `sha256(JSON.stringify(normalizedWorkout))` is the key. It is looked up in D1 `workout_estimates` (migration `0004_workout_estimates.sql`) and falls back to the Cache API when the table is not there yet, so a repeat of the same workout composition never spends a model call. The client also caches per hash in local storage, so the Worker is only called when a workout's composition changes.
+- Daily cap: 40 per install per day (`DAILY_CAPS.estimate`).
 
 ## Unconfirmed accounts (1.13.7)
 
@@ -53,7 +63,7 @@ Single-file ES module Cloudflare Worker (`worker/worker.js`, zero external depen
 
 ## D1 database & bindings
 
-Apply `worker/migrations/0001_accounts_sync.sql` to your Cloudflare D1 database and bind it to the Worker under the exact name **`DB`**:
+Apply the migrations in order (`0001_accounts_sync.sql`, `0002_handoff_nonce.sql`, `0003_email_tokens.sql`, `0004_workout_estimates.sql`) to your Cloudflare D1 database and bind it to the Worker under the exact name **`DB`**:
 
 ```bash
 wrangler d1 migrations apply <d1-database-name> --remote

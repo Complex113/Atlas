@@ -80,7 +80,8 @@ test('[80] paused session offers Reset beside Resume, confirms in the app modal,
   expect(await page.locator('#train-quick-strip [data-action="start-workout"]').count()).toBe(1);
   expect(await page.locator('#train-quick-strip [data-action="open-reset-session"]').count()).toBe(0);
   expect(await page.locator('#train-quick-strip [data-action="resume-session"]').count()).toBe(0);
-  expect(await page.locator('#hdr-live-timer').isHidden()).toBe(true);
+  expect(await page.locator('#hdr-live-timer').isHidden()).toBe(false);
+  expect((await page.locator('#hdr-live-timer').innerText()).trim()).toBe('00:00');
   expect(await row0.locator('input[data-input-field="kg"]').inputValue()).toBe('27.5');
   expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe('8');
   expect(await row0.evaluate((r) => r.classList.contains('is-done'))).toBe(true);

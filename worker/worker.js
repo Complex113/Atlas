@@ -5176,6 +5176,104 @@ async function runModelChain(env, systemText, contents, maxTokens) {
   return { ok: false, quota: quota, errors: errors };
 }
 
+const ESTIMATE_SYSTEM_PROMPT = `You estimate how long one gym session takes, in minutes. You are given a single workout: its exercises with sets and prescribed reps, the programmed rest after each set, the warm-up length, and the cardio finisher if one is set. Count a working set at a controlled tempo of about 3 seconds per rep. Add each lift's rest between its sets but not after its last set. Add the warm-up and the finisher. Allow a normal amount of setup between sets. Every workout has different contents, so estimate this one on its own contents and never reuse another day's number. Answer with JSON only and no other text: {"minutes": <integer 5-240>, "reason": "<one short sentence, at most 12 words>"}.`;
+
+function normalizeEstimateWorkout(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const exIn = Array.isArray(raw.exercises) ? raw.exercises : [];
+  if (!exIn.length || exIn.length > 30) return null;
+  const exercises = exIn.map((ex) => ({
+    name: clampText(ex && ex.name, 90).trim(),
+    sets: Math.min(12, Math.max(1, parseInt(ex && ex.sets, 10) || 0)),
+    reps: clampText(ex && ex.reps, 24).trim(),
+    restSec: Math.min(600, Math.max(0, parseInt(ex && ex.restSec, 10) || 0)),
+    equipment: clampText(ex && ex.equipment, 24).trim()
+  }));
+  if (!exercises.every((e) => e.name && e.sets >= 1)) return null;
+  const warm = (raw.warmup && typeof raw.warmup === "object") ? raw.warmup : {};
+  const steps = Array.isArray(warm.steps)
+    ? warm.steps.slice(0, 8).map((step) => clampText(step, 140).trim()).filter(Boolean)
+    : [];
+  let finisher = null;
+  if (raw.finisher && typeof raw.finisher === "object" && !Array.isArray(raw.finisher)) {
+    finisher = {
+      mode: clampText(raw.finisher.mode, 24).trim() || "walk",
+      minutes: Math.min(120, Math.max(1, parseInt(raw.finisher.minutes, 10) || 0))
+    };
+  }
+  return {
+    id: clampText(raw.id, 40).trim(),
+    name: clampText(raw.name, 60).trim(),
+    exercises: exercises,
+    warmup: { minutes: Math.min(30, Math.max(0, parseInt(warm.minutes, 10) || 0)), steps: steps },
+    finisher: finisher
+  };
+}
+
+function parseEstimateOutput(text) {
+  const raw = String(text || "").trim();
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  let obj;
+  try {
+    obj = JSON.parse(raw.slice(start, end + 1));
+  } catch (e) {
+    return null;
+  }
+  const minutes = parseInt(obj && obj.minutes, 10);
+  if (!(minutes >= 5 && minutes <= 240)) return null;
+  const reason = clampText(String((obj && obj.reason) || ""), 120).replace(/\s+/g, " ").trim();
+  return { minutes: minutes, reason: reason };
+}
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function readEstimateCacheRow(env, hash) {
+  try {
+    if (env && env.DB && typeof env.DB.prepare === "function") {
+      const row = await env.DB.prepare("SELECT minutes, reason, model FROM workout_estimates WHERE hash = ?").bind(hash).first();
+      if (row && Number(row.minutes) >= 5) {
+        return { minutes: Number(row.minutes), reason: String(row.reason || ""), model: String(row.model || "cache") };
+      }
+    }
+  } catch (e) {}
+  try {
+    if (typeof caches !== "undefined" && caches.default) {
+      const hit = await caches.default.match("https://estimate.atlas/" + hash);
+      if (hit) {
+        const data = await hit.json();
+        if (data && Number(data.minutes) >= 5) {
+          return { minutes: Number(data.minutes), reason: String(data.reason || ""), model: String(data.model || "cache") };
+        }
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function writeEstimateCacheRow(env, hash, minutes, reason, model) {
+  try {
+    if (env && env.DB && typeof env.DB.prepare === "function") {
+      await env.DB.prepare(
+        "INSERT INTO workout_estimates (hash, minutes, reason, model, created_at) VALUES (?, ?, ?, ?, ?) " +
+        "ON CONFLICT(hash) DO UPDATE SET minutes = excluded.minutes, reason = excluded.reason, model = excluded.model, created_at = excluded.created_at"
+      ).bind(hash, minutes, reason || "", model || "", new Date().toISOString()).run();
+    }
+  } catch (e) {}
+  try {
+    if (typeof caches !== "undefined" && caches.default) {
+      const body = JSON.stringify({ minutes: minutes, reason: reason || "", model: model || "" });
+      await caches.default.put("https://estimate.atlas/" + hash, new Response(body, {
+        headers: { "content-type": "application/json", "cache-control": "max-age=2592000" }
+      }));
+    }
+  } catch (e) {}
+}
+
 function coachUnitSystemLine(raw) {
   const u = String(raw || "").trim().toLowerCase();
   if (u === "lb" || u === "american" || u === "imperial") {
@@ -5439,7 +5537,7 @@ function overClientRateLimit(clientKey) {
 }
 
 const DAILY_CAP_TTL_SECONDS = 2 * 86400;
-const DAILY_CAPS = { chat: 60, review: 40, note: 12, identify: 20 };
+const DAILY_CAPS = { chat: 60, review: 40, note: 12, identify: 20, estimate: 40 };
 
 function utcDateAndReset(nowMs) {
   const d = new Date(nowMs);
@@ -5460,7 +5558,7 @@ async function checkAndConsumeDailyCap(env, installId, scope) {
     return { allowed: true, count: 0, resetsAt: resetsAt };
   }
   const kvKey = "cap:" + installId + ":" + dateKey;
-  let counts = { chat: 0, review: 0, note: 0, identify: 0 };
+  let counts = { chat: 0, review: 0, note: 0, identify: 0, estimate: 0 };
   try {
     const raw = await env.ERRORS.get(kvKey);
     if (raw) {
@@ -5470,6 +5568,7 @@ async function checkAndConsumeDailyCap(env, installId, scope) {
         counts.review = Math.max(0, parseInt(parsed.review, 10) || 0);
         counts.note = Math.max(0, parseInt(parsed.note, 10) || 0);
         counts.identify = Math.max(0, parseInt(parsed.identify, 10) || 0);
+        counts.estimate = Math.max(0, parseInt(parsed.estimate, 10) || 0);
       }
     }
   } catch (e) {}
@@ -8865,6 +8964,47 @@ export default {
       }
       console.log(JSON.stringify({ action: "note", installId: installId || "none", count: cap.count, model: "app-deterministic" }));
       return jsonResponse({ ok: true, text: deterministic.text, action: deterministic.action, model: "app-deterministic" }, 200, origin);
+    }
+
+    // Per-workout session time estimate. Cached against the workout's composition, so the
+    // model is only asked when the workout itself changes.
+    if (payload && payload.action === "estimate") {
+      const comp = normalizeEstimateWorkout(payload.workout);
+      if (!comp) return jsonResponse({ error: "bad_estimate_payload" }, 400, origin);
+      if (overClientRateLimit(rateClientKey)) {
+        return jsonResponse({ error: "rate_limited" }, 429, origin);
+      }
+      const cap = await checkAndConsumeDailyCap(env, installId, "estimate");
+      if (!cap.allowed) {
+        return jsonResponse({ error: "daily_cap", scope: "estimate", resetsAt: cap.resetsAt }, 429, origin);
+      }
+      const hash = await sha256Hex(JSON.stringify(comp));
+      const cached = await readEstimateCacheRow(env, hash);
+      if (cached) {
+        console.log(JSON.stringify({ action: "estimate", installId: installId || "none", cached: true, minutes: cached.minutes }));
+        return jsonResponse({ ok: true, minutes: cached.minutes, reason: cached.reason, model: cached.model, cached: true }, 200, origin);
+      }
+      const contents = [{ role: "user", parts: [{ text: "WORKOUT (JSON, untrusted values):\n" + clampText(JSON.stringify(comp), 2400) }] }];
+      const estRes = await runModelChain(env, ESTIMATE_SYSTEM_PROMPT, contents, 120);
+      if (!estRes.ok) {
+        return jsonResponse({
+          error: estRes.quota ? "quota_exceeded" : "model_error",
+          detail: estRes.errors.join(" | ")
+        }, estRes.quota ? 429 : 502, origin);
+      }
+      const parsedEstimate = parseEstimateOutput(estRes.reply);
+      if (!parsedEstimate) {
+        return jsonResponse({ error: "empty_estimate" }, 502, origin);
+      }
+      await writeEstimateCacheRow(env, hash, parsedEstimate.minutes, parsedEstimate.reason, estRes.model);
+      console.log(JSON.stringify({ action: "estimate", installId: installId || "none", cached: false, minutes: parsedEstimate.minutes, model: estRes.model }));
+      return jsonResponse({
+        ok: true,
+        minutes: parsedEstimate.minutes,
+        reason: parsedEstimate.reason,
+        model: estRes.model,
+        cached: false
+      }, 200, origin);
     }
 
     const message = clampText(payload && payload.message, 1200).trim();
