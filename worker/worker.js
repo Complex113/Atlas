@@ -6617,6 +6617,17 @@ const MAX_SNAPSHOT_BYTES = 1900000;
 // is allowed to sign in, so the feature can ship before the sender is approved.
 // ---------------------------------------------------------------------------
 const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+// A sign-up that is never confirmed is removed after a week: it holds nothing, and the address
+// must not be squatted by a typo or a mail that never arrived.
+const PENDING_ACCOUNT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// users.email_proven is three states, not two:
+//   0 = an account made before the gate existed, address never confirmed (still usable today)
+//   1 = a confirmed address
+//   2 = created while the gate was on, still waiting on its link, and never usable as it stands
+// Only state 2 can be cleaned up or registered again, so an account somebody actually uses is
+// never touched by either path.
+const EMAIL_PROVEN = 1;
+const EMAIL_PENDING = 2;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 const EMAIL_REQUEST_PER_EMAIL_PER_HOUR = 3;
 const EMAIL_REQUEST_PER_IP_PER_HOUR = 10;
@@ -6628,14 +6639,74 @@ const EMAIL_TOKEN_RE = /^[A-Za-z0-9_-]{20,200}$/;
 const EMAIL_SENT_GENERIC_MESSAGE = "If that address has an Atlas account, a link is on its way.";
 const RESET_LINK_INVALID_MESSAGE = "That reset link has expired or has already been used. Ask for a new one.";
 
-function isEmailVerificationRequired(env) {
+function isEmailVerificationRequested(env) {
   const raw = (env && typeof env.REQUIRE_VERIFIED_EMAIL === "string") ? env.REQUIRE_VERIFIED_EMAIL.trim().toLowerCase() : "";
-  const requested = raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+}
+
+// The one switch that answers "what about accounts that already existed when the gate went on?".
+// 0 (default): only accounts created under the gate are held out, so nobody who could sign in
+// yesterday is locked out today. 1: every unconfirmed address is held out, old accounts included.
+function isVerifyExistingAccountsEnabled(env) {
+  const raw = (env && typeof env.VERIFY_EXISTING_ACCOUNTS === "string") ? env.VERIFY_EXISTING_ACCOUNTS.trim().toLowerCase() : "";
+  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+}
+
+function isEmailVerificationRequired(env) {
+  const requested = isEmailVerificationRequested(env);
   // The gate can never be on while the sender is a stub. With no way to deliver a link,
   // a requested proof would refuse every new address and lock the app shut, so the switch
   // only takes effect once mail really leaves: BREVO_API_KEY present, transport brevo.
   if (!requested) return false;
   return getMailSettings(env).transport === "brevo";
+}
+
+// Whether this account still has to confirm its address before anything works. Answered per
+// account, because an account made before the gate can keep working while new ones wait.
+function isProofRequiredForAccount(env, account) {
+  if (!account) return false;
+  if (!isEmailVerificationRequired(env)) return false;
+  if (Number(account.emailProven) === EMAIL_PROVEN) return false;
+  if (isVerifyExistingAccountsEnabled(env)) return true;
+  return Number(account.emailState) === EMAIL_PENDING;
+}
+
+// Everything a never-confirmed account owns. There is no snapshot or session in practice, but the
+// delete covers them so a row can never be left half-removed.
+async function deletePendingAccountRows(db, userId) {
+  await db.prepare("DELETE FROM email_tokens WHERE user_id = ?").bind(userId).run();
+  await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+  await db.prepare("DELETE FROM oauth_states WHERE user_id = ?").bind(userId).run();
+  await db.prepare("DELETE FROM handoff_codes WHERE user_id = ?").bind(userId).run();
+  await db.prepare("DELETE FROM identities WHERE user_id = ?").bind(userId).run();
+  await db.prepare("DELETE FROM snapshots WHERE user_id = ?").bind(userId).run();
+  await db.prepare("DELETE FROM users WHERE id = ?").bind(userId).run();
+}
+
+// Called on sign-up: a pending row older than a week is dropped before the address is reused.
+async function purgeExpiredPendingAccount(db, email, nowMs) {
+  if (!email) return false;
+  const row = await db.prepare(
+    "SELECT id, email_proven, created_at FROM users WHERE email = ?"
+  ).bind(email).first();
+  if (!row || Number(row.email_proven) !== EMAIL_PENDING) return false;
+  const createdMs = Date.parse(row.created_at);
+  if (Number.isNaN(createdMs) || (nowMs - createdMs) < PENDING_ACCOUNT_TTL_MS) return false;
+  await deletePendingAccountRows(db, row.id);
+  return true;
+}
+
+// The daily sweep behind the Cron Trigger. Only state 2 is ever removed.
+async function sweepExpiredPendingAccounts(db, nowMs, limit) {
+  const cutoffIso = new Date(nowMs - PENDING_ACCOUNT_TTL_MS).toISOString();
+  const rows = await db.prepare(
+    "SELECT id FROM users WHERE email_proven = ? AND created_at < ? LIMIT ?"
+  ).bind(EMAIL_PENDING, cutoffIso, limit).all();
+  const list = (rows && rows.results) ? rows.results : [];
+  for (let i = 0; i < list.length; i++) {
+    await deletePendingAccountRows(db, list[i].id);
+  }
+  return list.length;
 }
 
 function getMailSettings(env) {
@@ -7034,6 +7105,9 @@ function getProviderAvailability(env) {
   return {
     password: true,
     verificationRequired: isEmailVerificationRequired(env),
+    // Asked for but inert, because no sender is configured: the app can say so instead of waiting.
+    verificationBlocked: isEmailVerificationRequested(env) && !isEmailVerificationRequired(env),
+    verifyExistingAccounts: isVerifyExistingAccountsEnabled(env),
     mailDelivery: getMailSettings(env).transport,
     google: Boolean(env && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
     apple: Boolean(
@@ -7118,7 +7192,8 @@ async function authenticateBearerSession(request, db) {
     user: {
       id: row.id,
       email: row.email,
-      emailProven: Number(row.email_proven) === 1,
+      emailProven: Number(row.email_proven) === EMAIL_PROVEN,
+      emailState: Number(row.email_proven),
       passwordHash: row.password_hash || null,
       createdAt: row.created_at
     }
@@ -7695,18 +7770,34 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         return accountError("invalid_input", pwCheck.message, 400, origin);
       }
 
-      const existing = await db.prepare("SELECT id FROM users WHERE email = ?").bind(emailCheck.email).first();
+      const gateOn = isEmailVerificationRequired(env);
+      const existing = await db.prepare(
+        "SELECT id, email_proven, created_at FROM users WHERE email = ?"
+      ).bind(emailCheck.email).first();
       if (existing) {
-        await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
-        return accountError("email_taken", "That email already has an account. Sign in instead.", 409, origin);
+        const existingState = Number(existing.email_proven);
+        const createdMs = Date.parse(existing.created_at);
+        const expired = existingState === EMAIL_PENDING && !Number.isNaN(createdMs) &&
+          (nowMs - createdMs) >= PENDING_ACCOUNT_TTL_MS;
+        // A confirmed address, and an unconfirmed one from before the gate (which may be in daily
+        // use), are both taken. Only a sign-up made under the gate, which was never usable, can be
+        // registered again: that way a typo or a lost mail cannot squat an address, and a stranger
+        // cannot reset the password of an account somebody already signs in to.
+        if (existingState !== EMAIL_PENDING) {
+          await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
+          return accountError("email_taken", "That email already has an account. Sign in instead.", 409, origin);
+        }
+        if (expired) await purgeExpiredPendingAccount(db, emailCheck.email, nowMs);
+        else await deletePendingAccountRows(db, existing.id);
       }
 
       const pwHash = await hashPasswordVersioned(body.password);
       const userId = generateId26();
+      const signupState = gateOn ? EMAIL_PENDING : 0;
       try {
         await db.prepare(
-          "INSERT INTO users (id, email, email_proven, password_hash, password_updated_at, created_at, updated_at) VALUES (?, ?, 0, ?, ?, ?, ?)"
-        ).bind(userId, emailCheck.email, pwHash, nowIso, nowIso, nowIso).run();
+          "INSERT INTO users (id, email, email_proven, password_hash, password_updated_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        ).bind(userId, emailCheck.email, signupState, pwHash, nowIso, nowIso, nowIso).run();
       } catch (insErr) {
         const msg = String(insErr && insErr.message ? insErr.message : "");
         if (/unique/i.test(msg)) {
@@ -7735,6 +7826,7 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         return jsonResponse({
           verificationRequired: true,
           verificationSent: verificationSent,
+          proofRequired: true,
           delivery: mailSettings.transport,
           email: emailCheck.email,
           message: "Confirm your email to finish creating your account."
@@ -7750,7 +7842,8 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         user: {
           id: userId,
           email: emailCheck.email,
-          emailProven: false
+          emailProven: false,
+          proofRequired: false
         }
       }, 201, origin);
     }
@@ -7795,12 +7888,16 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       }
 
       // Checked after the password, so a wrong password never reveals which addresses are unproven.
-      if (isEmailVerificationRequired(env) && Number(userRow.email_proven) !== 1) {
+      if (isProofRequiredForAccount(env, {
+        emailProven: Number(userRow.email_proven),
+        emailState: Number(userRow.email_proven)
+      })) {
         return accountError(
           "email_unverified",
-          "Confirm your email before signing in. Check your inbox, and your spam folder.",
+          "This account is waiting on its confirmation email. Open the link we sent to finish setting it up, and check your spam folder if it has not arrived.",
           403,
-          origin
+          origin,
+          { email: userRow.email, resendable: true }
         );
       }
 
@@ -7811,7 +7908,8 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         user: {
           id: userRow.id,
           email: userRow.email,
-          emailProven: Number(userRow.email_proven) === 1
+          emailProven: Number(userRow.email_proven) === EMAIL_PROVEN,
+          proofRequired: false
         }
       }, 200, origin);
     }
@@ -8112,7 +8210,8 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         user: {
           id: userRow.id,
           email: userRow.email,
-          emailProven: Number(userRow.email_proven) === 1
+          emailProven: Number(userRow.email_proven) === EMAIL_PROVEN,
+          proofRequired: false
         }
       }, 200, origin);
     }
@@ -8150,6 +8249,7 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
           id: auth.user.id,
           email: auth.user.email,
           emailProven: auth.user.emailProven,
+          proofRequired: isProofRequiredForAccount(env, auth.user),
           createdAt: auth.user.createdAt
         },
         identities: identities,
@@ -8226,6 +8326,7 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
 
       const uid = auth.user.id;
       await db.prepare("DELETE FROM snapshots WHERE user_id = ?").bind(uid).run();
+      await db.prepare("DELETE FROM email_tokens WHERE user_id = ?").bind(uid).run();
       await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(uid).run();
       await db.prepare("DELETE FROM identities WHERE user_id = ?").bind(uid).run();
       await db.prepare("DELETE FROM oauth_states WHERE user_id = ?").bind(uid).run();
@@ -8239,7 +8340,7 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
     if (method === "POST" && pathname === "/sync/push") {
       const auth = await authenticateBearerSession(request, db);
       if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
-      if (isEmailVerificationRequired(env) && !auth.user.emailProven) {
+      if (isProofRequiredForAccount(env, auth.user)) {
         return accountError("email_unverified", "Confirm your email to sync your training.", 403, origin);
       }
 
@@ -8378,7 +8479,7 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
     if (method === "GET" && pathname === "/sync/pull") {
       const auth = await authenticateBearerSession(request, db);
       if (!auth) return accountError("unauthenticated", "Sign in again to continue.", 401, origin);
-      if (isEmailVerificationRequired(env) && !auth.user.emailProven) {
+      if (isProofRequiredForAccount(env, auth.user)) {
         return accountError("email_unverified", "Confirm your email to sync your training.", 403, origin);
       }
 
@@ -8823,5 +8924,17 @@ export default {
       detail: res.errors.join(" | "),
       errors: res.errors
     }, res.quota ? 429 : 502, origin);
+  },
+
+  // Cron Trigger: a sign-up that was never confirmed is removed after a week. The same removal
+  // happens lazily when somebody signs up with that address again, so this only keeps the table
+  // tidy; nothing depends on the trigger being configured.
+  async scheduled(event, env) {
+    if (!env || !env.DB) return;
+    try {
+      await sweepExpiredPendingAccounts(env.DB, Date.now(), 200);
+    } catch (e) {
+      console.log(JSON.stringify({ action: "sweep_failed", error: String(e && e.message ? e.message : e) }));
+    }
   }
 };

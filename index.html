@@ -5775,7 +5775,7 @@
         ] },
         { version: "1.13.0", date: "December 28, 2026", features: [
           "Forgetting your password is no longer the end of your account. Tap Forgot password? on the sign-in screen, and Atlas emails a link that lets you set a new one. The link works once, expires in half an hour, and using it signs you out everywhere else, so a lost phone cannot stay signed in.",
-          "New accounts get a confirmation email, and the account screen keeps a reminder with a Resend button until the address is confirmed. Atlas writes from atlasfitcoach@gmail.com, which sometimes lands in spam, so the screen tells you to look there.",
+          "New accounts get a confirmation email, and the account screen keeps a reminder with a Resend button until the address is confirmed. Atlas sends it from its own mail service, which sometimes lands in spam, so the screen tells you to look there.",
           "Atlas never says whether an address has an account: ask for a reset link with an address that has never signed up and the answer reads exactly the same as any other, so the screen cannot be used to find out who is registered."
         ] },
         { version: "1.12.3", date: "December 28, 2026", fixes: [
@@ -35104,6 +35104,34 @@
         return Boolean(accountState && accountState.token && accountState.user && accountState.user.email);
       }
 
+      // Whether this account still has to confirm its address before it can be used. The server
+      // answers per account, because an account made before the gate can keep working while a new
+      // one waits, so the global switch alone cannot say.
+      function accountProofRequired() {
+        var u = accountState && accountState.user;
+        if (!u) return false;
+        if (u.emailProven !== false) return false;
+        if (typeof u.proofRequired === "boolean") return u.proofRequired;
+        return providerAvailability.verificationRequired === true;
+      }
+
+      // The resend button counts down instead of asking the server again and again, so one person
+      // cannot flood an inbox from the app.
+      var ACCOUNT_RESEND_COOLDOWN_MS = 60 * 1000;
+      var accountResendNotBefore = 0;
+      var accountResendTick = 0;
+
+      function accountResendRemainingSeconds() {
+        var ms = accountResendNotBefore - Date.now();
+        return ms > 0 ? Math.ceil(ms / 1000) : 0;
+      }
+
+      function armAccountResendCooldown(ms) {
+        accountResendNotBefore = Date.now() + (ms > 0 ? ms : ACCOUNT_RESEND_COOLDOWN_MS);
+        if (accountResendTick) { clearTimeout(accountResendTick); accountResendTick = 0; }
+        refreshAccountUiIfVisible();
+      }
+
       function resolveWorkerBaseOrigin() {
         if (typeof window.__ATLAS_WORKER_ORIGIN === "string" && window.__ATLAS_WORKER_ORIGIN.trim()) {
           return window.__ATLAS_WORKER_ORIGIN.trim().replace(/\/+$/, "");
@@ -35841,7 +35869,8 @@
             id: info.user.id,
             email: info.user.email,
             emailProven: Boolean(info.user.emailProven),
-            createdAt: info.user.createdAt || ""
+            createdAt: info.user.createdAt || "",
+            proofRequired: typeof info.user.proofRequired === "boolean" ? info.user.proofRequired : undefined
           };
           accountState.identities = Array.isArray(info.identities) ? info.identities : [];
           accountState.hasPassword = Boolean(info.hasPassword);
@@ -36007,7 +36036,8 @@
           id: authData.user.id,
           email: authData.user.email,
           emailProven: Boolean(authData.user.emailProven),
-          createdAt: authData.user.createdAt || ""
+          createdAt: authData.user.createdAt || "",
+          proofRequired: typeof authData.user.proofRequired === "boolean" ? authData.user.proofRequired : undefined
         };
         accountState.sessionGone = false;
         accountState.offline = false;
@@ -36161,21 +36191,36 @@
             var sentEmail = accountMailContext.email ? esc(accountMailContext.email) : "your address";
             var sentIsVerify = accountMailContext.mode !== "reset";
             var sentBody = sentIsVerify
-              ? (accountMailContext.needProof
-                  ? 'We sent a confirmation link to <strong>' + sentEmail + '</strong>. Open it to finish creating your account.'
-                  : 'We sent a confirmation link to <strong>' + sentEmail + '</strong>.')
+              ? (accountMailContext.fromLogin
+                  ? 'Your account is waiting on the confirmation email. Open the link we sent to <strong>' + sentEmail + '</strong> to finish setting it up.'
+                  : (accountMailContext.needProof
+                      ? 'We sent a confirmation link to <strong>' + sentEmail + '</strong>. Open it to finish creating your account.'
+                      : 'We sent a confirmation link to <strong>' + sentEmail + '</strong>.'))
               : 'If that address has an Atlas account, a link is on its way.';
+            var sentResendWait = accountResendRemainingSeconds();
+            var sentResendLabel = sentResendWait > 0 ? ('Send it again in ' + sentResendWait + 's') : 'Send it again';
+            var sentMailFailed = sentIsVerify && accountMailContext.needProof &&
+              accountMailContext.sent === false && accountMailContext.delivery !== "stub";
+            if (sentResendWait > 0 && !accountResendTick) {
+              accountResendTick = setTimeout(function () {
+                accountResendTick = 0;
+                refreshAccountUiIfVisible();
+              }, 1000);
+            }
             subBodyHTML =
               '<div style="display:flex;flex-direction:column;gap:12px;">' +
                 '<p id="account-sent-title" style="margin:0;font-size:15px;font-weight:700;color:#f8fafc;">Check your email</p>' +
                 '<p id="account-sent-body" class="studio-sub" style="margin:0;font-size:13.5px;line-height:1.55;color:#e2e8f0;">' + sentBody + '</p>' +
-                '<p id="account-sent-spam" class="studio-sub" style="margin:0;font-size:13.5px;line-height:1.55;color:#e2e8f0;">It may land in your spam folder: mail from atlasfitcoach@gmail.com often does. Mark it as not spam so the next one reaches you.</p>' +
+                '<p id="account-sent-spam" class="studio-sub" style="margin:0;font-size:13.5px;line-height:1.55;color:#e2e8f0;">It may land in your spam folder. If it has not arrived in a few minutes, check there and mark it as not spam.</p>' +
                 (accountMailContext.delivery === "stub"
                   ? '<div id="account-mail-stub-note" class="account-status-banner is-warn" role="status">Email sending is not switched on in this version, so nothing was sent yet.</div>'
                   : '') +
+                (sentMailFailed
+                  ? '<div id="account-mail-failed-note" class="account-status-banner is-warn" role="status">The confirmation email could not be sent just now. Tap Send it again in a moment.</div>'
+                  : '') +
                 (accountBannerMessage ? '<div id="account-status-banner" class="account-status-banner ' + (accountBannerTone ? ('is-' + accountBannerTone) : '') + '" role="status">' + esc(accountBannerMessage) + '</div>' : '') +
                 (accountFormError ? '<div id="account-form-error" class="account-error-line" role="alert">' + esc(accountFormError) + '</div>' : '') +
-                '<button id="account-resend-btn" type="button" data-action="account-resend-mail" class="account-cta-btn glass-btn-accent"' + (accountBusy ? ' disabled' : '') + '><span>' + (accountBusy ? 'Sending…' : 'Send it again') + '</span></button>' +
+                '<button id="account-resend-btn" type="button" data-action="account-resend-mail" class="account-cta-btn glass-btn-accent"' + (accountBusy || sentResendWait > 0 ? ' disabled' : '') + '><span>' + (accountBusy ? 'Sending…' : esc(sentResendLabel)) + '</span></button>' +
                 '<button id="account-sent-back-btn" type="button" data-action="account-open-login" class="account-link-btn">Back to sign in</button>' +
               '</div>';
           } else if (accountAuthView === "reset") {
@@ -36241,9 +36286,9 @@
           ? "Offline"
           : formatAccountRelativeSyncTime(accountState.lastSyncedAt, false);
         var inAccountSummary = formatAccountInYourAccountSummary();
-        // While the server requires proof, an unproven account has nothing on the server, so the row
-        // says what is actually true instead of claiming the training is in the account.
-        if (accountState.user && accountState.user.emailProven === false && providerAvailability.verificationRequired) {
+        // While the server holds this account until the address is proven, it has nothing on the
+        // server, so the row says what is actually true instead of claiming the training is there.
+        if (accountProofRequired()) {
           inAccountSummary = "Confirm your email to sync";
         }
 
@@ -36262,8 +36307,8 @@
         if (accountState.user && accountState.user.emailProven === false) {
           statusLinesHTML += providerAvailability.mailDelivery === "stub"
             ? '<div id="account-unverified-banner" class="account-status-banner is-warn" role="status">Your email is not confirmed yet, and this version cannot send mail, so no confirmation email went out.</div>'
-            : (providerAvailability.verificationRequired
-                ? '<div id="account-unverified-banner" class="account-status-banner is-warn" role="status">Confirm your email to sync your training and to get back in if you forget your password. Check your inbox, and your spam folder.</div>'
+            : (accountProofRequired()
+                ? '<div id="account-unverified-banner" class="account-status-banner is-warn" role="status">This account is waiting on its confirmation email, so your training is not on the server yet. Check your inbox, and your spam folder.</div>'
                 : '<div id="account-unverified-banner" class="account-status-banner is-warn" role="status">Confirm your email so you can get back in if you forget your password. Check your inbox, and your spam folder.</div>');
         }
         if (accountState.heldServerMeta) {
@@ -36458,13 +36503,16 @@
                 email: em,
                 delivery: res.data.delivery || "",
                 sent: Boolean(res.data.verificationSent),
-                needProof: true
+                needProof: true,
+                fromLogin: false
               };
               accountAuthView = "sent";
               accountFormError = "";
               accountBannerMessage = "";
               accountBannerTone = "";
-              refreshAccountUiIfVisible();
+              // The mail just left, so the button starts its minute right away.
+              if (accountMailContext.sent) armAccountResendCooldown();
+              else refreshAccountUiIfVisible();
               return;
             }
             if (!res.ok || !res.data || !res.data.token) {
@@ -36506,10 +36554,10 @@
           }).then(function (res) {
             accountBusy = false;
             if (res.status === 403 && res.data && res.data.error === "email_unverified") {
-              accountMailContext = { mode: "verify", email: lem, delivery: "", sent: false, needProof: true };
+              accountMailContext = { mode: "verify", email: lem, delivery: "", sent: true, needProof: true, fromLogin: true };
               accountAuthView = "sent";
               accountFormError = "";
-              accountBannerMessage = (res.data && res.data.message) ? res.data.message : "Confirm your email before signing in.";
+              accountBannerMessage = (res.data && res.data.message) ? res.data.message : "This account is waiting on its confirmation email.";
               accountBannerTone = "warn";
               refreshAccountUiIfVisible();
               return;
@@ -36598,15 +36646,21 @@
             accountBusy = false;
             if (!res.ok) {
               accountFormError = (res.data && res.data.message) ? res.data.message : "Can't send that right now. Try again in a minute.";
+              if (res.status === 429) {
+                var waitSecs = (res.data && typeof res.data.retryAfterSeconds === "number") ? res.data.retryAfterSeconds : 60;
+                armAccountResendCooldown(waitSecs * 1000);
+              }
               refreshAccountUiIfVisible();
               return;
             }
             accountMailContext.delivery = (res.data && res.data.delivery) || accountMailContext.delivery;
+            accountMailContext.sent = res.data && res.data.delivery !== "stub";
             accountBannerMessage = (res.data && res.data.delivery === "stub")
               ? "Email sending is not switched on in this version, so nothing was sent yet."
               : "Sent again.";
             accountBannerTone = (res.data && res.data.delivery === "stub") ? "warn" : "";
-            refreshAccountUiIfVisible();
+            if (accountMailContext.sent) armAccountResendCooldown();
+            else refreshAccountUiIfVisible();
           }).catch(function () {
             accountBusy = false;
             accountFormError = "Can't send that right now. Try again in a minute.";
@@ -37275,8 +37329,8 @@
           activeTab = "settings";
           settingsPage = "account";
           accountBannerMessage = verifyError === "expired"
-            ? "That confirmation link has expired. Use Resend confirmation email below."
-            : "That confirmation link did not work. Use Resend confirmation email below.";
+            ? "That confirmation link has expired or was already used. Sign in and tap Resend confirmation email, or sign up again to get a fresh link."
+            : "That confirmation link did not work. Sign in and tap Resend confirmation email, or sign up again to get a fresh link.";
           accountBannerTone = "warn";
           renderAll();
         }

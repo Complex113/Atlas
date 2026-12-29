@@ -1,6 +1,6 @@
 # Atlas (`v1.13.7`)
 
-Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with optional Atlas Accounts & Cloudflare D1 Server Sync (`worker/worker.js` + `worker/migrations/0001_accounts_sync.sql`), a root privacy policy page (`privacy.html`), an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, and a 174-check Playwright QA gate (`qa/`).
+Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with optional Atlas Accounts & Cloudflare D1 Server Sync (`worker/worker.js` + `worker/migrations/0001_accounts_sync.sql`), a root privacy policy page (`privacy.html`), an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, and a 181-check Playwright QA gate (`qa/`).
 
 Live web app: `https://atlasfit.pages.dev` (previous address `https://ppl-recomp.pages.dev` is still served)
 Privacy policy: `https://atlasfit.pages.dev/privacy.html` (also at `https://ppl-recomp.pages.dev/privacy.html`)
@@ -28,4 +28,4 @@ Coach, account, sync & photo-match Worker: `https://api.atlasco.workers.dev/`
 - `worker/worker.js` & `worker/migrations/` — Single-file ES module Cloudflare Worker (`ppl-coach`) and its Cloudflare D1 SQLite schema (`DB` binding: `0001_accounts_sync.sql`, `0002_handoff_nonce.sql`, `0003_email_tokens.sql`) serving Atlas Accounts (`/auth/*`, `/account*`, email proof and password reset), single-snapshot optimistic-concurrency training sync (`/sync/push`, `/sync/pull`), verified exercise illustrations (`media`), closed-set and open-set photo matching (`identify`, `identify-machine`), coach chat, and scrubbed client error telemetry (`error` / `GET /errors`).
 - `coach-shell.swift`, `capacitor.config.json`, `App.entitlements`, `widget/` — iOS Capacitor 9 bridge (`CoachBridgeViewController`) and WidgetKit Live Activity extension (`AtlasWidgetExtension`). `coach-shell.swift` is locked at `27,313` bytes (SHA-256 `eae2f4c10bc0bf0afb491c371c90b9f065c5c8b3b830acd8fc602c180f588ecd`).
 - `android/` — Kotlin WebView wrapper (`compileSdk 36`, `minSdk 24`, `targetSdk 34`) registering `AtlasAndroid` and `AtlasHealthNative` (`HealthBridge.kt`).
-- `qa/` — Playwright test gate (`22` spec files, `155` checks: `[1]`–`[148]` + `[S1]`–`[S7]`) run at `390x844` on every push by `.github/workflows/qa.yml`.
+- `qa/` — Playwright test gate (`28` spec files, `181` checks) run at `390x844` on every push by `.github/workflows/qa.yml`.
