@@ -1,0 +1,20 @@
+name = "api"
+main = "worker.js"
+compatibility_date = "2026-12-20"
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "atlas-accounts"
+database_id = "4c4616ea-bde5-46a4-a81c-f70848462c8a"
+
+[[kv_namespaces]]
+binding = "ERRORS"
+id = "2b784896c1a9458ebe26f227c6774193"
+
+[vars]
+ERRORS_READ_KEY = "L0HmUrrjxcqzWHPHLzkW5JMkhz6r9MEb60KmRVYfJbA"
+REQUIRE_VERIFIED_EMAIL = "1"
+VERIFY_EXISTING_ACCOUNTS = "1"
