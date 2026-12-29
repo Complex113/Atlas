@@ -5292,6 +5292,23 @@
       font-size: 11.5px;
       font-weight: 800;
     }
+    /* Under 360 the pill cannot hold the ring, a full lift name and three controls on one
+       row, so the controls take a second row inside the pill instead of the name clipping. */
+    @media (max-width: 359px) {
+      html[data-appearance="unified"] #rest-dock,
+      html[data-appearance="unified"] #rest-dock.is-expanded {
+        height: auto;
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        row-gap: 6px;
+      }
+      html[data-appearance="unified"] #rest-dock .rest-pill-actions {
+        width: 100%;
+        margin-left: 0;
+        justify-content: flex-end;
+      }
+    }
+
     /* The shell always clears the tallest state of the dock. */
     html[data-appearance="unified"] #app-shell {
       padding-bottom: calc(max(var(--safe-bottom), 0px) + var(--uni-dock-gap) + var(--uni-dock-h) + 18px);
