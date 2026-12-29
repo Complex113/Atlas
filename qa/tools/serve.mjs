@@ -23,13 +23,25 @@ http.createServer((req, res) => {
   const rel = url === '/' ? '/index.html' : url;
   const file = path.normalize(path.join(ROOT, rel));
   if (!file.startsWith(ROOT)) { res.writeHead(403).end('forbidden'); return; }
-  fs.readFile(file, (err, buf) => {
-    if (err) { res.writeHead(404).end('not found'); return; }
+  const send = (f, buf) => {
     res.writeHead(200, {
-      'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream',
       'cache-control': 'no-store',
     });
     res.end(buf);
+  };
+  fs.readFile(file, (err, buf) => {
+    if (!err) { send(file, buf); return; }
+    // Pages serves /privacy from privacy.html; without this the harness 404s a path the real
+    // site resolves, which is a harness gap rather than a page defect.
+    if (!path.extname(file)) {
+      fs.readFile(file + '.html', (err2, buf2) => {
+        if (err2) { res.writeHead(404).end('not found'); return; }
+        send(file + '.html', buf2);
+      });
+      return;
+    }
+    res.writeHead(404).end('not found');
   });
 }).listen(PORT, '127.0.0.1', () => {
   process.stdout.write(`atlas-qa serving ${ROOT} on http://127.0.0.1:${PORT}\n`);

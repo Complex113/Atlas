@@ -39,6 +39,23 @@ test('[170] a tap anywhere in the warm-up header opens and closes the card', asy
   await boot(page, { seed: { onboardingSeen: true, history: historySeed(20, 20), activeCycle: 'upperLower' } });
   await page.waitForTimeout(500);
 
+  // The session timer hero above the day can leave the warm-up card under the fixed bottom nav on
+  // first load at 390x844. Scroll it into view first, as a person would before tapping, and take the
+  // points from where it actually sits; the assertions are unchanged.
+  const headerPoints = async () => {
+    await page.locator('.warmup-box-head').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(250);
+    return page.evaluate(() => {
+      const h = document.querySelector('.warmup-box-head').getBoundingClientRect();
+      const t = document.querySelector('.warmup-box-toggle').getBoundingClientRect();
+      return {
+        left: { x: Math.round(h.x + 46), y: Math.round(h.y + h.height / 2) },
+        chevron: { x: Math.round(t.x + t.width / 2), y: Math.round(t.y + t.height / 2) },
+      };
+    });
+  };
+  let pts;
+
   const geom = await page.evaluate(() => {
     const head = document.querySelector('.warmup-box-head');
     const h = head.getBoundingClientRect();
@@ -74,7 +91,8 @@ test('[170] a tap anywhere in the warm-up header opens and closes the card', asy
   }));
 
   // A tap in the header away from the chevron closes it.
-  await page.mouse.click(geom.left.x, geom.left.y);
+  pts = await headerPoints();
+  await page.mouse.click(pts.left.x, pts.left.y);
   await page.waitForTimeout(700);
   let s = await state();
   expect(s.body).toBe(0);
@@ -82,17 +100,20 @@ test('[170] a tap anywhere in the warm-up header opens and closes the card', asy
   expect(s.label).toBe('Show the warm-up checklist');
 
   // The same tap opens it again.
-  await page.mouse.click(geom.left.x, geom.left.y);
+  pts = await headerPoints();
+  await page.mouse.click(pts.left.x, pts.left.y);
   await page.waitForTimeout(700);
   s = await state();
   expect(s.body).toBeGreaterThan(40);
   expect(s.expanded).toBe('true');
 
   // The chevron keeps working as the cue on the right.
-  await page.mouse.click(geom.chevron.x, geom.chevron.y);
+  pts = await headerPoints();
+  await page.mouse.click(pts.chevron.x, pts.chevron.y);
   await page.waitForTimeout(700);
   expect((await state()).body).toBe(0);
-  await page.mouse.click(geom.chevron.x, geom.chevron.y);
+  pts = await headerPoints();
+  await page.mouse.click(pts.chevron.x, pts.chevron.y);
   await page.waitForTimeout(700);
   expect((await state()).body).toBeGreaterThan(40);
 
