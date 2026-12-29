@@ -5261,8 +5261,9 @@
       width: auto;
       max-width: 516px;
       margin: 0 auto;
-      height: 64px;
-      padding: 0 12px;
+      height: auto;
+      min-height: 64px;
+      padding: 8px 12px;
       gap: 10px;
       border-radius: var(--uni-card-radius);
       bottom: calc(max(var(--safe-bottom), 0px) + var(--uni-dock-gap) + var(--uni-dock-collapsed-h) + 12px);
@@ -5270,10 +5271,11 @@
     }
     html[data-appearance="unified"] #rest-dock .rest-next-line {
       font-size: 10.5px;
+      line-height: 1.28;
       color: rgba(203, 213, 225, 0.82);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      /* A cut-off lift name is unacceptable, so the name wraps and the pill grows. */
+      white-space: normal;
+      overflow-wrap: anywhere;
       max-width: 100%;
     }
     html[data-appearance="unified"] #rest-dock .rest-pill-actions {
@@ -28192,7 +28194,6 @@
             // with the appearance, and the switch must land with nothing lost mid-session.
             renderAll();
             if (activeTab === "settings") renderSettingsView();
-            showToast(apVal === "unified" ? "Design • Unified" : "Design • Current", false);
           });
           return;
         }
