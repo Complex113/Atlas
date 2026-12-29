@@ -5315,43 +5315,136 @@
     html[data-appearance="unified"] body[data-tab="train"] .brand-card { display: none; }
     html[data-appearance="unified"] body[data-tab="train"] #cycle-switch-btn,
     html[data-appearance="unified"] body[data-tab="train"] #trig-workout { display: none; }
+    /* The head sits straight on the canvas: no card, exactly as the reference reads. */
     html[data-appearance="unified"] .uni-train-head {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding: 18px 16px 16px;
-      border-radius: var(--uni-surface-radius);
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.115) 0%, rgba(20, 30, 48, 0.56) 54%, rgba(9, 15, 28, 0.74) 100%);
-      border: 1px solid var(--glass-rim);
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.19), 0 22px 44px -22px rgba(0, 0, 0, 0.80);
+      gap: 0;
+      padding: 6px 2px 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+    }
+    html[data-appearance="unified"] .uni-caps-line {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+      background: none;
+      border: 0;
+      min-height: 44px;
+      margin-bottom: -10px;
     }
     html[data-appearance="unified"] .uni-train-title {
       margin: 0;
-      font-size: 30px;
-      line-height: 1.1;
+      font-size: 34px;
+      line-height: 1.06;
       font-weight: 800;
-      letter-spacing: -0.03em;
+      letter-spacing: -0.035em;
       color: #ffffff;
     }
-    html[data-appearance="unified"] .uni-train-cycle {
-      margin: -4px 0 0;
+    html[data-appearance="unified"] .uni-train-muscles {
+      margin: 8px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text-secondary);
+    }
+    html[data-appearance="unified"] .uni-train-head .seg-track { margin-top: 14px; }
+    html[data-appearance="unified"] .uni-timer-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 18px;
       font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+    html[data-appearance="unified"] .uni-timer-planned { letter-spacing: 0.02em; font-weight: 700; }
+    html[data-appearance="unified"] .uni-train-head .uni-timer {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      margin-top: 2px;
+    }
+    html[data-appearance="unified"] .uni-train-head .uni-timer-track {
+      flex: none;
+      width: 100%;
+      height: 3px;
+    }
+    html[data-appearance="unified"] .uni-train-head .uni-timer-clock {
+      font-size: 58px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      text-align: center;
+      min-width: 0;
+      padding-bottom: 10px;
+    }
+    html[data-appearance="unified"] .uni-timer-foot {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
-    html[data-appearance="unified"] .uni-train-head .uni-timer { margin-top: 2px; }
-    html[data-appearance="unified"] .uni-train-head .uni-timer-clock {
-      font-size: 40px;
-      min-width: 96px;
-      letter-spacing: -0.035em;
+    html[data-appearance="unified"] .uni-action-row {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      margin-top: 18px;
     }
-    html[data-appearance="unified"] .uni-train-head #train-quick-strip { margin-top: 4px; }
+    html[data-appearance="unified"] .uni-action-row #train-quick-strip {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      gap: 8px;
+      margin: 0;
+    }
+    html[data-appearance="unified"] .uni-action-row #train-quick-strip .quick-pill.is-session-pill {
+      flex: 1;
+      height: 56px;
+      min-height: 56px;
+      font-size: 15px;
+      font-weight: 800;
+      border-radius: 999px;
+    }
+    html[data-appearance="unified"] .uni-action-row #train-quick-strip .quick-pill:not(.is-session-pill) {
+      height: 56px;
+      min-height: 56px;
+      width: 56px;
+      padding: 0;
+      border-radius: 999px;
+      justify-content: center;
+    }
+    html[data-appearance="unified"] .uni-action-row #train-quick-strip .quick-pill:not(.is-session-pill) span {
+      display: none;
+    }
+    html[data-appearance="unified"] .uni-warmup-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      flex-shrink: 0;
+      width: 92px;
+      height: 56px;
+      min-height: 56px;
+      border-radius: 999px;
+      background: rgba(110, 231, 183, 0.10);
+      border: 1px solid rgba(110, 231, 183, 0.42);
+      color: #eafff6;
+      font-size: 13px;
+      font-weight: 800;
+    }
     html[data-appearance="unified"] .uni-programme-row {
       display: flex;
       align-items: center;
@@ -17619,10 +17712,8 @@
         var stack = document.querySelector("#view-train .train-command-stack");
         if (!stack) return;
         var head = document.getElementById("uni-train-head");
-        var progRow = document.getElementById("uni-programme-row");
         if (!isUnifiedAppearance()) {
           if (head) head.style.display = "none";
-          if (progRow) progRow.style.display = "none";
           // Put the shared pieces back where the current design expects them, so
           // switching back leaves it exactly as it was.
           var brand = document.querySelector(".brand-card");
@@ -17638,15 +17729,23 @@
         var idx = Math.max(0, ids.indexOf(wk.id));
         var tagEl = document.getElementById("hdr-cycle-tag");
         var lapEl = document.getElementById("cycle-lap-pill");
-        var tagTxt = (tagEl && tagEl.textContent ? tagEl.textContent.trim() : "Cycle A").replace(/^CYCLE\s+/i, "Cycle ");
-        var cycleLine = tagTxt +
-          ((lapEl && lapEl.textContent) ? " \u00b7 " + lapEl.textContent.trim() : "");
+        var tagTxt = (tagEl && tagEl.textContent ? tagEl.textContent.trim() : "Cycle A").replace(/^CYCLE\s+/i, "Cycle ").toUpperCase();
+        var lapTxt = (lapEl && lapEl.textContent ? lapEl.textContent.trim() : "Lap 1").toUpperCase();
+        var cycMeta = getCycleMeta(state.activeCycle);
+        var capsLine = tagTxt + " \u00b7 " + lapTxt + " \u00b7 " + cycMeta.days + " DAYS LEFT";
+        var muscleLine = wk.shortDesc || wk.title;
         var pillBtns = ids.map(function (id) {
           var w = getWorkoutById(id);
           if (!w) return "";
           var cur = id === wk.id;
           return '<button type="button" data-action="pick-workout" data-pick-workout="' + esc(id) + '" aria-pressed="' + (cur ? "true" : "false") + '" class="seg-btn ' + (cur ? "is-active" : "") + '">' + esc(w.title) + '</button>';
         }).join("");
+
+        var st = getWorkoutStatsForTrack(wk.id, !!state.shiftMode);
+        var elapsedMin = state.sessionStartedAt ? Math.floor(sessionElapsedMsNow() / 60000) : 0;
+        var plannedMin = Math.max(1, (Number(st.remMin) || 0) + elapsedMin);
+        var endsAt = new Date(Date.now() + plannedMin * 60000);
+        var endsTxt = String(endsAt.getHours()).padStart(2, "0") + ":" + String(endsAt.getMinutes()).padStart(2, "0");
 
         if (!head) {
           head = document.createElement("div");
@@ -17656,40 +17755,56 @@
         }
         head.style.display = "";
         head.innerHTML =
+          '<button type="button" class="uni-caps-line" data-action="open-cycle-switch">' + esc(capsLine) + '</button>' +
           '<h1 class="uni-train-title">' + esc(wk.title) + '</h1>' +
-          '<p class="uni-train-cycle tabular">' + esc(cycleLine) + '</p>' +
+          '<p class="uni-train-muscles">' + esc(muscleLine) + '</p>' +
           '<div class="seg-track" data-cols="' + String(Math.max(2, ids.length)) + '">' +
             '<div class="seg-thumb" style="--idx:' + idx + ';"></div>' + pillBtns +
           '</div>' +
-          '<div id="uni-timer-slot" class="uni-timer-slot"></div>';
+          '<div class="uni-timer-head">' +
+            '<span class="uni-timer-label">ELAPSED</span>' +
+            '<span class="uni-timer-planned tabular">Planned ' + plannedMin + ' min</span>' +
+          '</div>' +
+          '<div id="uni-timer-slot" class="uni-timer-slot"></div>' +
+          '<div class="uni-timer-foot tabular">' +
+            '<span>' + st.total + ' sets \u00b7 ' + wk.exercises.length + ' lifts</span>' +
+            '<span>ends about ' + endsTxt + '</span>' +
+          '</div>' +
+          '<div id="uni-action-row" class="uni-action-row"></div>';
 
         var slot = document.getElementById("uni-timer-slot");
         var timer = document.getElementById("uni-timer");
         if (slot && timer && slot.firstChild !== timer) slot.appendChild(timer);
-        var strip = document.getElementById("train-quick-strip");
-        if (strip && strip.parentNode !== head) head.appendChild(strip);
 
-        var nextW = state.nextWorkoutId ? getWorkoutById(state.nextWorkoutId) : null;
-        var cycMeta = getCycleMeta(state.activeCycle);
-        if (!progRow) {
-          progRow = document.createElement("button");
-          progRow.id = "uni-programme-row";
-          progRow.type = "button";
-          progRow.className = "cycle-trigger glass-panel uni-programme-row";
-          progRow.setAttribute("data-action", "open-cycle-switch");
+        // Start / Pause keeps its own pill; Deload and Low-Fatigue sit beside it,
+        // and the warm-up counter opens the checklist. Nothing is removed.
+        var row = document.getElementById("uni-action-row");
+        var strip = document.getElementById("train-quick-strip");
+        if (row && strip && strip.parentNode !== row) row.appendChild(strip);
+        var warmBtn = document.getElementById("uni-warmup-btn");
+        if (row && !warmBtn) {
+          warmBtn = document.createElement("button");
+          warmBtn.id = "uni-warmup-btn";
+          warmBtn.type = "button";
+          warmBtn.className = "uni-warmup-btn";
+          warmBtn.setAttribute("data-action", "toggle-warmup-box");
+          row.appendChild(warmBtn);
         }
-        progRow.style.display = "";
-        progRow.innerHTML =
-          '<div class="uni-programme-copy">' +
-            '<div class="uni-programme-name">' + esc(cycMeta.name) + '</div>' +
-            '<div class="uni-programme-sub tabular">' + (nextW ? "Next: " + esc(nextW.title) : "Programme") + '</div>' +
-          '</div>' +
-          '<span class="chev-circle glass-pill" aria-hidden="true">' +
-            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
-          '</span>';
-        var deck = document.getElementById("exercise-deck");
-        if (deck && deck.parentNode && progRow.nextElementSibling !== deck) {
-          deck.parentNode.insertBefore(progRow, deck);
+        // The warm-up card is not a card of its own in this layout: it appears only
+        // when the counter beside Start opens it.
+        var warmSlot = document.getElementById("warmup-box-slot");
+        var warmOpenNow = state.warmupBoxOpenUnified === true;
+        if (warmSlot) warmSlot.style.display = warmOpenNow ? "" : "none";
+        if (warmBtn) {
+          var steps = getWarmupStepsForWorkout(wk) || [];
+          var done = 0;
+          for (var i = 0; i < steps.length; i++) { if (state.warmupChecks[wk.id + "_" + i]) done++; }
+          var isOpen = isUnifiedAppearance() ? (state.warmupBoxOpenUnified === true) : (state.warmupBoxOpen !== false);
+          warmBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          warmBtn.setAttribute("aria-label", "Warm-up checklist, " + done + " of " + steps.length + " done");
+          warmBtn.innerHTML =
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>' +
+            '<span class="tabular">' + done + ' / ' + steps.length + '</span>';
         }
       }
 
