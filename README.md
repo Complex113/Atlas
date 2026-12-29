@@ -1,4 +1,4 @@
-# Atlas (`v1.13.7`)
+# Atlas (`v1.14.0`)
 
 Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with optional Atlas Accounts & Cloudflare D1 Server Sync (`worker/worker.js` + `worker/migrations/0001_accounts_sync.sql`), a root privacy policy page (`privacy.html`), an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, and a 181-check Playwright QA gate (`qa/`).
 
@@ -10,7 +10,7 @@ Coach, account, sync & photo-match Worker: `https://api.atlasco.workers.dev/`
 
 | File | Key | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.13.7` |
+| `index.html` | `<meta id="meta-app-version">` | `1.14.0` |
 | `worker/worker.js` | `service: "ppl-coach", version` | `1.13.7` |
 | `.github/workflows/ios.yml` | `APP_VERSION` | `1.13.7` |
 | `.github/workflows/ios.yml` | `BUILD_NUMBER` | `89` |
