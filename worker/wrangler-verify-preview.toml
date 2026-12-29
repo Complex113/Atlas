@@ -1,0 +1,15 @@
+# The gate-on preview Worker the four passes run against. Its own D1, its own sender, its own
+# APP_ORIGIN, so nothing here can reach the live accounts database.
+name = "ppl-coach-verify-preview"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "atlas-verify-preview"
+database_id = "cc769bbf-731e-4310-97f7-47fc82faac7e"
+
+[vars]
+APP_ORIGIN = "https://email-verification-gate.atlasfit.pages.dev"
+MAIL_FROM = "atlasfitcoach@gmail.com"
+REQUIRE_VERIFIED_EMAIL = "1"
