@@ -6631,6 +6631,11 @@ const EMAIL_PENDING = 2;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 const EMAIL_REQUEST_PER_EMAIL_PER_HOUR = 3;
 const EMAIL_REQUEST_PER_IP_PER_HOUR = 10;
+// One confirmation mail per address per minute, and a hard daily ceiling, so the endpoint
+// cannot be used to mail-bomb an address or to burn the sending domain's reputation.
+const EMAIL_SEND_COOLDOWN_MS = 60 * 1000;
+const EMAIL_SEND_PER_ADDRESS_PER_DAY = 5;
+const EMAIL_SEND_DAY_MS = 24 * 60 * 60 * 1000;
 const RESET_CONFIRM_PER_IP_PER_HOUR = 20;
 const MAIL_TIMEOUT_MS = 8000;
 const DEFAULT_MAIL_FROM = "atlasfitcoach@gmail.com";
@@ -7124,19 +7129,21 @@ async function throttleKeyFor(scope, rawValue) {
   return await sha256Base64Url("atlas_throttle:" + scope + ":" + String(rawValue || ""));
 }
 
-async function isAuthThrottled(db, key, limit, nowMs) {
+async function isAuthThrottled(db, key, limit, nowMs, windowMs) {
+  const span = typeof windowMs === "number" ? windowMs : THROTTLE_WINDOW_MS;
   const row = await db.prepare("SELECT window_start, failures FROM auth_throttle WHERE key = ?").bind(key).first();
   if (!row) return false;
   const startMs = Date.parse(row.window_start);
-  if (Number.isNaN(startMs) || (nowMs - startMs) >= THROTTLE_WINDOW_MS) return false;
+  if (Number.isNaN(startMs) || (nowMs - startMs) >= span) return false;
   return Number(row.failures) >= limit;
 }
 
-async function recordAuthThrottleFailure(db, key, nowIso, nowMs) {
+async function recordAuthThrottleFailure(db, key, nowIso, nowMs, windowMs) {
+  const span = typeof windowMs === "number" ? windowMs : THROTTLE_WINDOW_MS;
   const row = await db.prepare("SELECT window_start, failures FROM auth_throttle WHERE key = ?").bind(key).first();
   if (row) {
     const startMs = Date.parse(row.window_start);
-    if (!Number.isNaN(startMs) && (nowMs - startMs) < THROTTLE_WINDOW_MS) {
+    if (!Number.isNaN(startMs) && (nowMs - startMs) < span) {
       await db.prepare("UPDATE auth_throttle SET failures = failures + 1 WHERE key = ?").bind(key).run();
       return;
     }
@@ -7969,12 +7976,21 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         await recordAuthThrottleFailure(db, emailKey, nowIso, nowMs);
       }
 
-      if (emailCheck.ok && !emailThrottled) {
+      // A cooldown and a daily ceiling on the send itself, keyed by address so it holds across IPs.
+      // Both are recorded only when a mail actually goes out, and neither changes the answer below,
+      // so the endpoint still cannot be used to learn whether an address has an account.
+      const sendCooldownKey = await throttleKeyFor("email_send_cooldown", emailCheck.ok ? emailCheck.email : "invalid");
+      const sendDayKey = await throttleKeyFor("email_send_day", emailCheck.ok ? emailCheck.email : "invalid");
+      const sendCoolingDown = await isAuthThrottled(db, sendCooldownKey, 1, nowMs, EMAIL_SEND_COOLDOWN_MS);
+      const sendDayCapped = await isAuthThrottled(db, sendDayKey, EMAIL_SEND_PER_ADDRESS_PER_DAY, nowMs, EMAIL_SEND_DAY_MS);
+      if (emailCheck.ok && !emailThrottled && !sendCoolingDown && !sendDayCapped) {
         const user = await db.prepare("SELECT id, email, email_proven FROM users WHERE email = ?").bind(emailCheck.email).first();
         if (user && Number(user.email_proven) !== 1) {
           const rawToken = await issueEmailToken(db, user.id, user.email, "verify", VERIFY_TOKEN_TTL_MS, nowMs);
           const link = reqUrl.origin + "/auth/verify/confirm?token=" + encodeURIComponent(rawToken);
           await sendTransactionalEmail(env, buildVerificationMail(user.email, link));
+          await recordAuthThrottleFailure(db, sendCooldownKey, nowIso, nowMs, EMAIL_SEND_COOLDOWN_MS);
+          await recordAuthThrottleFailure(db, sendDayKey, nowIso, nowMs, EMAIL_SEND_DAY_MS);
         }
       }
 

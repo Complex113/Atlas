@@ -284,3 +284,29 @@ test('[168] a week-old unconfirmed account can be registered again, and a confir
   expect(taken.json.message).toBe('That email already has an account. Sign in instead.');
   await db.close();
 });
+
+test('[175] two confirmation requests in a row send one mail, and the answer never changes', async () => {
+  const db = await createInMemoryD1();
+  const env = { DB: db, GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsec', ...GATED };
+  const captured = captureMail();
+  const email = 'gate175@example.com';
+  const signup = await callWorker(env, '/auth/signup', { method: 'POST', body: { email, password: PASSWORD }, customFetch: captured.fn });
+  expect(signup.status).toBe(202);
+  expect(captured.mails.length).toBe(1);
+
+  // Two requests back to back: the server cooldown means the second one sends nothing.
+  const first = await callWorker(env, '/auth/verify/request', { method: 'POST', body: { email }, customFetch: captured.fn, ip: '203.0.113.41' });
+  const second = await callWorker(env, '/auth/verify/request', { method: 'POST', body: { email }, customFetch: captured.fn, ip: '203.0.113.42' });
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(200);
+  expect(captured.mails.length).toBe(2);
+  // Same sentence, same shape, whether or not a mail went out: no enumeration oracle.
+  expect(second.json).toEqual(first.json);
+
+  // An address with no account answers identically and sends nothing.
+  const stranger = await callWorker(env, '/auth/verify/request', { method: 'POST', body: { email: 'nobody175@example.com' }, customFetch: captured.fn, ip: '203.0.113.43' });
+  expect(stranger.status).toBe(200);
+  expect(stranger.json).toEqual(first.json);
+  expect(captured.mails.length).toBe(2);
+  await db.close();
+});
