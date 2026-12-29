@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.13.8" />
+  <meta id="meta-app-version" name="app-version" content="1.14.0" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -881,11 +881,44 @@
       opacity: 0.72;
       letter-spacing: 0.06em;
     }
-    /* reserve the session clock's live line from launch so the header card never grows on the first tick */
-    #hdr-live-timer.hidden {
-      display: block !important;
-      visibility: hidden !important;
-      pointer-events: none;
+    /* Session timer hero: accent-led so the block belongs to whichever theme preset is active */
+    .timer-hero {
+      margin: 0 0 var(--sp-200);
+      padding: var(--sp-200);
+      border-radius: var(--rad-2xl);
+      border-color: rgba(var(--accent-rgb), .34);
+      background:
+        radial-gradient(120% 92% at 50% -12%, rgba(var(--accent-rgb), .26) 0%, rgba(var(--accent-rgb), .08) 52%, rgba(var(--accent-rgb), .02) 78%),
+        linear-gradient(168deg, var(--glass-fill-top) 0%, var(--glass-fill-mid) 46%, var(--glass-fill-bot) 100%);
+    }
+    .timer-hero-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-100); }
+    .timer-hero-cap {
+      font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+      color: var(--text-subtle); white-space: nowrap;
+    }
+    #hdr-live-timer.timer-hero-clock {
+      display: block; visibility: visible;
+      font-size: 60px; font-weight: 800; letter-spacing: -.035em; line-height: 1;
+      color: var(--accent-hex); text-align: center;
+      margin: var(--sp-100) 0 var(--sp-150);
+      font-variant-numeric: tabular-nums;
+    }
+    /* a stopped session reads as stopped at the same size, so the block never moves */
+    #hdr-live-timer.timer-hero-clock.is-paused {
+      font-weight: 600; color: rgba(203, 213, 225, 0.62); opacity: .72; letter-spacing: .02em;
+    }
+    .timer-hero-rail { display: flex; gap: 2px; height: 10px; }
+    .timer-hero-seg { flex: 1 1 0; border-radius: 3px; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
+    .timer-hero-seg.is-done { background: var(--accent-hex); box-shadow: none; }
+    .timer-hero-seg.is-next { background: rgba(var(--accent-rgb), .22); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .85); }
+    .timer-hero-foot { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-100); margin-top: var(--sp-100); }
+    .timer-hero-sub { font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+    /* the header keeps its extra line on every tab; on Train the hero carries it, but the boxes
+       stay reserved so the header card keeps the exact height it had before the hero existed */
+    #hdr-clock-spacer { visibility: hidden; pointer-events: none; }
+    body[data-tab="train"] #hdr-stat-extra { visibility: hidden; }
+    @media (max-width: 359px) {
+      #hdr-live-timer.timer-hero-clock { font-size: 52px; }
     }
 
     .prog-track {
@@ -5151,8 +5184,8 @@
           </div>
           <div class="brand-stats tabular">
             <div class="brand-sets"><span id="hdr-sets">0 / 22 Sets</span> • <span id="hdr-vol" class="vol">0 kg</span></div>
-            <div id="hdr-live-timer" class="brand-live-timer tabular hidden">00:00</div>
-            <div id="hdr-eta" class="brand-eta">~56m left</div>
+            <div id="hdr-clock-spacer" class="brand-live-timer tabular" aria-hidden="true">00:00</div>
+            <div id="hdr-stat-extra" class="brand-eta"></div>
           </div>
           <p id="hdr-brand-sub" class="brand-sub">Liquid Glass • Strength &amp; Conditioning</p>
         </div>
@@ -5164,6 +5197,18 @@
 
     <!-- TAB 1: TRAIN (Live Workout Deck & LISS) -->
     <section id="view-train" class="tab-view is-active" aria-label="Training Logger">
+      <section id="timer-hero" class="timer-hero glass-panel" aria-label="Session timer">
+        <div class="timer-hero-head">
+          <span class="timer-hero-cap">Elapsed</span>
+          <span id="timer-hero-planned" class="timer-hero-cap">Planned 56 min</span>
+        </div>
+        <div id="hdr-live-timer" class="brand-live-timer tabular timer-hero-clock">00:00</div>
+        <div id="timer-hero-rail" class="timer-hero-rail" aria-hidden="true"></div>
+        <div class="timer-hero-foot">
+          <span id="timer-hero-sets" class="timer-hero-sub">0 of 22 sets</span>
+          <span id="hdr-eta" class="brand-eta timer-hero-sub">~56m left</span>
+        </div>
+      </section>
       <div class="train-command-stack">
         <button id="cycle-switch-btn" type="button" data-action="open-cycle-switch" class="cycle-trigger cycle-switch-bar glass-panel" aria-label="Switch training programme">
           <span id="cycle-switch-name" class="cycle-name">Push / Pull / Legs</span>
@@ -5744,6 +5789,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.14.0", date: "December 29, 2026", features: [
+          "Your session timer is the big card at the top of the Train screen now: a large elapsed clock, the planned length of the workout beside it, and one tile for every set that fills in as you tick them off.",
+          "The time left under the clock falls as you work: about three minutes for every set you tick, and a minute for every minute that passes, so it reads as a running estimate instead of a fixed number.",
+          "The planned length is worked out for each workout from its own lifts, sets, reps, rests and cardio finisher, rather than the same rough rule for all of them."
+        ] },
         { version: "1.13.8", date: "December 29, 2026", features: [
           "Creating an account now waits until you click the link we email you, so the address on it is one that actually reaches you.",
           "Atlas has moved to its own address, so the sign-in screen now says atlasco.",
@@ -9888,13 +9938,305 @@
         return parsed !== null ? parsed : 10;
       }
 
-      function computeDayEstMin(exercises) {
-        if (!Array.isArray(exercises) || !exercises.length) return 0;
-        var totalSets = 0;
-        for (var i = 0; i < exercises.length; i++) {
-          totalSets += Math.max(1, parseInt(exercises[i] && exercises[i].sets, 10) || 0);
+      // ---------------------------------------------------------------------------
+      // Session time estimate.
+      //
+      // The Worker estimates each workout from its own contents: the exercises the user
+      // added (sets, reps, rest, equipment), the warm-up, and the cardio finisher that is
+      // set on that workout. The result is cached against a hash of exactly that
+      // composition, so it is recomputed only when the workout changes. Until the Worker
+      // answers - and whenever it cannot - the local calculation below stands in. Both
+      // the card's PLANNED label and the time-left line read this one resolved value, so
+      // they cannot drift apart.
+      // ---------------------------------------------------------------------------
+      var TEMPO_SEC_PER_REP = 3;    // the cues prescribe a 2s eccentric ("2s lower…", "2s controlled negative") + about 1s concentric
+      var WARMUP_MINUTES = 5;       // what the Warm-Up card has always shown
+      // per-set setup: getting back to the equipment, loading or stripping it, adjusting a
+      // seat or a pin, and putting it down again. Weighted by what the lift needs.
+      var SETUP_SEC_BY_EQUIP = { "Dumbbells": 50, "Barbell": 50, "Smith": 50, "Machine": 30, "Cable": 30, "Bodyweight": 15 };
+      var SETUP_SEC_DEFAULT = 40;
+      var ESTIMATE_CACHE_KEY = "ppl_atlas_estimates_v1";
+      var ESTIMATE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+      var ESTIMATE_RETRY_MS = 10 * 60 * 1000;
+      var estimateCacheMem = null;
+      var estimateInFlight = {};
+      var estimateFailedAt = {};
+      // The resolved estimate per workout, with the composition hash it was resolved for.
+      // One writer (setWorkoutEstimate); every reader goes through plannedMinutesForWorkout.
+      var estimateByWorkout = {};
+
+      function activeVariantOf(ex) {
+        if (!ex || !ex.variants) return null;
+        return ex.variants.standard || ex.variants[Object.keys(ex.variants)[0]] || null;
+      }
+
+      function exerciseRepTarget(ex) {
+        var v = activeVariantOf(ex);
+        if (!v) return 10;
+        var n = Number(v.maxReps);
+        if (!(n > 0)) n = parseRepRangeMax(v.repsText);
+        return n > 0 ? n : 10;
+      }
+
+      // working time of one set: the top of the prescribed rep range at the cue tempo
+      function exerciseWorkSec(ex) {
+        return Math.max(5, exerciseRepTarget(ex)) * TEMPO_SEC_PER_REP;
+      }
+
+      function exerciseSetupSec(ex) {
+        var v = activeVariantOf(ex);
+        var eq = v && v.equipment ? String(v.equipment) : "";
+        var sec = SETUP_SEC_BY_EQUIP[eq];
+        return typeof sec === "number" ? sec : SETUP_SEC_DEFAULT;
+      }
+
+      function exerciseRestSec(ex) {
+        var scale = Number(state && state.restScale) > 0 ? Number(state.restScale) : 1;
+        return Math.max(0, Math.round((Number(ex && ex.restSec) || 0) * scale));
+      }
+
+      // The local fallback: warm-up + every set's work and setup + the rest between sets,
+      // with each lift's last rest left out because the session ends or moves on there, plus
+      // the cardio finisher that is set on this workout. The finisher is counted here for the
+      // same reason the Worker counts it: a failed call should cost him a minute, not a
+      // different workout.
+      function modelDaySeconds(wk) {
+        var exs = (wk && Array.isArray(wk.exercises)) ? wk.exercises : [];
+        var sec = WARMUP_MINUTES * 60;
+        for (var i = 0; i < exs.length; i++) {
+          var sets = Math.max(1, parseInt(exs[i] && exs[i].sets, 10) || 0);
+          sec += sets * (exerciseWorkSec(exs[i]) + exerciseSetupSec(exs[i]));
+          sec += Math.max(0, sets - 1) * exerciseRestSec(exs[i]);
         }
-        return Math.round(totalSets * 2.4);
+        // Only a real workout carries the finisher; a bare exercise list (a day preview) does not.
+        if (wk && wk.id) {
+          var comp = workoutComposition(wk);
+          var finMin = comp && comp.finisher ? Number(comp.finisher.minutes) || 0 : 0;
+          if (finMin > 0) sec += finMin * 60;
+        }
+        return sec;
+      }
+
+      function modelDayMinutes(wk) {
+        return Math.max(1, Math.round(modelDaySeconds(wk) / 60));
+      }
+
+      // Exactly what the Worker is asked to estimate, and exactly what the cache is keyed on.
+      function workoutComposition(wk) {
+        var exs = (wk && Array.isArray(wk.exercises)) ? wk.exercises : [];
+        var exercises = [];
+        for (var i = 0; i < exs.length; i++) {
+          var ex = exs[i];
+          var v = activeVariantOf(ex);
+          exercises.push({
+            name: (v && v.name) || "",
+            sets: Math.max(1, parseInt(ex && ex.sets, 10) || 0),
+            reps: (v && (v.repsText || v.repRange)) || "",
+            restSec: exerciseRestSec(ex),
+            equipment: (v && v.equipment) || ""
+          });
+        }
+        var finisher = null;
+        if (isFeatureVisible("lissFinisher")) {
+          var resolved = resolveActiveLissMode(wk);
+          var modeId = (resolved && resolved.mode && resolved.mode.id) ? resolved.mode.id : "walk";
+          finisher = { mode: modeId, minutes: Math.max(1, Number(state && state.liss && state.liss.targetMin) || 15) };
+        }
+        return {
+          id: (wk && wk.id) || "",
+          name: (wk && wk.title) || "",
+          exercises: exercises,
+          warmup: { minutes: WARMUP_MINUTES, steps: getWarmupStepsForWorkout(wk) },
+          finisher: finisher
+        };
+      }
+
+      function compositionHash(comp) {
+        var text = JSON.stringify(comp);
+        var h1 = 0x811c9dc5, h2 = 0x01000193;
+        for (var i = 0; i < text.length; i++) {
+          var c = text.charCodeAt(i);
+          h1 = ((h1 ^ c) * 16777619) >>> 0;
+          h2 = ((h2 + c) * 2654435761) >>> 0;
+        }
+        return ("00000000" + h1.toString(16)).slice(-8) + ("00000000" + h2.toString(16)).slice(-8) + "-" + text.length.toString(36);
+      }
+
+      function loadEstimateCache() {
+        if (estimateCacheMem) return estimateCacheMem;
+        estimateCacheMem = {};
+        try {
+          var raw = localStorage.getItem(ESTIMATE_CACHE_KEY);
+          var obj = raw ? JSON.parse(raw) : null;
+          if (obj && typeof obj === "object" && !Array.isArray(obj)) estimateCacheMem = obj;
+        } catch (e) { estimateCacheMem = {}; }
+        return estimateCacheMem;
+      }
+
+      function saveEstimateCache() {
+        try { localStorage.setItem(ESTIMATE_CACHE_KEY, JSON.stringify(estimateCacheMem || {})); } catch (e) {}
+      }
+
+      function readCachedEstimate(hash) {
+        var entry = loadEstimateCache()[hash];
+        if (!entry) return null;
+        var mins = Number(entry.minutes);
+        if (!(mins >= 5 && mins <= 240)) return null;
+        if (Date.now() - (Number(entry.at) || 0) > ESTIMATE_TTL_MS) return null;
+        return entry;
+      }
+
+      function estimateEndpoint() {
+        return String(COACH_ENDPOINT || "https://api.atlasco.workers.dev/").replace(/\/+$/, "") + "/";
+      }
+
+      // Only ask the Worker from an origin its own CORS allowlist accepts. Anywhere else -
+      // a local preview, a file:// copy - the request would be refused and the browser would
+      // log a cross-origin error on every load, so the local estimate simply stands.
+      function estimateOriginAllowed() {
+        try {
+          var host = String(location.origin || "");
+          return /^https:\/\/([a-z0-9-]+\.)?(ppl-recomp|atlasfit)\.pages\.dev$/.test(host);
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function setWorkoutEstimate(workoutId, hash, entry, quiet) {
+        var value = {
+          hash: hash,
+          minutes: Math.max(5, Math.min(240, Math.round(Number(entry && entry.minutes) || 0))),
+          basis: (entry && entry.basis) || "local",
+          reason: (entry && entry.reason) || ""
+        };
+        estimateByWorkout[workoutId] = value;
+        if (!quiet && typeof renderAll === "function") renderAll();
+        return value;
+      }
+
+      // One call per composition at a time; a hash that just failed is left alone for a while
+      // so a Worker that is down is not hammered from every render.
+      function requestWorkoutEstimate(comp, hash) {
+        if (!hash || estimateInFlight[hash]) return;
+        var failedAt = Number(estimateFailedAt[hash]) || 0;
+        if (failedAt && Date.now() - failedAt < ESTIMATE_RETRY_MS) return;
+        if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+        if (!estimateOriginAllowed()) return;
+        estimateInFlight[hash] = true;
+        var body = { action: "estimate", installId: getOrCreateInstallId(), workout: comp };
+        var done = function (ok, data) {
+          estimateInFlight[hash] = false;
+          var mins = ok && data ? Number(data.minutes) : NaN;
+          if (!(mins >= 5 && mins <= 240)) {
+            estimateFailedAt[hash] = Date.now();
+            return;
+          }
+          estimateCacheMem = loadEstimateCache();
+          estimateCacheMem[hash] = {
+            minutes: Math.round(mins),
+            reason: String((data && data.reason) || "").slice(0, 140),
+            basis: "worker",
+            model: String((data && data.model) || ""),
+            at: Date.now()
+          };
+          saveEstimateCache();
+          setWorkoutEstimate((comp && comp.id) || "", hash, estimateCacheMem[hash], false);
+        };
+        try {
+          fetch(estimateEndpoint(), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body)
+          }).then(function (res) {
+            return res.json().catch(function () { return null; });
+          }).then(function (data) {
+            done(true, data);
+          }).catch(function () { done(false, null); });
+        } catch (e) {
+          done(false, null);
+        }
+      }
+
+      function plannedMinutesForWorkout(wk) {
+        var comp = workoutComposition(wk);
+        var hash = compositionHash(comp);
+        var held = estimateByWorkout[wk.id];
+        if (held && held.hash === hash) return held;
+        var cached = readCachedEstimate(hash);
+        if (cached) {
+          return setWorkoutEstimate(wk.id, hash, {
+            minutes: Math.round(Number(cached.minutes)),
+            basis: cached.basis || "worker",
+            reason: cached.reason || ""
+          }, true);
+        }
+        requestWorkoutEstimate(comp, hash);
+        return setWorkoutEstimate(wk.id, hash, { minutes: modelDayMinutes(wk), basis: "local", reason: "" }, true);
+      }
+
+      // per-set done flags in workout order, per-lift counts, and the totals the rail needs
+      function sessionSetStates(wk, track) {
+        var byVid = {};
+        collectWorkoutPerformedExercises(wk.id, track).forEach(function (p) {
+          var vid = p && (p.variantId || p.id);
+          if (vid) byVid[vid] = Math.max(byVid[vid] || 0, Number(p.setsDone) || 0);
+        });
+        var flags = [], doneBySlot = [], total = 0, done = 0;
+        (wk.exercises || []).forEach(function (ex) {
+          var sets = Math.max(0, parseInt(ex.sets, 10) || 0);
+          var d = 0;
+          Object.keys(ex.variants || {}).forEach(function (vk) {
+            var v = ex.variants[vk];
+            if (v && v.id && byVid[v.id]) d = Math.max(d, byVid[v.id]);
+          });
+          d = Math.min(sets, d);
+          doneBySlot.push(d);
+          total += sets;
+          done += d;
+          for (var i = 0; i < sets; i++) flags.push(i < d);
+        });
+        return { flags: flags, doneBySlot: doneBySlot, total: total, done: done };
+      }
+
+      // What one set of this lift costs on the plan: the work, the setup around it, and the
+      // rest that follows it.
+      function exerciseSecondsPerSet(ex) {
+        return exerciseWorkSec(ex) + exerciseSetupSec(ex) + exerciseRestSec(ex);
+      }
+
+      // Time left, derived at render time from the planned total, the sets actually ticked and
+      // the clock - never stored. Ticking a set spends that set's work, setup and rest; the
+      // clock spends real minutes; whichever is further along is what has been spent, so the
+      // number falls when he ticks and falls when the clock runs, and cannot jump back up.
+      // Floored at the pure working time still ahead, and 0 once every set is done.
+      function remainingMinutesForWorkout(wk, stats) {
+        var s = stats || {};
+        var total = Number(s.total) || 0;
+        var done = Number(s.done) || 0;
+        if (total > 0 && done >= total) return 0;
+        var plannedSec = Math.max(60, (Number(plannedMinutesForWorkout(wk).minutes) || 0) * 60);
+        var states = sessionSetStates(wk, s.track || "all");
+        var localTotalSec = modelDaySeconds(wk);
+        var doneSec = 0;
+        var workLeftSec = 0;
+        (wk.exercises || []).forEach(function (ex, idx) {
+          var sets = Math.max(1, parseInt(ex && ex.sets, 10) || 0);
+          var dn = Math.min(sets, Math.max(0, Number(states.doneBySlot[idx]) || 0));
+          doneSec += dn * exerciseSecondsPerSet(ex);
+          workLeftSec += (sets - dn) * exerciseWorkSec(ex);
+        });
+        // A Worker number that differs from the local sum spends proportionally, so a full
+        // session always lands on zero rather than a remainder of the disagreement.
+        var scale = plannedSec / Math.max(60, localTotalSec);
+        var elapsedSec = (state && state.sessionStartedAt) ? sessionElapsedMsNow(Date.now()) / 1000 : 0;
+        var spentSec = Math.max(elapsedSec, doneSec * scale);
+        var leftSec = Math.max(plannedSec - spentSec, workLeftSec);
+        return Math.max(1, Math.ceil(leftSec / 60));
+      }
+
+      function computeDayEstMin(exercises) {
+        if (!Array.isArray(exercises) || !exercises.length) return WARMUP_MINUTES;
+        return modelDayMinutes({ exercises: exercises });
       }
 
       function truncateCueCardTitle(rawStr) {
@@ -15194,8 +15536,9 @@
           done += p.setsDone;
           vol += p.tonnageKg;
         });
-        var remMin = Math.max(4, Math.round(wk.estMin * (1 - Math.min(total, done) / Math.max(1, total))));
-        return { total: total, done: done, vol: vol, remMin: done >= total ? 0 : remMin, performed: performed };
+        var trackStats = { total: total, done: done, vol: vol, performed: performed, track: isShift ? "shift" : "fresh" };
+        trackStats.remMin = remainingMinutesForWorkout(wk, trackStats);
+        return trackStats;
       }
 
       function getWorkoutStats(workoutId) {
@@ -15218,12 +15561,13 @@
           done += p.setsDone;
           vol += p.tonnageKg;
         });
-        var remMin = Math.max(4, Math.round(wk.estMin * (1 - Math.min(total, done) / Math.max(1, total))));
+        var sessionStats = { total: total, done: done, vol: vol, track: "all" };
+        var remMin = remainingMinutesForWorkout(wk, sessionStats);
         return {
           total: total,
           done: done,
           vol: vol,
-          remMin: done >= total ? 0 : remMin,
+          remMin: remMin,
           freshDone: freshDone,
           shiftDone: shiftDone,
           performed: performed
@@ -16345,19 +16689,66 @@
         return formatIntervalPlanClock(Math.floor(sessionElapsedMsNow() / 1000));
       }
 
+      // The session clock lives in the Train timer hero, so it is always on screen there:
+      // 00:00 before the session starts, ticking while it runs, dimmed while paused.
       function paintSessionLiveTimerNow() {
         var liveEl = document.getElementById("hdr-live-timer");
         if (!liveEl) return;
-        var isCardioHdr = activeTab === "cardio" && isFeatureVisible("cardioTab");
-        var showLive = Boolean(state && state.sessionStartedAt) && !isCardioHdr;
-        liveEl.classList.toggle("hidden", !showLive);
+        liveEl.classList.remove("hidden");
         liveEl.classList.toggle("is-paused", Boolean(state && state.sessionPausedAt));
-        if (showLive) {
-          var txt = formatSessionElapsedClock();
-          if (liveEl.textContent !== txt) liveEl.textContent = txt;
-        } else if (liveEl.textContent !== "00:00") {
-          liveEl.textContent = "00:00";
+        var txt = formatSessionElapsedClock();
+        if (liveEl.textContent !== txt) liveEl.textContent = txt;
+        paintTimerHeroLeft();
+      }
+
+      function paintTimerHeroLeft() {
+        var etaEl = document.getElementById("hdr-eta");
+        if (!etaEl) return;
+        var wk = getActiveWorkout();
+        var st = getWorkoutStatsForTrack(wk.id, !!state.shiftMode);
+        var txt = st.remMin === 0 ? "Lift Complete" : "~" + st.remMin + "m left";
+        if (etaEl.textContent !== txt) etaEl.textContent = txt;
+      }
+
+      function renderTimerHero() {
+        var host = document.getElementById("timer-hero");
+        if (!host) return;
+        var wk = getActiveWorkout();
+        var st = getWorkoutStatsForTrack(wk.id, !!state.shiftMode);
+        var plan = plannedMinutesForWorkout(wk);
+        var plannedEl = document.getElementById("timer-hero-planned");
+        if (plannedEl) {
+          var planTxt = "Planned " + plan.minutes + " min";
+          if (plannedEl.textContent !== planTxt) plannedEl.textContent = planTxt;
+          if (plan.reason) plannedEl.setAttribute("title", plan.reason);
+          else plannedEl.removeAttribute("title");
         }
+        var rail = document.getElementById("timer-hero-rail");
+        if (rail) {
+          var sig = wk.id + ":" + st.total;
+          if (rail.getAttribute("data-sig") !== sig) {
+            rail.setAttribute("data-sig", sig);
+            var html = "";
+            for (var i = 0; i < st.total; i++) html += '<span class="timer-hero-seg"></span>';
+            rail.innerHTML = html;
+          }
+          var states = sessionSetStates(wk, state.shiftMode ? "shift" : "fresh");
+          var segs = rail.children;
+          var nextTaken = false;
+          for (var j = 0; j < segs.length; j++) {
+            var isDone = !!states.flags[j];
+            segs[j].classList.toggle("is-done", isDone);
+            var isNext = !isDone && !nextTaken;
+            if (isNext) nextTaken = true;
+            segs[j].classList.toggle("is-next", isNext);
+          }
+        }
+        var setsEl = document.getElementById("timer-hero-sets");
+        if (setsEl) {
+          var setsTxt = st.done + " of " + st.total + (st.total === 1 ? " set" : " sets");
+          if (setsEl.textContent !== setsTxt) setsEl.textContent = setsTxt;
+        }
+        paintSessionLiveTimerNow();
       }
 
       function syncSessionLiveTimerLoop() {
@@ -16382,6 +16773,7 @@
 
       function renderHeader() {
         applyThemeAttributes();
+        document.body.setAttribute("data-tab", activeTab);
         var wk = getActiveWorkout();
         var activeIsShift = !!state.shiftMode;
         var st = getWorkoutStatsForTrack(wk.id, activeIsShift);
@@ -16390,7 +16782,7 @@
 
         var setsEl = document.getElementById("hdr-sets");
         var volEl = document.getElementById("hdr-vol");
-        var etaEl = document.getElementById("hdr-eta");
+        var extraEl = document.getElementById("hdr-stat-extra");
         var barEl = document.getElementById("hdr-bar");
         var subEl = document.getElementById("hdr-brand-sub");
 
@@ -16400,8 +16792,8 @@
           var cardioPct = Math.min(1, (wkC.minutes || 0) / 150);
           if (setsEl) setsEl.textContent = wkC.sessions + (wkC.sessions === 1 ? " session" : " sessions");
           if (volEl) volEl.textContent = wkC.minutes + " min";
-          if (etaEl) {
-            etaEl.textContent = wkC.kcalTotal > 0
+          if (extraEl) {
+            extraEl.textContent = wkC.kcalTotal > 0
               ? (wkC.kcalTotal + " kcal (7d)")
               : (latestWForHdr !== null ? "150m wk target" : "Add weight for kcal");
           }
@@ -16412,14 +16804,15 @@
           if (setsEl) setsEl.textContent = st.done + " / " + st.total + (st.total === 1 ? " Set" : " Sets");
           if (volEl) volEl.textContent = hdrVolObj.text;
 
-          if (etaEl) etaEl.textContent = st.remMin === 0 ? "Lift Complete" : "~" + st.remMin + "m left";
+          if (extraEl) extraEl.textContent = st.remMin === 0 ? "Lift Complete" : "~" + st.remMin + "m left";
           if (barEl) barEl.style.transform = "scaleX(" + (pct / 100) + ")";
 
           if (subEl) {
             subEl.textContent = wk.shortTitle + " • " + (activeIsShift ? "Low-Fatigue Day" : "Standard Track");
           }
         }
-        paintSessionLiveTimerNow();
+        if (activeTab === "train") renderTimerHero();
+        else paintSessionLiveTimerNow();
         syncSessionLiveTimerLoop();
 
         var activeCycMeta = getCycleMeta(state.activeCycle);
@@ -17040,7 +17433,7 @@
               '</span>' +
               '<span class="warmup-box-titles">' +
                 '<span class="warmup-box-title">Warm-Up</span>' +
-                '<span class="warmup-box-sub">' + esc(wk.title) + ' · 5 min</span>' +
+                '<span class="warmup-box-sub">' + esc(wk.title) + ' · ' + WARMUP_MINUTES + ' min</span>' +
               '</span>' +
               '<span class="warmup-box-count tabular">' + done + '/' + steps.length + '</span>' +
               '<span class="warmup-box-toggle" aria-hidden="true">' +

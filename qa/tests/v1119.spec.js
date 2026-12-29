@@ -267,8 +267,10 @@ test('[126] .brand-stats reserves the live timer line from launch so ticking the
       }, rowKey);
 
     const beforeFirstTick = await sampleGeometry('pa_3_std_0');
-    expect(beforeFirstTick.timerHiddenClass, `${w}px timer hidden before first tick`).toBe(true);
-    expect(beforeFirstTick.timerVisibility, `${w}px timer visibility hidden before first tick`).toBe('hidden');
+    // The clock lives in the Train timer hero and is already on screen at rest, so the header
+    // card has no clock line to reserve or grow: the invariant is that nothing in the header moves.
+    expect(beforeFirstTick.timerHiddenClass, `${w}px timer never carries the old reserved-hidden class`).toBe(false);
+    expect(beforeFirstTick.timerVisibility, `${w}px timer visible before first tick`).toBe('visible');
 
     // First tick starts the session timer (#hdr-live-timer becomes visible; #app-shell switches to session scroll container)
     await row1.locator('[data-action="toggle-set"]').click();
