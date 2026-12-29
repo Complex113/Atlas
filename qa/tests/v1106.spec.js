@@ -356,7 +356,7 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   const items = topEntry.groups.flatMap((g) => g.items);
   expect(items.length).toBeGreaterThan(0);
   for (const g of topEntry.groups) {
-    const expectedLabel = g.key === 'features' ? 'Features' : g.key === 'fixes' ? 'Fixes' : g.label;
+    const expectedLabel = g.key === 'features' ? 'Features' : g.key === 'fixes' ? 'Bug fixes' : g.label;
     expect(g.label).toBe(expectedLabel);
     for (const it of g.items) {
       // A whole sentence, not a truncated fragment.
@@ -400,16 +400,28 @@ test('[62] the grey number is always the per-set target and last time\'s numbers
     };
   };
 
-  // This card carries no per-set prescription, so Load shows the unit label alone and
-  // Reps shows nothing: last time's numbers are in Prev, not faded into the fields.
+  // The grey Load number is Atlas's target for today, worked out from that last session;
+  // the field itself stays empty and last time's numbers live in Prev only.
   const on = await readRow();
   expect(on.kg).toBe('');
   expect(on.reps).toBe('');
-  expect(on.kgPh).toBe('lb');
+  expect(on.kgPh).toMatch(/^\d+(\.\d+)?$/);
   // the card's own rep target stays in grey; only last time's numbers leave the fields
   expect(on.rpPh).toMatch(/^\d+$/);
   expect(on.prev).toMatch(/^179\.\d×7$/);
   expect(on.stored === null || on.stored.kg === '').toBe(true);
+
+  // With no history on the lift there is no target to show, so Load falls back to the unit label.
+  await page.evaluate(({ k }) => {
+    const st = JSON.parse(localStorage.getItem(k) || '{}');
+    st.benchmarks = {};
+    st.logs = {};
+    localStorage.setItem(k, JSON.stringify(st));
+  }, { k: APP_STATE_KEY });
+  await reloadAndClearSplash(page);
+  const bare = await readRow();
+  expect(bare.kg).toBe('');
+  expect(bare.kgPh).toBe('lb');
 
   // With auto-fill off nothing changes about the grey numbers, and the tick fills nothing.
   await settingsPage(page, 'features');
@@ -1205,8 +1217,10 @@ test('[73] Prev shows exactly what the set recorded and a pounds value reads bac
     st.logs = {};
     st.history = [];
     st.benchmarks = { pa_1_std: [{ kg: '27.216', reps: '7' }, { kg: '27.216', reps: '7' }] };
-    // with auto-fill off, a set he types as reps only must record reps only
+    // with auto-fill off, a set he types as reps only must record reps only.
+    // the page reads this switch from visibleFeatures, so both have to be set for it to be off.
     st.features = Object.assign({}, st.features, { autoFillPrev: false });
+    st.visibleFeatures = Object.assign({}, st.visibleFeatures, { autoFillPrev: false });
     localStorage.setItem(k, JSON.stringify(st));
   }, { k: APP_STATE_KEY });
   await reloadAndClearSplash(page);
