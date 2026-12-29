@@ -35116,10 +35116,10 @@
           var loc = window.location;
           if (loc && (loc.protocol === "https:" || loc.protocol === "http:") && loc.origin && loc.origin !== "null") {
             var basePath = String(loc.pathname || "/").replace(/\/index\.html$/i, "/").replace(/\/?$/, "/");
-            return loc.origin + basePath + "privacy.html";
+            return loc.origin + basePath + "privacy";
           }
         } catch (e) {}
-        return "https://atlasfit.pages.dev/privacy.html";
+        return "https://atlasfit.pages.dev/privacy";
       }
 
       function resolveAppReturnOrigin() {
