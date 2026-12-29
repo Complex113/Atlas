@@ -5311,6 +5311,70 @@
       }
     }
 
+    /* The rearranged Train head: title, cycle line, pill, timer, action row. */
+    html[data-appearance="unified"] body[data-tab="train"] .brand-card { display: none; }
+    html[data-appearance="unified"] body[data-tab="train"] #cycle-switch-btn,
+    html[data-appearance="unified"] body[data-tab="train"] #trig-workout { display: none; }
+    html[data-appearance="unified"] .uni-train-head {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px 16px 16px;
+      border-radius: var(--uni-surface-radius);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.115) 0%, rgba(20, 30, 48, 0.56) 54%, rgba(9, 15, 28, 0.74) 100%);
+      border: 1px solid var(--glass-rim);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.19), 0 22px 44px -22px rgba(0, 0, 0, 0.80);
+    }
+    html[data-appearance="unified"] .uni-train-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+    html[data-appearance="unified"] .uni-train-cycle {
+      margin: -4px 0 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    html[data-appearance="unified"] .uni-train-head .uni-timer { margin-top: 2px; }
+    html[data-appearance="unified"] .uni-train-head .uni-timer-clock {
+      font-size: 40px;
+      min-width: 96px;
+      letter-spacing: -0.035em;
+    }
+    html[data-appearance="unified"] .uni-train-head #train-quick-strip { margin-top: 4px; }
+    html[data-appearance="unified"] .uni-programme-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 14px;
+      margin: 0 0 12px;
+      border-radius: var(--uni-card-radius);
+      text-align: left;
+    }
+    html[data-appearance="unified"] .uni-programme-copy { min-width: 0; }
+    html[data-appearance="unified"] .uni-programme-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    html[data-appearance="unified"] .uni-programme-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
     /* The shell always clears the tallest state of the dock. */
     html[data-appearance="unified"] #app-shell {
       padding-bottom: calc(max(var(--safe-bottom), 0px) + var(--uni-dock-gap) + var(--uni-dock-h) + 18px);
@@ -17082,6 +17146,8 @@
           var sec = document.getElementById("view-" + v);
           if (sec) sec.classList.toggle("is-active", v === activeTab);
         });
+        // Lets the Unified Train head replace the shared brand card on Train only.
+        document.body.setAttribute("data-tab", activeTab);
       }
 
       function renderSheets() {
@@ -17532,6 +17598,101 @@
           '</div>';
       }
 
+      // =====================================================================
+      // Unified appearance: the Train screen rearranged to the approved layout.
+      // Nothing is removed; the workout switcher becomes the pill, the quick
+      // strip moves under the timer, the programme trigger becomes one row that
+      // opens, and the warm-up starts as a single row.
+      // =====================================================================
+      function unifiedLapDayIds() {
+        var cyc = normalizeCycleId(state.activeCycle);
+        var ids = (CYCLE_DAY_IDS[cyc] || SEED_DAY_IDS).filter(function (id) { return !!getWorkoutById(id); });
+        if (ids.length === 6) {
+          var at = ids.indexOf(state.activeWorkoutId);
+          var start = at >= 3 ? 3 : 0;
+          return ids.slice(start, start + 3);
+        }
+        return ids;
+      }
+
+      function syncUnifiedTrainHead() {
+        var stack = document.querySelector("#view-train .train-command-stack");
+        if (!stack) return;
+        var head = document.getElementById("uni-train-head");
+        var progRow = document.getElementById("uni-programme-row");
+        if (!isUnifiedAppearance()) {
+          if (head) head.style.display = "none";
+          if (progRow) progRow.style.display = "none";
+          // Put the shared pieces back where the current design expects them, so
+          // switching back leaves it exactly as it was.
+          var brand = document.querySelector(".brand-card");
+          var timerBack = document.getElementById("uni-timer");
+          if (brand && timerBack && timerBack.parentNode !== brand) brand.appendChild(timerBack);
+          var stripBack = document.getElementById("train-quick-strip");
+          var stackBack = document.querySelector("#view-train .train-command-stack");
+          if (stackBack && stripBack && stripBack.parentNode !== stackBack) stackBack.appendChild(stripBack);
+          return;
+        }
+        var wk = getActiveWorkout();
+        var ids = unifiedLapDayIds();
+        var idx = Math.max(0, ids.indexOf(wk.id));
+        var tagEl = document.getElementById("hdr-cycle-tag");
+        var lapEl = document.getElementById("cycle-lap-pill");
+        var tagTxt = (tagEl && tagEl.textContent ? tagEl.textContent.trim() : "Cycle A").replace(/^CYCLE\s+/i, "Cycle ");
+        var cycleLine = tagTxt +
+          ((lapEl && lapEl.textContent) ? " \u00b7 " + lapEl.textContent.trim() : "");
+        var pillBtns = ids.map(function (id) {
+          var w = getWorkoutById(id);
+          if (!w) return "";
+          var cur = id === wk.id;
+          return '<button type="button" data-action="pick-workout" data-pick-workout="' + esc(id) + '" aria-pressed="' + (cur ? "true" : "false") + '" class="seg-btn ' + (cur ? "is-active" : "") + '">' + esc(w.title) + '</button>';
+        }).join("");
+
+        if (!head) {
+          head = document.createElement("div");
+          head.id = "uni-train-head";
+          head.className = "uni-train-head";
+          stack.insertBefore(head, stack.firstChild);
+        }
+        head.style.display = "";
+        head.innerHTML =
+          '<h1 class="uni-train-title">' + esc(wk.title) + '</h1>' +
+          '<p class="uni-train-cycle tabular">' + esc(cycleLine) + '</p>' +
+          '<div class="seg-track" data-cols="' + String(Math.max(2, ids.length)) + '">' +
+            '<div class="seg-thumb" style="--idx:' + idx + ';"></div>' + pillBtns +
+          '</div>' +
+          '<div id="uni-timer-slot" class="uni-timer-slot"></div>';
+
+        var slot = document.getElementById("uni-timer-slot");
+        var timer = document.getElementById("uni-timer");
+        if (slot && timer && slot.firstChild !== timer) slot.appendChild(timer);
+        var strip = document.getElementById("train-quick-strip");
+        if (strip && strip.parentNode !== head) head.appendChild(strip);
+
+        var nextW = state.nextWorkoutId ? getWorkoutById(state.nextWorkoutId) : null;
+        var cycMeta = getCycleMeta(state.activeCycle);
+        if (!progRow) {
+          progRow = document.createElement("button");
+          progRow.id = "uni-programme-row";
+          progRow.type = "button";
+          progRow.className = "cycle-trigger glass-panel uni-programme-row";
+          progRow.setAttribute("data-action", "open-cycle-switch");
+        }
+        progRow.style.display = "";
+        progRow.innerHTML =
+          '<div class="uni-programme-copy">' +
+            '<div class="uni-programme-name">' + esc(cycMeta.name) + '</div>' +
+            '<div class="uni-programme-sub tabular">' + (nextW ? "Next: " + esc(nextW.title) : "Programme") + '</div>' +
+          '</div>' +
+          '<span class="chev-circle glass-pill" aria-hidden="true">' +
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
+          '</span>';
+        var deck = document.getElementById("exercise-deck");
+        if (deck && deck.parentNode && progRow.nextElementSibling !== deck) {
+          deck.parentNode.insertBefore(progRow, deck);
+        }
+      }
+
       function renderWarmupBox() {
         var slot = document.getElementById("warmup-box-slot");
         if (!slot) return;
@@ -17544,7 +17705,7 @@
         for (var i = 0; i < steps.length; i++) {
           if (state.warmupChecks[wk.id + "_" + i]) done++;
         }
-        var open = state.warmupBoxOpen !== false;
+        var open = isUnifiedAppearance() ? (state.warmupBoxOpenUnified === true) : (state.warmupBoxOpen !== false);
         // The body is always in the DOM so the collapse can animate; the card's class drives it.
         var bodyHTML = ('<div class="warmup-box-body">' +
               steps.map(function (step, idx) {
@@ -22355,6 +22516,7 @@
       }
 
       function renderAll() {
+        syncUnifiedTrainHead();
         if (activeTab === "cardio" && !isFeatureVisible("cardioTab")) {
           activeTab = "train";
         }
@@ -29527,8 +29689,9 @@
 
         if (act === "toggle-warmup-box") {
           var wuBox = document.getElementById("warmup-box");
-          var willOpen = state.warmupBoxOpen === false;
-          state.warmupBoxOpen = willOpen;
+          var willOpen = isUnifiedAppearance() ? (state.warmupBoxOpenUnified !== true) : (state.warmupBoxOpen === false);
+          if (isUnifiedAppearance()) state.warmupBoxOpenUnified = willOpen;
+          else state.warmupBoxOpen = willOpen;
           triggerHaptic("light");
           saveState();
           if (wuBox) {
