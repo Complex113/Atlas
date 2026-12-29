@@ -122,8 +122,8 @@ CREATE TABLE IF NOT EXISTS auth_throttle (
 | `APPLE_PRIVATE_KEY` | Secret | Optional (gated) | PKCS#8 PEM (`-----BEGIN PRIVATE KEY-----...`) ES256 private key. |
 
 ### OAuth redirect URIs to register
-- **Google Cloud Console** (Authorized redirect URI): `https://ppl-coach.ahmedkassab2009.workers.dev/auth/google/callback`
-- **Apple Developer Portal** (Services ID Return URL, when Apple Sign-In is enabled): `https://ppl-coach.ahmedkassab2009.workers.dev/auth/apple/callback`
+- **Google Cloud Console** (Authorized redirect URI): `https://api.atlasco.workers.dev/auth/google/callback`
+- **Apple Developer Portal** (Services ID Return URL, when Apple Sign-In is enabled): `https://api.atlasco.workers.dev/auth/apple/callback`
 
 ## 3. Files changed and added
 

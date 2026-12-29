@@ -1,25 +1,25 @@
-# Atlas (`v1.13.6`)
+# Atlas (`v1.13.7`)
 
 Single-file offline-first strength, progression, and conditioning tracker (`index.html`), paired with optional Atlas Accounts & Cloudflare D1 Server Sync (`worker/worker.js` + `worker/migrations/0001_accounts_sync.sql`), a root privacy policy page (`privacy.html`), an unsigned iOS Capacitor 9 + WidgetKit Live Activity wrapper, an Android WebView + Health Connect wrapper, and a 174-check Playwright QA gate (`qa/`).
 
 Live web app: `https://atlasfit.pages.dev` (previous address `https://ppl-recomp.pages.dev` is still served)
 Privacy policy: `https://atlasfit.pages.dev/privacy.html` (also at `https://ppl-recomp.pages.dev/privacy.html`)
-Coach, account, sync & photo-match Worker: `https://ppl-coach.ahmedkassab2009.workers.dev/`
+Coach, account, sync & photo-match Worker: `https://api.atlasco.workers.dev/`
 
 ## Version pins
 
 | File | Key | Value |
 | --- | --- | --- |
-| `index.html` | `<meta id="meta-app-version">` | `1.13.6` |
-| `worker/worker.js` | `service: "ppl-coach", version` | `1.13.6` |
-| `.github/workflows/ios.yml` | `APP_VERSION` | `1.13.6` |
+| `index.html` | `<meta id="meta-app-version">` | `1.13.7` |
+| `worker/worker.js` | `service: "ppl-coach", version` | `1.13.7` |
+| `.github/workflows/ios.yml` | `APP_VERSION` | `1.13.7` |
 | `.github/workflows/ios.yml` | `BUILD_NUMBER` | `89` |
-| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `be2709790f403fda4f14c7115fcd88bdb5dc3376fafbcc8f5c0dafd6387483e3` |
-| `widget/Info.plist` | `CFBundleShortVersionString` | `1.13.6` |
+| `.github/workflows/ios.yml` | `EXPECTED` (`index.html` SHA-256) | `7facdcbb3854cfe11cfeb58672e156d5c9c084f264197833e2df67677681ab66` |
+| `widget/Info.plist` | `CFBundleShortVersionString` | `1.13.7` |
 | `widget/Info.plist` | `CFBundleVersion` | `89` |
 | `android/app/build.gradle` | `applicationId` / `namespace` | `com.ahmedkassab.atlas` / `com.ahmedkassab.pplrecomp` |
-| `android/app/build.gradle` | `versionName` / `versionCode` | `1.13.6` / `82` |
-| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.13.6` / `82` |
+| `android/app/build.gradle` | `versionName` / `versionCode` | `1.13.7` / `83` |
+| `.github/workflows/android.yml` | `ANDROID_VERSION_NAME` / `ANDROID_VERSION_CODE` | `1.13.7` / `83` |
 
 ## Repository layout
 

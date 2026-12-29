@@ -114,7 +114,7 @@ enum RestActivity {
 
 class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler, UNUserNotificationCenterDelegate, ASWebAuthenticationPresentationContextProviding {
 
-    static let coachHost = "ppl-coach.ahmedkassab2009.workers.dev"
+    static let coachHost = "api.atlasco.workers.dev"
     static let allowedOrigin = "https://atlasfit.pages.dev"
     static let oauthCallbackScheme = "atlasfit"
     static let handlerName = "pplCoachProxy"
@@ -166,7 +166,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
           window.fetch = function (input, init) {
             var url = "";
             try { url = (typeof input === "string") ? input : ((input && input.url) || ""); } catch (e) { url = ""; }
-            if (url.indexOf("ppl-coach.ahmedkassab2009.workers.dev") === -1) {
+            if (url.indexOf("api.atlasco.workers.dev") === -1) {
               return origFetch(input, init);
             }
             var body = (init && typeof init.body === "string") ? init.body : "";
@@ -729,7 +729,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
             let js = """
             (function () {
-              return fetch("https://ppl-coach.ahmedkassab2009.workers.dev/", {
+              return fetch("https://api.atlasco.workers.dev/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ message: "selftest: reply with the single word ok", snapshot: { selftest: true }, history: [] })

@@ -3,7 +3,7 @@
 Single-file ES module Cloudflare Worker (`worker/worker.js`, zero external dependencies, no build step) powering Atlas Coach, verified exercise illustrations, photo identification, optional Atlas Accounts, Cloudflare D1 training sync, and client error telemetry.
 
 - Script name: `ppl-coach`
-- URL: `https://ppl-coach.ahmedkassab2009.workers.dev/`
+- URL: `https://api.atlasco.workers.dev/`
 - Shape: ES module Worker (`export default { async fetch(request, env, ctx) }`)
 - Origin policy: Strict CORS allowlist (`https://atlasfit.pages.dev` and `https://ppl-recomp.pages.dev`, each with its `*.<host>` preview subdomains, plus `Authorization` in `Access-Control-Allow-Headers` and `Vary: Origin`). Local Playwright QA may opt in via `ALLOW_LOCALHOST_ORIGIN="1"`.
 
@@ -54,7 +54,7 @@ wrangler d1 migrations apply <d1-database-name> --remote
 | `GEMINI_API_KEY` | Secret | Yes | Gemini API key for Atlas Coach and photo identification. |
 | `ERRORS` | KV namespace | Yes | Scrubbed 30-day crash telemetry and per-install daily coach caps. |
 | `ERRORS_READ_KEY` / `ERRORS_READ_TOKEN` | Secret / plain text | Yes | Key checked on `GET /errors`. |
-| `GOOGLE_CLIENT_ID` | Secret | For Google Sign-In | Google OAuth 2.0 Web Client ID (redirect URI `https://ppl-coach.ahmedkassab2009.workers.dev/auth/google/callback`). |
+| `GOOGLE_CLIENT_ID` | Secret | For Google Sign-In | Google OAuth 2.0 Web Client ID (redirect URI `https://api.atlasco.workers.dev/auth/google/callback`). |
 | `GOOGLE_CLIENT_SECRET` | Secret | For Google Sign-In | Google OAuth 2.0 Web Client Secret. |
 | `APPLE_SERVICES_ID` | Secret | Optional (gated) | Apple Services ID (`client_id`); Apple Sign-In is hidden until all 4 `APPLE_*` secrets are set. |
 | `APPLE_TEAM_ID` | Secret | Optional (gated) | 10-character Apple Developer Team ID. |

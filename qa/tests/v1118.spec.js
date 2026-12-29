@@ -424,7 +424,7 @@ test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) ac
     evaluateCoachReplyGuard,
     buildGroundedLogFallbackReply,
   } = await loadWorkerModule();
-  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  const ENDPOINT = 'https://api.atlasco.workers.dev/';
   const captured = { reply: '', snapshot: '' };
 
   await page.route(ENDPOINT, async (route) => {

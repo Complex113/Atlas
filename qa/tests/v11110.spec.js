@@ -9,7 +9,7 @@ import {
 } from './helpers/atlas.js';
 import localWorker from '../../worker/worker.js';
 
-const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+const ENDPOINT = 'https://api.atlasco.workers.dev/';
 
 test('[127] Ask Atlas answers a typed question after ticking a set and recovers cleanly with a plain error bubble and enabled Send button if payload building throws', async ({ page }, info) => {
   cover(info, ['view:train', 'sheet:coach', 'input:coach-input']);

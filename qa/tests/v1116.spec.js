@@ -207,7 +207,7 @@ test('[115] Coach chat Worker guards re-ask once on skipped multi-part half, uns
       }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     };
 
-    const req = new Request('https://ppl-coach.ahmedkassab2009.workers.dev/', {
+    const req = new Request('https://api.atlasco.workers.dev/', {
       method: 'POST',
       headers: { 'Origin': origin, 'Content-Type': 'application/json' },
       body: JSON.stringify({

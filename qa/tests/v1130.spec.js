@@ -14,7 +14,7 @@ const worker = (workerModule && typeof workerModule.fetch === 'function')
   ? workerModule
   : (workerModule && workerModule.default) || workerModule;
 
-const WORKER_ORIGIN = 'https://ppl-coach.ahmedkassab2009.workers.dev';
+const WORKER_ORIGIN = 'https://api.atlasco.workers.dev';
 const PAGES_ORIGIN = 'https://atlasfit.pages.dev';
 
 async function attachWorkerBridge(target, env, { clientIp = '203.0.113.10' } = {}) {

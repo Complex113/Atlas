@@ -10,7 +10,7 @@ const ONE_PIXEL_PNG = Buffer.from(
 
 async function stubCoachEndpoint(page, identifyReply) {
   const identifyBodies = [];
-  await page.route('**/ppl-coach.ahmedkassab2009.workers.dev/**', async (route) => {
+  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
     let body = null;
     try {
       body = route.request().postDataJSON();

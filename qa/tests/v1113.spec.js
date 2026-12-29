@@ -328,7 +328,7 @@ test('[94] coach snapshot SLOT lines carry the exact printed card rest badge on 
   cover(info, ['view:train', 'view:atlas']);
 
   let capturedPayload = null;
-  await page.route('**/ppl-coach.ahmedkassab2009.workers.dev/**', async (route) => {
+  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
     capturedPayload = JSON.parse(route.request().postData() || '{}');
     await route.fulfill({
       status: 200,

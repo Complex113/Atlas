@@ -34,7 +34,7 @@ const worker = (workerModule && typeof workerModule.fetch === 'function')
   : (workerModule && workerModule.default) || workerModule;
 
 const ACCOUNT_KEY = 'ppl_ab_recomp_account_v1';
-const WORKER_ORIGIN = 'https://ppl-coach.ahmedkassab2009.workers.dev';
+const WORKER_ORIGIN = 'https://api.atlasco.workers.dev';
 const PAGES_ORIGIN = 'https://ppl-recomp.pages.dev';
 // The account panel keeps a short notice and the Privacy page carries the detail, so the two are
 // checked as two strings: the panel's three sentences and the full page paragraph.

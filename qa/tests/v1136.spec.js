@@ -103,7 +103,7 @@ test('[170] a tap anywhere in the warm-up header opens and closes the card', asy
 });
 
 test('[171] a question typed while Atlas is answering is kept and sent next', async ({ page }) => {
-  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  const ENDPOINT = 'https://api.atlasco.workers.dev/';
   const sent = [];
   await page.route(ENDPOINT, async (route) => {
     let message = '';
@@ -171,7 +171,7 @@ test('[172] Reset clears the card on screen, not only the stored checks', async 
 });
 
 test('[173] the coach is given the card rest for every slot, and told not to invent a standard one', async ({ page }) => {
-  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  const ENDPOINT = 'https://api.atlasco.workers.dev/';
   let snapshot = '';
   await page.route(ENDPOINT, async (route) => {
     try { snapshot = (JSON.parse(route.request().postData() || '{}') || {}).snapshot || ''; } catch (e) {}
@@ -201,7 +201,7 @@ test('[173] the coach is given the card rest for every slot, and told not to inv
 });
 
 test('[174] each 429 the Worker can return gets its own sentence, and a daily cap does not retry', async ({ page }) => {
-  const ENDPOINT = 'https://ppl-coach.ahmedkassab2009.workers.dev/';
+  const ENDPOINT = 'https://api.atlasco.workers.dev/';
   let mode = 'quota';
   let hits = 0;
   await page.route(ENDPOINT, async (route) => {

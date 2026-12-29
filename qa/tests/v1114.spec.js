@@ -15,7 +15,7 @@ test('[96] onboarding opens with the 5 training goals, defaults to General fitne
   const page = await ctx.newPage();
 
   let capturedSnapshot = '';
-  await page.route('**/ppl-coach.ahmedkassab2009.workers.dev/**', async (route) => {
+  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
     try { capturedSnapshot = (JSON.parse(route.request().postData() || '{}') || {}).snapshot || ''; } catch (e) {}
     await route.fulfill({
       status: 200,
@@ -60,7 +60,7 @@ test('[97] Low-Fatigue Day replaces shift/roster/12h copy across Train, swaps, S
   cover(info, ['view:train', 'page:settings:training']);
 
   let capturedSnapshot = '';
-  await page.route('**/ppl-coach.ahmedkassab2009.workers.dev/**', async (route) => {
+  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
     try { capturedSnapshot = (JSON.parse(route.request().postData() || '{}') || {}).snapshot || ''; } catch (e) {}
     await route.fulfill({
       status: 200,
