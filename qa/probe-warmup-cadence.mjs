@@ -11,6 +11,7 @@ const LABEL = arg('label', 'cadence');
 const OUT = arg('out', '');
 const IDLE = process.argv.includes('--idle');
 const INJECT = arg('inject', '');
+const SCRIPT = arg('script', '');
 
 const browser = await chromium.launch();
 const rows = [];
@@ -30,6 +31,7 @@ for (let run = 0; run < RUNS; run++) {
   await page.evaluate(() => { const s = document.getElementById('welcome-splash'); if (s) s.remove(); });
   await page.waitForTimeout(200);
   if (INJECT) await page.addStyleTag({ content: INJECT });
+  if (SCRIPT) await page.addScriptTag({ path: SCRIPT });
   const cdp = await ctx.newCDPSession(page);
   if (THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
 
