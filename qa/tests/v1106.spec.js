@@ -1340,8 +1340,10 @@ test('[75] the app-written review card appears immediately on finish without a r
   expect(appeared, 'the review card did not appear immediately on finish').toBe(true);
   expect(reviewWorkerCalls, 'review card must not call the Worker').toBe(0);
   const text = await page.evaluate(() => (document.getElementById('coach-review-card') || {}).innerText || '');
-  expect(text).toContain('40 lb × 8');
-  expect(text).toContain('Session volume: 320 lb from 1 set.');
+  // 1.15.0: the card is the coach's judgement, so it never reads his numbers back to him
+  expect(text, 'the review card still lists the numbers').not.toMatch(/\d/);
+  expect(text).toMatch(/ATLAS REVIEW/i);
+  expect(text).toMatch(/Saved to your training log\./);
 });
 
 test('[76] the snapshot keeps last time\'s sets apart, one line per set, exactly as recorded', async ({ page }, info) => {

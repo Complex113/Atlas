@@ -152,8 +152,10 @@ test('[118] Train header, Finish confirmation, and Review card print identical s
     // Confirm finish in kg -> read Review card in kg, then switch back to lb -> read Review card in lb.
     await page.click('#confirm-finish-session-btn');
     await page.waitForTimeout(260);
-    const reviewKgTxt = await page.locator('#coach-review-card [data-review-part="volume"]').innerText();
-    expect(reviewKgTxt.trim()).toBe(`Session volume: ${c.expectedKg} from 1 set.`);
+    // 1.15.0: the review card no longer prints the volume; it judges the session.
+    const reviewKgTxt = await page.locator('#coach-review-card').innerText();
+    expect(reviewKgTxt).not.toMatch(/\d/);
+    expect(reviewKgTxt).toMatch(/ATLAS REVIEW/i);
 
     await page.evaluate((k) => {
       const st = JSON.parse(localStorage.getItem(k) || '{}');
@@ -161,8 +163,9 @@ test('[118] Train header, Finish confirmation, and Review card print identical s
       localStorage.setItem(k, JSON.stringify(st));
     }, APP_STATE_KEY);
     await reloadAndClearSplash(page, 200);
-    const reviewLbTxt = await page.locator('#coach-review-card [data-review-part="volume"]').innerText();
-    expect(reviewLbTxt.trim()).toBe(`Session volume: ${c.expectedLb} from 1 set.`);
+    const reviewLbTxt = await page.locator('#coach-review-card').innerText();
+    expect(reviewLbTxt).not.toMatch(/\d/);
+    expect(reviewLbTxt).toMatch(/ATLAS REVIEW/i);
 
     // Exact 3-surface string equality in both unit systems:
     expect(new Set([hdrLb, c.expectedLb]).size).toBe(1);

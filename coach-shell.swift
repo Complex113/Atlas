@@ -79,7 +79,8 @@ enum RestActivity {
         workout: String,
         progress: String,
         iconId: String,
-        accentHex: String
+        accentHex: String,
+        startedAt: Date
     ) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let cleanIcon = AtlasThemePalette.normalizedIconKey(iconId)
@@ -96,7 +97,8 @@ enum RestActivity {
                 workout: workout,
                 progress: progress,
                 iconId: cleanIcon,
-                accentHex: cleanHex
+                accentHex: cleanHex,
+                startedAt: startedAt
             )
             let content = ActivityContent(state: state, staleDate: endsAt)
             _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
@@ -112,6 +114,55 @@ enum RestActivity {
     }
 }
 
+@available(iOS 16.2, *)
+enum CardioActivity {
+    static func state(from payload: [String: Any]) -> CardioAttributes.ContentState? {
+        let startedAtMs = (payload["startedAt"] as? NSNumber)?.doubleValue ?? 0
+        guard startedAtMs > 0 else { return nil }
+        let startedAt = Date(timeIntervalSince1970: startedAtMs / 1000.0)
+        let cleanHex = (payload["accentHex"] as? String ?? "#6ee7b7").trimmingCharacters(in: .whitespacesAndNewlines)
+        return CardioAttributes.ContentState(
+            activity: payload["activity"] as? String ?? "Cardio",
+            tier: payload["tier"] as? String ?? "",
+            startedAt: startedAt,
+            kcal: payload["kcal"] as? String ?? "",
+            distance: payload["distance"] as? String ?? "",
+            heartRate: payload["heartRate"] as? String ?? "",
+            detail: payload["detail"] as? String ?? "",
+            iconId: AtlasThemePalette.normalizedIconKey(payload["iconId"] as? String),
+            accentHex: cleanHex.isEmpty ? "#6ee7b7" : cleanHex
+        )
+    }
+
+    static func start(_ state: CardioAttributes.ContentState) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        Task {
+            for activity in Activity<CardioAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            let attributes = CardioAttributes(id: UUID().uuidString)
+            let content = ActivityContent(state: state, staleDate: nil)
+            _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
+        }
+    }
+
+    static func update(_ state: CardioAttributes.ContentState) {
+        Task {
+            for activity in Activity<CardioAttributes>.activities {
+                await activity.update(ActivityContent(state: state, staleDate: nil))
+            }
+        }
+    }
+
+    static func end() {
+        Task {
+            for activity in Activity<CardioAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+}
+
 class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler, UNUserNotificationCenterDelegate, ASWebAuthenticationPresentationContextProviding {
 
     static let coachHost = "api.atlasco.workers.dev"
@@ -119,6 +170,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let oauthCallbackScheme = "atlasfit"
     static let handlerName = "pplCoachProxy"
     static let restHandlerName = "atlasRest"
+    static let cardioHandlerName = "atlasCardio"
     static let coachHandlerName = "atlasCoach"
     static let iconHandlerName = "atlasIcon"
     static let hapticsHandlerName = "atlasHaptics"
@@ -259,6 +311,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 for activity in Activity<RestAttributes>.activities where activity.content.state.endsAt <= Date() {
                     await activity.end(nil, dismissalPolicy: .immediate)
                 }
+                // a cardio activity that has been running for over six hours is a leftover
+                for activity in Activity<CardioAttributes>.activities where Date().timeIntervalSince(activity.content.state.startedAt) > 21600 {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
             }
         }
         UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
@@ -272,6 +328,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             CoachBridgeViewController.shellInstalled = true
             controller.add(self, name: CoachBridgeViewController.handlerName)
             controller.add(self, name: CoachBridgeViewController.restHandlerName)
+            controller.add(self, name: CoachBridgeViewController.cardioHandlerName)
             controller.add(self, name: CoachBridgeViewController.coachHandlerName)
             controller.add(self, name: CoachBridgeViewController.iconHandlerName)
             controller.add(self, name: CoachBridgeViewController.hapticsHandlerName)
@@ -291,6 +348,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                                didReceive message: WKScriptMessage) {
         if message.name == CoachBridgeViewController.restHandlerName {
             handleRest(message.body)
+            return
+        }
+        if message.name == CoachBridgeViewController.cardioHandlerName {
+            handleCardio(message.body)
             return
         }
         if message.name == CoachBridgeViewController.coachHandlerName {
@@ -474,6 +535,8 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             if action == "start" {
                 let endsAtMs = (payload["endsAt"] as? NSNumber)?.doubleValue ?? 0
                 let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000.0)
+                let startedAtMs = (payload["startedAt"] as? NSNumber)?.doubleValue ?? 0
+                let startedAt = startedAtMs > 0 ? Date(timeIntervalSince1970: startedAtMs / 1000.0) : endsAt.addingTimeInterval(-90)
                 let exercise = payload["exercise"] as? String ?? "Rest"
                 let iconId = AtlasThemePalette.normalizedIconKey(payload["iconId"] as? String)
                 let accentHex = payload["accentHex"] as? String ?? "#6ee7b7"
@@ -485,11 +548,33 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                     workout: payload["workout"] as? String ?? "",
                     progress: payload["progress"] as? String ?? "",
                     iconId: iconId,
-                    accentHex: accentHex
+                    accentHex: accentHex,
+                    startedAt: startedAt
                 )
             } else if action == "end" {
                 RestAlerts.cancel()
                 RestActivity.end()
+            }
+        }
+    }
+
+    private func handleCardio(_ body: Any) {
+        guard let payload = body as? [String: Any], let action = payload["action"] as? String else { return }
+        if #available(iOS 16.2, *) {
+            if action == "end" {
+                CardioActivity.end()
+                return
+            }
+            guard let state = CardioActivity.state(from: payload) else { return }
+            if action == "start" {
+                CardioActivity.start(state)
+            } else {
+                let live = Activity<CardioAttributes>.activities
+                if live.isEmpty {
+                    CardioActivity.start(state)
+                } else {
+                    CardioActivity.update(state)
+                }
             }
         }
     }
@@ -792,6 +877,22 @@ struct RestAttributes: ActivityAttributes {
         var endsAt: Date
         var workout: String
         var progress: String
+        var iconId: String
+        var accentHex: String
+        var startedAt: Date?
+    }
+    var id: String
+}
+
+struct CardioAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        var activity: String
+        var tier: String
+        var startedAt: Date
+        var kcal: String
+        var distance: String
+        var heartRate: String
+        var detail: String
         var iconId: String
         var accentHex: String
     }

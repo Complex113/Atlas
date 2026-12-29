@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.14.0" />
+  <meta id="meta-app-version" name="app-version" content="1.15.0" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -2624,6 +2624,22 @@
     .coach-review-line.is-session {
       font-weight: 700;
       color: #ffffff;
+    }
+    .review-tag {
+      display: inline-block;
+      min-width: 56px;
+      margin-right: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--accent-hex);
+    }
+    .coach-review-line.is-verdict {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: #ffffff;
+      margin-bottom: 2px;
     }
     .coach-review-line.is-closing {
       font-size:12px;
@@ -5789,6 +5805,12 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.15.0", date: "December 29, 2026", features: [
+          "The Atlas Review card now coaches the session instead of reading your numbers back to you. It says what moved forward, what slipped, and what to do next time, and it keeps every figure off the card because you already know them.",
+          "The grey column now recommends the load as well as the reps. Atlas works it out from your last session on that exact lift: hold the weight and take another rep, or move up one step when you cleared the top of the range. A lift you have never logged keeps an empty load box until you have one session behind you."
+        ], fixes: [
+          "Coming back to Atlas from another app now scrolls to the last set you were on, the same way opening it fresh does. It waits a moment so a quick glance at a message does not move the screen, and it stops the moment you scroll yourself."
+        ] },
         { version: "1.14.0", date: "December 29, 2026", features: [
           "Your session timer is the big card at the top of the Train screen now: a large elapsed clock, the planned length of the workout beside it, and one tile for every set that fills in as you tick them off.",
           "The time left under the clock falls as you work: about three minutes for every set you tick, and a minute for every minute that passes, so it reads as a running estimate instead of a fixed number.",
@@ -6531,6 +6553,138 @@
         }
         return formatCleanNumber(st);
       }
+      // =====================================================================
+      // ATLAS 1.15.0 — THE LOAD PRESCRIPTION
+      // The grey load is Atlas's own target for the next session, built only from the
+      // lifter's last logged session of that exact exercise: hold the load and ask for a
+      // rep, or add one step when he cleared the top of the range. It is never derived
+      // from a theoretical max, never invented for a lift with no history, and never moves
+      // by more than one step from what he actually lifted.
+      // =====================================================================
+      function loadStepKgForEquipment(equipment) {
+        if (equipment === "Dumbbells") return 2;
+        if (BW_EQUIP[equipment]) return 0;
+        return 2.5;
+      }
+
+      function computeLoadRecommendation(rows, repsText, maxReps, equipment, unit, deload) {
+        var lo = tryParseRepRangeMin(repsText);
+        var hi = tryParseRepRangeMax(repsText);
+        var fallbackMax = Math.max(1, Math.round(Number(maxReps) || 10));
+        if (hi === null || (lo !== null && hi < lo)) hi = fallbackMax;
+        if (lo === null || lo > hi) lo = hi;
+        var valid = [];
+        (Array.isArray(rows) ? rows : []).forEach(function (r) {
+          if (!r) return;
+          var kg = parseFloat(r.kg);
+          var reps = parseInt(r.reps, 10);
+          if (isFinite(kg) && kg > 0 && isFinite(reps) && reps > 0) valid.push({ kg: kg, reps: reps });
+        });
+        if (!valid.length) return null;
+        var weakestOf = function (list) {
+          return Math.min.apply(null, list.map(function (r) { return r.reps; }));
+        };
+        if (BW_EQUIP[equipment]) {
+          var bwWeak = weakestOf(valid);
+          return {
+            kg: 0,
+            reps: bwWeak >= hi ? lo : Math.min(hi, bwWeak + 1),
+            lo: lo,
+            hi: hi,
+            bodyweight: true,
+            cleared: bwWeak >= hi,
+            missed: bwWeak < lo
+          };
+        }
+        var topKg = Math.max.apply(null, valid.map(function (r) { return r.kg; }));
+        var atTop = valid.filter(function (r) { return Math.abs(r.kg - topKg) < 0.05; });
+        var weakest = weakestOf(atTop);
+        if (deload) {
+          var deloadKg = parseFloat(computeDeload60Kg(topKg, equipment));
+          return {
+            kg: isFinite(deloadKg) && deloadKg > 0 ? deloadKg : roundProgressionLoadForUnit(topKg, unit),
+            reps: hi,
+            lo: lo,
+            hi: hi,
+            cleared: false,
+            missed: false,
+            deload: true
+          };
+        }
+        if (weakest >= hi) {
+          // cleared the top of the range at this load: one step heavier, back to the bottom
+          return {
+            kg: stepProgressionLoadForUnit(topKg, loadStepKgForEquipment(equipment), unit),
+            reps: lo,
+            lo: lo,
+            hi: hi,
+            cleared: true,
+            missed: false
+          };
+        }
+        if (weakest >= lo) {
+          // inside the range: same load, one more rep than his weakest set
+          return {
+            kg: roundProgressionLoadForUnit(topKg, unit),
+            reps: Math.min(hi, weakest + 1),
+            lo: lo,
+            hi: hi,
+            cleared: false,
+            missed: false
+          };
+        }
+        // under the bottom of the range: same load, back to the floor of the range
+        return {
+          kg: roundProgressionLoadForUnit(topKg, unit),
+          reps: lo,
+          lo: lo,
+          hi: hi,
+          cleared: false,
+          missed: true
+        };
+      }
+
+      // How many sessions in a row this exact lift came in under the bottom of its range.
+      // Read from the committed history so it survives reloads without new state.
+      function consecutiveRxMissesForVariant(variantId) {
+        var hist = (state && Array.isArray(state.history)) ? state.history : [];
+        var misses = 0;
+        for (var i = 0; i < hist.length && i < 8; i++) {
+          var dets = hist[i] && hist[i].setDetails;
+          if (!Array.isArray(dets)) break;
+          var hit = null;
+          for (var j = 0; j < dets.length; j++) {
+            if (dets[j] && dets[j].variantId === variantId) { hit = dets[j]; break; }
+          }
+          if (!hit || !(Number(hit.setsDone) > 0)) break;
+          if (hit.rxMissed === true) misses++;
+          else break;
+        }
+        return misses;
+      }
+
+      // The recommendation the card paints for this exercise, or null when Atlas has
+      // nothing honest to offer (no history, or a cycle engine that already prescribes).
+      function resolveCardLoadRecommendation(v, unit) {
+        if (!v || !v.id) return null;
+        var rows = getBenchmarkRowsForVariant(v.id);
+        if (!Array.isArray(rows) || !rows.length) return null;
+        var rec = computeLoadRecommendation(
+          rows,
+          v.repsText,
+          v.maxReps,
+          v.equipment,
+          unit,
+          Boolean(state && state.deloadPending)
+        );
+        if (!rec) return null;
+        if (!rec.deload && !rec.bodyweight && consecutiveRxMissesForVariant(v.id) >= 3) {
+          var dropped = roundProgressionLoadForUnit(rec.kg * 0.9, unit);
+          return { kg: dropped, reps: rec.lo, lo: rec.lo, hi: rec.hi, cleared: false, missed: false, reset: true };
+        }
+        return rec;
+      }
+
       // Body weight is stored in kilograms like every other weight. These helpers keep the
       // field, its guard sentences and its cap in whichever unit the app is displaying.
       function bodyWeightDisplayUnit() {
@@ -9938,6 +10092,15 @@
         return parsed !== null ? parsed : 10;
       }
 
+      function tryParseRepRangeMin(repRangeStr) {
+        var s = String(repRangeStr === null || repRangeStr === undefined ? "" : repRangeStr).trim();
+        if (!s) return null;
+        var matches = s.match(/\d+/g);
+        if (!matches || !matches.length) return null;
+        var first = parseInt(matches[0], 10);
+        return (!isNaN(first) && first >= 1 && first <= 99) ? first : null;
+      }
+
       // ---------------------------------------------------------------------------
       // Session time estimate.
       //
@@ -10970,65 +11133,141 @@
         return out;
       }
 
-      function buildStructuredReviewLines(rev, unit) {
-        var u = unit === "lb" ? "lb" : "kg";
-        var wName = rev.workoutName || "Workout";
-        var doneCnt = Math.max(0, parseInt(rev.completedSets, 10) || 0);
-        var totalCnt = Math.max(0, parseInt(rev.totalSets, 10) || 0);
-        var dur = (rev.durationMin !== null && rev.durationMin !== undefined && isFinite(Number(rev.durationMin)) && Number(rev.durationMin) >= 1)
-          ? Math.round(Number(rev.durationMin))
-          : null;
-        var sessionLine = wName + " · " + doneCnt + " of " + totalCnt + " " + (totalCnt === 1 ? "set" : "sets") + (dur !== null ? (" · " + dur + " min") : "");
-        var lines = [{ kind: "session", text: sessionLine }];
+      // =====================================================================
+      // ATLAS 1.15.0 — THE REVIEW CARD IS THE COACH'S JUDGEMENT
+      // He does not want his own numbers read back to him. The card says what Atlas
+      // thinks of the session: what moved, what slipped, what to do next. No digits.
+      // =====================================================================
+      var REVIEW_CARD_STYLE = "verdict";
+      (function () {
+        try {
+          var q = String((window.location && window.location.search) || "");
+          if (/[?&]review=split\b/.test(q)) REVIEW_CARD_STYLE = "split";
+          else if (/[?&]review=verdict\b/.test(q)) REVIEW_CARD_STYLE = "verdict";
+        } catch (e) {}
+      })();
 
-        var exList = Array.isArray(rev.exercises) ? rev.exercises : [];
-        var completeSetsForVol = [];
-        for (var i = 0; i < exList.length; i++) {
-          var ex = exList[i];
-          if (!ex || !ex.name) continue;
-          var exSets = Array.isArray(ex.sets) ? ex.sets : [];
-          if (exSets.length > 0) {
-            var parts = [];
-            for (var j = 0; j < exSets.length; j++) {
-              var cs = exSets[j];
-              var loadDispStr = formatKgValueInUnit(cs.kg, u);
-              var repsNum = parseInt(cs.reps, 10) || 0;
-              var rawKgNum = parseFloat(cs.kg);
-              if (!loadDispStr || repsNum <= 0 || !isFinite(rawKgNum) || rawKgNum <= 0) continue;
-              parts.push(loadDispStr + " " + u + " × " + cs.reps);
-              completeSetsForVol.push({ kg: cs.kg, reps: cs.reps });
-            }
-            if (parts.length > 0) {
-              lines.push({ kind: "exercise", text: ex.name + ": " + parts.join(", ") });
-            } else {
-              lines.push({ kind: "exercise", text: ex.name + ": no complete sets" });
-            }
-          } else {
-            lines.push({ kind: "exercise", text: ex.name + ": no complete sets" });
-          }
+      function reviewShortName(nm) {
+        var t = String(nm || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+        return t || "this lift";
+      }
+
+      // Never name more than two lifts: the card has to stay readable on a phone.
+      function firstTwoNames(list) {
+        var names = list.map(function (l) { return l.name; });
+        if (!names.length) return "";
+        if (names.length === 1) return names[0];
+        return names[0] + " and " + names[1];
+      }
+
+      function buildSessionJudgement(rev) {
+        var hist = (state && Array.isArray(state.history)) ? state.history : [];
+        var thisEntry = hist[0] || null;
+        var prevEntry = hist[1] || null;
+        var dets = (thisEntry && Array.isArray(thisEntry.setDetails)) ? thisEntry.setDetails : [];
+        var prevByVar = {};
+        if (prevEntry && Array.isArray(prevEntry.setDetails)) {
+          prevEntry.setDetails.forEach(function (d) { if (d && d.variantId) prevByVar[d.variantId] = d; });
         }
-
-        var loadOnly = Math.max(0, parseInt(rev.loadOnlyCount, 10) || 0);
-        var repsOnly = Math.max(0, parseInt(rev.repsOnlyCount, 10) || 0);
-        if (loadOnly > 0 || repsOnly > 0) {
-          var clauses = [];
-          if (loadOnly > 0) {
-            clauses.push(loadOnly + " " + (loadOnly === 1 ? "set" : "sets") + " with a load and no reps");
-          }
-          if (repsOnly > 0) {
-            clauses.push(repsOnly + " " + (repsOnly === 1 ? "set" : "sets") + " with reps and no load");
-          }
-          lines.push({ kind: "half", text: "Also logged: " + clauses.join(", ") + "." });
-        }
-
-        var revVolObj = computeSessionVolumeFromSets(completeSetsForVol, u);
-        var completeCount = revVolObj.count;
-        lines.push({
-          kind: "volume",
-          text: "Session volume: " + revVolObj.formatted + " " + u + " from " + completeCount + " " + (completeCount === 1 ? "set" : "sets") + "."
+        var lifts = [];
+        dets.forEach(function (d) {
+          if (!d || !(Number(d.setsDone) > 0)) return;
+          var prev = prevByVar[d.variantId] || null;
+          var word = "held";
+          if (d.rxCleared === true) word = "ahead";
+          else if (d.rxMissed === true) word = "short";
+          else if (!prev) word = "new";
+          else if ((Number(d.bestKg) || 0) > (Number(prev.bestKg) || 0) + 0.05) word = "ahead";
+          else if ((Number(d.bestKg) || 0) + 0.05 < (Number(prev.bestKg) || 0)) word = "short";
+          lifts.push({
+            name: reviewShortName(d.name),
+            word: word,
+            setsDone: Number(d.setsDone) || 0,
+            setsPlanned: Number(d.setsPrescribed) || 0
+          });
         });
-        lines.push({ kind: "closing", text: "Saved to your training log." });
-        return lines;
+        var totalSets = Math.max(0, Number(rev.totalSets) || 0);
+        var doneSets = Math.max(0, Number(rev.completedSets) || 0);
+        return {
+          lifts: lifts,
+          ahead: lifts.filter(function (l) { return l.word === "ahead"; }),
+          short: lifts.filter(function (l) { return l.word === "short"; }),
+          held: lifts.filter(function (l) { return l.word === "held"; }),
+          doneSets: doneSets,
+          totalSets: totalSets,
+          finished: totalSets > 0 && doneSets >= totalSets,
+          firstEver: hist.length <= 1
+        };
+      }
+
+      function buildCoachReviewLines(rev) {
+        var j = buildSessionJudgement(rev);
+        var headline;
+        if (j.firstEver) headline = "First one logged.";
+        else if (j.finished && j.ahead.length >= 2) headline = "Strong session.";
+        else if (j.finished && j.ahead.length === 1) headline = "Good session.";
+        else if (j.finished && j.short.length > j.ahead.length) headline = "Tough session.";
+        else if (!j.finished && j.totalSets > 0 && (j.doneSets / j.totalSets) >= 0.7) headline = "Solid session.";
+        else if (!j.finished) headline = "Short session.";
+        else headline = "Session logged.";
+
+        var next;
+        if (j.ahead.length) next = "One step heavier on " + j.ahead[0].name + ".";
+        else if (j.short.length) next = "Same load on " + j.short[0].name + ", and take the reps you missed.";
+        else next = "Same loads, and one more rep wherever you can find it.";
+
+        if (REVIEW_CARD_STYLE === "split") {
+          var splitLines = [{ kind: "verdict", text: headline }];
+          var tag = function (label, names) {
+            return '<span class="review-tag">' + label + '</span>' + esc(names.join(" \u00b7 "));
+          };
+          if (j.ahead.length) {
+            splitLines.push({
+              kind: "worked",
+              text: "Worked: " + j.ahead.slice(0, 3).map(function (l) { return l.name; }).join(", "),
+              html: tag("WORKED", j.ahead.slice(0, 3).map(function (l) { return l.name; }))
+            });
+          }
+          if (j.short.length) {
+            splitLines.push({
+              kind: "watch",
+              text: "Watch: " + j.short.slice(0, 2).map(function (l) { return l.name; }).join(", "),
+              html: tag("WATCH", j.short.slice(0, 2).map(function (l) { return l.name; }))
+            });
+          }
+          if (!j.ahead.length && !j.short.length && j.held.length) {
+            splitLines.push({
+              kind: "worked",
+              text: "Worked: " + j.held.slice(0, 3).map(function (l) { return l.name; }).join(", "),
+              html: tag("HELD", j.held.slice(0, 3).map(function (l) { return l.name; }))
+            });
+          }
+          splitLines.push({ kind: "next", text: next });
+          splitLines.push({ kind: "closing", text: "Saved to your training log." });
+          return splitLines;
+        }
+
+        var read;
+        if (j.firstEver) {
+          read = "Atlas has your first session in the book. From here I can start pushing your loads instead of only writing them down.";
+        } else if (j.ahead.length && !j.short.length) {
+          read = "You beat the target on " + firstTwoNames(j.ahead) + ". That is the block moving the way it should.";
+        } else if (j.ahead.length && j.short.length) {
+          read = firstTwoNames(j.ahead) + " moved forward; " + j.short[0].name + " slipped. I would put the next session's effort there.";
+        } else if (!j.ahead.length && j.short.length) {
+          read = j.short[0].name + " came up short today. Nothing is broken, it just needs another run at the same load.";
+        } else {
+          read = "You held every lift where it was. No jump today, and nothing slipped either.";
+        }
+        if (!j.finished && j.totalSets > 0) {
+          read = "You stopped before the end today. What you logged still counts, and it still tells me where you are.";
+        }
+        return [
+          { kind: "verdict", text: headline },
+          { kind: "read", text: read },
+          { kind: "next", text: next },
+          { kind: "closing", text: "Saved to your training log." }
+        ];
       }
 
       function sanitizeCoachReviewState(raw) {
@@ -14990,12 +15229,76 @@
               exercise: String(restLabel || "").replace(/\s*rest.*$/i, "") || "Rest",
               setLabel: String(restLabel || ""),
               endsAt: restEndMs,
+              startedAt: restEndMs - Math.max(1, Number(restTotal) || 0) * 1000,
               workout: wkName,
               progress: (wkStats && wkStats.done != null ? wkStats.done : 0) + "/" + (wkStats && wkStats.total != null ? wkStats.total : 0) + " sets",
               iconId: restVis.iconId,
               accentHex: restVis.accentHex
             });
           }
+        } catch (e) {}
+      }
+
+      // ---------------------------------------------------------------------
+      // 1.15.0 - cardio gets its own Live Activity: the running clock plus the
+      // numbers that matter while he is moving (calories, distance, heart rate).
+      // The clock is anchored to the session start, so it keeps counting while the
+      // phone is locked; the metrics refresh whenever the app is on screen.
+      // ---------------------------------------------------------------------
+      var cardioActivityActive = false;
+      var cardioActivityLastPushMs = 0;
+      var CARDIO_ACTIVITY_MIN_GAP_MS = 5000;
+
+      function cardioActivityMetrics() {
+        var out = { kcal: "", distance: "", heartRate: "", detail: "" };
+        if (!cardioDraft) return out;
+        var kcalVal = (cardioDraft.kcalStr !== undefined && cardioDraft.kcalStr !== null) ? String(cardioDraft.kcalStr).trim() : "";
+        if (!kcalVal && cardioDraft.kcalEstimate !== null && cardioDraft.kcalEstimate !== undefined) {
+          kcalVal = String(Math.round(Number(cardioDraft.kcalEstimate) || 0));
+        }
+        if (kcalVal && parseFloat(kcalVal) > 0) out.kcal = kcalVal + " kcal";
+        var distVal = (cardioDraft.distanceStr !== undefined && cardioDraft.distanceStr !== null) ? String(cardioDraft.distanceStr).trim() : "";
+        if (distVal && parseFloat(distVal) > 0) out.distance = distVal + " " + distanceUnitLabel();
+        var hrVal = (cardioDraft.avgHrStr !== undefined && cardioDraft.avgHrStr !== null) ? String(cardioDraft.avgHrStr).trim() : "";
+        if (hrVal && parseFloat(hrVal) > 0) out.heartRate = hrVal + " bpm";
+        if (!out.kcal && !out.distance && !out.heartRate) out.detail = "Cardio session";
+        return out;
+      }
+
+      function syncCardioLiveActivity(force) {
+        try {
+          var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atlasCardio;
+          if (!bridge) return;
+          var running = Boolean(cardioDraft && !cardioDraft.isEdit && cardioDraft.timerRunning);
+          if (!running) {
+            if (cardioActivityActive) {
+              cardioActivityActive = false;
+              bridge.postMessage({ action: "end" });
+            }
+            return;
+          }
+          var nowMs = Date.now();
+          if (!force && cardioActivityActive && (nowMs - cardioActivityLastPushMs) < CARDIO_ACTIVITY_MIN_GAP_MS) return;
+          var entry = resolveDraftCatalogueEntry(cardioDraft);
+          var tier = (entry && entry.tiers) ? (entry.tiers[cardioDraft.tierIndex] || entry.tiers[0]) : null;
+          var startedAtMs = (Number(cardioDraft.timerStartedAtMs) || nowMs) - Math.round((Number(cardioDraft.timerBaseSec) || 0) * 1000);
+          var metrics = cardioActivityMetrics();
+          var visuals = resolveRestThemeVisuals();
+          var wasActive = cardioActivityActive;
+          cardioActivityActive = true;
+          cardioActivityLastPushMs = nowMs;
+          bridge.postMessage({
+            action: wasActive ? "update" : "start",
+            activity: entry ? entry.name : "Cardio",
+            tier: tier ? String(tier.label || "") : "",
+            startedAt: startedAtMs,
+            kcal: metrics.kcal,
+            distance: metrics.distance,
+            heartRate: metrics.heartRate,
+            detail: metrics.detail,
+            iconId: visuals.iconId,
+            accentHex: visuals.accentHex
+          });
         } catch (e) {}
       }
 
@@ -17677,6 +17980,11 @@
             var rows = "";
             var rxRxLine = "";
             var rxHintLine = "";
+            // Atlas's own load target for this lift, built from his last session on it.
+            // Cycle lifts (5/3/1 wave, linear) keep their engine's prescription untouched.
+            var rxCardRec = (!progRx && !state.deloadPending) ? resolveCardLoadRecommendation(v, effUnit) : null;
+            var rxBenchRows = getBenchmarkRowsForVariant(v.id);
+            var rxNoHistoryNote = !progRx && !state.deloadPending && !rxCardRec && (!Array.isArray(rxBenchRows) || rxBenchRows.length === 0);
             for (var i = 0; i < ex.sets; i++) {
               var s = logs[i] || { kg: "", reps: "", done: false };
               var p = prev[i];
@@ -17709,18 +18017,22 @@
               // live in Prev and nowhere else. No load target means the unit label alone; the
               // reps target is the card's own prescription when there is no progression one.
               var cardNumericReps = tryParseRepRangeMax(v.repsText);
-              var kgPh = rxSetDisp || deloadRowKgPh || (isBw ? ("BW/" + effUnit) : effUnit);
-              var rpPh = rxSetReps || deloadRowRpPh || (cardNumericReps !== null ? String(cardNumericReps) : "");
+              var rxCardKgPh = (rxCardRec && rxCardRec.kg > 0) ? formatKgValueInUnit(rxCardRec.kg, effUnit) : "";
+              var rxCardRpPh = (rxCardRec && rxCardRec.reps) ? String(rxCardRec.reps) : "";
+              var kgPh = rxSetDisp || deloadRowKgPh || rxCardKgPh || (isBw ? ("BW/" + effUnit) : effUnit);
+              var rpPh = rxSetReps || deloadRowRpPh || rxCardRpPh || (cardNumericReps !== null ? String(cardNumericReps) : "");
               var dispLoadVal = s.kg !== "" ? formatKgValueInUnit(s.kg, effUnit) : "";
               // Atlas states the prescription in a note on the card, so the grey
               // placeholder in Load and Reps cannot be read as last time's numbers
               // the note shows wherever a grey target is on screen, load or reps alone included
               var rxFull = Boolean(kgPh || rpPh);
-              if (rxFull && !rxHintLine) {
+              if (rxFull && !rxHintLine && !rxNoHistoryNote) {
                 if (progRx && progRx.mode === "linear" && rxSetDisp && rxSetReps) {
                   rxRxLine = '<strong>Prescribed:</strong> ' + esc(rxSetDisp) + ' ' + effUnit + ' × ' + esc(rxSetReps) + ' for each of ' + ex.sets + ' sets';
                 }
-                rxHintLine = 'Grey numbers in Load and Reps are the prescribed target, not last time.';
+                rxHintLine = rxCardRec
+                  ? 'Grey numbers are the Atlas target for today, from your last session on this lift.'
+                  : 'Grey numbers in Load and Reps are the prescribed target, not last time.';
               }
               var tagKey = v.id + "_" + i;
               var sTag = state.setTags[tagKey] || "";
@@ -17770,6 +18082,9 @@
             : "";
 
           var rxNoteHTML = "";
+          if (rxNoHistoryNote) {
+            rxNoteHTML += '<p class="rx-line rx-note" role="note" data-rx-note="first-time">First time on this lift: log it and Atlas sets your load next session.</p>';
+          }
           if (rxRxLine) {
             rxNoteHTML += '<p class="rx-line rx-note" role="note">' + rxRxLine + '</p>';
           }
@@ -18778,6 +19093,7 @@
       }
 
       function stopCardioDraftTimer() {
+        syncCardioLiveActivity(true);
         if (cardioTimerInterval) {
           clearInterval(cardioTimerInterval);
           cardioTimerInterval = null;
@@ -19148,6 +19464,7 @@
           if (secInp && document.activeElement !== secInp && secInp.value !== sStr) secInp.value = sStr;
         }
         recomputeCardioDraftCalories(cardioDraft);
+        syncCardioLiveActivity(false);
         var kcalInp = document.getElementById("cardio-kcal-input");
         if (kcalInp && cardioDraft.kcalSource === "met" && document.activeElement !== kcalInp) {
           var dispKcalInp = (cardioDraft.kcalStr && cardioDraft.kcalStr !== "0") ? cardioDraft.kcalStr : "";
@@ -24618,16 +24935,39 @@
             if (p.overload && unlocked.indexOf(p.name) < 0) {
               unlocked.push(p.name);
             }
+            // What the prescription made of this lift today, frozen with the session so the
+            // next card, the miss streak and the review all read one record.
+            var rxCommitCard = null;
+            var rxCommitSlots = (candWk && Array.isArray(candWk.exercises)) ? candWk.exercises : [];
+            for (var rxc = 0; rxc < rxCommitSlots.length; rxc++) {
+              var rxv = getSlotVariant(candWk.id, rxCommitSlots[rxc]);
+              if (rxv && rxv.id === p.variantId) { rxCommitCard = rxv; break; }
+            }
+            var rxCommitRec = rxCommitCard
+              ? computeLoadRecommendation(
+                  allDoneSetsForEx,
+                  rxCommitCard.repsText,
+                  rxCommitCard.maxReps,
+                  p.equipment,
+                  resolveEffectiveVariantUnit(rxCommitCard),
+                  Boolean(cand.deloadPending)
+                )
+              : null;
             setDetails.push({
               variantId: p.variantId,
               name: p.name,
               equipment: p.equipment,
               muscleIdx: classifyExerciseMuscleIndex(p.name, p.variantId, p.equipment, candWk.theme),
               setsDone: p.setsDone,
+              setsPrescribed: p.setsPrescribed,
               tonnageKg: p.tonnageKg,
               bestKg: p.bestKg,
               bestReps: p.bestReps,
               e1rm: p.e1rm,
+              rxKg: rxCommitRec ? rxCommitRec.kg : null,
+              rxReps: rxCommitRec ? rxCommitRec.reps : null,
+              rxCleared: rxCommitRec ? rxCommitRec.cleared === true : false,
+              rxMissed: rxCommitRec ? rxCommitRec.missed === true : false,
               sets: allDoneSetsForEx
             });
 
@@ -28580,6 +28920,12 @@
                 var tDeloadCardReps = tryParseRepRangeMax(vrT.repsText);
                 var tDeloadFallbackReps = deloadDisplayRx.targetReps || (tDeloadCardReps !== null ? tDeloadCardReps : 0);
                 rxFillRepsStr = deloadDisplayRx.mode === "wave" ? "5" : (tDeloadFallbackReps > 0 ? String(tDeloadFallbackReps) : "");
+              } else {
+                // no cycle engine and no deload: fill from Atlas's own recommendation,
+                // the same grey target the row shows
+                var toggleRec = resolveCardLoadRecommendation(vrT, tFillUnit);
+                if (toggleRec && toggleRec.kg > 0) rxFillKgCanon = String(toggleRec.kg);
+                if (toggleRec && toggleRec.reps) rxFillRepsStr = String(toggleRec.reps);
               }
               if (!rxFillRepsStr) {
                 var cardRxReps = tryParseRepRangeMax(vrT.repsText);
@@ -31174,6 +31520,7 @@
 
       document.addEventListener("visibilitychange", function () {
         if (document.hidden) {
+          noteAppHiddenForResume();
           syncSessionLiveTimerLoop();
           if (cardioDraft && !cardioDraft.isEdit) {
             persistActiveCardioDraft();
@@ -31183,6 +31530,7 @@
           syncSessionLiveTimerLoop();
           syncRestClock();
           syncLissClock();
+          maybeResumeScrollAfterReturn();
           if (activeModal === "cardio-log" && cardioDraft) {
             syncCardioDraftLiveFieldsInPlace();
             if (activeTab === "cardio") {
@@ -31200,12 +31548,14 @@
       });
 
       window.addEventListener("pagehide", function () {
+        noteAppHiddenForResume();
         if (cardioDraft && !cardioDraft.isEdit) {
           persistActiveCardioDraft();
         }
       });
 
       window.addEventListener("pageshow", function () {
+        maybeResumeScrollAfterReturn();
         paintSessionLiveTimerNow();
         syncSessionLiveTimerLoop();
         syncRestClock();
@@ -33751,16 +34101,20 @@
           return;
         }
         var bodyHTML = "";
-        var kickerHTML = "ATLAS REVIEW";
+        var kickerHTML = rev.workoutName ? ("ATLAS REVIEW · " + esc(rev.workoutName)) : "ATLAS REVIEW";
         if (rev.structured === true) {
-          var sLines = buildStructuredReviewLines(rev, revUnit);
+          var sLines = buildCoachReviewLines(rev);
           var lineItemsHTML = "";
           for (var i = 0; i < sLines.length; i++) {
             var ln = sLines[i];
-            var cls = "coach-review-line" + (ln.kind === "session" ? " is-session" : (ln.kind === "closing" ? " is-closing" : ""));
-            lineItemsHTML += '<p class="' + cls + '" data-review-part="' + esc(ln.kind) + '">' + esc(ln.text) + '</p>';
+            if (ln.kind === "next") {
+              lineItemsHTML += '<p class="coach-feed-next" data-review-part="next"><strong>Next time:</strong> ' + esc(ln.text) + '</p>';
+              continue;
+            }
+            var cls = "coach-review-line" + (ln.kind === "verdict" ? " is-session is-verdict" : (ln.kind === "closing" ? " is-closing" : ""));
+            lineItemsHTML += '<p class="' + cls + '" data-review-part="' + esc(ln.kind) + '">' + (ln.html ? ln.html : esc(ln.text)) + '</p>';
           }
-          bodyHTML = '<div class="coach-review-lines tabular">' + lineItemsHTML + '</div>';
+          bodyHTML = '<div class="coach-review-lines">' + lineItemsHTML + '</div>';
         } else {
           if (rev.workoutName) kickerHTML = "Atlas review · " + esc(rev.workoutName);
           var legacyNext = displayTargetText(renderCoachReviewText(rev.targetParts, rev.target, revUnit));
@@ -35000,6 +35354,9 @@
       var launchScrollAnimActive = false;
       var launchCancelListenersArmed = false;
       var launchDragCandidate = null;
+      // true from the moment a return-from-background is recognised until the scroll
+      // actually starts, so a scroll that lands in that gap still cancels it
+      var launchResumePending = false;
 
       function isWelcomeSplashBlockingScreen() {
         var sp = document.getElementById("welcome-splash");
@@ -35049,7 +35406,7 @@
 
       function onLaunchDragStart(ev) {
         // Only a gesture that starts AFTER the reopen scroll has begun and the splash is completely gone can become a scroll-cancelling drag.
-        if (!launchScrollAnimActive || welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) {
+        if ((!launchScrollAnimActive && !launchResumePending) || welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) {
           launchDragCandidate = null;
           return;
         }
@@ -35058,7 +35415,7 @@
       }
 
       function onLaunchDragMove(ev) {
-        if (!launchScrollAnimActive || !launchDragCandidate) return;
+        if ((!launchScrollAnimActive && !launchResumePending) || !launchDragCandidate) return;
         if (welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) {
           launchDragCandidate = null;
           return;
@@ -35079,7 +35436,7 @@
 
       function onLaunchUserCancelInput(ev) {
         // Real scroll intent only after the animation has started and the splash has completely finished clearing.
-        if (!launchScrollAnimActive || welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) return;
+        if ((!launchScrollAnimActive && !launchResumePending) || welcomeSwallowingGesture || isWelcomeSplashCurrentlyUp()) return;
         if (ev && ev.type === "keydown") {
           var k = ev.key || "";
           if (k !== "ArrowDown" && k !== "ArrowUp" && k !== "PageDown" && k !== "PageUp" && k !== "Home" && k !== "End" && k !== " ") {
@@ -35182,6 +35539,7 @@
         try {
           reducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
         } catch (e) {}
+        launchResumePending = false;
         var destY = computeCenteredScrollTopForElement(targetEl);
         var startY = window.scrollY || window.pageYOffset || 0;
         if (reducedMotion || Math.abs(destY - startY) <= 1) {
@@ -35275,6 +35633,52 @@
         requestAnimationFrame(step);
       }
 
+      // ---------------------------------------------------------------------
+      // 1.15.0 — the reopen scroll fires on every return from the background,
+      // not only on a cold launch. Once per return, never on a quick peek, and
+      // it gives way the moment he starts scrolling himself.
+      // ---------------------------------------------------------------------
+      var appHiddenAtMs = 0;
+      var RESUME_RETURN_MIN_HIDDEN_MS = 1200;
+
+      function noteAppHiddenForResume() {
+        appHiddenAtMs = Date.now();
+      }
+
+      function maybeResumeScrollAfterReturn() {
+        if (!appHiddenAtMs) return;
+        var hiddenFor = Date.now() - appHiddenAtMs;
+        appHiddenAtMs = 0;
+        if (hiddenFor < RESUME_RETURN_MIN_HIDDEN_MS) return;
+        if (!isFeatureVisible("autoScrollResume")) return;
+        if (launchScrollAnimActive) cancelLaunchScrollAnimation();
+        stopLaunchSplashObserver();
+        launchResumeHandled = false;
+        launchUserTouched = false;
+        launchDragCandidate = null;
+        launchResumePending = true;
+        if (!validateLaunchResumeCandidate()) {
+          launchResumePending = false;
+          return;
+        }
+        armLaunchCancelGuards();
+        runBoundedLaunchResumeScroll();
+      }
+
+      // Capacitor tells us the same thing a beat earlier than the page does, and it is
+      // the signal the iOS wrapper always delivers. Whichever lands first owns the return.
+      (function () {
+        try {
+          var capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+          if (capApp && typeof capApp.addListener === "function") {
+            capApp.addListener("appStateChange", function (st) {
+              if (st && st.isActive) maybeResumeScrollAfterReturn();
+              else noteAppHiddenForResume();
+            });
+          }
+        } catch (e) {}
+      })();
+
       function maybeRunPostSplashBootActions() {
         maybeOpenOnboardingAfterSplash();
         // Belt and braces: if this launch does not end in onboarding, nothing may stay hidden.
@@ -35284,6 +35688,21 @@
         if (!launchResumeHandled && !isWelcomeSplashBlockingScreen()) {
           runBoundedLaunchResumeScroll();
         }
+      }
+
+      function armLaunchCancelGuards() {
+        if (launchCancelListenersArmed) return;
+        launchCancelListenersArmed = true;
+        window.addEventListener("pointerdown", onLaunchDragStart, { capture: true, passive: true });
+        window.addEventListener("pointermove", onLaunchDragMove, { capture: true, passive: true });
+        window.addEventListener("pointerup", onLaunchDragEnd, { capture: true, passive: true });
+        window.addEventListener("pointercancel", onLaunchDragEnd, { capture: true, passive: true });
+        window.addEventListener("touchstart", onLaunchDragStart, { capture: true, passive: true });
+        window.addEventListener("touchmove", onLaunchDragMove, { capture: true, passive: true });
+        window.addEventListener("touchend", onLaunchDragEnd, { capture: true, passive: true });
+        window.addEventListener("touchcancel", onLaunchDragEnd, { capture: true, passive: true });
+        window.addEventListener("wheel", onLaunchUserCancelInput, { capture: true, passive: true });
+        window.addEventListener("keydown", onLaunchUserCancelInput, { capture: true, passive: true });
       }
 
       function armLaunchResumeListeners() {
@@ -35297,18 +35716,8 @@
         if (!hasResumeCandidate) {
           try { window.scrollTo(0, 0); } catch (eTop) {}
         }
-        if (!launchCancelListenersArmed && hasResumeCandidate) {
-          launchCancelListenersArmed = true;
-          window.addEventListener("pointerdown", onLaunchDragStart, { capture: true, passive: true });
-          window.addEventListener("pointermove", onLaunchDragMove, { capture: true, passive: true });
-          window.addEventListener("pointerup", onLaunchDragEnd, { capture: true, passive: true });
-          window.addEventListener("pointercancel", onLaunchDragEnd, { capture: true, passive: true });
-          window.addEventListener("touchstart", onLaunchDragStart, { capture: true, passive: true });
-          window.addEventListener("touchmove", onLaunchDragMove, { capture: true, passive: true });
-          window.addEventListener("touchend", onLaunchDragEnd, { capture: true, passive: true });
-          window.addEventListener("touchcancel", onLaunchDragEnd, { capture: true, passive: true });
-          window.addEventListener("wheel", onLaunchUserCancelInput, { capture: true, passive: true });
-          window.addEventListener("keydown", onLaunchUserCancelInput, { capture: true, passive: true });
+        if (hasResumeCandidate) {
+          armLaunchCancelGuards();
         }
         if (!hasResumeCandidate) {
           launchResumeHandled = true;

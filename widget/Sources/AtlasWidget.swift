@@ -71,6 +71,17 @@ struct RestTimerLiveActivity: Widget {
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
+                    if let started = context.state.startedAt {
+                        HStack(spacing: 4) {
+                            Text("elapsed")
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.45))
+                            Text(started, style: .timer)
+                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.72))
+                        }
+                    }
                     Text(timerInterval: Date()...context.state.endsAt, countsDown: true)
                         .font(.system(size: 30, weight: .bold, design: .rounded))
                         .monospacedDigit()
@@ -114,10 +125,16 @@ struct RestTimerLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack {
+                    HStack(spacing: 8) {
                         Text("Atlas")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(accent)
+                        if let started = context.state.startedAt {
+                            Text(started, style: .timer)
+                                .font(.caption2)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
                         Spacer()
                         Text(context.state.progress)
                             .font(.caption2)
@@ -128,6 +145,115 @@ struct RestTimerLiveActivity: Widget {
                 atlasLogo(size: 22, iconId: context.state.iconId, accent: accent)
             } compactTrailing: {
                 Text(timerInterval: Date()...context.state.endsAt, countsDown: true)
+                    .monospacedDigit()
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundStyle(accent)
+                    .frame(width: 48)
+            } minimal: {
+                atlasLogo(size: 20, iconId: context.state.iconId, accent: accent)
+            }
+            .keylineTint(accent)
+        }
+    }
+}
+
+// The cardio line under the clock: only the numbers that matter while he is moving,
+// and only the ones the app actually has. Nothing is invented to fill the space.
+private func cardioMetricLine(_ state: CardioAttributes.ContentState) -> String {
+    var parts: [String] = []
+    if !state.kcal.isEmpty { parts.append(state.kcal) }
+    if !state.distance.isEmpty { parts.append(state.distance) }
+    if !state.heartRate.isEmpty { parts.append(state.heartRate) }
+    if parts.isEmpty { return state.detail }
+    return parts.joined(separator: " \u{00b7} ")
+}
+
+@available(iOS 16.2, *)
+struct CardioLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: CardioAttributes.self) { context in
+            let accent = atlasAccentColor(hex: context.state.accentHex)
+            HStack(spacing: 12) {
+                atlasLogo(size: 44, iconId: context.state.iconId, accent: accent)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(context.state.activity)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text("Cardio")
+                            .font(.caption2)
+                            .foregroundStyle(accent.opacity(0.92))
+                        if !context.state.tier.isEmpty {
+                            Text("\u{00b7}")
+                                .font(.caption2)
+                                .foregroundStyle(.white.opacity(0.35))
+                            Text(context.state.tier)
+                                .font(.caption2)
+                                .foregroundStyle(.white.opacity(0.65))
+                        }
+                    }
+                }
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(context.state.startedAt, style: .timer)
+                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(accent)
+                    Text(cardioMetricLine(context.state))
+                        .font(.caption2)
+                        .foregroundStyle(.white.opacity(0.62))
+                        .lineLimit(1)
+                }
+            }
+            .padding(14)
+            .activityBackgroundTint(.black)
+            .activitySystemActionForegroundColor(accent)
+        } dynamicIsland: { context in
+            let accent = atlasAccentColor(hex: context.state.accentHex)
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    HStack(spacing: 8) {
+                        atlasLogo(size: 30, iconId: context.state.iconId, accent: accent)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(context.state.activity)
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                            Text(context.state.tier.isEmpty ? "Cardio" : context.state.tier)
+                                .font(.caption2)
+                                .foregroundStyle(accent.opacity(0.90))
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(context.state.startedAt, style: .timer)
+                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(accent)
+                        Text("elapsed")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    HStack(spacing: 8) {
+                        Text("Atlas")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(accent)
+                        Spacer()
+                        Text(cardioMetricLine(context.state))
+                            .font(.caption2)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+            } compactLeading: {
+                atlasLogo(size: 22, iconId: context.state.iconId, accent: accent)
+            } compactTrailing: {
+                Text(context.state.startedAt, style: .timer)
                     .monospacedDigit()
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(accent)
@@ -333,6 +459,7 @@ struct AtlasNextWidget: Widget {
 struct AtlasWidgetBundle: WidgetBundle {
     var body: some Widget {
         RestTimerLiveActivity()
+        CardioLiveActivity()
         AtlasNextWidget()
     }
 }

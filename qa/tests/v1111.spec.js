@@ -160,8 +160,9 @@ test('[82] Auto-fill Sets from Target fills only fields with a grey prescribed n
   expect(featuresText).toContain('Auto-fill Sets from Target');
   expect(featuresText).not.toContain('Auto-fill Sets from Last Time');
 
-  // On Push A Slot 1 (no prescribed load, grey Load placeholder is "kg", grey Reps placeholder is "8"),
-  // even when Prev holds 40x10, ticking an empty set fills Reps = 8 and leaves Load empty.
+  // On Push A Slot 1 with last session 40 x 10, the grey target is now Atlas's own
+  // recommendation: 42 kg (dumbbells, one step) and 6 reps (back to the bottom of 6-8).
+  // Ticking an empty set fills both fields from that target.
   await tab(page, 'train');
   await page.evaluate(({ k }) => {
     const st = JSON.parse(localStorage.getItem(k) || '{}');
@@ -173,13 +174,13 @@ test('[82] Auto-fill Sets from Target fills only fields with a grey prescribed n
   await reloadAndClearSplash(page);
 
   const row0 = page.locator('.set-row[data-set-row-key="pa_1_std_0"]');
-  expect(await row0.locator('input[data-input-field="kg"]').getAttribute('placeholder')).toBe('kg');
-  expect(await row0.locator('input[data-input-field="reps"]').getAttribute('placeholder')).toBe('8');
+  expect(await row0.locator('input[data-input-field="kg"]').getAttribute('placeholder')).toBe('42');
+  expect(await row0.locator('input[data-input-field="reps"]').getAttribute('placeholder')).toBe('6');
 
   await row0.locator('[data-action="toggle-set"]').click();
   await page.waitForTimeout(250);
-  expect(await row0.locator('input[data-input-field="kg"]').inputValue()).toBe('');
-  expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe('8');
+  expect(await row0.locator('input[data-input-field="kg"]').inputValue()).toBe('42');
+  expect(await row0.locator('input[data-input-field="reps"]').inputValue()).toBe('6');
 });
 
 test('[83] ATLAS REVIEW card renders deterministically from logged sets, counts half-logged sets accurately, converts cleanly across units, and works from cycle-panel picks', async ({ page }, info) => {
@@ -229,13 +230,11 @@ test('[83] ATLAS REVIEW card renders deterministically from logged sets, counts 
   const linesKg = await page.evaluate(() =>
     [...document.querySelectorAll('#coach-review-card .coach-review-line')].map((p) => p.textContent.trim())
   );
-  expect(linesKg.length).toBe(6);
-  expect(linesKg[0]).toMatch(/ · 3 of \d+ sets/);
-  expect(linesKg[1]).toMatch(/: 40 kg × 8$/);
-  expect(linesKg[2]).toMatch(/: no complete sets$/);
-  expect(linesKg[3]).toBe('Also logged: 1 set with a load and no reps, 1 set with reps and no load.');
-  expect(linesKg[4]).toBe('Session volume: 320 kg from 1 set.');
-  expect(linesKg[5]).toBe('Saved to your training log.');
+  const cardKg = await page.evaluate(() => (document.getElementById('coach-review-card') || {}).innerText || '');
+  // the judgement, not the arithmetic: no digits anywhere, and the closing line survives
+  expect(cardKg).not.toMatch(/\d/);
+  expect(linesKg[0]).toMatch(/\.$/);
+  expect(cardKg).toContain('Saved to your training log.');
 
   // Switch to American and reload: every figure including volume re-renders in lb from canonical kg.
   await page.evaluate(({ k }) => {
@@ -248,7 +247,8 @@ test('[83] ATLAS REVIEW card renders deterministically from logged sets, counts 
   const linesLb = await page.evaluate(() =>
     [...document.querySelectorAll('#coach-review-card .coach-review-line')].map((p) => p.textContent.trim())
   );
-  expect(linesLb[1]).toMatch(/: 88\.2 lb × 8$/);
-  expect(linesLb[4]).toBe('Session volume: 705.5 lb from 1 set.');
-  expect(linesLb.join(' ')).not.toMatch(/\bkg\b/i);
+  const cardLb = await page.evaluate(() => (document.getElementById('coach-review-card') || {}).innerText || '');
+  expect(cardLb).not.toMatch(/\d/);
+  expect(cardLb).not.toMatch(/\bkg\b|\blb\b/i);
+  expect(linesLb.length).toBeGreaterThan(0);
 });
