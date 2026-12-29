@@ -2,6 +2,9 @@
 import { test, expect } from '@playwright/test';
 import { boot, addSheet, cover } from './helpers/atlas.js';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 // Valid 1x1 RGB PNG so FileReader + Image + <canvas> decode and downscale cleanly in Chromium.
 const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
@@ -10,7 +13,7 @@ const ONE_PIXEL_PNG = Buffer.from(
 
 async function stubCoachEndpoint(page, identifyReply) {
   const identifyBodies = [];
-  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
+  await page.route(`**/${WORKER_HOST}/**`, async (route) => {
     let body = null;
     try {
       body = route.request().postDataJSON();

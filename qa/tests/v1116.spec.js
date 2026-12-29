@@ -14,6 +14,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 let _workerModPromise = null;
 function loadWorkerModule() {
   if (!_workerModPromise) {
@@ -207,7 +210,7 @@ test('[115] Coach chat Worker guards re-ask once on skipped multi-part half, uns
       }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     };
 
-    const req = new Request('https://api.atlasco.workers.dev/', {
+    const req = new Request(`https://${WORKER_HOST}/`, {
       method: 'POST',
       headers: { 'Origin': origin, 'Content-Type': 'application/json' },
       body: JSON.stringify({

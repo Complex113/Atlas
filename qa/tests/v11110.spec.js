@@ -9,7 +9,10 @@ import {
 } from './helpers/atlas.js';
 import localWorker from '../../worker/worker.js';
 
-const ENDPOINT = 'https://api.atlasco.workers.dev/';
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
+const ENDPOINT = `https://${WORKER_HOST}/`;
 
 test('[127] Ask Atlas answers a typed question after ticking a set and recovers cleanly with a plain error bubble and enabled Send button if payload building throws', async ({ page }, info) => {
   cover(info, ['view:train', 'sheet:coach', 'input:coach-input']);

@@ -8,6 +8,9 @@
 import { test, expect } from '@playwright/test';
 import { boot, cover, tab, typeInto, APP_STATE_KEY } from './helpers/atlas.js';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 test('[90] tapping to dismiss #welcome-splash at any point during its 4s hold or fade never kills the reopen scroll, while a real user scroll after animation start cancels it', async ({ page }, info) => {
   await boot(page);
   cover(info, ['view:train', 'input:reps']);
@@ -328,7 +331,7 @@ test('[94] coach snapshot SLOT lines carry the exact printed card rest badge on 
   cover(info, ['view:train', 'view:atlas']);
 
   let capturedPayload = null;
-  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
+  await page.route(`**/${WORKER_HOST}/**`, async (route) => {
     capturedPayload = JSON.parse(route.request().postData() || '{}');
     await route.fulfill({
       status: 200,

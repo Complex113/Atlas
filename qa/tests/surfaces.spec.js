@@ -3,6 +3,9 @@
 import { test, expect } from '@playwright/test';
 import { boot, tab, toolsPage, settingsPage, firstSet, typeInto, readField, cover, BASE_URL } from './helpers/atlas.js';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 test.beforeEach(async ({ page }) => { await boot(page); });
 
 test('[S1] coach switches: each one flips and stays flipped', async ({ page }, info) => {
@@ -78,7 +81,7 @@ test('[S4] the console stays clean through a full pass', async ({ page }, info) 
   // The account screen asks the Worker which sign-in methods are live. From the local QA origin that
   // request is a genuine cross-origin refusal, and the browser logs the CORS failure itself, which the
   // page cannot suppress. Answer it here so this pass measures the app's console, not the network's.
-  await page.route('https://api.atlasco.workers.dev/**', (route) =>
+  await page.route(`https://${WORKER_HOST}/**`, (route) =>
     route.fulfill({
       status: 200,
       headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },

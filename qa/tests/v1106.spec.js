@@ -4,6 +4,9 @@
 import { test, expect } from '@playwright/test';
 import { boot, cover, settingsPage, tab, typeInto, reloadAndClearSplash, APP_STATE_KEY } from './helpers/atlas.js';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 /** Read active workout's exercise slot and variant id at card index `cardIdx` (0-based). */
 async function activeSlotInfo(page, cardIdx) {
   return page.evaluate((idx) => {
@@ -958,7 +961,7 @@ test('[69] the review card renders its loads in the current unit from stored num
 test('[70] the coach answers in the unit system on the screen and never mixes the two', async ({ page }, info) => {
   cover(info, ['view:atlas', 'input:coach']);
 
-  const ENDPOINT = 'https://api.atlasco.workers.dev/';
+  const ENDPOINT = `https://${WORKER_HOST}/`;
   const captured = { unit: '', reply: '' };
 
   // The worker only answers the published origin, so the test proxies the call from Node,
@@ -1025,7 +1028,7 @@ test('[70] the coach answers in the unit system on the screen and never mixes th
 test('[72] the coach never calls a Prev number a target, on repeated asks in Metric', async ({ page }, info) => {
   cover(info, ['view:atlas', 'input:coach']);
 
-  const ENDPOINT = 'https://api.atlasco.workers.dev/';
+  const ENDPOINT = `https://${WORKER_HOST}/`;
   const captured = { reply: '' };
   await page.route(ENDPOINT, async (route) => {
     const req = route.request();
@@ -1238,7 +1241,7 @@ test('[73] Prev shows exactly what the set recorded and a pounds value reads bac
 test('[74] the coach never calls a Prev number a target, on repeated asks in American', async ({ page }, info) => {
   cover(info, ['view:atlas', 'input:coach']);
 
-  const ENDPOINT = 'https://api.atlasco.workers.dev/';
+  const ENDPOINT = `https://${WORKER_HOST}/`;
   const captured = { reply: '' };
   await page.route(ENDPOINT, async (route) => {
     const req = route.request();
@@ -1287,7 +1290,7 @@ test('[75] the app-written review card appears immediately on finish without a r
   cover(info, ['view:train', 'region:review']);
 
   let reviewWorkerCalls = 0;
-  await page.route('https://api.atlasco.workers.dev/', async (route) => {
+  await page.route(`https://${WORKER_HOST}/`, async (route) => {
     const req = route.request();
     let body = {};
     try { body = JSON.parse(req.postData() || '{}'); } catch (e) {}
@@ -1333,7 +1336,7 @@ test('[76] the snapshot keeps last time\'s sets apart, one line per set, exactly
   cover(info, ['view:atlas', 'input:coach']);
 
   const captured = { snapshot: '' };
-  await page.route('https://api.atlasco.workers.dev/', async (route) => {
+  await page.route(`https://${WORKER_HOST}/`, async (route) => {
     const req = route.request();
     try { captured.snapshot = (JSON.parse(req.postData() || '{}') || {}).snapshot || ''; } catch (e) {}
     await route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ reply: 'Stub.' }) });

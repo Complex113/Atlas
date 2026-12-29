@@ -9,13 +9,16 @@
 import { test, expect } from '@playwright/test';
 import { boot, cover, tab, toolsPage, settingsPage, typeInto, reloadAndClearSplash, BASE_URL, APP_STATE_KEY } from './helpers/atlas.js';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 test('[96] onboarding opens with the 5 training goals, defaults to General fitness on skip, updates in Settings, and emits Goal in the coach snapshot', async ({ browser }, info) => {
   cover(info, ['flow:onboarding', 'page:settings:training', 'view:atlas']);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
 
   let capturedSnapshot = '';
-  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
+  await page.route(`**/${WORKER_HOST}/**`, async (route) => {
     try { capturedSnapshot = (JSON.parse(route.request().postData() || '{}') || {}).snapshot || ''; } catch (e) {}
     await route.fulfill({
       status: 200,
@@ -60,7 +63,7 @@ test('[97] Low-Fatigue Day replaces shift/roster/12h copy across Train, swaps, S
   cover(info, ['view:train', 'page:settings:training']);
 
   let capturedSnapshot = '';
-  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
+  await page.route(`**/${WORKER_HOST}/**`, async (route) => {
     try { capturedSnapshot = (JSON.parse(route.request().postData() || '{}') || {}).snapshot || ''; } catch (e) {}
     await route.fulfill({
       status: 200,

@@ -12,6 +12,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 let _workerModPromise = null;
 function loadWorkerModule() {
   if (!_workerModPromise) {
@@ -424,7 +427,7 @@ test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) ac
     evaluateCoachReplyGuard,
     buildGroundedLogFallbackReply,
   } = await loadWorkerModule();
-  const ENDPOINT = 'https://api.atlasco.workers.dev/';
+  const ENDPOINT = `https://${WORKER_HOST}/`;
   const captured = { reply: '', snapshot: '' };
 
   await page.route(ENDPOINT, async (route) => {

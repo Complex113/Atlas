@@ -27,6 +27,9 @@ import {
   APP_STATE_KEY, BASE_URL, boot, tab, settingsPage, typeInto, reloadAndClearSplash, cover,
 } from './helpers/atlas.js';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 // worker/worker.js sits outside qa/, where no package.json marks it as a module, so the default
 // export can arrive as the module namespace instead of the object with fetch on it. Accept either.
 const worker = (workerModule && typeof workerModule.fetch === 'function')
@@ -34,7 +37,7 @@ const worker = (workerModule && typeof workerModule.fetch === 'function')
   : (workerModule && workerModule.default) || workerModule;
 
 const ACCOUNT_KEY = 'ppl_ab_recomp_account_v1';
-const WORKER_ORIGIN = 'https://api.atlasco.workers.dev';
+const WORKER_ORIGIN = process.env.ATLAS_WORKER_ORIGIN || `https://${WORKER_HOST}`;
 const PAGES_ORIGIN = 'https://ppl-recomp.pages.dev';
 // The account panel keeps a short notice and the Privacy page carries the detail, so the two are
 // checked as two strings: the panel's three sentences and the full page paragraph.

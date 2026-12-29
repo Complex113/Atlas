@@ -12,11 +12,14 @@ import workerModule from '../../worker/worker.js';
 import { createInMemoryD1 } from './helpers/d1-sqlite.js';
 import { BASE_URL, boot, settingsPage, typeInto, cover } from './helpers/atlas.js';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 const worker = (workerModule && typeof workerModule.fetch === 'function')
   ? workerModule
   : (workerModule && workerModule.default) || workerModule;
 
-const WORKER_ORIGIN = 'https://api.atlasco.workers.dev';
+const WORKER_ORIGIN = process.env.ATLAS_WORKER_ORIGIN || `https://${WORKER_HOST}`;
 const PAGES_ORIGIN = 'https://atlasfit.pages.dev';
 const PASSWORD = 'atlas-strong-pass';
 const GATED = { BREVO_API_KEY: 'test-key', REQUIRE_VERIFIED_EMAIL: '1' };

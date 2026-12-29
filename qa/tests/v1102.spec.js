@@ -4,6 +4,9 @@
 import { test, expect } from '@playwright/test';
 import { boot, cover, editSheet, addSheet, settingsPage, toolsPage, tab, firstSet, typeInto, readField, sentences, APP_STATE_KEY } from './helpers/atlas.js';
 
+// Which Worker the suite talks to: the live api by default, or a preview Worker for a gate-on run.
+const WORKER_HOST = process.env.ATLAS_WORKER_HOST || 'api.atlasco.workers.dev';
+
 const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
   'base64'
@@ -129,7 +132,7 @@ test('[32] photo swap updates the slot target from the matched catalogue entry a
   cover(info, ['sheet:edit-exercise', 'view:train']);
 
   let matchedName = 'Seated Neutral-Grip Cable Row';
-  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
+  await page.route(`**/${WORKER_HOST}/**`, async (route) => {
     let body = null;
     try { body = route.request().postDataJSON(); } catch (e) {}
     if (body && body.action === 'identify') {
@@ -206,7 +209,7 @@ test('[34] daily_cap 429 on photo identify states that today limit is used up an
   cover(info, ['sheet:add-exercise']);
 
   let mode = 'daily_cap';
-  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
+  await page.route(`**/${WORKER_HOST}/**`, async (route) => {
     let body = null;
     try { body = route.request().postDataJSON(); } catch (e) {}
     if (body && body.action === 'identify') {
@@ -466,7 +469,7 @@ test('[36] all 24 display and export sites render 220.5 lb for a 100 kg entry in
 test('[37] mixed-unit session renders overridden exercise in lb, inherited exercises and session totals in global kg, and preserves e1RM ranking in kg', async ({ page }, info) => {
   cover(info, ['sheet:edit-exercise', 'input:edit-ex-unit', 'view:train', 'page:tools:stats']);
 
-  await page.route('**/api.atlasco.workers.dev/**', async (route) => {
+  await page.route(`**/${WORKER_HOST}/**`, async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ ok: true, match: null }) });
   });
 
