@@ -545,8 +545,11 @@ test('[123] coach reads logged sets (135 lb x 8, 100 lb x 10, 1022.5 lb x 12) ac
     captured.snapshot = '';
     await page.fill('#coach-input', q);
     await page.click('#coach-send');
-    for (let i = 0; i < 40 && !captured.reply; i++) await page.waitForTimeout(300);
-    expect(captured.reply, `No reply received for "${q}"`).toBeTruthy();
+    // 40s, not 12s: this waits on a live Gemini turn, and a slow model is not the coach being
+    // broken. The assertion below is unchanged; only the patience before it is.
+    const replyDeadline = Date.now() + 40_000;
+    while (!captured.reply && Date.now() < replyDeadline) await page.waitForTimeout(300);
+    expect(captured.reply, `Timed out after 40s waiting for a coach reply to "${q}": no reply arrived (the live model was slow), so this is a timeout, not a bad answer`).toBeTruthy();
     return { reply: captured.reply, snapshot: captured.snapshot };
   };
 
