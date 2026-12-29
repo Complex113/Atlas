@@ -114,6 +114,17 @@ test('[92] confirmations and warnings open as centred pop-up cards with visible 
   cover(info, ['view:train', 'view:settings']);
 
   const assertCentredConfirmPopup = async (label) => {
+    // The card rises into place, so measure once it has settled rather than a fixed 120ms after the
+    // tap: on a slow run the first frames are still 44px low, which says nothing about where it lands.
+    await page.waitForFunction(() => {
+      const card = document.querySelector('#modal-portal .modal-card');
+      if (!card) return false;
+      const cr = card.getBoundingClientRect();
+      const d = Math.abs((cr.top + cr.height / 2) - window.innerHeight / 2);
+      const prev = window.__lastCardDelta;
+      window.__lastCardDelta = d;
+      return d <= 4 && typeof prev === 'number' && Math.abs(prev - d) <= 0.5;
+    }, null, { timeout: 4000, polling: 16 });
     const m = await page.evaluate(() => {
       const mp = document.getElementById('modal-portal');
       const card = mp.querySelector('.modal-card');

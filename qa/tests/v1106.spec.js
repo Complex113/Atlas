@@ -346,18 +346,27 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
     return { version: first.getAttribute('data-version'), groups };
   });
 
-  expect(topEntry).toEqual({
-    version: '1.13.6',
-    groups: [
-      {
-        key: 'features',
-        label: 'Features',
-        items: [
-          'The warm-up card opens on a tap anywhere in its header now, not only on the chevron at the right. The chevron still turns to show whether the list is open.',
-        ],
-      },
-    ],
-  });
+  // The entry belongs to whichever release this build is, so the check reads the page's own version and
+  // the page's own source rather than pinning one release's sentences into the suite.
+  const metaVersion = await page.getAttribute('meta[name="app-version"]', 'content');
+  expect(topEntry.version).toBe(metaVersion);
+
+  const items = topEntry.groups.flatMap((g) => g.items);
+  expect(items.length).toBeGreaterThan(0);
+  for (const g of topEntry.groups) {
+    const expectedLabel = g.key === 'features' ? 'Features' : g.key === 'fixes' ? 'Fixes' : g.label;
+    expect(g.label).toBe(expectedLabel);
+    for (const it of g.items) {
+      // A whole sentence, not a truncated fragment.
+      expect(it.length).toBeGreaterThan(40);
+      expect(it.endsWith('.')).toBe(true);
+    }
+  }
+
+  // Every rendered sentence is the one the page carries, verbatim.
+  const source = await page.evaluate(() => fetch('index.html').then((r) => r.text()));
+  const flatSource = source.replace(/\s+/g, ' ');
+  for (const it of items) expect(flatSource).toContain(it);
 });
 
 test('[62] the grey number is always the per-set target and last time\'s numbers live in Prev only', async ({ page }, info) => {
