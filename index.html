@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.15.4" />
+  <meta id="meta-app-version" name="app-version" content="1.15.5" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -532,8 +532,12 @@
       0%, 84% { transform: translate3d(0, 0, 0) scale(1); }
       100% { transform: translate3d(0, -4px, 0) scale(1.025); }
     }
+    /* The splash hands over to the home screen instead of holding black and then cutting:
+       the dissolve starts the moment the last welcome beat lands (2.9s), not 0.46s later, and
+       runs the rest of the 4.0s, so the home that is already rendered underneath comes up
+       through the splash instead of appearing in one frame after a black beat. */
     @keyframes welcomeAutoClear {
-      0%, 85% { opacity: 1; visibility: visible; }
+      0%, 73% { opacity: 1; visibility: visible; }
       100% { opacity: 0; visibility: hidden; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -5127,7 +5131,9 @@
        Timing only: transitions and easings. No layout, no colours, no sizes.
        Paste directly after the W1 block, at the END of the same <style> block. */
     .set-row{transition:background var(--mo-slow) var(--mo-ease), box-shadow var(--mo-slow) var(--mo-ease), transform var(--mo-base) var(--mo-ease)}
-    .set-row.is-done{animation:rowSettle var(--mo-slow) var(--mo-spring-settle) both}
+    /* The ticked row used to scale to 1.018 and back, which moved the tapped row under
+       the finger by half a pixel at 320px. The row keeps its box now; the tick button
+       still pops, and the highlight still fades in on the background transition above. */
     @keyframes rowSettle{0%{transform:scale(1)}30%{transform:scale(1.018)}62%{transform:scale(.997)}100%{transform:scale(1)}}
     .check-btn{transition:transform var(--mo-base) var(--mo-ease), background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease)}
     .check-btn:active{transform:scale(.86)}
@@ -5888,6 +5894,10 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.15.5", date: "December 30, 2026", fixes: [
+          "The splash now dissolves into the home screen instead of holding a solid panel over it and then cutting. The mark fades away over the screen you are about to use, so the handoff has no black beat, and the splash still lasts the same four seconds.",
+          "Ticking a set no longer nudges the row you tapped. The row keeps its size as it fills in, so nothing moves under your finger, and the tick still pops."
+        ] },
         { version: "1.15.4", date: "December 30, 2026", features: [
           "Every animation in the app now comes from one system: three durations, one curve for anything on screen, and one stagger, so the screens, sheets, rows and buttons all move the same way instead of each one carrying its own timing. The one-off bounces are gone except where a tap should feel physical, so a ticked set settles, a press pushes back, and the welcome mark still lands with weight."
         ], fixes: [
