@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.15.1" />
+  <meta id="meta-app-version" name="app-version" content="1.15.3" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -5112,6 +5112,39 @@
     .tabbar [data-action="switch-tab"]{transition:transform 200ms cubic-bezier(.34,1.5,.5,1),color 200ms ease}
     .tabbar [data-action="switch-tab"]:active{transform:scale(.92)}
     #hdr-live-timer{transition:color 300ms ease}
+  
+    /* ===== 1.15.1 - the page is not selectable text =====
+       Nothing on the screen can be selected, and a long press on it never raises
+       the iOS copy / look up / translate menu. The rules below are inherited by
+       everything on the page; the fields a person types into opt back in. */
+    html {
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+
+    /* Fields keep a caret, typing, drag-select and long-press to move the caret. */
+    input,
+    textarea,
+    select,
+    [contenteditable],
+    [contenteditable="true"],
+    [contenteditable="plaintext-only"] {
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+      user-select: text;
+    }
+
+    /* Text inside a field, including a rich-text one, selects with the field. */
+    input *,
+    textarea *,
+    [contenteditable] *,
+    [contenteditable="true"] *,
+    [contenteditable="plaintext-only"] * {
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+      user-select: text;
+    }
   </style>
   <script>
     /* First run: keep the app shell out of the very first paint. Onboarding decides what the
@@ -5825,7 +5858,13 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
-        { version: "1.15.0", date: "December 29, 2026", features: [
+        { version: "1.15.3", date: "December 30, 2026", fixes: [
+          "A workout you leave open now ends for you once twelve hours have gone by, instead of still running when you come back. The sets you ticked stay exactly as they were, and none of the hours the app was closed are counted, so the clock and the time left read from a session that is over rather than showing time that never happened."
+        ] },
+        { version: "1.15.2", date: "December 30, 2026", features: [], fixes: [
+          "Nothing on the screen can be selected any more, so a long press no longer brings up the copy and look-up menu. The fields you type into still work the way they did."
+        ] },
+        { version: "1.15.1", date: "December 29, 2026", features: [
           "The Atlas Review card now coaches the session instead of reading your numbers back to you. It says what moved forward, what slipped, and what to do next time, and it keeps every figure off the card because you already know them.",
           "The grey column now recommends the load as well as the reps. Atlas works it out from your last session on that exact lift: hold the weight and take another rep, or move up one step when you cleared the top of the range. A lift you have never logged keeps an empty load box until you have one session behind you."
         ], fixes: [
@@ -12210,6 +12249,14 @@
         base.sessionPausedAt = (typeof p.sessionPausedAt === "number" && isFinite(p.sessionPausedAt) && p.sessionPausedAt > 0) ? p.sessionPausedAt : null;
         base.sessionPausedMs = (typeof p.sessionPausedMs === "number" && isFinite(p.sessionPausedMs) && p.sessionPausedMs > 0) ? p.sessionPausedMs : 0;
         if (!base.sessionStartedAt) { base.sessionPausedAt = null; base.sessionPausedMs = 0; }
+        // A session left open while the app was closed is over, not still running: after 12 hours
+        // the start and pause fields are dropped so no closed time is billed to the clock or to
+        // the time left. The sets he ticked stay exactly as they are.
+        if (base.sessionStartedAt && (Date.now() - base.sessionStartedAt) > 12 * 60 * 60 * 1000) {
+          base.sessionStartedAt = null;
+          base.sessionPausedAt = null;
+          base.sessionPausedMs = 0;
+        }
         base.lastInput = sanitizeLastInput(p.lastInput);
         base.lastAppearanceFocus = p.lastAppearanceFocus === "icon" ? "icon" : "theme";
         base.lastBackupAt = p.lastBackupAt || null;
