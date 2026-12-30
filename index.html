@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.15.3" />
+  <meta id="meta-app-version" name="app-version" content="1.15.4" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -17,13 +17,28 @@
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-left: env(safe-area-inset-left, 0px);
       --safe-right: env(safe-area-inset-right, 0px);
+      /* ---- Motion system: one personality, one signature curve, three durations ----
+         Premium-snappy. Every transition and animation below reads these tokens, so the
+         whole app moves the same way. Entrances decelerate, exits accelerate, on-screen
+         state changes use the signature curve. Stagger is 40ms with a 200ms budget. */
+      --mo-quick: 120ms;                                  /* press, toggle, colour state */
+      --mo-base: 200ms;                                   /* chips, icons, rows, small panels */
+      --mo-slow: 320ms;                                   /* sheets, modals, reveals */
+      --mo-ease: cubic-bezier(0.2, 0, 0, 1);              /* the signature curve, most motion */
+      --mo-ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);   /* decelerate: things arriving */
+      --mo-ease-exit: cubic-bezier(0.3, 0, 1, 1);         /* accelerate: things leaving */
+      --mo-stagger: 40ms;
+      --mo-stagger-cap: 200ms;
+      --mo-spring-settle: cubic-bezier(0.175, 0.885, 0.32, 1.275);  /* the row click */
+      /* composites, so a caller names the intent rather than a curve */
+      --mo-rise: var(--mo-slow) var(--mo-ease-enter);
+      --mo-settle: var(--mo-base) var(--mo-ease);
+      --mo-sink: var(--mo-base) var(--mo-ease-exit);
+      --mo-scrim-in: var(--mo-slow) var(--mo-ease-enter);
+      --mo-scrim-out: var(--mo-quick) var(--mo-ease-exit);
+      /* the two spring curves, kept for the interactions that genuinely need overshoot */
       --spring-fluid: cubic-bezier(0.22, 1, 0.36, 1);
       --spring-bounce: cubic-bezier(0.32, 1.34, 0.62, 1);
-      --mo-rise: 320ms cubic-bezier(0.22, 0.61, 0.24, 1);
-      --mo-settle: 320ms cubic-bezier(0.34, 0.80, 0.30, 1.22);
-      --mo-sink: 190ms cubic-bezier(0.40, 0, 0.90, 1);
-      --mo-scrim-in: 240ms cubic-bezier(0.33, 0, 0.24, 1);
-      --mo-scrim-out: 150ms cubic-bezier(0.40, 0, 1, 1);
       --bg-base: #050912;
       --accent-rgb: 52, 211, 153;
       --accent-hex: #6ee7b7;
@@ -85,6 +100,24 @@
       --border-strong: rgba(255, 255, 255, 0.24);
       --focus-ring: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent-hex);
     }
+
+    /* Reduced motion: the tokens collapse, so every transition and animation that reads
+       them becomes an instant state change without touching a single call site. */
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        --mo-quick: 1ms;
+        --mo-base: 1ms;
+        --mo-slow: 1ms;
+        --mo-stagger: 0ms;
+        --mo-stagger-cap: 0ms;
+        --mo-ease: linear;
+        --mo-ease-enter: linear;
+        --mo-ease-exit: linear;
+        --spring-fluid: linear;
+        --spring-bounce: linear;
+      }
+    }
+
 
     /* 4 Apple Liquid Glass Optical Material Modes */
     html[data-glass="clear"] {
@@ -302,7 +335,7 @@
       color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
-      transition: background-color 0.45s ease;
+      transition: background-color var(--mo-slow) var(--mo-ease);
     }
     html {
       overflow-x: hidden;
@@ -363,7 +396,7 @@
       background-color: var(--bg-base);
       background-image:
         radial-gradient(75% 48% at 50% 44%, rgba(var(--accent-rgb), 0.14) 0%, rgba(var(--accent-2-rgb), 0.05) 42%, transparent 74%);
-      animation: welcomeAutoClear 4.0s var(--spring-fluid) forwards;
+      animation: welcomeAutoClear 4.0s var(--mo-ease-enter) forwards;
     }
     #welcome-splash * {
       pointer-events: none !important;
@@ -371,7 +404,7 @@
     #welcome-splash.is-fast-exit {
       animation: none !important;
       opacity: 0 !important;
-      transition: opacity 0.16s ease-out !important;
+      transition: opacity var(--mo-quick) var(--mo-ease) !important;
     }
     #welcome-splash.is-gone {
       display: none !important;
@@ -386,7 +419,7 @@
       filter: blur(26px);
       opacity: 0;
       transform: translate3d(0, -18px, 0) scale(0.72);
-      animation: welcomeAuraBloom 2.8s var(--spring-fluid) 0.05s forwards;
+      animation: welcomeAuraBloom 2.8s var(--mo-ease-enter) 0.05s forwards;
     }
     .welcome-inner {
       position: relative;
@@ -396,7 +429,7 @@
       align-items: center;
       text-align: center;
       gap:0;
-      animation: welcomeStageLift 4.0s var(--spring-fluid) forwards;
+      animation: welcomeStageLift 4.0s var(--mo-ease-enter) forwards;
     }
     .welcome-mark-stage {
       width: 108px;
@@ -420,13 +453,13 @@
       stroke-dasharray: 246;
       stroke-dashoffset: 246;
       opacity: 0;
-      animation: welcomeArcDraw 1.18s var(--spring-fluid) 0.14s forwards;
+      animation: welcomeArcDraw 1.18s var(--mo-ease-enter) 0.14s forwards;
     }
     .welcome-arc-filament {
       stroke-dasharray: 232;
       stroke-dashoffset: 232;
       opacity: 0;
-      animation: welcomeFilamentDraw 1.05s var(--spring-fluid) 0.42s forwards;
+      animation: welcomeFilamentDraw 1.05s var(--mo-ease-enter) 0.42s forwards;
     }
     .welcome-a-glyph {
       opacity: 0;
@@ -452,7 +485,7 @@
       background: linear-gradient(90deg, transparent 0%, var(--accent-hex) 50%, transparent 100%);
       opacity: 0;
       transform: scaleX(0.15);
-      animation: welcomeHorizonExpand 0.68s var(--spring-fluid) 1.94s forwards;
+      animation: welcomeHorizonExpand 0.68s var(--mo-ease-enter) 1.94s forwards;
     }
     .welcome-tagline {
       margin:0;
@@ -462,7 +495,7 @@
       color: rgba(226, 232, 240, 0.84);
       opacity: 0;
       transform: translate3d(0, 8px, 0);
-      animation: welcomeTaglineReveal 0.72s var(--spring-fluid) 2.22s forwards;
+      animation: welcomeTaglineReveal 0.72s var(--mo-ease-enter) 2.22s forwards;
     }
     @keyframes welcomeAuraBloom {
       0% { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.72); }
@@ -611,7 +644,7 @@
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.36),
         0 6px 16px rgba(0, 0, 0, 0.40);
-      transition: transform 0.18s var(--spring-bounce), background 0.18s ease, border-color 0.18s ease;
+      transition: transform var(--mo-base) var(--spring-bounce), background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
     }
     .glass-close-btn.is-cardio-close {
       width: 44px !important;
@@ -697,7 +730,7 @@
       padding-left:14px;
       padding-right:14px;
       padding-bottom:calc(max(var(--safe-bottom), 10px) + 78px);
-      transition: transform 0.36s var(--spring-fluid), opacity 0.3s var(--spring-fluid);
+      transition: transform var(--mo-slow) var(--mo-ease), opacity var(--mo-slow) var(--mo-ease);
       transform-origin: center top;
     }
     /* First run: the home screen never paints before onboarding. It fades in underneath the
@@ -778,7 +811,7 @@
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.28),
         0 4px 12px -4px rgba(0, 0, 0, 0.42);
-      transition: transform 0.2s var(--spring-bounce), background 0.2s ease, border-color 0.2s ease;
+      transition: transform var(--mo-base) var(--spring-bounce), background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
     }
     .glass-pill:active { transform: scale(0.95); }
 
@@ -786,7 +819,7 @@
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.03) 100%);
       border: 1px solid rgba(255, 255, 255, 0.125);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-      transition: transform 0.2s var(--spring-bounce), background 0.2s ease, border-color 0.2s ease;
+      transition: transform var(--mo-base) var(--spring-bounce), background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
     }
     .vibrancy-tile:active { transform: scale(0.978); }
 
@@ -801,7 +834,7 @@
         0 10px 24px -6px rgba(0, 0, 0, 0.58),
         0 0 20px -6px rgba(var(--accent-rgb), 0.35);
       color: #ffffff;
-      transition: transform 0.22s var(--spring-bounce), border-color 0.22s ease, box-shadow 0.22s ease;
+      transition: transform var(--mo-base) var(--spring-bounce), border-color var(--mo-base) var(--mo-ease), box-shadow var(--mo-base) var(--mo-ease);
     }
     .glass-btn-accent:active { transform: scale(0.955); }
 
@@ -811,7 +844,7 @@
       border: 1px solid rgba(255, 255, 255, 0.18);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 8px 18px -6px rgba(0, 0, 0, 0.5);
       color: #e2e8f0;
-      transition: transform 0.22s var(--spring-bounce);
+      transition: transform var(--mo-base) var(--spring-bounce);
     }
     .glass-btn-neutral:active { transform: scale(0.955); }
 
@@ -937,7 +970,7 @@
       box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.55);
       transform-origin: left center;
       transform: scaleX(0);
-      transition: transform 0.42s var(--spring-fluid);
+      transition: transform var(--mo-slow) var(--mo-ease);
     }
 
     /* Full-Width Workout Cycle Trigger + Quick Pill Strip */
@@ -951,7 +984,7 @@
       justify-content: space-between;
       gap:var(--sp-150);
       text-align: left;
-      transition: transform 0.22s var(--spring-bounce), border-color 0.22s ease;
+      transition: transform var(--mo-base) var(--spring-bounce), border-color var(--mo-base) var(--mo-ease);
     }
     .cycle-trigger:active { transform: scale(0.986); }
     .cycle-trigger.is-open { border-color: rgba(var(--accent-rgb), 0.58); }
@@ -988,7 +1021,7 @@
       border-radius:50%;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
-      transition: transform 0.28s var(--spring-fluid);
+      transition: transform var(--mo-slow) var(--mo-ease);
     }
     .is-open .chev-circle { transform: rotate(180deg); }
 
@@ -1191,7 +1224,7 @@
       background:none; border:0; color:inherit; font:inherit; text-align:left;
       cursor:pointer; -webkit-tap-highlight-color: transparent;
       margin-bottom:10px;
-      transition: margin-bottom 0.3s var(--spring-fluid);
+      transition: margin-bottom var(--mo-slow) var(--mo-ease);
     }
     .warmup-box-head:focus-visible { outline:2px solid rgba(var(--accent-rgb), 0.75); outline-offset:2px; border-radius:14px; }
     .warmup-box.is-collapsed .warmup-box-head { margin-bottom:0; }
@@ -1210,9 +1243,9 @@
       pointer-events:none;
       border-radius:999px; display:flex; align-items:center; justify-content:center;
       color:#cbd5e1; background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
-      transition: background 0.2s ease, border-color 0.2s ease;
+      transition: background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
     }
-    .warmup-box-toggle svg { transition: transform 0.3s var(--spring-fluid); }
+    .warmup-box-toggle svg { transition: transform var(--mo-slow) var(--mo-ease); }
     .warmup-box.is-collapsed .warmup-box-toggle svg { transform: rotate(-90deg); }
     .warmup-box-body {
       display:flex; flex-direction:column; gap:7px;
@@ -1220,7 +1253,7 @@
       opacity:1;
       overflow:hidden;
       /* One eased movement, no overshoot, on the same curve as the rest of the app. */
-      transition: max-height 0.34s var(--spring-fluid), opacity 0.26s var(--spring-fluid);
+      transition: max-height var(--mo-slow) var(--mo-ease), opacity var(--mo-base) var(--mo-ease);
     }
     .warmup-box.is-collapsed .warmup-box-body {
       max-height:0;
@@ -1234,7 +1267,7 @@
       padding:11px 12px; min-height:44px; border-radius:14px;
       font-size:12px; color:#e2e8f0;
       background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09);
-      transition: background 0.2s ease, border-color 0.2s ease, transform 0.18s var(--spring-fluid);
+      transition: background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease), transform var(--mo-base) var(--mo-ease);
     }
     .warmup-step-txt { font-weight:500; }
     .warmup-step:active { transform: scale(0.985); }
@@ -1293,7 +1326,7 @@
       transform: none;
       translate: calc(var(--idx, 0) * 100%) 0;
       scale: 1 1;
-      transition: translate 0.34s var(--spring-fluid), scale 0.2s var(--spring-bounce);
+      transition: translate var(--mo-slow) var(--mo-ease), scale var(--mo-base) var(--spring-bounce);
     }
     .seg-track[data-cols="2"] .seg-thumb { width: calc((100% - 8px) / 2); }
     .seg-track[data-cols="3"] .seg-thumb { width: calc((100% - 8px) / 3); }
@@ -1313,7 +1346,7 @@
       color: var(--text-muted);
       display: flex; align-items: center; justify-content: center;
       border-radius:var(--rad-md);
-      transition: color 0.2s ease;
+      transition: color var(--mo-base) var(--mo-ease);
       padding:0 var(--sp-050);
     }
     .seg-btn::after {
@@ -1331,7 +1364,7 @@
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.18);
       padding:2px;
-      transition: background 0.26s ease, border-color 0.26s ease;
+      transition: background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
       flex-shrink: 0;
     }
     .ios-switch.is-on {
@@ -1346,7 +1379,7 @@
       background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
       transform: translate3d(0, 0, 0);
-      transition: transform 0.28s var(--spring-bounce);
+      transition: transform var(--mo-slow) var(--spring-bounce);
     }
     .ios-switch.is-on .ios-knob { transform: translate3d(20px, 0, 0); }
     button.ios-switch {
@@ -1368,7 +1401,7 @@
       transform: translate3d(0, 8px, 0);
     }
     .tab-view.is-entering {
-      animation: tabFadeIn 0.30s var(--spring-fluid) both;
+      animation: tabFadeIn var(--mo-slow) var(--mo-ease-enter) both;
     }
     @keyframes tabFadeIn {
       from { opacity: 0; transform: translate3d(0, 8px, 0); }
@@ -1384,7 +1417,7 @@
       overflow: hidden;
     }
     .card-enter {
-      animation: cardCascade 0.38s var(--spring-fluid) both;
+      animation: cardCascade var(--mo-slow) var(--mo-ease-enter) both;
       animation-delay: var(--delay, 0ms);
     }
     @keyframes cardCascade {
@@ -1397,7 +1430,7 @@
       inset: 0;
       pointer-events: none;
       background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.20) 50%, transparent 80%);
-      animation: sweepWave 0.58s var(--spring-fluid) forwards;
+      animation: sweepWave var(--mo-slow) var(--mo-ease-enter) forwards;
     }
     @keyframes sweepWave {
       from { transform: translateX(-110%); }
@@ -1572,7 +1605,7 @@
       padding:0 10px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.18s var(--spring-bounce), background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+      transition: transform var(--mo-base) var(--spring-bounce), background var(--mo-base) var(--mo-ease), color var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
     }
     button.rx-pill:active {
       transform: scale(0.96);
@@ -1612,7 +1645,7 @@
       color: #f8fafc;
       background: rgba(var(--accent-rgb), 0.14);
       border: 1px solid rgba(var(--accent-rgb), 0.38);
-      transition: transform 0.18s var(--spring-bounce), background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+      transition: transform var(--mo-base) var(--spring-bounce), background var(--mo-base) var(--mo-ease), color var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
     }
     .how-to-btn::after {
       content: "";
@@ -1699,7 +1732,7 @@
       justify-content: center;
       color: rgba(226, 232, 240, 0.68);
       background: transparent;
-      transition: background 0.18s ease, color 0.18s ease;
+      transition: background var(--mo-base) var(--mo-ease), color var(--mo-base) var(--mo-ease);
     }
     .note-dismiss-btn:active { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
     .note-editor {
@@ -1731,7 +1764,7 @@
       align-items: center;
       padding:4px 6px;
       border-radius:16px;
-      transition: background 0.2s ease, border-color 0.2s ease;
+      transition: background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
     }
     .set-row.is-done {
       background: rgba(var(--accent-rgb), 0.14);
@@ -1794,7 +1827,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.18s ease, color 0.18s ease;
+      transition: background var(--mo-base) var(--mo-ease), color var(--mo-base) var(--mo-ease);
     }
     .prev-btn.has-prev:active { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
 
@@ -2128,7 +2161,7 @@
       align-items: center;
       justify-content: space-between;
       gap:10px;
-      transition: transform 0.16s ease, border-color 0.2s ease;
+      transition: transform var(--mo-quick) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
     }
     .cardio-cat-row:active {
       transform: scale(0.985);
@@ -2196,7 +2229,7 @@
       font-weight: 700;
       color: #ffffff;
       outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color var(--mo-base) var(--mo-ease), box-shadow var(--mo-base) var(--mo-ease);
     }
     .cardio-search-wrap .cardio-search-field,
     .glass-input.cardio-search-field,
@@ -2431,7 +2464,7 @@
       font-size:15px;
       font-weight: 800;
       letter-spacing: -0.01em;
-      transition: transform 0.24s var(--spring-bounce), border-color 0.24s ease;
+      transition: transform var(--mo-base) var(--spring-bounce), border-color var(--mo-base) var(--mo-ease);
     }
     #finish-session-btn:active { transform: scale(0.976); }
     #finish-session-sheen {
@@ -2443,7 +2476,7 @@
       border-right: 1px solid rgba(255, 255, 255, 0.18);
       transform-origin: left center;
       transform: scaleX(0);
-      transition: transform 0.42s var(--spring-fluid);
+      transition: transform var(--mo-slow) var(--mo-ease);
     }
     .finish-check-ring {
       position: relative;
@@ -2476,7 +2509,7 @@
       text-align: center;
       padding:0 4px;
       line-height: 1.35;
-      transition: color 0.2s ease;
+      transition: color var(--mo-base) var(--mo-ease);
     }
     .finish-empty-hint.is-nudged {
       color: #fde68a;
@@ -2688,7 +2721,7 @@
       width: 100%;
       text-align: left;
       cursor: pointer;
-      transition: transform 0.16s var(--spring-fluid), border-color 0.2s ease, background 0.2s ease;
+      transition: transform var(--mo-quick) var(--mo-ease), border-color var(--mo-base) var(--mo-ease), background var(--mo-base) var(--mo-ease);
     }
     .lift-board-row:active {
       transform: scale(0.992);
@@ -2898,7 +2931,7 @@
       transform: none;
       translate: calc(var(--tab-idx, 0) * 100%) 0;
       scale: 1 1;
-      transition: translate 0.36s var(--spring-fluid), scale 0.22s var(--spring-bounce);
+      transition: translate var(--mo-slow) var(--mo-ease), scale var(--mo-base) var(--spring-bounce);
     }
     #bottom-bar-lens.is-stretching {
       scale: 1.06 0.92;
@@ -2917,7 +2950,7 @@
       font-size:var(--fs-caption2);
       font-weight: 700;
       letter-spacing: 0.01em;
-      transition: color 0.2s ease, transform 0.18s var(--spring-bounce);
+      transition: color var(--mo-base) var(--mo-ease), transform var(--mo-base) var(--spring-bounce);
     }
     .nav-tab-btn:active { transform: scale(0.92); }
     .nav-tab-btn.is-active {
@@ -2947,7 +2980,7 @@
       backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
       visibility: visible;
       transition:
-        transform 0.20s var(--spring-fluid),
+        transform var(--mo-base) var(--mo-ease)
         opacity 0.20s var(--spring-fluid),
         visibility 0s linear 0s;
     }
@@ -2957,7 +2990,7 @@
       pointer-events: none;
       transform: translate3d(0, 10px, 0) scale(0.94);
       transition:
-        transform 0.20s var(--spring-fluid),
+        transform var(--mo-base) var(--mo-ease)
         opacity 0.20s var(--spring-fluid),
         visibility 0s linear 0.20s;
     }
@@ -3006,14 +3039,14 @@
       visibility: hidden;
       transform: translate3d(0, -10px, 0);
       pointer-events: none;
-      transition: opacity 0.24s ease, transform 0.28s var(--spring-bounce), visibility 0s linear 0.28s;
+      transition: opacity var(--mo-base) var(--mo-ease), transform var(--mo-slow) var(--spring-bounce), visibility 0s linear 0.28s;
     }
     #scroll-top-btn.is-visible {
       opacity: 1;
       visibility: visible;
       transform: translate3d(0, 0, 0);
       pointer-events: auto;
-      transition: opacity 0.24s ease, transform 0.28s var(--spring-bounce), visibility 0s linear 0s;
+      transition: opacity var(--mo-base) var(--mo-ease), transform var(--mo-slow) var(--spring-bounce), visibility 0s linear 0s;
     }
     #scroll-top-btn:not(.is-visible),
     #scroll-top-btn:not(.is-visible) * {
@@ -3178,7 +3211,7 @@
     }
     /* The handoff from the splash: one eased rise, once per open, not per step. */
     .onboarding-screen.is-open.is-entering {
-      animation: onboardingScreenIn 0.34s var(--spring-fluid) both;
+      animation: onboardingScreenIn var(--mo-slow) var(--mo-ease-enter) both;
     }
     /* The handoff out: the screen fades off the app underneath instead of vanishing. */
     .onboarding-screen.is-closing,
@@ -3189,7 +3222,7 @@
       display: flex;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.24s var(--spring-fluid);
+      transition: opacity var(--mo-base) var(--mo-ease);
     }
     .onboarding-screen.is-closing * {
       pointer-events: none !important;
@@ -3218,7 +3251,7 @@
       height: 5px;
       border-radius:999px;
       background: rgba(255, 255, 255, 0.16);
-      transition: background 0.22s ease, width 0.22s ease;
+      transition: background var(--mo-base) var(--mo-ease), width var(--mo-base) var(--mo-ease);
     }
     .onboard-dot.is-active {
       width: 30px;
@@ -3249,7 +3282,7 @@
       gap:14px;
     }
     .onboard-step-enter {
-      animation: onboardStepRise 0.22s var(--spring-fluid) both;
+      animation: onboardStepRise var(--mo-base) var(--mo-ease-enter) both;
     }
     @keyframes onboardStepRise {
       from { opacity: 0; transform: translate3d(0, 10px, 0); }
@@ -3360,7 +3393,7 @@
       gap:4px;
       min-height: 78px;
       transform: none !important;
-      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      transition: background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease), box-shadow var(--mo-base) var(--mo-ease);
     }
     .cycle-tile:hover,
     .cycle-tile:focus,
@@ -3434,7 +3467,7 @@
       border: 1px dashed rgba(var(--accent-rgb), 0.46);
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(12, 19, 34, 0.54) 100%);
-      transition: border-color 0.18s ease, background 0.18s ease;
+      transition: border-color var(--mo-base) var(--mo-ease), background var(--mo-base) var(--mo-ease);
     }
     .add-exercise-cta:active {
       border-color: rgba(var(--accent-rgb), 0.78);
@@ -3517,15 +3550,12 @@
       display: none;
     }
 
-    /* While the rest dock is up, the shell stops above the dock band and scrolls inside that
-       box, so no set row can ever sit under the dock and steal its DONE tap. */
+    /* The rest dock is a floating capsule above the tab bar. The document stays the only
+       scroller and the shell never changes height or overflow, so a tick no longer swaps the
+       scroll container or moves the scroll position. The dock band is reserved as padding
+       only while a rest is running, which keeps the gap off the page when the dock is down. */
     body.has-active-rest #app-shell {
-      height: calc(100dvh - (64px + max(var(--safe-bottom), 10px) + 76px + 10px));
-      max-height: calc(100dvh - (64px + max(var(--safe-bottom), 10px) + 76px + 10px));
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom:calc(max(var(--safe-bottom), 16px) + 12px);
+      padding-bottom:calc(max(var(--safe-bottom), 10px) + 78px + 64px);
     }
 
     @media (max-width: 389px) {
@@ -3834,7 +3864,7 @@
       visibility: hidden;
       opacity: 0;
       transform: translate3d(0, -14px, 0);
-      transition: opacity 0.16s var(--spring-fluid), transform 0.16s var(--spring-fluid), right 0.16s ease, visibility 0s linear 0.16s;
+      transition: opacity var(--mo-quick) var(--mo-ease), transform var(--mo-quick) var(--mo-ease), right var(--mo-quick) var(--mo-ease), visibility 0s linear 0.16s;
     }
     #island-toast.has-scroll-top,
     #island-toast:has(+ #scroll-top-btn.is-visible) {
@@ -3844,7 +3874,7 @@
       visibility: visible;
       opacity: 1;
       transform: translate3d(0, 0, 0);
-      transition: opacity 0.20s var(--spring-fluid), transform 0.20s var(--spring-fluid), right 0.16s ease, visibility 0s linear 0s;
+      transition: opacity var(--mo-base) var(--mo-ease), transform var(--mo-base) var(--mo-ease), right var(--mo-quick) var(--mo-ease), visibility 0s linear 0s;
     }
     #island-toast:not(.is-visible),
     #island-toast:not(.is-visible) *,
@@ -3930,14 +3960,14 @@
       padding-right:var(--safe-right);
       translate: 0 106%;
       visibility: hidden;
-      transition: translate 220ms cubic-bezier(0.40, 0, 0.90, 1), visibility 0s linear 0.22s;
+      transition: translate var(--mo-base) var(--mo-ease), visibility 0s linear 0.22s;
       pointer-events: none;
     }
     #coach-drawer.is-open {
       translate: 0 0;
       visibility: visible;
       pointer-events: none;
-      transition: translate 340ms cubic-bezier(0.22, 0.61, 0.24, 1), visibility 0s linear 0s;
+      transition: translate var(--mo-slow) var(--mo-ease), visibility 0s linear 0s;
     }
     #coach-drawer.is-open #coach-panel {
       pointer-events: auto;
@@ -3994,7 +4024,7 @@
       background: var(--inst-bg);
       border: 1px solid var(--inst-border);
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-      animation: coachMediaFadeIn 0.2s ease-out;
+      animation: coachMediaFadeIn var(--mo-base) var(--mo-ease-enter);
     }
     html[data-theme-mode="light"] .coach-inst-card {
       --inst-bg: rgba(248, 250, 252, 0.96);
@@ -4203,7 +4233,7 @@
       background: rgba(8, 14, 26, 0.76);
       border: 1px solid rgba(255, 255, 255, 0.15);
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-      animation: coachMediaFadeIn 0.2s ease-out;
+      animation: coachMediaFadeIn var(--mo-base) var(--mo-ease-enter);
     }
     @keyframes coachMediaFadeIn {
       from { opacity: 0; }
@@ -4233,7 +4263,7 @@
       margin:auto;
       opacity: 0;
       pointer-events: none !important;
-      transition: opacity 0.28s ease;
+      transition: opacity var(--mo-slow) var(--mo-ease);
     }
     .coach-media-img.is-frame-layer.is-shown {
       opacity: 1;
@@ -4280,7 +4310,7 @@
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
       border: 1px solid rgba(255, 255, 255, 0.17);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
-      transition: transform 0.2s var(--spring-bounce);
+      transition: transform var(--mo-base) var(--spring-bounce);
     }
     .coach-chip:active { transform: scale(0.95); }
     .coach-inputbar { flex: 0 0 auto; display: flex; align-items: center; gap:var(--sp-100); padding-top:var(--sp-100); border-top: 1px solid var(--border-subtle); }
@@ -4290,7 +4320,7 @@
       background: rgba(3, 7, 15, 0.62);
       border: 1px solid var(--border-subtle);
       color: var(--text-primary); font-size:var(--fs-callout); outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color var(--mo-base) var(--mo-ease), box-shadow var(--mo-base) var(--mo-ease);
     }
     .coach-input::placeholder { color: rgba(148, 163, 184, 0.88); font-size:13px; font-weight: 600; }
     .coach-input:focus { border-color: rgba(var(--accent-rgb), 0.70); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.20); }
@@ -4303,8 +4333,8 @@
     .coach-send[disabled] { opacity: 0.45; }
     .coach-typing { display: inline-flex; align-items: center; gap:4px; }
     .coach-typing span { width: 5px; height: 5px; border-radius:50%; background: rgba(203, 213, 225, 0.85); animation: coachDot 1.1s infinite ease-in-out; }
-    .coach-typing span:nth-child(2) { animation-delay: 0.16s; }
-    .coach-typing span:nth-child(3) { animation-delay: 0.32s; }
+    .coach-typing span:nth-child(2) { animation-delay: var(--mo-stagger); }
+    .coach-typing span:nth-child(3) { animation-delay: calc(var(--mo-stagger) * 2); }
     @keyframes coachDot {
       0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
       40% { opacity: 1; transform: translateY(-2px); }
@@ -4919,7 +4949,7 @@
         font-weight: 600;
         letter-spacing: 0;
         box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.5);
-        transition: transform 0.2s var(--spring-bounce), background 0.2s ease, border-color 0.2s ease;
+        transition: transform var(--mo-base) var(--spring-bounce), background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease);
       }
       .account-google-btn:hover:not(:disabled) {
         background: #1b1b1d;
@@ -5096,22 +5126,22 @@
     /* Atlas 1.13.1 - W5 "Motion" (approved as W1+W5)
        Timing only: transitions and easings. No layout, no colours, no sizes.
        Paste directly after the W1 block, at the END of the same <style> block. */
-    .set-row{transition:background 280ms cubic-bezier(.22,1,.36,1),box-shadow 280ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.34,1.4,.5,1)}
-    .set-row.is-done{animation:rowSettle 460ms cubic-bezier(.34,1.35,.5,1) both}
+    .set-row{transition:background var(--mo-slow) var(--mo-ease), box-shadow var(--mo-slow) var(--mo-ease), transform var(--mo-base) var(--mo-ease)}
+    .set-row.is-done{animation:rowSettle var(--mo-slow) var(--mo-spring-settle) both}
     @keyframes rowSettle{0%{transform:scale(1)}30%{transform:scale(1.018)}62%{transform:scale(.997)}100%{transform:scale(1)}}
-    .check-btn{transition:transform 190ms cubic-bezier(.34,1.6,.5,1),background 220ms ease,border-color 220ms ease}
+    .check-btn{transition:transform var(--mo-base) var(--mo-ease), background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease)}
     .check-btn:active{transform:scale(.86)}
     .check-btn.is-done,.set-row.is-done .check-btn{transform:scale(1.06)}
-    .glass-pill,.how-to-btn,.quick-pill{transition:transform 170ms cubic-bezier(.3,1.45,.5,1),background 200ms ease,border-color 200ms ease,box-shadow 220ms ease}
+    .glass-pill,.how-to-btn,.quick-pill{transition:transform var(--mo-quick) var(--mo-ease), background var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease), box-shadow var(--mo-base) var(--mo-ease)}
     .glass-pill:active,.quick-pill:active,.how-to-btn:active{transform:scale(.955)}
-    #rest-dock{transition:transform 420ms cubic-bezier(.22,1,.36,1),opacity 320ms cubic-bezier(.22,1,.36,1)}
-    #rest-dock.is-compact{transition:transform 260ms cubic-bezier(.4,0,.2,1)}
-    .exercise-card{transition:box-shadow 260ms ease,border-color 260ms ease}
-    .glass-input{transition:box-shadow 200ms ease,background 200ms ease}
+    #rest-dock{transition:transform var(--mo-slow) var(--mo-ease), opacity var(--mo-slow) var(--mo-ease)}
+    #rest-dock.is-compact{transition:transform var(--mo-base) var(--mo-ease)}
+    .exercise-card{transition:box-shadow var(--mo-base) var(--mo-ease), border-color var(--mo-base) var(--mo-ease)}
+    .glass-input{transition:box-shadow var(--mo-base) var(--mo-ease), background var(--mo-base) var(--mo-ease)}
     .glass-input:focus{box-shadow:var(--focus-ring)}
-    .tabbar [data-action="switch-tab"]{transition:transform 200ms cubic-bezier(.34,1.5,.5,1),color 200ms ease}
+    .tabbar [data-action="switch-tab"]{transition:transform var(--mo-base) var(--mo-ease), color var(--mo-base) var(--mo-ease)}
     .tabbar [data-action="switch-tab"]:active{transform:scale(.92)}
-    #hdr-live-timer{transition:color 300ms ease}
+    #hdr-live-timer{transition:color var(--mo-slow) var(--mo-ease)}
   
     /* ===== 1.15.1 - the page is not selectable text =====
        Nothing on the screen can be selected, and a long press on it never raises
@@ -5858,6 +5888,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.15.4", date: "December 30, 2026", features: [
+          "Every animation in the app now comes from one system: three durations, one curve for anything on screen, and one stagger, so the screens, sheets, rows and buttons all move the same way instead of each one carrying its own timing. The one-off bounces are gone except where a tap should feel physical, so a ticked set settles, a press pushes back, and the welcome mark still lands with weight."
+        ], fixes: [
+          "Ticking a set no longer re-lays-out the whole screen. Starting a rest used to hand scrolling from the page to the workout list and back, which repainted everything for a moment, and the scroll position moved with it. The page now keeps scrolling, the rest dock floats over space reserved for it, and nothing moves when a rest starts or ends."
+        ] },
         { version: "1.15.3", date: "December 30, 2026", fixes: [
           "A workout you leave open now ends for you once twelve hours have gone by, instead of still running when you come back. The sets you ticked stay exactly as they were, and none of the hours the app was closed are counted, so the clock and the time left read from a session that is over rather than showing time that never happened."
         ] },
@@ -15137,22 +15172,11 @@
       }
 
       function getPrimaryVerticalScrollTop() {
-        var sh = document.getElementById("app-shell");
-        if (document.body && document.body.classList && document.body.classList.contains("has-active-rest") && sh) {
-          return Math.max(0, Math.round(sh.scrollTop || 0));
-        }
         return Math.max(0, Math.round(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0));
       }
 
       function scrollPrimaryToTop(behavior) {
-        var sh = document.getElementById("app-shell");
         var mode = behavior || "auto";
-        if (document.body && document.body.classList && document.body.classList.contains("has-active-rest") && sh) {
-          try {
-            if (typeof sh.scrollTo === "function") sh.scrollTo({ top: 0, behavior: mode });
-            else sh.scrollTop = 0;
-          } catch (e) { sh.scrollTop = 0; }
-        }
         try {
           window.scrollTo({ top: 0, behavior: mode });
         } catch (e2) {
@@ -15163,9 +15187,7 @@
       function syncBodyScrollLock() {
         var shouldLock = isAnyOverlayOpen();
         if (shouldLock && !bodyScrollLocked) {
-          var shLock = document.getElementById("app-shell");
-          var inRestShell = !!(document.body && document.body.classList && document.body.classList.contains("has-active-rest") && shLock);
-          savedScrollY = inRestShell ? 0 : Math.max(0, Math.round(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0));
+          savedScrollY = Math.max(0, Math.round(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0));
           var docEl = document.documentElement;
           var sbw = Math.max(0, (window.innerWidth || 0) - ((docEl && docEl.clientWidth) || window.innerWidth || 0));
           bodyScrollLocked = true;
@@ -18215,7 +18237,7 @@
           var hasCardTools = showAskBtn || showPlatesBtn || showNoteBtn;
 
           return (
-            '<article class="exercise-card glass-panel ' + animCls + '" data-slot-id="' + esc(ex.slotId) + '" style="--delay:' + (idx * 24) + 'ms;' + borderStyle + '">' +
+            '<article class="exercise-card glass-panel ' + animCls + '" data-slot-id="' + esc(ex.slotId) + '" style="--delay:min(' + (idx * 40) + 'ms, var(--mo-stagger-cap));' + borderStyle + '">' +
               '<div class="card-head">' +
                 '<div class="card-head-left">' +
                   '<span class="slot-badge tabular ' + (isSupBadge ? "is-superset" : (allDone ? "glass-btn-accent" : "glass-pill")) + '">' + esc(dispLabel) + '</span>' +
@@ -19955,7 +19977,7 @@
               '<span style="display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap;width:100%;">' +
                 '<span id="cardio-modal-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:0;" class="truncate">' + esc(entry ? entry.name : "Choose an exercise") + '</span>' +
                 (entry && tier ? '<span id="cardio-header-tier-pill" class="mini-tag" style="color:var(--accent-hex);border-color:rgba(var(--accent-rgb),0.40);">' + esc(tier.label) + '</span>' : '') +
-                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;transform:rotate(' + (showPicker ? "180deg" : "0deg") + ');transition:transform 0.18s ease;"><path d="M6 9l6 6 6-6"/></svg>' +
+                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;transform:rotate(' + (showPicker ? "180deg" : "0deg") + ');transition:transform var(--mo-base) var(--mo-ease);"><path d="M6 9l6 6 6-6"/></svg>' +
               '</span>' +
               '<span id="cardio-modal-sub" style="font-size:11px;color:#94a3b8;" class="truncate">' +
                 esc(entry ? (d.isEdit && d.timestamp ? (entry.family + " • " + formatShortDate(d.timestamp)) : (entry.family + " • Tap to switch activity")) : "Tap a machine below or choose from all activities") +
@@ -20535,7 +20557,7 @@
                       '<span class="audit-row-count" style="color:' + (mSets > 0 ? "var(--accent-hex)" : "#94a3b8") + ';flex-shrink:0;">' + mSets + ' logged / ' + bpSets + ' ' + bpUnit + '</span>' +
                     '</div>' +
                     '<div style="height:5px;border-radius:999px;background:rgba(0,0,0,0.45);overflow:hidden;">' +
-                      '<div class="audit-row-bar" style="height:100%;width:100%;background:linear-gradient(90deg,rgba(var(--accent-rgb),0.88),rgba(255,255,255,0.68));border-radius:999px;transform-origin:left center;transform:scaleX(' + (wPct / 100) + ');transition:transform 0.32s var(--spring-fluid);"></div>' +
+                      '<div class="audit-row-bar" style="height:100%;width:100%;background:linear-gradient(90deg,rgba(var(--accent-rgb),0.88),rgba(255,255,255,0.68));border-radius:999px;transform-origin:left center;transform:scaleX(' + (wPct / 100) + ');transition:transform var(--mo-slow) var(--mo-ease);"></div>' +
                     '</div>' +
                     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:rgba(203,213,225,0.80);">' +
                       '<span>' + esc(r.detail) + '</span>' +
@@ -22258,34 +22280,14 @@
           restPaused = false;
           notifyNativeRestEnd();
         }
+        // The rest dock floats over the reserved band, so the document keeps scrolling and
+        // nothing here touches scroll position or the shell's shape.
         if (document.body && document.body.classList) {
           var nextHasRest = !!(restActive && capsuleAllowed);
           var prevHasRest = document.body.classList.contains("has-active-rest");
           if (nextHasRest !== prevHasRest) {
-            var shHost = document.getElementById("app-shell");
-            if (nextHasRest) {
-              var winYBefore = !bodyScrollLocked
-                ? Math.max(0, Number(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0))
-                : Math.max(0, Number(savedScrollY || 0));
-              document.body.classList.add("has-active-rest");
-              if (shHost) shHost.scrollTop = winYBefore;
-              if (!bodyScrollLocked && winYBefore > 0) {
-                try { window.scrollTo(0, 0); } catch (e0) {}
-              }
-            } else {
-              var shellYBefore = shHost ? Math.max(0, Number(shHost.scrollTop || 0)) : 0;
-              if (shHost) shHost.scrollTop = 0;
-              document.body.classList.remove("has-active-rest");
-              if (bodyScrollLocked) {
-                savedScrollY = shellYBefore;
-                if (document.body.style) document.body.style.top = (-savedScrollY) + "px";
-              } else {
-                var docElR = document.documentElement;
-                if (docElR && docElR.style) docElR.style.scrollBehavior = "auto";
-                try { window.scrollTo(0, shellYBefore); } catch (e1) {}
-                if (docElR && docElR.style) docElR.style.scrollBehavior = "";
-              }
-            }
+            if (nextHasRest) document.body.classList.add("has-active-rest");
+            else document.body.classList.remove("has-active-rest");
           }
         }
 
