@@ -1759,6 +1759,7 @@
         var out = {
           goal: DEFAULT_LIFTER_GOAL,
           goalChosen: false,
+          exp: "months",
           equipPref: "both",
           heightCm: null,
           birthYear: null,
@@ -1769,6 +1770,7 @@
         if (!rawProf || typeof rawProf !== "object" || Array.isArray(rawProf)) return out;
         out.goal = normalizeLifterGoal(rawProf.goal);
         out.goalChosen = rawProf.goalChosen === true;
+        out.exp = (rawProf.exp === "new" || rawProf.exp === "year") ? rawProf.exp : "months";
         out.equipPref = (rawProf.equipPref === "machines" || rawProf.equipPref === "free") ? rawProf.equipPref : "both";
         out.healthFlagsSkipped = rawProf.healthFlagsSkipped === true;
         var hNum = Number(rawProf.heightCm);
@@ -8360,6 +8362,7 @@
         state.profile = sanitizeProfileObject(state.profile);
         state.profile.goal = normalizeLifterGoal(payload.goal);
         if (payload.goalChosen) state.profile.goalChosen = true;
+        state.profile.exp = (payload.exp === "new" || payload.exp === "year") ? payload.exp : "months";
         state.profile.equipPref = (payload.equip === "machines" || payload.equip === "free") ? payload.equip : "both";
         state.weeklyGoal = [2, 3, 4, 5, 6].indexOf(Number(payload.weeklyGoal)) >= 0 ? Number(payload.weeklyGoal) : 4;
         if (!state.programs || typeof state.programs !== "object") {
@@ -28031,6 +28034,20 @@
         return "Profile: " + parts.join(", ") + ".";
       }
 
+      // How long he has been training and what he trains with. The onboarding answers were used
+      // once to shape the programme and then dropped, so the coach never knew the lifter's level.
+      function buildCoachExperienceSnapshotLine(stObj) {
+        var ref = stObj || state;
+        var prof = sanitizeProfileObject(ref && ref.profile);
+        var expText = prof.exp === "new"
+          ? "new to training"
+          : (prof.exp === "year" ? "a year or more of training" : "a few months of training");
+        var equipText = prof.equipPref === "machines"
+          ? "trains mostly on machines and cables"
+          : (prof.equipPref === "free" ? "trains mostly with free weights" : "trains with a mix of free weights and machines");
+        return "Experience: " + expText + ", " + equipText + ".";
+      }
+
       function buildHealthFlagsSnapshotLine(stObj) {
         var ref = stObj || state;
         var prof = sanitizeProfileObject(ref && ref.profile);
@@ -28209,6 +28226,35 @@
         return best;
       }
 
+      // What the app's own Visual cue card already prints for this lift - setup, the cues, the
+      // pattern, the muscle and the equipment - so the coach recites the app's words instead of
+      // inventing form advice. Only for the lift the question is about, to keep the ask small.
+      function buildCoachFormCardLines(targetEx) {
+        try {
+          if (!targetEx || (!targetEx.exerciseId && !targetEx.exerciseName)) return "";
+          var card = null;
+          try {
+            card = buildVisualInstructionMedia({
+              exerciseId: String(targetEx.exerciseId || ""),
+              exerciseName: String(targetEx.exerciseName || "")
+            });
+          } catch (eCard) { card = null; }
+          if (!card || !card.title) return "";
+          var out = [];
+          out.push("Form card the app shows for " + sanitizeSnapshotField(card.title, 44) + " (quote this, do not add steps it does not contain):");
+          if (card.pattern) out.push("  pattern: " + sanitizeSnapshotField(card.pattern, 40));
+          if (card.muscle) out.push("  muscle: " + sanitizeSnapshotField(card.muscle, 44));
+          if (card.equipment) out.push("  equipment: " + sanitizeSnapshotField(card.equipment, 30));
+          if (card.setup) out.push("  setup: " + sanitizeSnapshotField(card.setup, 220));
+          var cues = Array.isArray(card.cues) ? card.cues.slice(0, 3) : [];
+          for (var i = 0; i < cues.length; i++) {
+            if (cues[i]) out.push("  cue " + (i + 1) + ": " + sanitizeSnapshotField(cues[i], 200));
+          }
+          out.push("  If he asks for steps, build them from the setup and these cues only. If he asks for a video, say the card shows a still sequence and name it; the app attaches the card itself and there is no video in the app.");
+          return out.join("\n");
+        } catch (e) { return ""; }
+      }
+
       function buildCoachQuestionSubjectLine(messageText) {
         var found = findProgrammeLiftInText(messageText);
         if (!found) return "";
@@ -28318,6 +28364,8 @@
         );
         var snapGoal = sanitizeProfileObject(state && state.profile).goal;
         lines.push("Goal: " + sanitizeSnapshotField(snapGoal, 40) + ".");
+        var expLine = buildCoachExperienceSnapshotLine(state);
+        if (expLine) lines.push(expLine);
         lines.push(
           "Programme: " + sanitizeSnapshotField(cycMeta.name, 60) +
           " (" + formatCycleCountLabel(cycMeta) + "; " + totalDays + " distinct " + (totalDays === 1 ? "workout" : "workouts") +
@@ -28682,16 +28730,19 @@
 
         var recentLines = buildCoachRecentTrainingLines(targetEx);
         var recentBlock = (recentLines && recentLines.length) ? recentLines.join("\n") : "";
+        var formBlock = buildCoachFormCardLines(targetEx) || "";
         var out = lines.concat(slotLines).join("\n") + (footerStr ? "\n" + footerStr : "");
-        if (recentBlock) {
-          // The recent-training lines are the point of this block, so they are reserved space
-          // rather than appended after a snapshot that already fills the budget.
-          var budget = 8800 - recentBlock.length - 1;
+        // The recent-training lines and the form card are the point of this block, so they reserve
+        // their space instead of being appended after a snapshot that already fills the budget.
+        var reserved = (recentBlock ? recentBlock.length + 1 : 0) + (formBlock ? formBlock.length + 1 : 0);
+        if (reserved) {
+          var budget = 8400 - reserved;
           if (out.length > budget) {
             var cut = out.lastIndexOf("\n", budget);
             out = out.slice(0, cut > 0 ? cut : budget);
           }
-          out = out + "\n" + recentBlock;
+          if (recentBlock) out = out + "\n" + recentBlock;
+          if (formBlock) out = out + "\n" + formBlock;
         }
         return out.length > 8800 ? out.slice(0, 8800) : out;
       }
