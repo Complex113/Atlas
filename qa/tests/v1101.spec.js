@@ -81,37 +81,56 @@ test('[27] the rest dock never sits over a set DONE control', async ({ page }, i
     await page.waitForTimeout(600);
   }
 
-  // Bring a DONE control to the lowest reachable point of the scrolling box and measure it there.
-  await page.evaluate(() => {
-    const sh = document.getElementById('app-shell');
-    if (sh) sh.scrollTop = 0;
-  });
-  await page.waitForTimeout(300);
-
-  const geom = await page.evaluate(() => {
-    const sh = document.getElementById('app-shell');
+  // The page keeps scrolling under the dock now, so the promise is checked directly: at no
+  // scroll position does a DONE control sit under the dock, and the one he reaches keeps its tap.
+  const sweep = await page.evaluate(() => {
+    const dockEl = document.getElementById('rest-dock');
     const buttons = [].slice.call(document.querySelectorAll('[data-action="toggle-set"]'));
-    const target = buttons[buttons.length > 1 ? 1 : 0];
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const stops = [0, Math.round(max / 2), max];
+    const out = [];
+    for (const y of stops) {
+      window.scrollTo(0, y);
+      const d = dockEl.getBoundingClientRect();
+      let covered = 0;
+      for (const b of buttons) {
+        const r = b.getBoundingClientRect();
+        if (r.height <= 0 || r.width <= 0) continue;
+        if (r.bottom > d.top + 0.5 && r.top < d.bottom - 0.5 && r.right > d.left + 0.5 && r.left < d.right - 0.5) covered += 1;
+      }
+      out.push({ y, covered, dockTop: d.top, dockBottom: d.bottom, barTop: document.getElementById('bottom-bar').getBoundingClientRect().top });
+    }
+    return out;
+  });
+
+  for (const stop of sweep) {
+    expect(stop.covered, `DONE controls under the dock at scrollY ${stop.y}`).toBe(0);
+    expect(stop.dockBottom, `dock inside the tab bar at scrollY ${stop.y}`).toBeLessThanOrEqual(stop.barTop);
+  }
+
+  // the lowest DONE control on screen still takes its own tap, and it is clear of the dock
+  const geom = await page.evaluate(() => {
+    const dockEl = document.getElementById('rest-dock');
+    const buttons = [].slice.call(document.querySelectorAll('[data-action="toggle-set"]'));
+    const visible = buttons.filter((b) => {
+      const r = b.getBoundingClientRect();
+      return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+    });
+    const target = visible[visible.length - 1] || buttons[buttons.length - 1];
     if (target && target.scrollIntoView) target.scrollIntoView({ block: 'center' });
-    const d = document.getElementById('rest-dock').getBoundingClientRect();
-    const sr = sh.getBoundingClientRect();
+    const d = dockEl.getBoundingClientRect();
     const r = target.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    const dockEl = document.getElementById('rest-dock');
     return {
       dockTop: d.top,
-      shellBottom: sr.bottom,
       btn: { top: r.top, bottom: r.bottom },
-      insideShell: r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1,
+      inViewport: r.top >= -1 && r.bottom <= window.innerHeight + 1,
       stolenByDock: !!(hit && dockEl && dockEl.contains(hit)),
       hitIsButton: !!(hit && (hit === target || target.contains(hit) || hit.contains(target))),
     };
   });
 
-  // the scrolling box ends above the dock band, so no row can enter it
-  expect(geom.shellBottom).toBeLessThanOrEqual(geom.dockTop);
-  // and the row that is on screen is fully inside that box and keeps its own tap
-  expect(geom.insideShell).toBe(true);
+  expect(geom.inViewport).toBe(true);
   expect(geom.btn.bottom).toBeLessThanOrEqual(geom.dockTop);
   expect(geom.stolenByDock).toBe(false);
   expect(geom.hitIsButton).toBe(true);

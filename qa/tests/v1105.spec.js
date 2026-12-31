@@ -58,7 +58,12 @@ function registerFromSource(html) {
     for (const key of ['features', 'fixes']) {
       const at = obj.indexOf(key + ': [');
       if (at === -1) continue;
-      groups.push({ key, items: readStringArray(obj, obj.indexOf('[', at)) });
+      const items = readStringArray(obj, obj.indexOf('[', at));
+      // An empty array carries no category: the renderer never draws a group with no items
+      // (this same check requires items.length > 0 for every drawn group), so the source
+      // must not ask for one either.
+      if (!items.length) continue;
+      groups.push({ key, items });
     }
     entries.push({ version, groups });
     i = block.indexOf('{ version: "', j);

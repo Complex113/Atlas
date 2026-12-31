@@ -31,11 +31,18 @@ test('[84] ticking or unticking a set while scrolled down never moves the page o
     await page.mouse.up();
   };
 
-  const beforeTick = await targetRow.evaluate((el) => {
-    const sh = document.getElementById('app-shell');
-    const scrollerTop = document.body.classList.contains('has-active-rest') ? sh.scrollTop : window.scrollY;
-    return { rowTop: el.getBoundingClientRect().top, scrollerTop };
-  });
+  // The document is the only scroller now, in both states: a rest no longer hands scrolling
+  // to the shell, so the offset is window.scrollY before and after, and the shell must never
+  // become a scroller of its own.
+  const readOffset = (loc) => loc.evaluate((el) => ({
+    rowTop: el.getBoundingClientRect().top,
+    scrollerTop: window.scrollY,
+    docScroller: document.scrollingElement === document.documentElement,
+    shellOverflowY: getComputedStyle(document.getElementById('app-shell')).overflowY,
+    hasRest: document.body.classList.contains('has-active-rest'),
+  }));
+
+  const beforeTick = await readOffset(targetRow);
   expect(beforeTick.scrollerTop).toBeGreaterThan(150);
 
   // Tick set -> starts rest timer (toggles body.has-active-rest on); row and scroll offset must stay completely still.
@@ -43,11 +50,10 @@ test('[84] ticking or unticking a set while scrolled down never moves the page o
   await page.waitForTimeout(250);
   await expect(page.locator('#rest-dock')).toBeVisible();
 
-  const afterTick = await targetRow.evaluate((el) => {
-    const sh = document.getElementById('app-shell');
-    const scrollerTop = document.body.classList.contains('has-active-rest') ? sh.scrollTop : window.scrollY;
-    return { rowTop: el.getBoundingClientRect().top, scrollerTop };
-  });
+  const afterTick = await readOffset(targetRow);
+  expect(afterTick.hasRest, 'the tick did not start a rest').toBe(true);
+  expect(afterTick.docScroller, 'the document stopped being the scroller').toBe(true);
+  expect(afterTick.shellOverflowY, 'the shell became a scroller').toBe('visible');
   expect(Math.abs(afterTick.rowTop - beforeTick.rowTop)).toBeLessThanOrEqual(2);
   expect(Math.abs(afterTick.scrollerTop - beforeTick.scrollerTop)).toBeLessThanOrEqual(2);
 
@@ -55,11 +61,9 @@ test('[84] ticking or unticking a set while scrolled down never moves the page o
   await tapSet();
   await page.waitForTimeout(250);
 
-  const afterUntick = await targetRow.evaluate((el) => {
-    const sh = document.getElementById('app-shell');
-    const scrollerTop = document.body.classList.contains('has-active-rest') ? sh.scrollTop : window.scrollY;
-    return { rowTop: el.getBoundingClientRect().top, scrollerTop };
-  });
+  const afterUntick = await readOffset(targetRow);
+  expect(afterUntick.docScroller, 'the document stopped being the scroller').toBe(true);
+  expect(afterUntick.shellOverflowY, 'the shell became a scroller').toBe('visible');
   expect(Math.abs(afterUntick.rowTop - beforeTick.rowTop)).toBeLessThanOrEqual(2);
   expect(Math.abs(afterUntick.scrollerTop - beforeTick.scrollerTop)).toBeLessThanOrEqual(2);
 });

@@ -183,9 +183,34 @@ test('[43] the workout ends just above the tab bar, and the dock still owns its 
   await firstRow.locator('[data-action="toggle-set"]').click();
   await page.waitForTimeout(900);
   await expect(page.locator('#rest-dock')).toBeVisible();
+  // The document stays the scroller while the dock is up, so the band it owns is measured
+  // against the content itself: the deepest thing on the page ends above the dock, and the
+  // last DONE control keeps its own tap.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(400);
+  // measure the page's deepest content with the page parked at the end, before any scrolling
+  const bottom = await page.evaluate(() => {
+    const dockEl = document.getElementById('rest-dock');
+    const shell = document.getElementById('app-shell');
+    const bar = document.getElementById('bottom-bar');
+    const d = dockEl.getBoundingClientRect();
+    let maxB = -1;
+    const walk = (el) => {
+      for (const c of el.children) {
+        const cr = c.getBoundingClientRect();
+        if (cr.height > 0 && cr.width > 0) {
+          if (cr.bottom > maxB) maxB = cr.bottom;
+          walk(c);
+        }
+      }
+    };
+    walk(shell);
+    return { dockTop: d.top, dockBottom: d.bottom, barTop: bar.getBoundingClientRect().top, deepest: maxB };
+  });
+
+  // and the last DONE control keeps its own tap once it is centred
   const up = await page.evaluate(() => {
     const dockEl = document.getElementById('rest-dock');
-    const sh = document.getElementById('app-shell');
     const buttons = [].slice.call(document.querySelectorAll('[data-action="toggle-set"]'));
     const last = buttons[buttons.length - 1];
     if (last && last.scrollIntoView) last.scrollIntoView({ block: 'center' });
@@ -194,12 +219,14 @@ test('[43] the workout ends just above the tab bar, and the dock still owns its 
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return {
       dockTop: d.top,
-      shellBottom: sh.getBoundingClientRect().bottom,
       lastBottom: r.bottom,
       hitIsButton: !!(hit && (hit === last || last.contains(hit) || hit.contains(last))),
     };
   });
-  expect(up.shellBottom).toBeLessThanOrEqual(up.dockTop);
+  // the dock sits in its own band above the tab bar
+  expect(bottom.dockBottom).toBeLessThanOrEqual(bottom.barTop);
+  // and the page's deepest content ends above that band, so the dock owns it alone
+  expect(bottom.deepest, 'deepest content under the dock band').toBeLessThanOrEqual(bottom.dockTop);
   expect(up.lastBottom).toBeLessThanOrEqual(up.dockTop);
   expect(up.hitIsButton).toBe(true);
 });
