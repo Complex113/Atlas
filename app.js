@@ -16619,6 +16619,22 @@
                     : '') +
                 '</div>' +
               '</div>' +
+              '<div id="vault-programme-import-section" class="glass-well" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:9px;">' +
+                '<div>' +
+                  '<div class="sheet-label" style="font-size:12.5px;">Import a Programme</div>' +
+                  '<div class="sheet-desc">Bring in a programme from your own Atlas .JSON backup, or a .CSV with one row per slot (day, order, exercise, sets, reps, rest). Previewed before anything is written, and undoable after.</div>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<button id="vault-import-programme-csv-btn" type="button" data-action="programme-csv-pick" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;flex:1 1 auto;">Import Programme .CSV</button>' +
+                  '<button id="vault-import-programme-json-btn" type="button" data-action="programme-json-pick" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;flex:1 1 auto;">Import Programme .JSON</button>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<button id="vault-programme-template-btn" type="button" data-action="programme-csv-template" class="glass-pill" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--accent-hex);">Download CSV template</button>' +
+                  (lastProgrammeImportUndoPrograms
+                    ? '<button id="vault-undo-programme-btn" type="button" data-action="programme-import-undo" class="glass-pill" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--accent-hex);">Undo Programme Import</button>'
+                    : '') +
+                '</div>' +
+              '</div>' +
               '<div class="sheet-row glass-well">' +
                 '<div><div class="sheet-label" style="font-size:12.5px;">Factory Reset Local Data</div><div class="sheet-desc">Clears saved benchmarks and history on this origin. A snapshot is kept so this can be undone. Delete all snapshots below to remove it.</div></div>' +
                 '<button type="button" data-action="reset-all" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fda4af;flex-shrink:0;">Reset All</button>' +
@@ -18102,6 +18118,94 @@
             '<div class="grid-2">' +
               '<button id="confirm-csv-import-btn" type="button" data-action="confirm-csv-import" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;"' + (writeCount === 0 ? ' disabled' : '') + '>Import ' + writeCount + (writeCount === 1 ? ' Exercise' : ' Exercises') + '</button>' +
               '<button id="cancel-csv-import-btn" type="button" data-action="cancel-csv-import" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+            '</div>';
+          bindCloseButtonsIn(hdr);
+          return;
+        }
+
+        if (activeModal === "programme-import-preview") {
+          if (!pendingProgrammeImport) {
+            closeModal();
+            return;
+          }
+          var ppi = pendingProgrammeImport;
+          var ppiIsCsv = ppi.kind === "csv";
+          var ppiTitle = ppiIsCsv ? "Review Programme CSV" : "Review Programme JSON";
+          var ppiDaysHTML = "";
+          if (ppiIsCsv) {
+            ppiDaysHTML = ppi.days.map(function (dp) {
+              var slotRows = dp.slots.map(function (s, si) {
+                return '<div class="tabular" style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px;color:#cbd5e1;padding:2px 0;">' +
+                  '<span style="min-width:0;" class="truncate"><span style="color:#94a3b8;">' + (s.order > 0 ? s.order : (si + 1)) + '.</span> ' + esc(s.rawName) + '</span>' +
+                  '<span style="flex-shrink:0;color:#f8fafc;font-weight:700;">' + s.sets + ' × ' + esc(s.repsText || "?") + ' · ' + s.restSec + 's</span>' +
+                '</div>';
+              }).join("");
+              var skipRows = dp.skipped.map(function (s) {
+                return '<div class="tabular" style="font-size:10.5px;color:#fda4af;padding:1px 0;">• ' + esc(s.rawName) + ' — no match in Atlas' + (s.closest ? ' (closest: ' + esc(s.closest) + ')' : '') + '</div>';
+              }).join("");
+              return '<div class="glass-well" data-programme-day="' + esc(dp.dayId) + '" style="padding:10px 11px;border-radius:14px;display:flex;flex-direction:column;gap:4px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                  '<span style="font-size:12.5px;font-weight:800;color:#ffffff;min-width:0;" class="truncate">Day ' + dp.dayIndex + ' · ' + esc(dp.dayTitle) + '</span>' +
+                  '<span class="mini-tag tabular" style="flex-shrink:0;">' + dp.slots.length + ' of ' + dp.replacedCount + ' slots</span>' +
+                '</div>' +
+                slotRows +
+                skipRows +
+              '</div>';
+            }).join("");
+          } else {
+            ppiDaysHTML = ppi.cycles.map(function (c) {
+              var dayRows = c.days.map(function (d) {
+                return '<div style="font-size:11px;color:#cbd5e1;padding:1px 0;" class="truncate">• ' + esc(d.title) + ' — ' + plural(d.slotCount, "slot") + (d.names.length ? ': ' + esc(d.names.join(", ")) : '') + '</div>';
+              }).join("");
+              return '<div class="glass-well" data-programme-cycle="' + esc(c.cycleId) + '" style="padding:10px 11px;border-radius:14px;display:flex;flex-direction:column;gap:4px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                  '<span style="font-size:12.5px;font-weight:800;color:#ffffff;min-width:0;" class="truncate">' + esc(c.name) + '</span>' +
+                  '<span class="mini-tag tabular" style="flex-shrink:0;">' + plural(c.dayCount, "day") + ' · ' + plural(c.slotCount, "slot") + '</span>' +
+                '</div>' +
+                dayRows +
+                (c.currentSlots ? '<div style="font-size:10.5px;color:#fcd34d;margin-top:2px;">Replaces the ' + plural(c.currentSlots, "slot") + ' on this phone now.</div>' : '') +
+              '</div>';
+            }).join("");
+          }
+          var ppiSummary = ppiIsCsv
+            ? ('<strong>' + ppi.willWrite + '</strong> ' + (ppi.willWrite === 1 ? 'slot' : 'slots') + ' in <strong>' + esc(ppi.fileName) + '</strong> → <strong>' + esc(ppi.targetCycleName) + '</strong>. ' +
+                'Replaces ' + ppi.willReplace + ' ' + (ppi.willReplace === 1 ? 'slot' : 'slots') + ' across ' + plural(ppi.days.length, "day") + '; days not in the file and every other programme stay as they are.')
+            : ('<strong>' + ppi.willWrite + '</strong> ' + (ppi.willWrite === 1 ? 'slot' : 'slots') + ' from <strong>' + esc(ppi.fileName) + '</strong> in ' + plural(ppi.cycles.length, "programme") + '. Replaces those programmes on this phone.');
+          var ppiWarn = "";
+          if (ppiIsCsv && ppi.unreadableDays.length) {
+            var badDayList = ppi.unreadableDays.slice(0, 6).map(function (u) {
+              return esc(u.raw) + (u.ambiguous ? " (more than one day matches)" : "");
+            }).join(", ");
+            ppiWarn += '<div class="glass-well" style="padding:9px 11px;border-radius:12px;font-size:11px;color:#fcd34d;">Skipped ' + plural(ppi.unreadableDays.length, "row") + ' whose day did not match a day in ' + esc(ppi.targetCycleName) + ': ' + badDayList + (ppi.unreadableDays.length > 6 ? '…' : '') + '</div>';
+          }
+          if (ppiIsCsv && ppi.skippedNoName > 0) {
+            ppiWarn += '<div class="glass-well" style="padding:9px 11px;border-radius:12px;font-size:11px;color:#fcd34d;">Skipped ' + plural(ppi.skippedNoName, "row") + ' with no exercise name.</div>';
+          }
+          if (!ppiIsCsv && ppi.ignoredKeys && ppi.ignoredKeys.length) {
+            ppiWarn += '<div class="glass-well" style="padding:9px 11px;border-radius:12px;font-size:11px;color:#94a3b8;">Ignored ' + plural(ppi.ignoredKeys.length, "programme id") + ' this version does not know: ' + esc(ppi.ignoredKeys.join(", ")) + '</div>';
+          }
+
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-shift">Programme Import</span>' +
+                '<h2 style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">' + ppiTitle + '</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel Programme Import") +
+            '</div>';
+
+          body.innerHTML =
+            '<div id="programme-preview-summary" class="glass-well tabular" style="padding:11px 12px;border-radius:14px;font-size:11.5px;line-height:1.45;color:#e2e8f0;">' +
+              '<div>' + ppiSummary + '</div>' +
+              '<div style="margin-top:4px;color:#cbd5e1;">Writes programmes only — PREV numbers, logbook sessions, snapshots and settings are untouched. A snapshot is kept before the write, and Undo is offered after it.</div>' +
+            '</div>' +
+            ppiWarn +
+            '<div id="programme-preview-list" style="display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow-y:auto;padding-right:2px;">' +
+              ppiDaysHTML +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<button id="confirm-programme-import-btn" type="button" data-action="confirm-programme-import" class="glass-btn-accent" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:800;">Import ' + ppi.willWrite + (ppi.willWrite === 1 ? ' Slot' : ' Slots') + '</button>' +
+              '<button id="cancel-programme-import-btn" type="button" data-action="cancel-programme-import" class="glass-btn-neutral" style="height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
             '</div>';
           bindCloseButtonsIn(hdr);
           return;
@@ -20805,6 +20909,433 @@
             showToast("CSV import undone", false);
           }
         });
+      }
+
+      // ================= Programme Import (our JSON / our CSV) =================
+      // Two deterministic paths, both previewed before anything is written and both undoable:
+      //   - our own JSON backup, programme-only (cycles and their slots), and
+      //   - a documented CSV: one row per slot (day, order, exercise, sets, reps, rest).
+      // An exercise name that does not match a movement in Atlas is skipped, never guessed,
+      // because a wrong match would become a wrong prescription.
+      var pendingProgrammeImport = null;
+      var lastProgrammeImportUndoPrograms = null;
+      var lastProgrammeImportUndoActiveCycle = null;
+
+      function programmeDayKeyNorm(s) {
+        return String(s === undefined || s === null ? "" : s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      }
+
+      function programmeDaysForCycle(cid) {
+        var prog = (state.programs && state.programs[cid]) ? state.programs[cid] : buildDefaultProgram(cid);
+        var out = [];
+        (prog && Array.isArray(prog.days) ? prog.days : []).forEach(function (d, i) {
+          if (!d || !d.id) return;
+          out.push({
+            id: d.id,
+            index: i + 1,
+            title: String(d.title || d.id),
+            shortTitle: String(d.shortTitle || d.title || d.id),
+            slotCount: Array.isArray(d.exercises) ? d.exercises.length : 0
+          });
+        });
+        return out;
+      }
+
+      function resolveProgrammeDayKey(raw, days) {
+        var key = programmeDayKeyNorm(raw);
+        if (!key) return { day: null, ambiguous: false };
+        var hits = [];
+        days.forEach(function (d) {
+          var cands = [d.id, d.title, d.shortTitle].map(programmeDayKeyNorm);
+          if (cands.indexOf(key) >= 0) hits.push(d);
+        });
+        if (hits.length === 1) return { day: hits[0], ambiguous: false };
+        if (hits.length > 1) return { day: null, ambiguous: true };
+        var num = /^(?:day\s*)?(\d{1,2})$/.exec(key);
+        if (num) {
+          var n = parseInt(num[1], 10);
+          for (var i = 0; i < days.length; i++) {
+            if (days[i].index === n) return { day: days[i], ambiguous: false };
+          }
+        }
+        return { day: null, ambiguous: false };
+      }
+
+      function findProgrammeVariantCopy(variantId) {
+        var vid = String(variantId || "");
+        if (!vid || !state.programs || typeof state.programs !== "object") return null;
+        var cycleKeys = Object.keys(state.programs);
+        for (var ci = 0; ci < cycleKeys.length; ci++) {
+          var pr = state.programs[cycleKeys[ci]];
+          if (!pr || !Array.isArray(pr.days)) continue;
+          for (var di = 0; di < pr.days.length; di++) {
+            var dy = pr.days[di];
+            if (!dy || !Array.isArray(dy.exercises)) continue;
+            for (var ei = 0; ei < dy.exercises.length; ei++) {
+              var ex = dy.exercises[ei];
+              if (!ex || !ex.variants) continue;
+              for (var vi = 0; vi < VARIANT_KEYS.length; vi++) {
+                var v = ex.variants[VARIANT_KEYS[vi]];
+                if (v && v.id === vid) {
+                  return {
+                    variant: JSON.parse(JSON.stringify(v)),
+                    target: String(ex.target || ""),
+                    rir: String(ex.rir || "")
+                  };
+                }
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      function parseProgrammeSetsValue(raw) {
+        var n = parseInt(String(raw === undefined || raw === null ? "" : raw).replace(/[^0-9]/g, ""), 10);
+        if (isNaN(n)) return 3;
+        return Math.min(12, Math.max(1, n));
+      }
+
+      function parseProgrammeRestValue(raw) {
+        var s = String(raw === undefined || raw === null ? "" : raw).trim().toLowerCase();
+        if (!s) return 90;
+        var clock = /^(\d{1,2}):(\d{1,2})$/.exec(s);
+        if (clock) return Math.min(600, Math.max(0, parseInt(clock[1], 10) * 60 + parseInt(clock[2], 10)));
+        var n = parseFloat(s.replace(/[^0-9.]/g, ""));
+        if (!isFinite(n)) return 90;
+        if (/min/.test(s)) n = n * 60;
+        return Math.min(600, Math.max(0, Math.round(n)));
+      }
+
+      function parseProgrammeCsvText(rawText, fileName) {
+        var cleanFileName = String(fileName || "").trim();
+        if (typeof rawText !== "string") {
+          return { ok: false, error: "That file could not be read. Nothing was changed." };
+        }
+        if (/\x00/.test(rawText)) {
+          return { ok: false, error: "That file is binary rather than a CSV text sheet. Nothing was changed." };
+        }
+        var text = rawText.replace(/^\uFEFF/, "").trim();
+        if (!text) {
+          return { ok: false, error: "That CSV file is empty. Nothing was changed." };
+        }
+        if (text.charAt(0) === "{" || text.charAt(0) === "[") {
+          return { ok: false, error: "That is a JSON file — use Import programme (.JSON) instead. Nothing was changed." };
+        }
+        var delim = detectCsvDelimiter(text);
+        var splitRes = splitDelimitedCsvRows(text, delim);
+        if (!splitRes.ok) return splitRes;
+        var rows = splitRes.rows;
+        if (rows.length < 2) {
+          return { ok: false, error: "That CSV has no programme rows below the header. Nothing was changed." };
+        }
+        var rawHeaders = rows[0].map(function (h) { return String(h || "").trim(); });
+        var normHeaders = rawHeaders.map(function (h) { return h.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); });
+        function findCol(pred) {
+          for (var ci = 0; ci < normHeaders.length; ci++) {
+            if (pred(normHeaders[ci], rawHeaders[ci])) return ci;
+          }
+          return -1;
+        }
+        var dayCol = findCol(function (nh) {
+          return nh === "day" || nh === "day id" || nh === "day name" || nh === "workout" || nh === "workout name" || nh === "workout id" || nh === "session";
+        });
+        var orderCol = findCol(function (nh) {
+          return nh === "order" || nh === "position" || nh === "slot" || nh === "slot order" || nh === "order in day" || nh === "index";
+        });
+        var exCol = findCol(function (nh) {
+          return nh === "exercise" || nh === "exercise name" || nh === "movement" || nh === "lift" || nh === "lift name" || nh === "name";
+        });
+        var setsCol = findCol(function (nh) { return nh === "sets" || nh === "working sets" || nh === "set count"; });
+        var repsCol = findCol(function (nh) { return nh === "reps" || nh === "rep" || nh === "reps text" || nh === "rep range" || nh === "range" || nh === "reps min max"; });
+        var restCol = findCol(function (nh) { return nh === "rest" || nh === "rest sec" || nh === "rest seconds" || nh === "restsec" || nh === "rest time" || nh === "rest s"; });
+        if (exCol < 0) {
+          return { ok: false, error: "That CSV needs an exercise column — a header called exercise. Nothing was changed." };
+        }
+        if (dayCol < 0) {
+          return { ok: false, error: "That CSV needs a day column — a header called day, holding a day name or a day number. Nothing was changed." };
+        }
+        var targetCycle = normalizeCycleId(state.activeCycle);
+        var cycleDays = programmeDaysForCycle(targetCycle);
+        var candidates = buildAllMatchableAppExercises();
+        var groups = [];
+        var groupByDay = {};
+        var unreadableDays = [];
+        var rowsRead = 0;
+        var skippedNoName = 0;
+        for (var ri = 1; ri < rows.length; ri++) {
+          var cells = rows[ri];
+          var rawName = String(cells[exCol] === undefined ? "" : cells[exCol]).trim();
+          var rawDay = String(cells[dayCol] === undefined ? "" : cells[dayCol]).trim();
+          if (!rawName && !rawDay) continue;
+          rowsRead++;
+          if (!rawName) { skippedNoName++; continue; }
+          var dayRes = resolveProgrammeDayKey(rawDay, cycleDays);
+          if (!dayRes.day) {
+            unreadableDays.push({ raw: rawDay || "(blank)", ambiguous: !!dayRes.ambiguous });
+            continue;
+          }
+          var group = groupByDay[dayRes.day.id];
+          if (!group) {
+            group = {
+              dayId: dayRes.day.id,
+              dayTitle: dayRes.day.shortTitle,
+              dayIndex: dayRes.day.index,
+              replacedCount: dayRes.day.slotCount,
+              slots: [],
+              skipped: []
+            };
+            groupByDay[dayRes.day.id] = group;
+            groups.push(group);
+          }
+          var match = matchImportedExerciseToApp(rawName, candidates);
+          var orderRaw = orderCol >= 0 ? String(cells[orderCol] === undefined ? "" : cells[orderCol]).trim() : "";
+          var orderNum = parseInt(orderRaw.replace(/[^0-9]/g, ""), 10);
+          var slot = {
+            order: isNaN(orderNum) ? 0 : orderNum,
+            rawName: rawName,
+            variantId: match.variantId,
+            confidence: match.confidence,
+            score: match.score,
+            closest: match.candidate ? match.candidate.name : "",
+            sets: parseProgrammeSetsValue(setsCol >= 0 ? cells[setsCol] : ""),
+            repsText: normalizeRepRangeText(repsCol >= 0 ? String(cells[repsCol] === undefined ? "" : cells[repsCol]) : ""),
+            restSec: parseProgrammeRestValue(restCol >= 0 ? cells[restCol] : "")
+          };
+          if (match.confidence === "confident" && match.variantId) {
+            group.slots.push(slot);
+          } else {
+            group.skipped.push(slot);
+          }
+        }
+        var willWrite = 0;
+        var willReplace = 0;
+        groups.forEach(function (g) {
+          willWrite += g.slots.length;
+          if (g.slots.length) willReplace += g.replacedCount;
+        });
+        if (!willWrite) {
+          var why = unreadableDays.length
+            ? "None of the day names in that CSV match a day in " + getCycleMeta(targetCycle).name + ". Nothing was changed."
+            : "No row in that CSV matched an exercise in Atlas, so nothing can be imported. Nothing was changed.";
+          return { ok: false, error: why };
+        }
+        return {
+          ok: true,
+          kind: "csv",
+          fileName: cleanFileName || "programme.csv",
+          targetCycle: targetCycle,
+          targetCycleName: getCycleMeta(targetCycle).name,
+          days: groups,
+          unreadableDays: unreadableDays,
+          skippedNoName: skippedNoName,
+          rowsRead: rowsRead,
+          willWrite: willWrite,
+          willReplace: willReplace
+        };
+      }
+
+      function parseProgrammeJsonText(rawText, fileName) {
+        var cleanFileName = String(fileName || "").trim();
+        var parsed = null;
+        try {
+          parsed = JSON.parse(String(rawText || ""));
+        } catch (e) {
+          return { ok: false, error: "That file is not an Atlas backup. Nothing was changed." };
+        }
+        var progs = null;
+        if (parsed && parsed.state && parsed.state.programs && typeof parsed.state.programs === "object") {
+          progs = parsed.state.programs;
+        } else if (parsed && parsed.data && parsed.data.programs && typeof parsed.data.programs === "object") {
+          progs = parsed.data.programs;
+        } else if (parsed && parsed.programs && typeof parsed.programs === "object") {
+          progs = parsed.programs;
+        }
+        if (!progs || Array.isArray(progs)) {
+          return { ok: false, error: "That JSON holds no Atlas programme. Nothing was changed." };
+        }
+        var knownIds = {};
+        CYCLES.forEach(function (c) { knownIds[c.id] = 1; });
+        var cycles = [];
+        var ignoredKeys = [];
+        Object.keys(progs).forEach(function (cid) {
+          if (!knownIds[cid]) { ignoredKeys.push(cid); return; }
+          var rawProg = progs[cid];
+          if (!rawProg || typeof rawProg !== "object" || !Array.isArray(rawProg.days) || !rawProg.days.length) return;
+          var clean = sanitizeProgram(rawProg, cid);
+          var slotCount = 0;
+          var dayRows = [];
+          clean.days.forEach(function (d) {
+            var exCount = Array.isArray(d.exercises) ? d.exercises.length : 0;
+            slotCount += exCount;
+            var names = [];
+            (Array.isArray(d.exercises) ? d.exercises : []).forEach(function (ex) {
+              var v = ex && ex.variants ? (ex.variants.standard || ex.variants[VARIANT_KEYS[0]]) : null;
+              if (v && v.name) names.push(String(v.name));
+            });
+            dayRows.push({ title: String(d.shortTitle || d.title || d.id), slotCount: exCount, names: names });
+          });
+          var currentProg = (state.programs && state.programs[cid]) ? state.programs[cid] : null;
+          var currentSlots = 0;
+          if (currentProg && Array.isArray(currentProg.days)) {
+            currentProg.days.forEach(function (d) {
+              currentSlots += Array.isArray(d.exercises) ? d.exercises.length : 0;
+            });
+          }
+          cycles.push({
+            cycleId: cid,
+            name: getCycleMeta(cid).name,
+            program: clean,
+            dayCount: clean.days.length,
+            slotCount: slotCount,
+            currentSlots: currentSlots,
+            days: dayRows
+          });
+        });
+        if (!cycles.length) {
+          return { ok: false, error: "That JSON holds no programme this version of Atlas can read. Nothing was changed." };
+        }
+        var totalSlots = 0;
+        cycles.forEach(function (c) { totalSlots += c.slotCount; });
+        return {
+          ok: true,
+          kind: "json",
+          fileName: cleanFileName || "programme.json",
+          cycles: cycles,
+          ignoredKeys: ignoredKeys,
+          willWrite: totalSlots
+        };
+      }
+
+      function buildProgrammeFromCsvPlan(plan) {
+        var cid = plan.targetCycle;
+        var base = (state.programs && state.programs[cid]) ? state.programs[cid] : buildDefaultProgram(cid);
+        var prog = JSON.parse(JSON.stringify(base));
+        if (!Array.isArray(prog.days)) prog.days = [];
+        plan.days.forEach(function (dp) {
+          var day = null;
+          for (var i = 0; i < prog.days.length; i++) {
+            if (prog.days[i] && prog.days[i].id === dp.dayId) { day = prog.days[i]; break; }
+          }
+          if (!day || !dp.slots.length) return;
+          var newExercises = [];
+          var usedSlotIds = {};
+          dp.slots.forEach(function (s, idx) {
+            var vres = findProgrammeVariantCopy(s.variantId);
+            if (!vres) return;
+            var slotId = String(s.order > 0 ? s.order : (idx + 1));
+            if (usedSlotIds[slotId]) {
+              var probe = idx + 1;
+              while (usedSlotIds[String(probe)]) probe++;
+              slotId = String(probe);
+            }
+            usedSlotIds[slotId] = 1;
+            var variantCopy = vres.variant;
+            variantCopy.repsText = s.repsText || variantCopy.repsText;
+            variantCopy.maxReps = parseRepRangeMax(variantCopy.repsText);
+            var built = sanitizeProgramExerciseEntry({
+              slotId: slotId,
+              sets: s.sets,
+              restSec: s.restSec,
+              rir: vres.rir,
+              target: vres.target,
+              variants: { standard: variantCopy }
+            }, usedSlotIds, idx);
+            if (built) newExercises.push(built);
+          });
+          if (newExercises.length) {
+            day.exercises = newExercises;
+            day.estMin = computeDayEstMin(newExercises);
+          }
+        });
+        return sanitizeProgram(prog, cid);
+      }
+
+      function commitPendingProgrammeImport() {
+        if (!pendingProgrammeImport) { closeModal(); return; }
+        var plan = pendingProgrammeImport;
+        var preProgramsClone = JSON.parse(JSON.stringify(state.programs || {}));
+        var preActiveCycle = state.activeCycle;
+        var preStateSnap = JSON.parse(JSON.stringify(state));
+        var writtenSlots = 0;
+        var writtenCycles = [];
+        if (plan.kind === "json") {
+          if (!state.programs || typeof state.programs !== "object") state.programs = {};
+          plan.cycles.forEach(function (c) {
+            state.programs[c.cycleId] = JSON.parse(JSON.stringify(c.program));
+            writtenSlots += c.slotCount;
+            writtenCycles.push(c.name);
+          });
+        } else {
+          var built = buildProgrammeFromCsvPlan(plan);
+          if (!built || !Array.isArray(built.days) || !built.days.length) {
+            triggerHaptic("warning");
+            showToast("That programme could not be built. Nothing was changed.", false);
+            return;
+          }
+          if (!state.programs || typeof state.programs !== "object") state.programs = {};
+          state.programs[plan.targetCycle] = built;
+          plan.days.forEach(function (dp) { writtenSlots += dp.slots.length; });
+          writtenCycles.push(plan.targetCycleName);
+        }
+        if (!writtenSlots) {
+          triggerHaptic("warning");
+          showToast("Nothing was written. Nothing was changed.", false);
+          return;
+        }
+        if (!saveState()) return;
+        takeSnapshot(preStateSnap, "before programme import");
+        lastProgrammeImportUndoPrograms = preProgramsClone;
+        lastProgrammeImportUndoActiveCycle = preActiveCycle;
+        pendingProgrammeImport = null;
+        refreshProgramOrder(getProgram());
+        rebuildVariantMeta(state);
+        closeModal();
+        cascadeCards = true;
+        renderAll();
+        triggerHaptic("success");
+        showToast("Imported " + plural(writtenSlots, "slot") + " into " + writtenCycles.join(", "), true, {
+          durationMs: 6000,
+          actionLabel: "Undo",
+          onUndo: function () { undoProgrammeImport(); }
+        });
+      }
+
+      function undoProgrammeImport() {
+        if (!lastProgrammeImportUndoPrograms) return;
+        state.programs = JSON.parse(JSON.stringify(lastProgrammeImportUndoPrograms));
+        state.activeCycle = lastProgrammeImportUndoActiveCycle;
+        lastProgrammeImportUndoPrograms = null;
+        lastProgrammeImportUndoActiveCycle = null;
+        if (!saveState()) return;
+        refreshProgramOrder(getProgram());
+        rebuildVariantMeta(state);
+        cascadeCards = true;
+        renderAll();
+        triggerHaptic("success");
+        showToast("Programme import undone", false);
+      }
+
+      function programmeCsvTemplateText() {
+        var cid = normalizeCycleId(state.activeCycle);
+        var prog = (state.programs && state.programs[cid]) ? state.programs[cid] : buildDefaultProgram(cid);
+        var lines = ["day,order,exercise,sets,reps,rest"];
+        (Array.isArray(prog.days) ? prog.days : []).forEach(function (d) {
+          if (!d || !Array.isArray(d.exercises)) return;
+          d.exercises.forEach(function (ex, idx) {
+            var v = ex && ex.variants ? (ex.variants.standard || ex.variants[VARIANT_KEYS[0]]) : null;
+            if (!v || !v.name) return;
+            lines.push([
+              d.id,
+              String(idx + 1),
+              '"' + String(v.name).replace(/"/g, '""') + '"',
+              String(ex.sets || 3),
+              '"' + String(v.repsText || "").replace(/"/g, '""') + '"',
+              String(ex.restSec === 0 ? 0 : (ex.restSec || 90))
+            ].join(","));
+          });
+        });
+        return lines.join("\n") + "\n";
       }
 
       function applyPendingRestoreConfirm(syncRestoreOpts) {
@@ -24028,6 +24559,31 @@
         }
         if (act === "confirm-csv-import") { commitPendingCsvImport(); return; }
         if (act === "cancel-csv-import") { pendingCsvImport = null; closeModal(); return; }
+        if (act === "programme-csv-pick") {
+          closeMenus();
+          var progCsvFi = document.getElementById("programme-csv-input");
+          if (progCsvFi) { progCsvFi.value = ""; progCsvFi.click(); }
+          return;
+        }
+        if (act === "programme-json-pick") {
+          closeMenus();
+          var progJsonFi = document.getElementById("programme-json-input");
+          if (progJsonFi) { progJsonFi.value = ""; progJsonFi.click(); }
+          return;
+        }
+        if (act === "programme-csv-template") {
+          downloadBlob(programmeCsvTemplateText(), "atlas-programme-" + normalizeCycleId(state.activeCycle) + ".csv", "text/csv");
+          triggerHaptic("light");
+          showToast("Template downloaded — one row per slot, filled with your current programme.", false, { durationMs: 5000 });
+          return;
+        }
+        if (act === "confirm-programme-import") { commitPendingProgrammeImport(); return; }
+        if (act === "cancel-programme-import") { pendingProgrammeImport = null; closeModal(); return; }
+        if (act === "programme-import-undo") {
+          undoProgrammeImport();
+          if (activeTab === "settings") renderSettingsView();
+          return;
+        }
         if (act === "csv-import-undo") {
           if (lastCsvImportUndoBenchmarks || lastCsvImportUndoCardio) {
             if (lastCsvImportUndoBenchmarks) {
@@ -25303,6 +25859,54 @@
             showToast("That CSV file could not be read. Nothing was changed.", false);
           };
           csvReader.readAsText(csvFile);
+          return;
+        }
+        if (inp && inp.id === "programme-csv-input") {
+          var progCsvFile = inp.files && inp.files[0];
+          if (!progCsvFile) return;
+          var progCsvReader = new FileReader();
+          progCsvReader.onload = function (ev) {
+            try { inp.value = ""; } catch (progCsvClearErr) {}
+            var progRaw = (ev && ev.target && typeof ev.target.result === "string") ? ev.target.result : "";
+            var progParsed = parseProgrammeCsvText(progRaw, progCsvFile.name || "");
+            if (!progParsed.ok) {
+              triggerHaptic("warning");
+              showToast(progParsed.error || "That CSV file could not be imported. Nothing was changed.", false);
+              return;
+            }
+            pendingProgrammeImport = progParsed;
+            openModal("programme-import-preview");
+          };
+          progCsvReader.onerror = function () {
+            try { inp.value = ""; } catch (progCsvErr2) {}
+            triggerHaptic("warning");
+            showToast("That CSV file could not be read. Nothing was changed.", false);
+          };
+          progCsvReader.readAsText(progCsvFile);
+          return;
+        }
+        if (inp && inp.id === "programme-json-input") {
+          var progJsonFile = inp.files && inp.files[0];
+          if (!progJsonFile) return;
+          var progJsonReader = new FileReader();
+          progJsonReader.onload = function (ev) {
+            try { inp.value = ""; } catch (progJsonClearErr) {}
+            var progJsonRaw = (ev && ev.target && typeof ev.target.result === "string") ? ev.target.result : "";
+            var progJsonParsed = parseProgrammeJsonText(progJsonRaw, progJsonFile.name || "");
+            if (!progJsonParsed.ok) {
+              triggerHaptic("warning");
+              showToast(progJsonParsed.error || "That JSON file holds no programme. Nothing was changed.", false);
+              return;
+            }
+            pendingProgrammeImport = progJsonParsed;
+            openModal("programme-import-preview");
+          };
+          progJsonReader.onerror = function () {
+            try { inp.value = ""; } catch (progJsonErr2) {}
+            triggerHaptic("warning");
+            showToast("That JSON file could not be read. Nothing was changed.", false);
+          };
+          progJsonReader.readAsText(progJsonFile);
           return;
         }
         if (inp && inp.id === "photo-id-file-input") {
