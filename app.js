@@ -30976,6 +30976,15 @@
         });
       }
 
+      function coachHandlePhotoFile(f) {
+        if (!f) return;
+        downscalePhotoFileToBase64(f).then(function (prep) {
+          var url = (prep && prep.ok && prep.base64) ? ("data:image/jpeg;base64," + prep.base64) : "";
+          if (!url) { showToast("Could not read that photo", false); return; }
+          coachSetPendingPhoto(url);
+        }).catch(function () { showToast("Could not read that photo", false); });
+      }
+
       function submitCoachInput() {
         var input = coachNode("coach-input");
         if (!input) return;
@@ -30996,23 +31005,80 @@
         if (sendBtn) sendBtn.addEventListener("click", function (ev) { ev.preventDefault(); submitCoachInput(); });
         var photoBtn = coachNode("coach-photo-btn");
         var photoFile = coachNode("coach-photo-file");
+        var photoCamera = coachNode("coach-photo-camera");
+        var coachFileInput = coachNode("coach-file-input");
         var photoClear = coachNode("coach-photo-clear");
-        if (photoBtn && photoFile) {
+        var attachMenu = coachNode("coach-attach-menu");
+        var setAttachMenuOpen = function (open) {
+          if (!attachMenu) return;
+          if (open) attachMenu.removeAttribute("hidden");
+          else attachMenu.setAttribute("hidden", "");
+          if (photoBtn) photoBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        };
+        if (photoBtn) {
           photoBtn.addEventListener("click", function (ev) {
             ev.preventDefault();
-            photoFile.value = "";
-            photoFile.click();
-          });
-          photoFile.addEventListener("change", function () {
-            var f = photoFile.files && photoFile.files[0];
-            if (!f) return;
-            downscalePhotoFileToBase64(f).then(function (prep) {
-              var url = (prep && prep.ok && prep.base64) ? ("data:image/jpeg;base64," + prep.base64) : "";
-              if (!url) { showToast("Could not read that photo", false); return; }
-              coachSetPendingPhoto(url);
-            }).catch(function () { showToast("Could not read that photo", false); });
+            if (!attachMenu) {
+              if (photoFile) { photoFile.value = ""; photoFile.click(); }
+              return;
+            }
+            setAttachMenuOpen(attachMenu.hasAttribute("hidden"));
           });
         }
+        var attachPhotoItem = coachNode("coach-attach-photo");
+        if (attachPhotoItem) {
+          attachPhotoItem.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            setAttachMenuOpen(false);
+            if (photoFile) { photoFile.value = ""; photoFile.click(); }
+          });
+        }
+        var attachCameraItem = coachNode("coach-attach-camera");
+        if (attachCameraItem) {
+          attachCameraItem.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            setAttachMenuOpen(false);
+            var target = photoCamera || photoFile;
+            if (target) { target.value = ""; target.click(); }
+          });
+        }
+        var attachFileItem = coachNode("coach-attach-file");
+        if (attachFileItem) {
+          attachFileItem.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            setAttachMenuOpen(false);
+            if (coachFileInput) { coachFileInput.value = ""; coachFileInput.click(); }
+          });
+        }
+        if (photoFile) {
+          photoFile.addEventListener("change", function () {
+            var f = photoFile.files && photoFile.files[0];
+            if (f) coachHandlePhotoFile(f);
+          });
+        }
+        if (photoCamera) {
+          photoCamera.addEventListener("change", function () {
+            var f = photoCamera.files && photoCamera.files[0];
+            if (f) coachHandlePhotoFile(f);
+          });
+        }
+        if (coachFileInput) {
+          coachFileInput.addEventListener("change", function () {
+            var f = coachFileInput.files && coachFileInput.files[0];
+            try { coachFileInput.value = ""; } catch (coachFileClearErr) {}
+            if (!f) return;
+            var looksImage = /^image\//i.test(String(f.type || "")) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(String(f.name || ""));
+            if (looksImage) { coachHandlePhotoFile(f); return; }
+            showToast("Atlas can read a photo of a meal or a label. A file like that it cannot read yet, so nothing was attached.", false, { durationMs: 5200 });
+          });
+        }
+        document.addEventListener("click", function (ev) {
+          if (!attachMenu || attachMenu.hasAttribute("hidden")) return;
+          var t = ev.target;
+          if (attachMenu.contains(t)) return;
+          if (photoBtn && photoBtn.contains(t)) return;
+          setAttachMenuOpen(false);
+        });
         if (photoClear) {
           photoClear.addEventListener("click", function (ev) {
             ev.preventDefault();
@@ -31028,6 +31094,7 @@
             }
           });
           input.addEventListener("focus", function () {
+            setAttachMenuOpen(false);
             setTimeout(syncCoachViewport, 60);
             setTimeout(syncCoachViewport, 260);
           });

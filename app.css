@@ -3975,6 +3975,23 @@
     /* The demo clip leads the card: 16:9, fills the stage, no controls so it reads as a loop.
        A clip card takes the full message width; the words under it keep the old card's measure. */
     .coach-clip-card { width: 100%; max-width: 100%; }
+    .coach-inputbar { position: relative; }
+    .coach-attach-menu {
+      position: absolute; left: 0; bottom: calc(100% + 8px);
+      min-width: 196px; display: flex; flex-direction: column; gap: 2px;
+      padding: 6px; border-radius: 16px; z-index: 6;
+      background: rgba(15, 23, 42, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+    }
+    .coach-attach-menu[hidden] { display: none; }
+    .coach-attach-item {
+      height: 44px; min-height: 44px; display: flex; align-items: center; gap: 10px;
+      padding: 0 12px; border: 0; border-radius: 12px; background: transparent;
+      color: #e2e8f0; font-size: 13px; font-weight: 700; text-align: left;
+      font-family: inherit; cursor: pointer;
+    }
+    .coach-attach-item:active { background: rgba(255, 255, 255, 0.10); }
     .coach-photo-file { display: none; }
     .coach-photo-btn {
       width: 40px; height: 40px; min-width: 40px; min-height: 40px;
