@@ -29791,7 +29791,7 @@
               var bestTxt = best > 0 ? formatKgAmountInUnit(best, hitUnit, true) : "";
               var setsTxt = formatSetCountText(Math.max(0, parseInt(hit.setsDone, 10) || 0));
               var liftName = String(hit.name || "that lift");
-              return "I couldn't reach the coach just now. From your own log: " + liftName +
+              return "No answer from the coach just now. From your own log: " + liftName +
                 (bestTxt ? ", best set " + bestTxt : "") + " over " + setsTxt + " last time.";
             }
             var wk = null;
@@ -29801,7 +29801,7 @@
               var done = st ? Math.max(0, parseInt(st.done, 10) || 0) : 0;
               var total = st ? Math.max(0, parseInt(st.total, 10) || 0) : 0;
               if (total > 0) {
-                return "I couldn't reach the coach just now. On " + String(wk.title || "this session") +
+                return "No answer from the coach just now. On " + String(wk.title || "this session") +
                   " you have " + done + " of " + total + " sets ticked, and nothing logged for this lift before today.";
               }
             }

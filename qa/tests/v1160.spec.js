@@ -66,7 +66,7 @@ test('[196] an empty coach reply is answered from the app\'s own numbers, as a n
 
   // It speaks, it says something, and it is not an error bubble.
   expect(text.length).toBeGreaterThan(0);
-  expect(text).toContain("I couldn't reach the coach just now");
+  expect(text).toContain("No answer from the coach just now");
   expect(await page.locator('#coach-messages .coach-bubble-coach.is-error').count()).toBe(0);
   // The line is built from his own log, so it carries a real number rather than a generic sentence.
   expect(text).toMatch(/[0-9]/);
