@@ -269,6 +269,9 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.15.10", date: "December 31, 2026", fixes: [
+          "Atlas now opens straight away. The welcome screen is drawn on its own before the rest of the app loads behind it, so a cold start no longer sits on a dark screen while everything gets ready."
+        ] },
         { version: "1.15.9", date: "December 31, 2026", fixes: [
           "The Rest done notification now shows the icon you picked, and it stays that way after a restart instead of falling back to an icon from an earlier choice.",
           "The lock screen timer now counts the whole workout instead of the rest that is running, so its elapsed time matches the clock on the Train screen.",
