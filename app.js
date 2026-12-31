@@ -29585,7 +29585,7 @@
         return commitDeliveredCoachNote(cand, composed.text, composed.action, "local", sessionKey, nowMs, todayKey);
       }
 
-      // The dot on the Atlas tab, and the time under a bubble the coach wrote itself. Both sit
+      // The sparkle on the Atlas tab, and the time under a bubble the coach wrote itself. Both sit
       // behind state.visibleFeatures.coachUnreadDot so nothing here changes a screen until it is on.
       function coachUnreadDotEnabled() {
         return !!(state && state.visibleFeatures && state.visibleFeatures.coachUnreadDot === true);
@@ -29605,14 +29605,58 @@
         return n;
       }
 
+      var coachTabHopTimer = null;
+      var coachTabWasUnread = false;
+      var COACH_TAB_HOP_MS = 900;
+      var COACH_TAB_HOP_EVERY_MS = 30000;
+
+      function coachReduceMotion() {
+        try {
+          return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        } catch (e) { return false; }
+      }
+
+      function coachSessionRunning() {
+        return !!(state && state.sessionStartedAt);
+      }
+
+      // One hop of the sparkle, and nothing else: no badge, no colour change, no sound. It is the
+      // smallest thing that reads as the coach saying "I said something".
+      function hopCoachTab() {
+        var btn = document.getElementById("nav-coach-btn");
+        if (!btn) return;
+        if (coachReduceMotion()) return;
+        if (coachSessionRunning()) return;
+        btn.classList.remove("is-hopping");
+        void btn.offsetWidth;
+        btn.classList.add("is-hopping");
+        setTimeout(function () {
+          var b = document.getElementById("nav-coach-btn");
+          if (b) b.classList.remove("is-hopping");
+        }, COACH_TAB_HOP_MS + 60);
+      }
+
       function syncCoachUnreadDot() {
         var btn = document.getElementById("nav-coach-btn");
-        var dot = document.getElementById("nav-coach-dot");
-        if (!btn || !dot) return;
-        var show = coachUnreadDotEnabled() && coachUnreadCount() > 0;
-        dot.hidden = !show;
-        btn.classList.toggle("has-unread", show);
-        btn.setAttribute("aria-label", show ? "Atlas, something new" : "Atlas");
+        if (!btn) return;
+        var unread = coachUnreadDotEnabled() && coachUnreadCount() > 0;
+        btn.classList.toggle("has-unread", unread);
+        btn.setAttribute("aria-label", unread ? "Atlas, something new" : "Atlas");
+        if (unread && !coachTabWasUnread) hopCoachTab();
+        coachTabWasUnread = unread;
+        if (unread && !coachTabHopTimer) {
+          coachTabHopTimer = setInterval(function () {
+            if (!coachUnreadDotEnabled() || coachUnreadCount() < 1) {
+              clearInterval(coachTabHopTimer);
+              coachTabHopTimer = null;
+              return;
+            }
+            hopCoachTab();
+          }, COACH_TAB_HOP_EVERY_MS);
+        } else if (!unread && coachTabHopTimer) {
+          clearInterval(coachTabHopTimer);
+          coachTabHopTimer = null;
+        }
       }
 
       function markCoachSeen() {
