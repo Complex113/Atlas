@@ -172,6 +172,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let oauthCallbackScheme = "atlasfit"
     static let splashBackgroundColor = UIColor(red: 5.0 / 255.0, green: 9.0 / 255.0, blue: 18.0 / 255.0, alpha: 1.0)
     static let handlerName = "pplCoachProxy"
+    static let splashReadyHandlerName = "splashReady"
     static let restHandlerName = "atlasRest"
     static let cardioHandlerName = "atlasCardio"
     static let coachHandlerName = "atlasCoach"
@@ -302,6 +303,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     // MARK: - Splash handshake and timing
 
     private static var splashArmed = false
+    private var splashArmAttempts = 0
 
     override var canBecomeFirstResponder: Bool { true }
 
@@ -310,10 +312,32 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     /// 1.5s fallback if it never does, so a missing handshake can never freeze the splash.
     private func armSplashTimelineOnce() {
         if CoachBridgeViewController.splashArmed { return }
-        CoachBridgeViewController.splashArmed = true
-        let js = "if(window.__atlasSplash&&window.__atlasSplash.arm){window.__atlasSplash.arm('native');}true"
-        webView?.evaluateJavaScript(js) { [weak self] _, _ in
-            self?.captureSplashTiming()
+        splashArmAttempts += 1
+        let retry: () -> Void = { [weak self] in
+            guard let self = self else { return }
+            if self.splashArmAttempts < 24 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                    self?.armSplashTimelineOnce()
+                }
+            }
+        }
+        guard let wv = webView else {
+            retry()
+            return
+        }
+        // The page answers "armed" the first time and "already" afterwards. Anything else means
+        // the call did not land - the shell script may not have run yet - so we try again rather
+        // than assume it worked. The flag is only set once the page has answered.
+        let js = "(function(){try{return (window.__atlasSplash&&window.__atlasSplash.arm)?window.__atlasSplash.arm('native'):'missing';}catch(e){return 'error';}})()"
+        wv.evaluateJavaScript(js) { [weak self] result, _ in
+            guard let self = self else { return }
+            let state = (result as? String) ?? "missing"
+            if state == "armed" || state == "already" {
+                CoachBridgeViewController.splashArmed = true
+                self.captureSplashTiming()
+                return
+            }
+            retry()
         }
     }
 
@@ -382,6 +406,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         if !CoachBridgeViewController.shellInstalled {
             CoachBridgeViewController.shellInstalled = true
             controller.add(self, name: CoachBridgeViewController.handlerName)
+            controller.add(self, name: CoachBridgeViewController.splashReadyHandlerName)
             controller.add(self, name: CoachBridgeViewController.restHandlerName)
             controller.add(self, name: CoachBridgeViewController.cardioHandlerName)
             controller.add(self, name: CoachBridgeViewController.coachHandlerName)
@@ -405,6 +430,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
+        if message.name == CoachBridgeViewController.splashReadyHandlerName {
+            armSplashTimelineOnce()
+            return
+        }
         if message.name == CoachBridgeViewController.restHandlerName {
             handleRest(message.body)
             return

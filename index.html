@@ -83,16 +83,56 @@
       opacity: 0 !important;
       transition: opacity var(--mo-quick) var(--mo-ease) !important;
     }
-    /* The iOS wrapper tells us when the web view is actually on screen. Until then the mark
-       waits in its first-frame state, so the animation is never spent behind the launch screen. */
-    html.splash-hold .welcome-aura,
-    html.splash-hold .welcome-arc-path,
-    html.splash-hold .welcome-arc-filament,
-    html.splash-hold .welcome-a-glyph,
+    /* The iOS wrapper tells us when the web view is actually on screen. Until then the mark is
+       shown already drawn - never a blank screen - and the sequence continues from that state
+       when the word arrives, so the animation is never spent behind the launch screen. */
+    html.splash-hold .welcome-arc-path {
+      animation: none !important;
+      stroke-dashoffset: 0 !important;
+      opacity: 0.98 !important;
+    }
+    html.splash-hold .welcome-arc-filament {
+      animation: none !important;
+      stroke-dashoffset: 0 !important;
+      opacity: 0.48 !important;
+    }
+    html.splash-hold .welcome-a-glyph {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
     html.splash-hold .welcome-wordmark,
     html.splash-hold .welcome-horizon,
     html.splash-hold .welcome-tagline {
-      animation-play-state: paused !important;
+      animation: none !important;
+      opacity: 0 !important;
+    }
+    html.splash-hold .welcome-aura {
+      animation: none !important;
+      opacity: 0.82 !important;
+      transform: translate3d(0, -18px, 0) scale(1) !important;
+    }
+    /* After the arm the sequence continues from the drawn mark: filament sweep, the A settles,
+       then the wordmark, horizon and tagline, on the same rhythm as the unheld timeline. */
+    html.splash-resume .welcome-arc-path {
+      animation: none !important;
+      stroke-dashoffset: 0 !important;
+      opacity: 0.98 !important;
+    }
+    html.splash-resume .welcome-arc-filament {
+      animation: welcomeFilamentDraw 1.05s var(--mo-ease-enter) 0.02s forwards !important;
+    }
+    html.splash-resume .welcome-a-glyph {
+      animation: welcomeMonogramRise 0.94s var(--spring-fluid) 0.06s forwards !important;
+    }
+    html.splash-resume .welcome-wordmark {
+      animation: welcomeWordmarkSettle 0.76s var(--spring-fluid) 0.52s forwards !important;
+    }
+    html.splash-resume .welcome-horizon {
+      animation: welcomeHorizonExpand 0.68s var(--mo-ease-enter) 0.90s forwards !important;
+    }
+    html.splash-resume .welcome-tagline {
+      animation: welcomeTaglineReveal 0.72s var(--mo-ease-enter) 1.18s forwards !important;
     }
     #welcome-splash.is-gone {
       display: none !important;
@@ -339,21 +379,34 @@
       var splashHoldActive = !!window.__atlasNativeShell;
       var splashArmed = !splashHoldActive;
       var welcomeDissolvePending = false;
-      var splashTiming = { firstPaint: 0, armedAt: 0, source: splashHoldActive ? "pending" : "web" };
+      var splashTiming = {
+        firstPaint: 0,
+        armedAt: 0,
+        source: splashHoldActive ? "pending" : "web",
+        nativeShell: !!window.__atlasNativeShell,
+        holdMs: 0
+      };
       window.__atlasSplashTiming = splashTiming;
       if (splashHoldActive) document.documentElement.classList.add("splash-hold");
+      // Returns "armed" the first time and "already" afterwards, so the wrapper can tell whether
+      // its call actually landed instead of guessing.
       function armWelcomeTimeline(source) {
-        if (splashArmed) return;
+        if (splashArmed) return "already";
         splashArmed = true;
         splashTiming.armedAt = Math.round(nowPerfMs());
         splashTiming.source = source || "handshake";
-        document.documentElement.classList.remove("splash-hold");
+        splashTiming.holdMs = splashTiming.firstPaint ? Math.max(0, splashTiming.armedAt - splashTiming.firstPaint) : 0;
+        if (splashHoldActive) {
+          document.documentElement.classList.remove("splash-hold");
+          document.documentElement.classList.add("splash-resume");
+        }
         if (!welcomeFirstPaintAt) welcomeFirstPaintAt = nowPerfMs();
         try { localStorage.setItem("atlas_splash_timing_v1", JSON.stringify(splashTiming)); } catch (e) {}
         if (welcomeDissolvePending) {
           welcomeDissolvePending = false;
           startWelcomeSplashDissolve();
         }
+        return "armed";
       }
       var welcomeDissolveStarted = false;
       var appLoadStarted = false;
@@ -551,6 +604,11 @@
         startDissolve: startWelcomeSplashDissolve,
         arm: armWelcomeTimeline
       };
+      try {
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.splashReady) {
+          window.webkit.messageHandlers.splashReady.postMessage(1);
+        }
+      } catch (e) {}
       window.__atlasStartWelcomeSplashDissolve = startWelcomeSplashDissolve;
       window.__atlasArmWelcomeClear = function (ms) {
         setTimeout(function () { dismissWelcomeSplash(false); }, ms);
@@ -641,7 +699,7 @@
           });
           if (splashHoldActive) {
             // never let a missing handshake hold the splash hostage
-            setTimeout(function () { armWelcomeTimeline("fallback"); }, 1500);
+            setTimeout(function () { armWelcomeTimeline("fallback"); }, 250);
           }
           setTimeout(mountAppAssets, 0);
         });
