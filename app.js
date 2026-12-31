@@ -29906,7 +29906,8 @@
         } else {
           html += coachMessages.map(function (m) {
             if (m.role === "user") {
-              return '<div class="coach-bubble coach-bubble-user">' + esc(m.content) + '</div>';
+              var userPhoto = m.photo ? '<img class="coach-bubble-photo" src="' + esc(m.photo) + '" alt="Photo sent to Atlas" />' : "";
+              return '<div class="coach-bubble coach-bubble-user">' + userPhoto + esc(m.content) + '</div>';
             }
             var bubbleCls = "coach-bubble coach-bubble-coach" + (m.error ? " is-error" : "");
             var mediaCardHTML = (!m.error && m.media && m.mediaReady) ? renderCoachMediaCardHTML(m.media) : "";
@@ -30138,9 +30139,20 @@
       }
 
 
+      var pendingCoachPhoto = null;
+
+      function coachSetPendingPhoto(dataUrl) {
+        pendingCoachPhoto = dataUrl ? { dataUrl: dataUrl } : null;
+        var chip = coachNode("coach-photo-chip");
+        var thumb = coachNode("coach-photo-thumb");
+        if (thumb && dataUrl) thumb.setAttribute("src", dataUrl);
+        if (chip) chip.hidden = !dataUrl;
+      }
+
       function coachSend(text, explicitExerciseCtx) {
         if (!isFeatureVisible("atlasTab")) return;
         var msg = String(text === undefined || text === null ? "" : text).trim();
+        if (pendingCoachPhoto) return coachSendPhoto(msg);
         if (!msg) return;
         var input = coachNode("coach-input");
         if (input && input.value.trim() === msg) input.value = "";
@@ -30304,10 +30316,73 @@
         }
       }
 
+      // A meal or a label photo: the app downscales it, sends it to the vision action with the
+      // question, and shows the answer as a normal coach bubble with the photo above it. If the
+      // model cannot read it, or the call fails, a plain line says so - never a blank, never a guess.
+      function coachSendPhoto(question) {
+        var shot = pendingCoachPhoto;
+        if (!shot || !shot.dataUrl) return;
+        if (coachBusy) {
+          showToast("Atlas is still answering — wait a moment", false);
+          return;
+        }
+        var asked = String(question || "").trim();
+        coachSetPendingPhoto(null);
+        var shown = asked || "What do you make of this?";
+        coachMessages.push({ role: "user", content: shown, photo: shot.dataUrl, at: Date.now() });
+        coachBusy = true;
+        saveCoachMessages();
+        renderCoachMessages();
+        var done = false;
+        function settle() {
+          if (done) return;
+          done = true;
+          coachBusy = false;
+          try { saveCoachMessages(); } catch (e) {}
+          renderCoachMessages();
+          if (coachQueue.length) setTimeout(drainCoachQueue, 0);
+        }
+        function plainPhotoLine() {
+          coachMessages.push({
+            role: "assistant",
+            content: "I couldn't read that photo. Send a closer, well-lit shot of the meal or the label, or ask me about today's session.",
+            fallback: true,
+            at: Date.now()
+          });
+        }
+        var b64 = "";
+        try { b64 = stripDataUrlPrefix(shot.dataUrl); } catch (e) { b64 = ""; }
+        if (!b64) { plainPhotoLine(); settle(); return; }
+        fetch(COACH_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "meal", image: b64, question: asked, installId: getOrCreateInstallId() })
+        }).then(function (res) {
+          return res.json().then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
+        }).then(function (out) {
+          var reply = out && out.body && typeof out.body.reply === "string" ? out.body.reply.trim() : "";
+          if (out.ok && reply) {
+            coachMessages.push({ role: "assistant", content: reply, at: Date.now() });
+            triggerHaptic("success");
+          } else {
+            plainPhotoLine();
+          }
+          settle();
+        }).catch(function () {
+          plainPhotoLine();
+          settle();
+        });
+      }
+
       function submitCoachInput() {
         var input = coachNode("coach-input");
         if (!input) return;
         var val = input.value;
+        if (pendingCoachPhoto) {
+          input.value = "";
+          coachSendPhoto(String(val || "").trim());
+          return;
+        }
         if (!val || !val.trim()) return;
         coachSend(val);
       }
@@ -30317,6 +30392,31 @@
         if (closeBtn) closeBtn.addEventListener("click", function (ev) { ev.preventDefault(); setCoachOpen(false); });
         var sendBtn = coachNode("coach-send");
         if (sendBtn) sendBtn.addEventListener("click", function (ev) { ev.preventDefault(); submitCoachInput(); });
+        var photoBtn = coachNode("coach-photo-btn");
+        var photoFile = coachNode("coach-photo-file");
+        var photoClear = coachNode("coach-photo-clear");
+        if (photoBtn && photoFile) {
+          photoBtn.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            photoFile.value = "";
+            photoFile.click();
+          });
+          photoFile.addEventListener("change", function () {
+            var f = photoFile.files && photoFile.files[0];
+            if (!f) return;
+            downscalePhotoFileToBase64(f).then(function (prep) {
+              var url = (prep && prep.ok && prep.base64) ? ("data:image/jpeg;base64," + prep.base64) : "";
+              if (!url) { showToast("Could not read that photo", false); return; }
+              coachSetPendingPhoto(url);
+            }).catch(function () { showToast("Could not read that photo", false); });
+          });
+        }
+        if (photoClear) {
+          photoClear.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            coachSetPendingPhoto(null);
+          });
+        }
         var input = coachNode("coach-input");
         if (input) {
           input.addEventListener("keydown", function (ev) {

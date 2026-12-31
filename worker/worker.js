@@ -5573,7 +5573,7 @@ function overClientRateLimit(clientKey) {
 }
 
 const DAILY_CAP_TTL_SECONDS = 2 * 86400;
-const DAILY_CAPS = { chat: 60, review: 40, note: 12, identify: 20, estimate: 40 };
+const DAILY_CAPS = { chat: 60, review: 40, note: 12, identify: 20, estimate: 40, meal: 20 };
 
 function utcDateAndReset(nowMs) {
   const d = new Date(nowMs);
@@ -8768,6 +8768,19 @@ export default {
     const installId = normalizeInstallId(payload && payload.installId);
     const rateClientKey = installId ? ("id:" + installId) : ("ip:" + clientIp);
 
+const MEAL_SYSTEM_PROMPT = `You are Atlas, the strength coach in this app. The user has sent a photo and may have asked a question with it.
+
+What you may do:
+- Describe only what is actually legible in the photo. If you cannot read it clearly, say so in one short sentence and ask for a closer, well-lit photo. Never guess a number you cannot see.
+- Nutrition label: state the serving size shown, then the figures that are printed (calories, protein, carbs, fat, and fibre or sugar if shown). Do not convert, do not total, do not extrapolate to other servings.
+- Meal: name the foods you can actually see. Give calories or protein only when the portions are clear enough to justify a range, and say it is an estimate when you do. If the portion is unclear, name the food and say the portion is the part you cannot read.
+- Keep it to two sentences and at most one question. Plain words, no lists, no headings.
+
+What you must not do:
+- Never judge form, technique or a rep from a photo. If the photo is a person, a lift, a gym or anything that is not food or a label, reply with exactly this one line and nothing else: "I can't judge form from a photo - a still can't show a rep. Send me a meal or a nutrition label, or ask me about today's session."
+- No medical or supplement dosing advice, no diagnosing. If the label or the question drifts into a health condition or medication, keep to the printed numbers and say a qualified person should advise on the rest.
+- Never invent a food, a portion, a calorie count or a macro figure.`;
+
     if (payload && payload.action === "identify") {
       if (typeof payload.image !== "string") {
         return jsonResponse({ error: "bad_identify_payload" }, 400, origin);
@@ -8873,6 +8886,66 @@ export default {
         notInCatalogue: notInCatalogue,
         model: identifyModel
       }, 200, origin);
+    }
+
+    if (payload && payload.action === "meal") {
+      if (typeof payload.image !== "string") {
+        return jsonResponse({ error: "bad_meal_payload" }, 400, origin);
+      }
+      const strippedMealImg = payload.image
+        .trim()
+        .replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/i, "")
+        .replace(/\s+/g, "");
+      if (!strippedMealImg) {
+        return jsonResponse({ error: "bad_meal_payload" }, 400, origin);
+      }
+      if (strippedMealImg.length > 700000) {
+        return jsonResponse({ error: "photo_too_large" }, 413, origin);
+      }
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(strippedMealImg)) {
+        return jsonResponse({ error: "bad_meal_payload" }, 400, origin);
+      }
+      if (overClientRateLimit(rateClientKey)) {
+        return jsonResponse({ error: "rate_limited" }, 429, origin);
+      }
+      const mealCap = await checkAndConsumeDailyCap(env, installId, "meal");
+      if (!mealCap.allowed) {
+        return jsonResponse({ error: "daily_cap", scope: "meal", resetsAt: mealCap.resetsAt }, 429, origin);
+      }
+      const mealQuestion = clampText(payload.question, 300).trim();
+      const mealModel = "gemini-3.5-flash-lite";
+      const mealContents = [
+        {
+          role: "user",
+          parts: [
+            { text: mealQuestion ? ("The user asked: " + mealQuestion) : "What is in this photo?" },
+            { inline_data: { mime_type: "image/jpeg", data: strippedMealImg } }
+          ]
+        }
+      ];
+      let mealReply = "";
+      try {
+        mealReply = await callGemini(env, mealModel, MEAL_SYSTEM_PROMPT, mealContents, 220, { timeoutMs: 25000 });
+      } catch (err) {
+        const msg = (err && err.message ? err.message : String(err)).slice(0, 300);
+        const isQuota = msg.indexOf("HTTP 429") === 0;
+        console.log(JSON.stringify({ action: "meal", installId: installId || "none", ok: false, error: msg }));
+        return jsonResponse({ error: isQuota ? "quota_exceeded" : "model_error", detail: msg }, isQuota ? 429 : 502, origin);
+      }
+      const cleanMeal = String(mealReply || "").trim();
+      if (!cleanMeal) {
+        console.log(JSON.stringify({ action: "meal", installId: installId || "none", ok: false, error: "empty_reply" }));
+        return jsonResponse({ error: "empty_meal" }, 502, origin);
+      }
+      console.log(JSON.stringify({
+        action: "meal",
+        installId: installId || "none",
+        count: mealCap.count,
+        model: mealModel,
+        chars: cleanMeal.length,
+        question: mealQuestion ? mealQuestion.slice(0, 80) : ""
+      }));
+      return jsonResponse({ ok: true, reply: cleanMeal, model: mealModel }, 200, origin);
     }
 
     if (payload && payload.action === "identify-machine") {
