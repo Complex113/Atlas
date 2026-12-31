@@ -16620,14 +16620,14 @@
                 '</div>' +
               '</div>' +
               '<div id="vault-programme-import-section" class="glass-well" style="padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:9px;">' +
-                '<div>' +
-                  '<div class="sheet-label" style="font-size:12.5px;">Import a Programme</div>' +
-                  '<div class="sheet-desc">Bring in a programme from your own Atlas .JSON backup, or a .CSV with one row per slot (day, order, exercise, sets, reps, rest). Previewed before anything is written, and undoable after.</div>' +
+                '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+                  '<div style="min-width:0;">' +
+                    '<div class="sheet-label" style="font-size:12.5px;">Import a Programme</div>' +
+                    '<div class="sheet-desc">Bring in a programme from your own Atlas .JSON backup, or a .CSV with one row per slot (day, order, exercise, sets, reps, rest). Previewed before anything is written, and undoable after.</div>' +
+                  '</div>' +
+                  '<button id="vault-import-programme-btn" type="button" data-action="programme-file-pick" aria-label="Import a programme from a file" class="glass-btn-neutral" style="width:44px;height:44px;min-width:44px;min-height:44px;border-radius:999px;padding:0;font-size:24px;font-weight:600;line-height:1;flex-shrink:0;color:var(--accent-hex);">+</button>' +
                 '</div>' +
-                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                  '<button id="vault-import-programme-csv-btn" type="button" data-action="programme-csv-pick" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;flex:1 1 auto;">Import Programme .CSV</button>' +
-                  '<button id="vault-import-programme-json-btn" type="button" data-action="programme-json-pick" class="glass-btn-neutral" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:700;flex:1 1 auto;">Import Programme .JSON</button>' +
-                '</div>' +
+                '<div id="vault-programme-picked" class="tabular" style="font-size:11px;color:#94a3b8;' + (programmeImportPickedLabel ? '' : 'display:none;') + '">' + (programmeImportPickedLabel ? esc("Picked: " + programmeImportPickedLabel) : '') + '</div>' +
                 '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
                   '<button id="vault-programme-template-btn" type="button" data-action="programme-csv-template" class="glass-pill" style="height:44px;min-height:44px;padding:0 16px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--accent-hex);">Download CSV template</button>' +
                   (lastProgrammeImportUndoPrograms
@@ -20918,11 +20918,32 @@
       // An exercise name that does not match a movement in Atlas is skipped, never guessed,
       // because a wrong match would become a wrong prescription.
       var pendingProgrammeImport = null;
+      var programmeImportPickedLabel = "";
       var lastProgrammeImportUndoPrograms = null;
       var lastProgrammeImportUndoActiveCycle = null;
 
       function programmeDayKeyNorm(s) {
         return String(s === undefined || s === null ? "" : s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      }
+
+      function formatProgrammeFileSize(bytes) {
+        var n = Number(bytes);
+        if (!isFinite(n) || n <= 0) return "";
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return (Math.round((n / 1024) * 10) / 10) + " KB";
+        return (Math.round((n / (1024 * 1024)) * 10) / 10) + " MB";
+      }
+
+      function syncProgrammePickedLabel() {
+        var el = document.getElementById("vault-programme-picked");
+        if (!el) return;
+        if (programmeImportPickedLabel) {
+          el.textContent = "Picked: " + programmeImportPickedLabel;
+          el.style.display = "";
+        } else {
+          el.textContent = "";
+          el.style.display = "none";
+        }
       }
 
       function programmeDaysForCycle(cid) {
@@ -21288,6 +21309,7 @@
         lastProgrammeImportUndoPrograms = preProgramsClone;
         lastProgrammeImportUndoActiveCycle = preActiveCycle;
         pendingProgrammeImport = null;
+        programmeImportPickedLabel = "";
         refreshProgramOrder(getProgram());
         rebuildVariantMeta(state);
         closeModal();
@@ -24559,16 +24581,10 @@
         }
         if (act === "confirm-csv-import") { commitPendingCsvImport(); return; }
         if (act === "cancel-csv-import") { pendingCsvImport = null; closeModal(); return; }
-        if (act === "programme-csv-pick") {
+        if (act === "programme-file-pick") {
           closeMenus();
-          var progCsvFi = document.getElementById("programme-csv-input");
-          if (progCsvFi) { progCsvFi.value = ""; progCsvFi.click(); }
-          return;
-        }
-        if (act === "programme-json-pick") {
-          closeMenus();
-          var progJsonFi = document.getElementById("programme-json-input");
-          if (progJsonFi) { progJsonFi.value = ""; progJsonFi.click(); }
+          var progPickFi = document.getElementById("programme-file-input");
+          if (progPickFi) { progPickFi.value = ""; progPickFi.click(); }
           return;
         }
         if (act === "programme-csv-template") {
@@ -25861,52 +25877,34 @@
           csvReader.readAsText(csvFile);
           return;
         }
-        if (inp && inp.id === "programme-csv-input") {
-          var progCsvFile = inp.files && inp.files[0];
-          if (!progCsvFile) return;
-          var progCsvReader = new FileReader();
-          progCsvReader.onload = function (ev) {
-            try { inp.value = ""; } catch (progCsvClearErr) {}
-            var progRaw = (ev && ev.target && typeof ev.target.result === "string") ? ev.target.result : "";
-            var progParsed = parseProgrammeCsvText(progRaw, progCsvFile.name || "");
-            if (!progParsed.ok) {
+        if (inp && inp.id === "programme-file-input") {
+          var progPickFile = inp.files && inp.files[0];
+          if (!progPickFile) return;
+          var progPickName = String(progPickFile.name || "file");
+          programmeImportPickedLabel = progPickName + (formatProgrammeFileSize(progPickFile.size) ? " · " + formatProgrammeFileSize(progPickFile.size) : "");
+          syncProgrammePickedLabel();
+          var progPickReader = new FileReader();
+          progPickReader.onload = function (ev) {
+            try { inp.value = ""; } catch (progPickClearErr) {}
+            var progPickRaw = (ev && ev.target && typeof ev.target.result === "string") ? ev.target.result : "";
+            var progPickIsJson = /\.json$/i.test(progPickName);
+            var progPickParsed = progPickIsJson
+              ? parseProgrammeJsonText(progPickRaw, progPickName)
+              : parseProgrammeCsvText(progPickRaw, progPickName);
+            if (!progPickParsed.ok) {
               triggerHaptic("warning");
-              showToast(progParsed.error || "That CSV file could not be imported. Nothing was changed.", false);
+              showToast(progPickParsed.error || "That file could not be imported. Nothing was changed.", false);
               return;
             }
-            pendingProgrammeImport = progParsed;
+            pendingProgrammeImport = progPickParsed;
             openModal("programme-import-preview");
           };
-          progCsvReader.onerror = function () {
-            try { inp.value = ""; } catch (progCsvErr2) {}
+          progPickReader.onerror = function () {
+            try { inp.value = ""; } catch (progPickErr2) {}
             triggerHaptic("warning");
-            showToast("That CSV file could not be read. Nothing was changed.", false);
+            showToast("That file could not be read. Nothing was changed.", false);
           };
-          progCsvReader.readAsText(progCsvFile);
-          return;
-        }
-        if (inp && inp.id === "programme-json-input") {
-          var progJsonFile = inp.files && inp.files[0];
-          if (!progJsonFile) return;
-          var progJsonReader = new FileReader();
-          progJsonReader.onload = function (ev) {
-            try { inp.value = ""; } catch (progJsonClearErr) {}
-            var progJsonRaw = (ev && ev.target && typeof ev.target.result === "string") ? ev.target.result : "";
-            var progJsonParsed = parseProgrammeJsonText(progJsonRaw, progJsonFile.name || "");
-            if (!progJsonParsed.ok) {
-              triggerHaptic("warning");
-              showToast(progJsonParsed.error || "That JSON file holds no programme. Nothing was changed.", false);
-              return;
-            }
-            pendingProgrammeImport = progJsonParsed;
-            openModal("programme-import-preview");
-          };
-          progJsonReader.onerror = function () {
-            try { inp.value = ""; } catch (progJsonErr2) {}
-            triggerHaptic("warning");
-            showToast("That JSON file could not be read. Nothing was changed.", false);
-          };
-          progJsonReader.readAsText(progJsonFile);
+          progPickReader.readAsText(progPickFile);
           return;
         }
         if (inp && inp.id === "photo-id-file-input") {

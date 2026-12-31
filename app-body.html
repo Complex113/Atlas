@@ -221,7 +221,7 @@
         <img id="coach-photo-thumb" class="coach-photo-thumb" alt="Photo attached" />
         <button id="coach-photo-clear" type="button" class="coach-photo-clear" aria-label="Remove photo">×</button>
       </div>
-      <input id="coach-photo-file" type="file" accept="image/*" class="coach-photo-file" aria-hidden="true" tabindex="-1" />
+      <input id="coach-photo-file" type="file" accept="image/*" class="coach-photo-file hidden" style="display:none" aria-hidden="true" tabindex="-1" />
       <div class="coach-inputbar">
         <button id="coach-photo-btn" type="button" class="glass-pill coach-photo-btn" aria-label="Attach a photo of a meal or a nutrition label">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4.5 17l4.2-4.2 3.1 3.1 3-3 4.7 4.6"/></svg>
@@ -262,8 +262,7 @@
   <!-- Hidden Restore & CSV Import File Pickers -->
   <input id="restore-file-input" type="file" accept=".json,application/json" class="hidden" />
   <input id="import-csv-input" type="file" accept=".csv,text/csv,text/plain,.tsv" class="hidden" />
-  <input id="programme-csv-input" type="file" accept=".csv,text/csv,text/plain,.tsv" class="hidden" />
-  <input id="programme-json-input" type="file" accept=".json,application/json" class="hidden" />
+  <input id="programme-file-input" type="file" accept=".csv,.tsv,.json,text/csv,text/plain,application/json" class="hidden" />
 
   <!-- Full-Screen Guided Onboarding Overlay -->
   <div id="onboarding-screen" class="onboarding-screen" role="dialog" aria-modal="true" aria-label="Programme Setup" aria-hidden="true" inert></div>
