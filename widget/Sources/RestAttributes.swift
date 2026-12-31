@@ -15,6 +15,10 @@ public struct RestAttributes: ActivityAttributes {
         // alongside the countdown. Optional so an activity started by an older
         // build still decodes instead of being dropped on upgrade.
         public var startedAt: Date?
+        // 1.15.9: when the workout itself started, so the activity's elapsed clock counts the
+        // session rather than the rest. Optional so an activity started by an older build still
+        // decodes instead of being dropped on upgrade.
+        public var workoutStartedAt: Date?
 
         public init(
             exercise: String,
@@ -24,7 +28,8 @@ public struct RestAttributes: ActivityAttributes {
             progress: String,
             iconId: String = "default",
             accentHex: String = "#6ee7b7",
-            startedAt: Date? = nil
+            startedAt: Date? = nil,
+            workoutStartedAt: Date? = nil
         ) {
             self.exercise = exercise
             self.setLabel = setLabel
@@ -34,6 +39,7 @@ public struct RestAttributes: ActivityAttributes {
             self.iconId = iconId
             self.accentHex = accentHex
             self.startedAt = startedAt
+            self.workoutStartedAt = workoutStartedAt
         }
     }
 

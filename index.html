@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.15.8" />
+  <meta id="meta-app-version" name="app-version" content="1.15.9" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -3901,6 +3901,16 @@
     #island-toast:has(+ #scroll-top-btn.is-visible) {
       right: 64px;
     }
+    /* 1.15.9: over an open sheet the toast sat on the sheet's header, where its X collided
+       with the sheet's own X. Over a modal it drops to the bottom of the screen instead. */
+    #island-toast.over-modal {
+      top: auto;
+      bottom: calc(max(var(--safe-bottom, 0px), 14px) + 92px);
+      transform: translate3d(0, 14px, 0);
+    }
+    #island-toast.over-modal.is-visible {
+      transform: translate3d(0, 0, 0);
+    }
     #island-toast.is-visible {
       visibility: visible;
       opacity: 1;
@@ -6005,6 +6015,11 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.15.9", date: "December 31, 2026", fixes: [
+          "The Rest done notification now shows the icon you picked, and it stays that way after a restart instead of falling back to an icon from an earlier choice.",
+          "The lock screen timer now counts the whole workout instead of the rest that is running, so its elapsed time matches the clock on the Train screen.",
+          "Replacing an exercise now actually replaces it. Tapping the Primary row used to leave the alternate the app had picked for you, while the bar said it had changed; the tap now sticks and the bar names the exercise you end up with."
+        ] },
         { version: "1.15.8", date: "December 31, 2026", fixes: [
           "The splash now waits for the app: the mark is on screen from the first frame, it stays lit while Atlas boots, and it only leaves once the home has actually drawn, so there is no dark screen between the mark and your cards."
         ] },
@@ -15442,6 +15457,8 @@
               setLabel: String(restLabel || ""),
               endsAt: restEndMs,
               startedAt: restEndMs - Math.max(1, Number(restTotal) || 0) * 1000,
+              workoutStartedAt: (state && state.sessionStartedAt) ? state.sessionStartedAt : 0,
+              workoutPausedMs: (state && Number(state.sessionPausedMs) > 0) ? Number(state.sessionPausedMs) : 0,
               workout: wkName,
               progress: (wkStats && wkStats.done != null ? wkStats.done : 0) + "/" + (wkStats && wkStats.total != null ? wkStats.total : 0) + " sets",
               iconId: restVis.iconId,
@@ -15695,6 +15712,8 @@
         if (wrap) {
           var sbNow = document.getElementById("scroll-top-btn");
           wrap.classList.toggle("has-scroll-top", !!(sbNow && sbNow.classList.contains("is-visible")));
+          var mp = document.getElementById("modal-portal");
+          wrap.classList.toggle("over-modal", !!(mp && mp.getAttribute("aria-hidden") === "false"));
           setElementInertHidden(wrap, false);
           wrap.classList.add("is-visible");
         }
@@ -28990,9 +29009,12 @@
             return;
           }
 
-          var defMode = state.shiftMode ? "shift" : "standard";
-          if (vk === defMode) delete state.slotModes[sKey];
-          else state.slotModes[sKey] = vk;
+          // 1.15.9: an explicit pick always wins. This used to delete the override when the
+          // tapped row was the default key, so the equipment-preference resolver immediately
+          // put its own choice back and tapping Primary changed nothing.
+          var prevHadOverride = Object.prototype.hasOwnProperty.call(state.slotModes, sKey);
+          var prevOverrideVal = state.slotModes[sKey];
+          state.slotModes[sKey] = vk;
           if (!saveState()) return;
           sheenSlot = sheenKey;
           if (isCycleNext) {
@@ -29003,7 +29025,27 @@
             triggerHaptic("medium");
             closeModal();
             renderAll();
-            showToast("Slot " + dispSlotLbl + " → " + exObj.variants[vk].name, false);
+            // 1.15.9: name the variant the slot actually resolved to, not the row that was
+            // tapped, so the bar can never claim a swap the card is not showing. And a tap
+            // that leaves the variant unchanged must not read as success: it says so, and a
+            // real change offers Undo so it can be taken back.
+            var nowVar = getSlotVariant(wObj.id, exObj);
+            if (nowVar.id === curVar.id) {
+              showToast("Slot " + dispSlotLbl + " is already on " + nowVar.name, false);
+            } else {
+              showToast("Slot " + dispSlotLbl + " → " + nowVar.name, false, {
+                durationMs: 5000,
+                actionLabel: "Undo",
+                onUndo: function () {
+                  if (prevHadOverride) state.slotModes[sKey] = prevOverrideVal;
+                  else delete state.slotModes[sKey];
+                  if (!saveState()) return;
+                  sheenSlot = sheenKey;
+                  renderAll();
+                  triggerHaptic("success");
+                }
+              });
+            }
           }
           return;
         }
@@ -29018,9 +29060,7 @@
           var scSnap = pendingSwapConfirm;
           if (!state.variantTracks || typeof state.variantTracks !== "object") state.variantTracks = {};
           state.variantTracks[scSnap.fromVariantId] = scSnap.isShift ? "shift" : "fresh";
-          var defM2 = scSnap.isShift ? "shift" : "standard";
-          if (scSnap.toMode === defM2) delete state.slotModes[scSnap.sKey];
-          else state.slotModes[scSnap.sKey] = scSnap.toMode;
+          state.slotModes[scSnap.sKey] = scSnap.toMode;
           if (!saveState()) return;
           pendingSwapConfirm = null;
           sheenSlot = scSnap.workoutId + "_" + scSnap.slot;
@@ -38407,6 +38447,27 @@
       backupReminderDue = evaluateBackupReminderDue();
       renderAll();
       appBootComplete = true;
+      // 1.15.9: the system app icon is what the Rest done notification draws, and iOS caches
+      // it. The page used to push the chosen icon only when he tapped one in Appearance, so a
+      // change made while the shell was not active (or one the shell dropped) left the
+      // notification on an older icon with nothing to correct it. Re-assert the choice every
+      // launch and every time the app comes back to the foreground.
+      try {
+        if (typeof applyNativeIconBridge === "function" && typeof getChosenAppIcon === "function") {
+          applyNativeIconBridge(getChosenAppIcon());
+        }
+      } catch (e) {}
+      try {
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState !== "visible") return;
+          if (!appBootComplete) return;
+          try {
+            if (typeof applyNativeIconBridge === "function" && typeof getChosenAppIcon === "function") {
+              applyNativeIconBridge(getChosenAppIcon());
+            }
+          } catch (e2) {}
+        });
+      } catch (e3) {}
       try { if (typeof window.__atlasStartWelcomeSplashDissolve === "function") window.__atlasStartWelcomeSplashDissolve(); } catch (e) {}
       initCoach();
       initAccountSubsystem();

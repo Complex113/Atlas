@@ -71,7 +71,9 @@ struct RestTimerLiveActivity: Widget {
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    if let started = context.state.startedAt {
+                    // 1.15.9: count the workout, not the rest. Falls back to the rest's start
+                    // for an activity started by an older build.
+                    if let started = context.state.workoutStartedAt ?? context.state.startedAt {
                         HStack(spacing: 4) {
                             Text("elapsed")
                                 .font(.system(size: 9.5, weight: .semibold))
@@ -129,7 +131,7 @@ struct RestTimerLiveActivity: Widget {
                         Text("Atlas")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(accent)
-                        if let started = context.state.startedAt {
+                        if let started = context.state.workoutStartedAt ?? context.state.startedAt {
                             Text(started, style: .timer)
                                 .font(.caption2)
                                 .monospacedDigit()

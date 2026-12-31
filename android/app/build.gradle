@@ -11,8 +11,8 @@ android {
         applicationId "com.ahmedkassab.atlas"
         minSdk 24
         targetSdk 34
-        versionCode 91
-        versionName "1.15.8"
+        versionCode 92
+        versionName "1.15.9"
     }
 
     signingConfigs {

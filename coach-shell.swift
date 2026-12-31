@@ -80,7 +80,8 @@ enum RestActivity {
         progress: String,
         iconId: String,
         accentHex: String,
-        startedAt: Date
+        startedAt: Date,
+        workoutStartedAt: Date? = nil
     ) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let cleanIcon = AtlasThemePalette.normalizedIconKey(iconId)
@@ -98,7 +99,8 @@ enum RestActivity {
                 progress: progress,
                 iconId: cleanIcon,
                 accentHex: cleanHex,
-                startedAt: startedAt
+                startedAt: startedAt,
+                workoutStartedAt: workoutStartedAt
             )
             let content = ActivityContent(state: state, staleDate: endsAt)
             _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
@@ -526,7 +528,13 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     private func performAlternateIconChange(requested: String?) {
         guard UIApplication.shared.supportsAlternateIcons else { return }
         if UIApplication.shared.alternateIconName == requested { return }
-        UIApplication.shared.setAlternateIconName(requested) { _ in }
+        // 1.15.9: a change that fails used to vanish, which left the notification showing an
+        // older icon with nothing to correct it. Keep it pending so the next foreground retries.
+        UIApplication.shared.setAlternateIconName(requested) { [weak self] error in
+            guard let self = self, let error = error else { return }
+            NSLog("Atlas icon change failed: %@", String(describing: error))
+            self.pendingActiveIconChange = (true, requested)
+        }
     }
 
     private func handleRest(_ body: Any) {
@@ -537,6 +545,9 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                 let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000.0)
                 let startedAtMs = (payload["startedAt"] as? NSNumber)?.doubleValue ?? 0
                 let startedAt = startedAtMs > 0 ? Date(timeIntervalSince1970: startedAtMs / 1000.0) : endsAt.addingTimeInterval(-90)
+                // 1.15.9: the workout's own start, so the lock screen counts the session
+                let workoutStartedAtMs = (payload["workoutStartedAt"] as? NSNumber)?.doubleValue ?? 0
+                let workoutStartedAt = workoutStartedAtMs > 0 ? Date(timeIntervalSince1970: workoutStartedAtMs / 1000.0) : nil
                 let exercise = payload["exercise"] as? String ?? "Rest"
                 let iconId = AtlasThemePalette.normalizedIconKey(payload["iconId"] as? String)
                 let accentHex = payload["accentHex"] as? String ?? "#6ee7b7"
@@ -549,7 +560,8 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                     progress: payload["progress"] as? String ?? "",
                     iconId: iconId,
                     accentHex: accentHex,
-                    startedAt: startedAt
+                    startedAt: startedAt,
+                    workoutStartedAt: workoutStartedAt
                 )
             } else if action == "end" {
                 RestAlerts.cancel()
