@@ -28972,10 +28972,24 @@
         };
       }
 
+      // One line of fact and one line of what to do, in a trainer's voice. Every number comes
+      // from the signal the detector already computed; a variant that needs a number the app does
+      // not have never gets here, because the detector only fires with real numbers in hand.
+      function pickCoachNoteVariant(list, seedKey) {
+        if (!Array.isArray(list) || !list.length) return "";
+        var seed = String(seedKey || "");
+        var h = 0;
+        for (var i = 0; i < seed.length; i++) {
+          h = ((h * 31) + seed.charCodeAt(i)) % 1000003;
+        }
+        return list[Math.abs(h) % list.length];
+      }
+
       function buildAppCoachNote(cand) {
         if (!cand || !cand.type) return null;
         var s = cand.signal || {};
         var t = cand.type;
+        // The weekly sentences are quoted verbatim by [112] and [114]; they stay exactly as they are.
         if (isWeeklyScheduleNoteType(t)) {
           return buildWeeklyCoachNote(s);
         }
@@ -28983,22 +28997,58 @@
           ? s.unit
           : resolveEffectiveUnitByExerciseNameOrId(cand.variantId, s.lift);
         var liftName = sanitizeSnapshotField(s.lift || "This lift", 44);
+        var seedKey = t + "|" + String(cand.variantId || "") + "|" + getTodayDateKey();
         if (t === "loadjump") {
+          var jumpKg = Number(s.kg) || 0;
+          var prevKg = Number(s.prevBestKg) || 0;
+          if (!(jumpKg > 0) || !(prevKg > 0)) return null;
+          var jumpTxt = formatKgAmountInUnit(jumpKg, noteU, true);
+          var prevTxt = formatKgAmountInUnit(prevKg, noteU, true);
           return {
-            text: "You loaded " + formatKgAmountInUnit(s.kg, noteU, true) + " on " + liftName + ", above your " + formatKgAmountInUnit(s.prevBestKg, noteU, true) + " benchmark.",
-            action: "Confirm the jump is intentional and keep 1 to 2 reps in reserve on this set."
+            text: pickCoachNoteVariant([
+              liftName + " at " + jumpTxt + " today, against a " + prevTxt + " benchmark. That is a real jump.",
+              jumpTxt + " on " + liftName + " when your best before it was " + prevTxt + ".",
+              "Big step on " + liftName + ": " + jumpTxt + " after " + prevTxt + "."
+            ], seedKey),
+            action: pickCoachNoteVariant([
+              "Keep 1 to 2 reps in reserve and let the reps decide if it stays.",
+              "Stay 1 to 2 reps shy of failure on the working sets.",
+              "If the set moved cleanly, hold this load for the rest of the session."
+            ], seedKey + "|a")
           };
         }
         if (t === "pr") {
+          var e1 = Number(s.e1rm) || 0;
+          if (!(e1 > 0)) return null;
+          var e1Txt = formatE1rmInUnit(e1, noteU, true);
           return {
-            text: "Your " + liftName + " set puts your estimated 1RM at " + formatE1rmInUnit(s.e1rm || 0, noteU, true) + " today.",
-            action: "Hold the same range of motion and tempo across your remaining working sets."
+            text: pickCoachNoteVariant([
+              liftName + " is at an estimated " + e1Txt + " now, the best in your log.",
+              "New best on " + liftName + ": " + e1Txt + " estimated.",
+              e1Txt + " estimated on " + liftName + " today. That is the strongest set you have logged."
+            ], seedKey),
+            action: pickCoachNoteVariant([
+              "Hold the same range and tempo on the sets that are left.",
+              "Keep the form that got you there on the remaining sets.",
+              "Same path, same tempo, finish the session clean."
+            ], seedKey + "|a")
           };
         }
         if (t === "stall") {
+          var stallE1 = Number(s.e1rm) || 0;
+          if (!(stallE1 > 0)) return null;
+          var stallTxt = formatE1rmInUnit(stallE1, noteU, true);
           return {
-            text: "Your " + liftName + " held near " + formatE1rmInUnit(s.e1rm || 0, noteU, true) + " e1RM across your last two logged sessions.",
-            action: "Keep your working weight steady and add 1 clean rep before moving the load up."
+            text: pickCoachNoteVariant([
+              liftName + " has sat around " + stallTxt + " for two sessions now.",
+              "Two sessions on " + liftName + " and the top set has not moved off " + stallTxt + ".",
+              liftName + " is holding at " + stallTxt + " again."
+            ], seedKey),
+            action: pickCoachNoteVariant([
+              "Keep the load where it is and add one clean rep before you move up.",
+              "Same weight next time, one more rep, then we go up.",
+              "Hold the load and chase a cleaner rep."
+            ], seedKey + "|a")
           };
         }
         if (t === "missed") {
@@ -29006,34 +29056,77 @@
             var failCnt = Math.max(1, Math.floor(Number(s.fails) || 1));
             var failLim = Math.max(failCnt, Math.floor(Number(s.failLimit) || 3));
             return {
-              text: "Your " + liftName + " sits at " + failCnt + " of " + failLim + " consecutive target misses.",
-              action: "Take your full prescribed rest before every working set today."
+              text: pickCoachNoteVariant([
+                liftName + " is " + failCnt + " of " + failLim + " misses into its progression.",
+                "That is " + failCnt + " missed targets on " + liftName + " out of " + failLim + ".",
+                liftName + " has missed " + failCnt + " of " + failLim + " targets in a row."
+              ], seedKey),
+              action: pickCoachNoteVariant([
+                "Take the full rest before every working set today.",
+                "Full rest between sets, and stop the set at the target.",
+                "Rest fully and keep every rep inside the range."
+              ], seedKey + "|a")
             };
           }
           var topTarget = Math.max(1, Math.floor(Number(s.maxReps) || 8));
+          var lastReps = Math.floor(Number(s.lastBestReps) || 0);
           return {
-            text: "Your " + liftName + " stayed below the " + noteCountLabel(topTarget, "rep") + " top target across your last two sessions.",
-            action: "Hold your current weight until every prescribed set reaches the top of the rep range."
+            text: pickCoachNoteVariant([
+              liftName + " stayed under " + noteCountLabel(topTarget, "rep") + " again, best set " + lastReps + ".",
+              "Two sessions under " + noteCountLabel(topTarget, "rep") + " on " + liftName + ", last best " + lastReps + ".",
+              liftName + " has not reached " + noteCountLabel(topTarget, "rep") + " yet. Best so far " + lastReps + "."
+            ], seedKey),
+            action: pickCoachNoteVariant([
+              "Hold the weight until every prescribed set reaches " + noteCountLabel(topTarget, "rep") + ".",
+              "Same load until the last set hits " + noteCountLabel(topTarget, "rep") + ".",
+              "Stay at this weight and add reps toward " + topTarget + "."
+            ], seedKey + "|a")
           };
         }
         if (t === "deloaddue") {
           if (s.mode === "wave") {
+            var wkNum = Math.max(1, Math.floor(Number(s.week) || 3));
             return {
-              text: "Your " + liftName + " is on Week 3, with your scheduled Week 4 deload coming next.",
-              action: "Execute today's top set with clean bar speed and let next week shed fatigue."
+              text: pickCoachNoteVariant([
+                liftName + " is in week " + wkNum + ", and the deload week follows it.",
+                "Week " + wkNum + " on " + liftName + ". The deload week is next.",
+                liftName + " closes week " + wkNum + " now, with the lighter week after it."
+              ], seedKey),
+              action: pickCoachNoteVariant([
+                "Take today's top set with clean bar speed and let next week shed the fatigue.",
+                "Keep today's sets crisp and let the lighter week do its job.",
+                "Finish the week with clean reps, then take the lighter week."
+              ], seedKey + "|a")
             };
           }
           return {
-            text: "Your " + liftName + " is 1 target short of a 10% working-load reset.",
-            action: "Take full rest between sets today, or arm Deload if your joints feel worn down."
+            text: pickCoachNoteVariant([
+              liftName + " is one target short of a 10% working-load reset.",
+              "One more missed target on " + liftName + " and the working load drops 10%.",
+              liftName + " is a single target away from a 10% reset."
+            ], seedKey),
+            action: pickCoachNoteVariant([
+              "Take full rest between sets today, or arm Deload if the joints feel worn down.",
+              "Full rest today, or arm Deload if you are carrying fatigue.",
+              "Rest fully, or arm Deload if the body is asking for it."
+            ], seedKey + "|a")
           };
         }
         if (t === "liss") {
           var targetMin = Math.max(1, Math.floor(Number(s.targetMin) || 15));
+          if (!(targetMin > 0)) return null;
           var machineName = sanitizeSnapshotField(s.machine || "Incline Walk", 32);
           return {
-            text: "Your " + noteCountLabel(targetMin, "minute") + " Zone 2 block on " + machineName + " is still open for today.",
-            action: "Run an easy conversational pace tonight or leave it cleanly for your next day."
+            text: pickCoachNoteVariant([
+              "Your " + noteCountLabel(targetMin, "minute") + " Zone 2 block on " + machineName + " is still open for today.",
+              "Still " + noteCountLabel(targetMin, "minute") + " of easy work on " + machineName + " left today.",
+              machineName + " is still open: " + noteCountLabel(targetMin, "minute") + " at Zone 2."
+            ], seedKey),
+            action: pickCoachNoteVariant([
+              "Run an easy conversational pace tonight, or leave it cleanly for your next day.",
+              "Easy pace, able to hold a conversation, or skip it without guilt.",
+              "Walk it at a pace you could talk through, or leave it for tomorrow."
+            ], seedKey + "|a")
           };
         }
         return null;
