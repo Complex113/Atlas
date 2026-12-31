@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.15.6" />
+  <meta id="meta-app-version" name="app-version" content="1.15.7" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -397,9 +397,17 @@
       background-image:
         radial-gradient(75% 48% at 50% 44%, rgba(var(--accent-rgb), 0.14) 0%, rgba(var(--accent-2-rgb), 0.05) 42%, transparent 74%);
       animation: welcomeAutoClear 4.0s linear forwards;
+      animation-play-state: paused;
     }
     #welcome-splash * {
       pointer-events: none !important;
+    }
+    /* 1.15.7 preview: the entrance (mark, aura, wordmark) runs from first paint exactly as
+       before. The panel is held at full opacity, and the approved dissolve only starts once
+       the app has rendered its first real frame, and never before 2.92s after first paint. */
+    #welcome-splash.is-dissolving {
+      animation: welcomeDissolve 1.08s linear forwards !important;
+      animation-play-state: running !important;
     }
     #welcome-splash.is-fast-exit {
       animation: none !important;
@@ -419,7 +427,7 @@
       filter: blur(26px);
       opacity: 0;
       transform: translate3d(0, -18px, 0) scale(0.72);
-      animation: welcomeAuraBloom 2.8s var(--mo-ease-enter) 0.05s forwards, welcomeAuraOut 0.5s linear 2.92s forwards;
+      animation: welcomeAuraBloom 2.8s var(--mo-ease-enter) 0.05s forwards;
     }
     .welcome-inner {
       position: relative;
@@ -432,7 +440,6 @@
       animation: welcomeStageLift 4.0s var(--mo-ease-enter) forwards;
     }
     .welcome-mark-stage {
-      animation: welcomeMarkOut 0.33s linear 2.92s forwards;
       width: 108px;
       height: 108px;
       background: none !important;
@@ -476,7 +483,7 @@
       margin:0;
       opacity: 0;
       transform: translate3d(0, 10px, 0) scaleX(1.04);
-      animation: welcomeWordmarkSettle 0.76s var(--spring-fluid) 1.56s forwards, welcomeTextOut 0.12s linear 2.92s forwards;
+      animation: welcomeWordmarkSettle 0.76s var(--spring-fluid) 1.56s forwards;
     }
     .welcome-horizon {
       width: 40px;
@@ -486,7 +493,7 @@
       background: linear-gradient(90deg, transparent 0%, var(--accent-hex) 50%, transparent 100%);
       opacity: 0;
       transform: scaleX(0.15);
-      animation: welcomeHorizonExpand 0.68s var(--mo-ease-enter) 1.94s forwards, welcomeTextOut 0.12s linear 2.92s forwards;
+      animation: welcomeHorizonExpand 0.68s var(--mo-ease-enter) 1.94s forwards;
     }
     .welcome-tagline {
       margin:0;
@@ -496,7 +503,7 @@
       color: rgba(226, 232, 240, 0.84);
       opacity: 0;
       transform: translate3d(0, 8px, 0);
-      animation: welcomeTaglineReveal 0.72s var(--mo-ease-enter) 2.22s forwards, welcomeTextOut 0.12s linear 2.92s forwards;
+      animation: welcomeTaglineReveal 0.72s var(--mo-ease-enter) 2.22s forwards;
     }
     @keyframes welcomeAuraBloom {
       0% { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.72); }
@@ -540,6 +547,10 @@
     /* 1.15.6 preview: the splash lifts off the home instead of dumping most of its opacity
        in the first quarter of the fade. The text goes in the first 200ms so nothing from
        the splash is ever printed over the home, and the aura is gone before the mark. */
+    @keyframes welcomeDissolve {
+      0% { opacity: 1; visibility: visible; }
+      100% { opacity: 0; visibility: hidden; }
+    }
     @keyframes welcomeTextOut {
       0% { opacity: 1; }
       100% { opacity: 0; }
@@ -5665,6 +5676,52 @@
           if (typeof onWelcomeSplashFinished === "function") onWelcomeSplashFinished();
         } catch (e) {}
       }
+      var welcomeFirstPaintAt = 0;
+      (function () {
+        var mark = function () {
+          if (!welcomeFirstPaintAt) welcomeFirstPaintAt = performance.now();
+        };
+        if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(mark); });
+      })();
+      var welcomeDissolveStarted = false;
+      function startWelcomeSplashDissolve() {
+        if (welcomeDissolveStarted) return;
+        var sp = document.getElementById("welcome-splash");
+        if (!sp || !sp.parentNode) return;
+        welcomeDissolveStarted = true;
+        var now = performance.now();
+        var earliest = (welcomeFirstPaintAt || now) + 2920;
+        var wait = Math.max(0, earliest - now);
+        setTimeout(function () {
+          if (!sp.parentNode) return;
+          var kids = [].slice.call(sp.querySelectorAll(".welcome-mark-stage, .welcome-wordmark, .welcome-horizon, .welcome-tagline, .welcome-aura"));
+          var held = kids.map(function (el) {
+            var cs = getComputedStyle(el);
+            var rec = { el: el, op: cs.opacity, tr: cs.transform };
+            el.style.animation = "none";
+            el.style.opacity = rec.op;
+            el.style.transform = rec.tr;
+            return rec;
+          });
+          var fadeFor = function (el) {
+            var cls = el.className || "";
+            if (cls.indexOf("welcome-mark-stage") >= 0) return 330;
+            if (cls.indexOf("welcome-aura") >= 0) return 500;
+            return 120;
+          };
+          requestAnimationFrame(function () {
+            held.forEach(function (rec) {
+              rec.el.style.transition = "opacity " + fadeFor(rec.el) + "ms linear";
+              rec.el.style.opacity = "0";
+            });
+            sp.classList.add("is-dissolving");
+            if (typeof window.__atlasArmWelcomeClear === "function") window.__atlasArmWelcomeClear(prefersReduced ? 1420 : 1140);
+          });
+        }, wait);
+      }
+      window.__atlasStartWelcomeSplashDissolve = startWelcomeSplashDissolve;
+      setTimeout(function () { startWelcomeSplashDissolve(); }, 9000);
+
       function dismissWelcomeSplash(fast) {
         if (welcomeCleared) return;
         welcomeCleared = true;
@@ -5735,7 +5792,9 @@
       }
       try {
         var prefersReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-        setTimeout(function () { dismissWelcomeSplash(false); }, prefersReduced ? 1420 : 4040);
+        window.__atlasArmWelcomeClear = function (ms) {
+          setTimeout(function () { dismissWelcomeSplash(false); }, ms);
+        };
         var spBoot = document.getElementById("welcome-splash");
         if (spBoot) {
           spBoot.addEventListener("animationend", function (ev) {
@@ -5910,6 +5969,9 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.15.7", date: "December 31, 2026", fixes: [
+          "The splash now starts when the screen draws instead of when the page finishes loading, so on a slow phone you see the mark from the first frame and it stays lit until the app is ready. It still runs for four seconds, and the dissolve into the home is the same."
+        ] },
         { version: "1.15.6", date: "December 31, 2026", fixes: [
           "The splash now dissolves into the home instead of clearing in one step. The wordmark and tagline go almost at once, the mark follows a third of a second later, and the panel keeps fading over the screen you are about to use, so nothing sits as a ghost over your cards. The splash still lasts four seconds."
         ] },
@@ -38313,6 +38375,7 @@
       backupReminderDue = evaluateBackupReminderDue();
       renderAll();
       appBootComplete = true;
+      try { if (typeof window.__atlasStartWelcomeSplashDissolve === "function") window.__atlasStartWelcomeSplashDissolve(); } catch (e) {}
       initCoach();
       initAccountSubsystem();
       onWelcomeSplashFinished = maybeRunPostSplashBootActions;
