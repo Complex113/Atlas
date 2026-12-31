@@ -1,0 +1,452 @@
+{
+ "pa_1_std": {
+  "appName": "Incline Dumbbell Press (30\u00b0)",
+  "slug": "incline-dumbbell-bench-press",
+  "confidence": "high",
+  "file": "media/exercise-videos/incline-dumbbell-bench-press.mp4"
+ },
+ "pa_1_a2": {
+  "appName": "Incline Barbell Bench Press",
+  "slug": "incline-bench-press",
+  "confidence": "high",
+  "file": "media/exercise-videos/incline-bench-press.mp4"
+ },
+ "pa_2_std": {
+  "appName": "Seated Dumbbell Shoulder Press",
+  "slug": "seated-dumbbell-press",
+  "confidence": "high",
+  "file": "media/exercise-videos/seated-dumbbell-press.mp4"
+ },
+ "pa_2_a2": {
+  "appName": "Seated Barbell Overhead Press",
+  "slug": "military-press",
+  "confidence": "medium",
+  "file": "media/exercise-videos/military-press.mp4"
+ },
+ "pa_2_a3": {
+  "appName": "Seated Arnold Dumbbell Press",
+  "slug": "seated-arnold-press",
+  "confidence": "high",
+  "file": "media/exercise-videos/seated-arnold-press.mp4"
+ },
+ "pa_3_bsy": {
+  "appName": "Pec Deck Machine Fly",
+  "slug": "pec-dec",
+  "confidence": "high",
+  "file": "media/exercise-videos/pec-dec.mp4"
+ },
+ "pa_3_a2": {
+  "appName": "Flat Dumbbell Bench Press",
+  "slug": "dumbbell-bench-press",
+  "confidence": "high",
+  "file": "media/exercise-videos/dumbbell-bench-press.mp4"
+ },
+ "pa_3_a3": {
+  "appName": "Seated Mid-Cable Chest Fly",
+  "slug": "cable-crossovers-bent-over",
+  "confidence": "medium",
+  "file": "media/exercise-videos/cable-crossovers-bent-over.mp4"
+ },
+ "pa_4_std": {
+  "appName": "Cable Lateral Raise",
+  "slug": "two-arm-cable-lateral-raise",
+  "confidence": "high",
+  "file": "media/exercise-videos/two-arm-cable-lateral-raise.mp4"
+ },
+ "pa_4_bsy": {
+  "appName": "Seated Dumbbell Lateral Raise",
+  "slug": "dumbbell-lateral-raise",
+  "confidence": "medium",
+  "file": "media/exercise-videos/dumbbell-lateral-raise.mp4"
+ },
+ "pla_1_std": {
+  "appName": "Weighted Pull-Ups",
+  "slug": "wide-grip-pull-up",
+  "confidence": "medium",
+  "file": "media/exercise-videos/wide-grip-pull-up.mp4"
+ },
+ "pla_1_shf": {
+  "appName": "Wide-Grip Lat Pulldown",
+  "slug": "lat-pull-down",
+  "confidence": "high",
+  "file": "media/exercise-videos/lat-pull-down.mp4"
+ },
+ "pla_1_bsy": {
+  "appName": "MAG / Neutral-Wide Pulldown",
+  "slug": "v-bar-pull-down",
+  "confidence": "medium",
+  "file": "media/exercise-videos/v-bar-pull-down.mp4"
+ },
+ "pla_2_std": {
+  "appName": "Seated Neutral-Grip Cable Row",
+  "slug": "seated-cable-row",
+  "confidence": "medium",
+  "file": "media/exercise-videos/seated-cable-row.mp4"
+ },
+ "pla_2_shf": {
+  "appName": "Chest-Supported Machine Row",
+  "slug": "machine-row",
+  "confidence": "medium",
+  "file": "media/exercise-videos/machine-row.mp4"
+ },
+ "pla_2_bsy": {
+  "appName": "Chest-Supported T-Bar Row",
+  "slug": "machine-t-bar-row",
+  "confidence": "high",
+  "file": "media/exercise-videos/machine-t-bar-row.mp4"
+ },
+ "pla_2_a2": {
+  "appName": "Chest-Supported Incline DB Row",
+  "slug": "chest-supported-dumbbell-row",
+  "confidence": "high",
+  "file": "media/exercise-videos/chest-supported-dumbbell-row.mp4"
+ },
+ "pla_3_std": {
+  "appName": "Straight-Arm Cable Pulldown",
+  "slug": "straight-arm-lat-pull-down",
+  "confidence": "high",
+  "file": "media/exercise-videos/straight-arm-lat-pull-down.mp4"
+ },
+ "pla_3_bsy": {
+  "appName": "Rope Straight-Arm Pulldown",
+  "slug": "straight-arm-lat-pull-down",
+  "confidence": "medium",
+  "file": "media/exercise-videos/straight-arm-lat-pull-down.mp4"
+ },
+ "pla_4_std": {
+  "appName": "Cable Rope Face Pull",
+  "slug": "cable-face-pull",
+  "confidence": "high",
+  "file": "media/exercise-videos/cable-face-pull.mp4"
+ },
+ "pla_4_shf": {
+  "appName": "Reverse Pec Deck Fly",
+  "slug": "machine-reverse-fly",
+  "confidence": "high",
+  "file": "media/exercise-videos/machine-reverse-fly.mp4"
+ },
+ "pla_4_bsy": {
+  "appName": "Chest-Supported Rear-Delt DB Fly",
+  "slug": "dumbbell-reverse-fly-on-incline-bench",
+  "confidence": "high",
+  "file": "media/exercise-videos/dumbbell-reverse-fly-on-incline-bench.mp4"
+ },
+ "pla_4_a2": {
+  "appName": "Bench-Braced Rope Face Pull",
+  "slug": "cable-face-pull",
+  "confidence": "medium",
+  "file": "media/exercise-videos/cable-face-pull.mp4"
+ },
+ "pla_4_a3": {
+  "appName": "Standing Cross-Cable Rear Fly",
+  "slug": "bent-over-low-pulley-rear-delt-fly",
+  "confidence": "medium",
+  "file": "media/exercise-videos/bent-over-low-pulley-rear-delt-fly.mp4"
+ },
+ "la_1_std": {
+  "appName": "Barbell Back Squat",
+  "slug": "barbell-back-squat",
+  "confidence": "high",
+  "file": "media/exercise-videos/barbell-back-squat.mp4"
+ },
+ "la_1_shf": {
+  "appName": "Machine Hack Squat",
+  "slug": "machine-hack-squat",
+  "confidence": "high",
+  "file": "media/exercise-videos/machine-hack-squat.mp4"
+ },
+ "la_1_a2": {
+  "appName": "45\u00b0 Plate-Loaded Leg Press",
+  "slug": "leg-press",
+  "confidence": "medium",
+  "file": "media/exercise-videos/leg-press.mp4"
+ },
+ "la_2_std": {
+  "appName": "Barbell RDL",
+  "slug": "stiff-leg-deadlift",
+  "confidence": "medium",
+  "file": "media/exercise-videos/stiff-leg-deadlift.mp4"
+ },
+ "la_2_shf": {
+  "appName": "DB RDL",
+  "slug": "dumbbell-romanian-deadlift",
+  "confidence": "high",
+  "file": "media/exercise-videos/dumbbell-romanian-deadlift.mp4"
+ },
+ "la_2_a2": {
+  "appName": "45\u00b0 Glute-Ham Extension",
+  "slug": "hyperextension",
+  "confidence": "high",
+  "file": "media/exercise-videos/hyperextension.mp4"
+ },
+ "la_3_std": {
+  "appName": "Dumbbell Walking Lunges",
+  "slug": "dumbbell-walking-lunge",
+  "confidence": "high",
+  "file": "media/exercise-videos/dumbbell-walking-lunge.mp4"
+ },
+ "la_3_shf": {
+  "appName": "Bulgarian Split Squat",
+  "slug": "bulgarian-split-squat",
+  "confidence": "high",
+  "file": "media/exercise-videos/bulgarian-split-squat.mp4"
+ },
+ "la_4_std": {
+  "appName": "Seated Leg Curl",
+  "slug": "seated-leg-curl",
+  "confidence": "high",
+  "file": "media/exercise-videos/seated-leg-curl.mp4"
+ },
+ "la_4_shf": {
+  "appName": "Lying Machine Leg Curl",
+  "slug": "leg-curl",
+  "confidence": "high",
+  "file": "media/exercise-videos/leg-curl.mp4"
+ },
+ "la_4_a2": {
+  "appName": "Assisted Nordic Hamstring Curl",
+  "slug": "nordic-hamstring-curl",
+  "confidence": "medium",
+  "file": "media/exercise-videos/nordic-hamstring-curl.mp4"
+ },
+ "pb_1_std": {
+  "appName": "Flat Dumbbell Bench Press",
+  "slug": "dumbbell-bench-press",
+  "confidence": "high",
+  "file": "media/exercise-videos/dumbbell-bench-press.mp4"
+ },
+ "pb_1_bsy": {
+  "appName": "Flat Barbell Bench Press",
+  "slug": "barbell-bench-press",
+  "confidence": "high",
+  "file": "media/exercise-videos/barbell-bench-press.mp4"
+ },
+ "pb_3_std": {
+  "appName": "Weighted Chest-Leaning Dips",
+  "slug": "chest-dip",
+  "confidence": "medium",
+  "file": "media/exercise-videos/chest-dip.mp4"
+ },
+ "pb_3_shf": {
+  "appName": "High-to-Low Cable Chest Fly",
+  "slug": "cable-crossovers-bent-over",
+  "confidence": "medium",
+  "file": "media/exercise-videos/cable-crossovers-bent-over.mp4"
+ },
+ "pb_3_bsy": {
+  "appName": "Assisted Chest-Lean Dip",
+  "slug": "chest-dip",
+  "confidence": "medium",
+  "file": "media/exercise-videos/chest-dip.mp4"
+ },
+ "pb_2_std": {
+  "appName": "Low-to-High Cable Chest Fly",
+  "slug": "cable-crossovers-bent-over",
+  "confidence": "medium",
+  "file": "media/exercise-videos/cable-crossovers-bent-over.mp4"
+ },
+ "pb_2_bsy": {
+  "appName": "Incline Dumbbell Fly-Press (30\u00b0)",
+  "slug": "incline-dumbbell-bench-press",
+  "confidence": "medium",
+  "file": "media/exercise-videos/incline-dumbbell-bench-press.mp4"
+ },
+ "pb_3_a2": {
+  "appName": "Bench Low-to-High Cable Fly",
+  "slug": "cable-crossovers-bent-over",
+  "confidence": "medium",
+  "file": "media/exercise-videos/cable-crossovers-bent-over.mp4"
+ },
+ "pb_4_a1": {
+  "appName": "Dual-Cable Cuff Lateral Raise",
+  "slug": "two-arm-cable-lateral-raise",
+  "confidence": "medium",
+  "file": "media/exercise-videos/two-arm-cable-lateral-raise.mp4"
+ },
+ "pb_4_bsy": {
+  "appName": "Standing DB Lateral Raise",
+  "slug": "dumbbell-lateral-raise",
+  "confidence": "high",
+  "file": "media/exercise-videos/dumbbell-lateral-raise.mp4"
+ },
+ "plb_1_std": {
+  "appName": "Chest-Supported T-Bar Row",
+  "slug": "machine-t-bar-row",
+  "confidence": "high",
+  "file": "media/exercise-videos/machine-t-bar-row.mp4"
+ },
+ "plb_1_shf": {
+  "appName": "Chest-Supported Wide Row",
+  "slug": "chest-supported-dumbbell-row",
+  "confidence": "medium",
+  "file": "media/exercise-videos/chest-supported-dumbbell-row.mp4"
+ },
+ "plb_1_bsy": {
+  "appName": "Bench-Supported Single-Arm Row",
+  "slug": "tripod-dumbbell-row",
+  "confidence": "medium",
+  "file": "media/exercise-videos/tripod-dumbbell-row.mp4"
+ },
+ "plb_1_a2": {
+  "appName": "Wide-Grip Cable Row",
+  "slug": "seated-cable-row",
+  "confidence": "medium",
+  "file": "media/exercise-videos/seated-cable-row.mp4"
+ },
+ "plb_1_a3": {
+  "appName": "Barbell Pendlay / Bent-Over Row",
+  "slug": "pendlay-row",
+  "confidence": "high",
+  "file": "media/exercise-videos/pendlay-row.mp4"
+ },
+ "plb_2_std": {
+  "appName": "Close Neutral-Grip Pulldown",
+  "slug": "v-bar-pull-down",
+  "confidence": "medium",
+  "file": "media/exercise-videos/v-bar-pull-down.mp4"
+ },
+ "plb_2_shf": {
+  "appName": "Supinated Pulldown",
+  "slug": "reverse-grip-lat-pull-down",
+  "confidence": "high",
+  "file": "media/exercise-videos/reverse-grip-lat-pull-down.mp4"
+ },
+ "plb_2_a3": {
+  "appName": "Neutral-Grip Weighted Chins",
+  "slug": "chin-up",
+  "confidence": "medium",
+  "file": "media/exercise-videos/chin-up.mp4"
+ },
+ "plb_3_std": {
+  "appName": "Reverse Pec Deck Fly",
+  "slug": "machine-reverse-fly",
+  "confidence": "high",
+  "file": "media/exercise-videos/machine-reverse-fly.mp4"
+ },
+ "plb_3_a1": {
+  "appName": "High-Pulley Rope Face Pull",
+  "slug": "cable-face-pull",
+  "confidence": "high",
+  "file": "media/exercise-videos/cable-face-pull.mp4"
+ },
+ "plb_3_bsy": {
+  "appName": "Chest-Supported DB Rear Fly",
+  "slug": "dumbbell-reverse-fly-on-incline-bench",
+  "confidence": "high",
+  "file": "media/exercise-videos/dumbbell-reverse-fly-on-incline-bench.mp4"
+ },
+ "plb_3_shf": {
+  "appName": "Standing High-Cable Rear Fly",
+  "slug": "bent-over-low-pulley-rear-delt-fly",
+  "confidence": "medium",
+  "file": "media/exercise-videos/bent-over-low-pulley-rear-delt-fly.mp4"
+ },
+ "plb_4_std": {
+  "appName": "Slight-Lean Dumbbell Shrug",
+  "slug": "dumbbell-shrug",
+  "confidence": "medium",
+  "file": "media/exercise-videos/dumbbell-shrug.mp4"
+ },
+ "plb_4_shf": {
+  "appName": "Smith / Plate-Loaded Shrug",
+  "slug": "machine-shrug",
+  "confidence": "medium",
+  "file": "media/exercise-videos/machine-shrug.mp4"
+ },
+ "plb_4_bsy": {
+  "appName": "Wide-Grip Cable Bar Shrug",
+  "slug": "cable-shrug",
+  "confidence": "medium",
+  "file": "media/exercise-videos/cable-shrug.mp4"
+ },
+ "lb_1_std": {
+  "appName": "45\u00b0 Plate-Loaded Leg Press",
+  "slug": "leg-press",
+  "confidence": "medium",
+  "file": "media/exercise-videos/leg-press.mp4"
+ },
+ "lb_1_bsy": {
+  "appName": "Machine Hack Squat",
+  "slug": "machine-hack-squat",
+  "confidence": "high",
+  "file": "media/exercise-videos/machine-hack-squat.mp4"
+ },
+ "lb_1_a2": {
+  "appName": "Horizontal Leg Press",
+  "slug": "leg-press",
+  "confidence": "medium",
+  "file": "media/exercise-videos/leg-press.mp4"
+ },
+ "lb_1_a3": {
+  "appName": "Barbell Front / Safety-Bar Squat",
+  "slug": "front-squat",
+  "confidence": "medium",
+  "file": "media/exercise-videos/front-squat.mp4"
+ },
+ "lb_2_a0": {
+  "appName": "Barbell Hip Thrust",
+  "slug": "barbell-hip-thrust",
+  "confidence": "high",
+  "file": "media/exercise-videos/barbell-hip-thrust.mp4"
+ },
+ "lb_2_a1": {
+  "appName": "Hip Thrust Machine",
+  "slug": "barbell-hip-thrust",
+  "confidence": "medium",
+  "file": "media/exercise-videos/barbell-hip-thrust.mp4"
+ },
+ "lb_2_a3": {
+  "appName": "Glute-Biased Dumbbell RDL",
+  "slug": "dumbbell-romanian-deadlift",
+  "confidence": "medium",
+  "file": "media/exercise-videos/dumbbell-romanian-deadlift.mp4"
+ },
+ "lb_2_a4": {
+  "appName": "45\u00b0 Loaded Glute Hyperextension",
+  "slug": "hyperextension",
+  "confidence": "high",
+  "file": "media/exercise-videos/hyperextension.mp4"
+ },
+ "lb_3_std": {
+  "appName": "Seated Leg Extension",
+  "slug": "leg-extension",
+  "confidence": "high",
+  "file": "media/exercise-videos/leg-extension.mp4"
+ },
+ "lb_3_a1": {
+  "appName": "Reclined Seated Leg Extension",
+  "slug": "leg-extension",
+  "confidence": "medium",
+  "file": "media/exercise-videos/leg-extension.mp4"
+ },
+ "lb_3_shf": {
+  "appName": "Single-Leg Extension",
+  "slug": "leg-extension",
+  "confidence": "medium",
+  "file": "media/exercise-videos/leg-extension.mp4"
+ },
+ "lb_4_std": {
+  "appName": "Seated Hip Adduction",
+  "slug": "hip-adduction-machine",
+  "confidence": "high",
+  "file": "media/exercise-videos/hip-adduction-machine.mp4"
+ },
+ "lb_4_a1": {
+  "appName": "Paused Seated Hip Adduction",
+  "slug": "hip-adduction-machine",
+  "confidence": "medium",
+  "file": "media/exercise-videos/hip-adduction-machine.mp4"
+ },
+ "lb_4_shf": {
+  "appName": "Ankle-Cuff Cable Hip Adduction",
+  "slug": "cable-hip-adduction",
+  "confidence": "high",
+  "file": "media/exercise-videos/cable-hip-adduction.mp4"
+ },
+ "lb_4_bsy": {
+  "appName": "Sumo Goblet Squat",
+  "slug": "dumbbell-goblet-squat",
+  "confidence": "medium",
+  "file": "media/exercise-videos/dumbbell-goblet-squat.mp4"
+ }
+}
