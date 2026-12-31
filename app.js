@@ -29607,7 +29607,7 @@
 
       var coachTabHopTimer = null;
       var coachTabWasUnread = false;
-      var COACH_TAB_HOP_MS = 900;
+      var COACH_TAB_HOP_MS = 1000;
       // The half turn reads as a flip and stays legible at tab-bar size; set this to false for the
       // full 360, which is faster and closer to a spin.
       var COACH_TAB_HOP_HALF = true;
@@ -29630,10 +29630,10 @@
         if (!btn) return;
         if (coachReduceMotion()) return;
         if (coachSessionRunning()) return;
-        btn.classList.remove("is-hopping", "is-hopping-half");
+        btn.classList.remove("is-hopping", "is-hopping-half", "is-hopping-full");
         void btn.offsetWidth;
         btn.classList.add("is-hopping");
-        if (COACH_TAB_HOP_HALF) btn.classList.add("is-hopping-half");
+        if (!COACH_TAB_HOP_HALF) btn.classList.add("is-hopping-full");
         setTimeout(function () {
           var b = document.getElementById("nav-coach-btn");
           if (b) b.classList.remove("is-hopping");
