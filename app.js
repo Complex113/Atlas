@@ -28214,7 +28214,66 @@
           ", rest " + found.restSec + "s. Quote these figures; do not reuse a figure from a previous question.";
       }
 
-      function buildCoachSnapshot() {
+      // What he actually did in the last few saved sessions on this lift, in the coach's own
+      // snapshot, so it can notice a top set that has not moved instead of answering about the
+      // screen. Three sessions keeps the ask cheap.
+      function buildCoachRecentTrainingLines(targetEx) {
+        try {
+          var hist = (state && Array.isArray(state.history)) ? state.history : [];
+          if (!hist.length) return null;
+          var wantId = targetEx && targetEx.exerciseId ? String(targetEx.exerciseId) : "";
+          var wantName = targetEx && targetEx.exerciseName ? String(targetEx.exerciseName).toLowerCase() : "";
+          if (!wantId && !wantName) {
+            var wk = null;
+            try { wk = getActiveWorkout(); } catch (eWk) {}
+            var first = wk && Array.isArray(wk.exercises) && wk.exercises.length ? wk.exercises[0] : null;
+            if (first) {
+              wantId = String(first.variantId || first.id || "");
+              wantName = String(first.name || "").toLowerCase();
+            }
+          }
+          if (!wantId && !wantName) return null;
+          var rows = [];
+          for (var i = 0; i < hist.length && rows.length < 3; i++) {
+            var h = hist[i];
+            var dets = (h && Array.isArray(h.setDetails)) ? h.setDetails : [];
+            for (var j = 0; j < dets.length; j++) {
+              var d = dets[j];
+              if (!d || !(Number(d.setsDone) > 0)) continue;
+              var dn = String(d.name || "").toLowerCase();
+              var hit = wantId
+                ? (String(d.variantId || "") === wantId ||
+                   baseAddedVariantId(String(d.variantId || "")) === baseAddedVariantId(wantId) ||
+                   (wantName && dn === wantName))
+                : (wantName && dn === wantName);
+              if (!hit) continue;
+              rows.push({
+                date: String(h.date || h.finishedAt || "").slice(0, 10),
+                name: String(d.name || (targetEx && targetEx.exerciseName) || "this lift"),
+                bestKg: Number(d.bestKg) || 0,
+                setsDone: Math.max(0, parseInt(d.setsDone, 10) || 0)
+              });
+              break;
+            }
+          }
+          if (!rows.length) return null;
+          var unit = resolveGlobalUnitSystem();
+          var parts = rows.map(function (r) {
+            var best = r.bestKg > 0 ? formatKgAmountInUnit(r.bestKg, unit, true) : "";
+            return (r.date ? r.date + ": " : "") + (best ? "best " + best : "no load logged") + " over " + formatSetCountText(r.setsDone);
+          });
+          var lines = ["RECENT " + rows[0].name + " (last " + rows.length + " saved session" + (rows.length === 1 ? "" : "s") + "): " + parts.join("; ")];
+          if (rows.length >= 3) {
+            var unmoved = rows.every(function (r) { return r.bestKg > 0 && Math.abs(r.bestKg - rows[0].bestKg) < 0.01; });
+            if (unmoved) {
+              lines.push("  note: the top set has not moved across these " + rows.length + " sessions. A small step back and a rebuild is reasonable, and say so if he asks about this lift.");
+            }
+          }
+          return lines;
+        } catch (e) { return null; }
+      }
+
+      function buildCoachSnapshot(targetEx) {
         var actCycId = normalizeCycleId(state.activeCycle);
         var cycMeta = getCycleMeta(actCycId);
         var wk = getActiveWorkout();
@@ -28618,7 +28677,19 @@
           slotLines.push(chunk);
         }
 
+        var recentLines = buildCoachRecentTrainingLines(targetEx);
+        var recentBlock = (recentLines && recentLines.length) ? recentLines.join("\n") : "";
         var out = lines.concat(slotLines).join("\n") + (footerStr ? "\n" + footerStr : "");
+        if (recentBlock) {
+          // The recent-training lines are the point of this block, so they are reserved space
+          // rather than appended after a snapshot that already fills the budget.
+          var budget = 8800 - recentBlock.length - 1;
+          if (out.length > budget) {
+            var cut = out.lastIndexOf("\n", budget);
+            out = out.slice(0, cut > 0 ? cut : budget);
+          }
+          out = out + "\n" + recentBlock;
+        }
         return out.length > 8800 ? out.slice(0, 8800) : out;
       }
 
@@ -29694,17 +29765,67 @@
           renderCoachMessages();
           if (coachQueue.length) setTimeout(drainCoachQueue, 0);
         }
-        function pushCoachSendError(err) {
+        // A failed ask still has to say something useful. Everything here comes from the app's own
+        // records, so it can never invent a load, a rep count or a target.
+        function buildCoachOwnNumbersLine(targetEx) {
+          try {
+            var hist = (state && Array.isArray(state.history)) ? state.history : [];
+            var wantId = targetEx && targetEx.exerciseId ? String(targetEx.exerciseId) : "";
+            var wantName = targetEx && targetEx.exerciseName ? String(targetEx.exerciseName).toLowerCase() : "";
+            var hit = null;
+            for (var i = 0; i < hist.length && !hit; i++) {
+              var dets = (hist[i] && Array.isArray(hist[i].setDetails)) ? hist[i].setDetails : [];
+              for (var j = 0; j < dets.length; j++) {
+                var d = dets[j];
+                if (!d || !(Number(d.setsDone) > 0)) continue;
+                var dName = String(d.name || "").toLowerCase();
+                var match = wantId
+                  ? (String(d.variantId || "") === wantId || baseAddedVariantId(String(d.variantId || "")) === baseAddedVariantId(wantId))
+                  : (wantName && dName === wantName);
+                if (match) { hit = d; break; }
+              }
+            }
+            if (hit) {
+              var best = Number(hit.bestKg) || 0;
+              var hitUnit = resolveEffectiveUnitByExerciseNameOrId(hit.variantId, hit.name);
+              var bestTxt = best > 0 ? formatKgAmountInUnit(best, hitUnit, true) : "";
+              var setsTxt = formatSetCountText(Math.max(0, parseInt(hit.setsDone, 10) || 0));
+              var liftName = String(hit.name || "that lift");
+              return "I couldn't reach the coach just now. From your own log: " + liftName +
+                (bestTxt ? ", best set " + bestTxt : "") + " over " + setsTxt + " last time.";
+            }
+            var wk = null;
+            try { wk = getActiveWorkout(); } catch (eWk) {}
+            if (wk && wk.id) {
+              var st = getWorkoutStats(wk.id);
+              var done = st ? Math.max(0, parseInt(st.done, 10) || 0) : 0;
+              var total = st ? Math.max(0, parseInt(st.total, 10) || 0) : 0;
+              if (total > 0) {
+                return "I couldn't reach the coach just now. On " + String(wk.title || "this session") +
+                  " you have " + done + " of " + total + " sets ticked, and nothing logged for this lift before today.";
+              }
+            }
+          } catch (e) {}
+          return "";
+        }
+
+        function pushCoachSendError(err, targetEx, allowOwnNumbers) {
           var errText = String((err && err.message) || "").toLowerCase();
           // Three different 429s reach here and each needs its own sentence: the provider quota and
           // the per-client burst limit both clear in seconds, a daily cap clears tomorrow.
           var errContent = COACH_SEND_ERROR_LINE;
+          var isRate = false;
           if (errText.indexOf("daily_cap") >= 0) errContent = COACH_DAILY_LINE;
-          else if (errText.indexOf("quota") >= 0 || errText.indexOf("rate") >= 0 || errText.indexOf("429") >= 0) errContent = COACH_RATE_LINE;
+          else if (errText.indexOf("quota") >= 0 || errText.indexOf("rate") >= 0 || errText.indexOf("429") >= 0) { errContent = COACH_RATE_LINE; isRate = true; }
+          // An empty or dropped answer is the one case where a line from his own numbers beats a
+          // generic failure sentence, and it reads as the coach speaking rather than an error.
+          var ownNumbers = (allowOwnNumbers !== false && !isRate && errText.indexOf("daily_cap") < 0) ? buildCoachOwnNumbersLine(targetEx) : "";
+          if (ownNumbers) errContent = ownNumbers;
           var errTurn = {
             role: "assistant",
             content: errContent,
-            error: true
+            error: !ownNumbers,
+            fallback: !!ownNumbers
           };
           coachMessages.push(errTurn);
           try { console.warn("coach request failed", err); } catch (e) {}
@@ -29741,7 +29862,7 @@
           var payload = {
             installId: getOrCreateInstallId(),
             message: msg,
-            snapshot: buildCoachSnapshot() + buildCoachQuestionSubjectLine(msg),
+            snapshot: buildCoachSnapshot(targetEx) + buildCoachQuestionSubjectLine(msg),
             history: priorTurns,
             unit: resolveGlobalUnitSystem()
           };
@@ -29773,10 +29894,10 @@
               }
             });
           }).catch(function (err) {
-            assistantMsgRef = pushCoachSendError(err);
+            assistantMsgRef = pushCoachSendError(err, targetEx, true);
           }).then(settleCoachSend, settleCoachSend);
         } catch (syncErr) {
-          pushCoachSendError(syncErr);
+          pushCoachSendError(syncErr, null, false);
           settleCoachSend();
         }
       }
