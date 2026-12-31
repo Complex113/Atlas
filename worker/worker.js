@@ -5176,6 +5176,42 @@ async function runModelChain(env, systemText, contents, maxTokens) {
   return { ok: false, quota: quota, errors: errors };
 }
 
+// Backup for the coach: the same system prompt, the same snapshot and the same conversation, so a
+// reply from here reads the same as a reply from Gemini. Only called when every Gemini model came
+// back empty or failed, and it stays inside the Workers AI free allowance of 10,000 Neurons a day.
+const WORKERS_AI_BACKUP_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.1-8b-instruct-fp8-fast"];
+
+async function callWorkersAi(env, model, systemText, contents, maxTokens) {
+  if (!env || !env.AI || typeof env.AI.run !== "function") throw new Error("missing_ai_binding");
+  const messages = [{ role: "system", content: systemText }];
+  for (const turn of contents) {
+    const part = turn && turn.parts && turn.parts[0];
+    const text = part && part.text ? String(part.text) : "";
+    if (!text) continue;
+    messages.push({ role: turn.role === "model" ? "assistant" : "user", content: text });
+  }
+  const tokenCap = typeof maxTokens === "number" && maxTokens > 0 ? maxTokens : 900;
+  const out = await env.AI.run(model, { messages: messages, max_tokens: tokenCap });
+  const raw = typeof out === "string"
+    ? out
+    : (out && (out.response || out.text || (out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content)));
+  return String(raw || "").trim();
+}
+
+async function runBackupChain(env, systemText, contents, maxTokens) {
+  const errors = [];
+  for (const model of WORKERS_AI_BACKUP_MODELS) {
+    try {
+      const reply = await callWorkersAi(env, model, systemText, contents, maxTokens);
+      if (reply) return { ok: true, reply: reply, model: model };
+      errors.push(model + ": empty_response");
+    } catch (err) {
+      errors.push(model + ": " + String(err && err.message ? err.message : err).slice(0, 200));
+    }
+  }
+  return { ok: false, errors: errors };
+}
+
 const ESTIMATE_SYSTEM_PROMPT = `You estimate how long one gym session takes, in minutes. You are given a single workout: its exercises with sets and prescribed reps, the programmed rest after each set, the warm-up length, and the cardio finisher if one is set. Count a working set at a controlled tempo of about 3 seconds per rep. Add each lift's rest between its sets but not after its last set. Add the warm-up and the finisher. Allow a normal amount of setup between sets. Every workout has different contents, so estimate this one on its own contents and never reuse another day's number. Answer with JSON only and no other text: {"minutes": <integer 5-240>, "reason": "<one short sentence, at most 12 words>"}.`;
 
 function normalizeEstimateWorkout(raw) {
@@ -9075,10 +9111,46 @@ export default {
       }));
       return jsonResponse({ reply: res.reply, model: res.model }, 200, origin);
     }
+    // Every Gemini model came back empty or failed. Ask the backup with the identical prompt and
+    // snapshot, then log which model answered and why the primary did not, so the next empty has a
+    // cause on record instead of a guess. The app's own-numbers line stays behind this as the last
+    // resort when the backup fails too.
+    const primaryErrors = (res.errors || []).join(" | ");
+    const backupRes = await runBackupChain(env, systemText, contents, 900);
+    if (backupRes.ok) {
+      let backupReply = backupRes.reply;
+      let backupRetried = null;
+      const backupGuard = evaluateCoachReplyGuard(message, snapshot, backupReply);
+      if (backupGuard.needsRetry) {
+        backupRetried = backupGuard.reason;
+        if (["wrong_best_set", "progress_ignored_logged_sets", "ignored_logged_history"].includes(backupGuard.reason)) {
+          const groundedBackup = buildGroundedLogFallbackReply(message, snapshot);
+          if (groundedBackup) backupReply = groundedBackup;
+        }
+      }
+      console.log(JSON.stringify({
+        action: "chat",
+        installId: installId || "none",
+        count: cap.count,
+        model: backupRes.model,
+        backup: true,
+        primary_errors: primaryErrors,
+        retried: backupRetried
+      }));
+      return jsonResponse({ reply: backupReply, model: backupRes.model, backup: true }, 200, origin);
+    }
+    console.log(JSON.stringify({
+      action: "chat_failed",
+      installId: installId || "none",
+      count: cap.count,
+      primary_errors: primaryErrors,
+      backup_errors: (backupRes.errors || []).join(" | ")
+    }));
     return jsonResponse({
       error: res.quota ? "quota_exceeded" : "model_error",
-      detail: res.errors.join(" | "),
-      errors: res.errors
+      detail: primaryErrors,
+      errors: res.errors,
+      backup_errors: backupRes.errors
     }, res.quota ? 429 : 502, origin);
   },
 
