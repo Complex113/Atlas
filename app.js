@@ -5454,7 +5454,8 @@
           toolOrm: true,
           toolIntervals: true,
           toolPace: true,
-          toolHrZones: true
+          toolHrZones: true,
+          coachUnreadDot: false
         };
       }
 
@@ -26224,6 +26225,7 @@
           }).map(function (m) {
             var entry = { role: m.role, content: m.content };
             if (m.error) entry.error = true;
+            if (Number(m.at) > 0) entry.at = Number(m.at);
             var cleanM = sanitizeStoredMediaMeta(m.media);
             if (cleanM && mediaContainsLegacySvgAsset(cleanM)) {
               purgedSvg = true;
@@ -26249,6 +26251,7 @@
           var serializable = coachMessages.slice(-40).map(function (m) {
             var entry = { role: m.role, content: m.content };
             if (m.error) entry.error = true;
+            if (Number(m.at) > 0) entry.at = Number(m.at);
             if (m.media && m.mediaReady) {
               entry.media = sanitizeStoredMediaMeta(m.media);
               entry.mediaReady = true;
@@ -29189,6 +29192,7 @@
             '<p class="coach-feed-body">' + esc(active.text) + '</p>' +
             '<p class="coach-feed-next">' + esc(active.action) + '</p>' +
           '</div>';
+        syncCoachUnreadDot();
       }
 
       function dismissActiveCoachNote(suppressTypeForToday) {
@@ -29581,6 +29585,58 @@
         return commitDeliveredCoachNote(cand, composed.text, composed.action, "local", sessionKey, nowMs, todayKey);
       }
 
+      // The dot on the Atlas tab, and the time under a bubble the coach wrote itself. Both sit
+      // behind state.visibleFeatures.coachUnreadDot so nothing here changes a screen until it is on.
+      function coachUnreadDotEnabled() {
+        return !!(state && state.visibleFeatures && state.visibleFeatures.coachUnreadDot === true);
+      }
+
+      function coachUnreadCount() {
+        var n = 0;
+        try {
+          var cn = sanitizeCoachNotesState(state && state.coachNotes, true);
+          if (cn && cn.active && !cn.active.dismissed && cn.active.text) n++;
+        } catch (eCN) {}
+        var seenAt = Number(state && state.coachUnreadSeenAt) || 0;
+        for (var i = 0; i < coachMessages.length; i++) {
+          var m = coachMessages[i];
+          if (m && m.role === "assistant" && !m.error && (Number(m.at) || 0) > seenAt) n++;
+        }
+        return n;
+      }
+
+      function syncCoachUnreadDot() {
+        var btn = document.getElementById("nav-coach-btn");
+        var dot = document.getElementById("nav-coach-dot");
+        if (!btn || !dot) return;
+        var show = coachUnreadDotEnabled() && coachUnreadCount() > 0;
+        dot.hidden = !show;
+        btn.classList.toggle("has-unread", show);
+        btn.setAttribute("aria-label", show ? "Atlas, something new" : "Atlas");
+      }
+
+      function markCoachSeen() {
+        if (!coachUnreadDotEnabled()) return;
+        state.coachUnreadSeenAt = Date.now();
+        try { saveState(); } catch (e) {}
+        syncCoachUnreadDot();
+      }
+
+      function formatCoachBubbleTime(atMs) {
+        var t = Number(atMs) || 0;
+        if (!(t > 0)) return "";
+        var d = new Date(t);
+        var now = new Date();
+        var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+        var time = "";
+        try { time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch (e) { time = ""; }
+        if (!time) time = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+        if (sameDay) return time;
+        var day = "";
+        try { day = d.toLocaleDateString([], { month: "short", day: "numeric" }); } catch (e) { day = ""; }
+        return day ? day + ", " + time : time;
+      }
+
       function renderCoachMessages() {
         var list = coachNode("coach-messages");
         if (!list) return;
@@ -29605,13 +29661,15 @@
             }
             var bubbleCls = "coach-bubble coach-bubble-coach" + (m.error ? " is-error" : "");
             var mediaCardHTML = (!m.error && m.media && m.mediaReady) ? renderCoachMediaCardHTML(m.media) : "";
+            var timeHtml = (coachUnreadDotEnabled() && m.at) ? '<div class="coach-bubble-time">' + esc(formatCoachBubbleTime(m.at)) + '</div>' : "";
             if (mediaCardHTML) {
               return '<div class="coach-turn-group">' +
                 '<div class="' + bubbleCls + '">' + esc(m.content) + '</div>' +
+                timeHtml +
                 mediaCardHTML +
               '</div>';
             }
-            return '<div class="' + bubbleCls + '">' + esc(m.content) + '</div>';
+            return '<div class="' + bubbleCls + '">' + esc(m.content) + '</div>' + timeHtml;
           }).join("");
         }
         if (coachBusy) {
@@ -29628,6 +29686,7 @@
           sendBtn.removeAttribute("aria-disabled");
         }
         syncCoachMediaFrameLoop();
+        syncCoachUnreadDot();
       }
 
       function syncCoachViewport() {
@@ -29844,7 +29903,7 @@
         var priorTurns = coachMessages.slice(-8).map(function (t) {
           return { role: t.role, content: t.content };
         });
-        coachMessages.push({ role: "user", content: msg });
+        coachMessages.push({ role: "user", content: msg, at: Date.now() });
         coachBusy = true;
         saveCoachMessages();
         renderCoachMessages();
@@ -29918,7 +29977,8 @@
             role: "assistant",
             content: errContent,
             error: !ownNumbers,
-            fallback: !!ownNumbers
+            fallback: !!ownNumbers,
+            at: Date.now()
           };
           coachMessages.push(errTurn);
           try { console.warn("coach request failed", err); } catch (e) {}
@@ -29969,7 +30029,7 @@
               throw new Error((out.data && (out.data.error || out.data.detail)) || ("coach_error_" + (out.status || 0)));
             }
             var cleanReply = String(out.data.reply).replace(/\be1\s*[.,]?\s*RM\b/gi, "e1RM");
-            var turnObj = { role: "assistant", content: cleanReply };
+            var turnObj = { role: "assistant", content: cleanReply, at: Date.now() };
             assistantMsgRef = turnObj;
             coachMessages.push(turnObj);
             triggerHaptic("success");
@@ -30067,6 +30127,7 @@
           var act = el.getAttribute("data-action");
           if (act === "coach-open") {
             setCoachOpen(!coachOpen);
+            if (!coachOpen) markCoachSeen();
             return;
           }
           if (act === "coach-close") { setCoachOpen(false); return; }

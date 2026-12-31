@@ -2758,6 +2758,27 @@
       transition: color var(--mo-base) var(--mo-ease), transform var(--mo-base) var(--spring-bounce);
     }
     .nav-tab-btn:active { transform: scale(0.92); }
+    /* Atlas spoke: a quiet dot on the tab, never a badge with a number. */
+    .nav-dot {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      margin-left: 6px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-hex);
+      box-shadow: 0 0 0 2px rgba(11, 15, 20, 0.92), 0 0 6px rgba(var(--accent-rgb), 0.55);
+      pointer-events: none;
+    }
+    .nav-dot[hidden] { display: none; }
+    .coach-bubble-time {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: rgba(226, 232, 240, 0.42);
+      margin: -6px 0 10px 6px;
+    }
     .nav-tab-btn.is-active {
       color: #ffffff;
       font-weight: 800;
