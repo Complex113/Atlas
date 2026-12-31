@@ -129,18 +129,22 @@
     /* Match the native iOS launch mark on frame 1 so the handoff has no dark gap;
        the white filament sweeps over the lit arc while the wordmark and tagline arrive. */
     .welcome-arc-path {
-      opacity: 0.98;
+      stroke-dasharray: 246;
+      stroke-dashoffset: 246;
+      opacity: 0;
+      animation: welcomeArcDraw 1.18s var(--mo-ease-enter) 0.14s forwards;
     }
     .welcome-arc-filament {
       stroke-dasharray: 232;
       stroke-dashoffset: 232;
       opacity: 0;
-      animation: welcomeFilamentDraw 1.05s var(--mo-ease-enter) 0.22s forwards;
+      animation: welcomeFilamentDraw 1.05s var(--mo-ease-enter) 0.42s forwards;
     }
     .welcome-a-glyph {
-      opacity: 1;
+      opacity: 0;
       transform-origin: 90px 102px;
-      transform: none;
+      transform: translate3d(0, 14px, 0) scale(0.90);
+      animation: welcomeMonogramRise 0.94s var(--spring-fluid) 0.80s forwards;
     }
     .welcome-wordmark {
       font-size: 26px;
@@ -185,6 +189,15 @@
       0% { opacity: 0.38; transform: translate3d(0, -18px, 0) scale(0.86); }
       55% { opacity: 1; transform: translate3d(0, -18px, 0) scale(1.06); }
       100% { opacity: 0.82; transform: translate3d(0, -18px, 0) scale(1); }
+    }
+    @keyframes welcomeArcDraw {
+      0% { stroke-dashoffset: 246; opacity: 0; }
+      14% { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.98; }
+    }
+    @keyframes welcomeMonogramRise {
+      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.90); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     @keyframes welcomeFilamentDraw {
       0% { stroke-dashoffset: 232; opacity: 0; }
