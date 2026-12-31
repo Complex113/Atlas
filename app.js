@@ -29057,9 +29057,9 @@
             var failLim = Math.max(failCnt, Math.floor(Number(s.failLimit) || 3));
             return {
               text: pickCoachNoteVariant([
-                liftName + " is " + failCnt + " of " + failLim + " misses into its progression.",
-                "That is " + failCnt + " missed targets on " + liftName + " out of " + failLim + ".",
-                liftName + " has missed " + failCnt + " of " + failLim + " targets in a row."
+                liftName + " has missed " + plural(failCnt, "target") + " in a row, " + failCnt + " of " + failLim + ".",
+                "That is " + plural(failCnt, "missed target") + " on " + liftName + ", out of " + failLim + ".",
+                liftName + " is " + failCnt + " of " + failLim + " on missed targets."
               ], seedKey),
               action: pickCoachNoteVariant([
                 "Take the full rest before every working set today.",
