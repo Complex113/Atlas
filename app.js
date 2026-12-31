@@ -18692,7 +18692,7 @@
                 '</button>'
               );
             }
-            var mediaHTML = item.media ? renderCoachMediaCardHTML(item.media, { hideCaption: true }) : "";
+            var mediaHTML = item.media ? renderCoachMediaCardHTML(item.media, { hideCaption: true, forIdentify: true }) : "";
             return (
               '<button type="button" data-action="photo-id-pick" data-name="' + esc(item.name) + '" class="vibrancy-tile photo-id-card">' +
                 (mediaHTML ? ('<div class="photo-id-card-media">' + mediaHTML + '</div>') : '') +
@@ -27531,6 +27531,103 @@
         };
       }
 
+      // Hand-checked map from this app's variant ids to the CC0 clips in media/exercise-videos.
+      var EXERCISE_CLIPS = {
+          "pa_1_std": "incline-dumbbell-bench-press",
+          "pa_1_a2": "incline-bench-press",
+          "pa_2_std": "seated-dumbbell-press",
+          "pa_2_a2": "military-press",
+          "pa_2_a3": "seated-arnold-press",
+          "pa_3_bsy": "pec-dec",
+          "pa_3_a2": "dumbbell-bench-press",
+          "pa_3_a3": "cable-crossovers-bent-over",
+          "pa_4_std": "two-arm-cable-lateral-raise",
+          "pa_4_bsy": "dumbbell-lateral-raise",
+          "pla_1_std": "wide-grip-pull-up",
+          "pla_1_shf": "lat-pull-down",
+          "pla_1_bsy": "v-bar-pull-down",
+          "pla_2_std": "seated-cable-row",
+          "pla_2_shf": "machine-row",
+          "pla_2_bsy": "machine-t-bar-row",
+          "pla_2_a2": "chest-supported-dumbbell-row",
+          "pla_3_std": "straight-arm-lat-pull-down",
+          "pla_3_bsy": "straight-arm-lat-pull-down",
+          "pla_4_std": "cable-face-pull",
+          "pla_4_shf": "machine-reverse-fly",
+          "pla_4_bsy": "dumbbell-reverse-fly-on-incline-bench",
+          "pla_4_a2": "cable-face-pull",
+          "pla_4_a3": "bent-over-low-pulley-rear-delt-fly",
+          "la_1_std": "barbell-back-squat",
+          "la_1_shf": "machine-hack-squat",
+          "la_1_a2": "leg-press",
+          "la_2_std": "stiff-leg-deadlift",
+          "la_2_shf": "dumbbell-romanian-deadlift",
+          "la_2_a2": "hyperextension",
+          "la_3_std": "dumbbell-walking-lunge",
+          "la_3_shf": "bulgarian-split-squat",
+          "la_4_std": "seated-leg-curl",
+          "la_4_shf": "leg-curl",
+          "la_4_a2": "nordic-hamstring-curl",
+          "pb_1_std": "dumbbell-bench-press",
+          "pb_1_bsy": "barbell-bench-press",
+          "pb_3_std": "chest-dip",
+          "pb_3_shf": "cable-crossovers-bent-over",
+          "pb_3_bsy": "chest-dip",
+          "pb_2_std": "cable-crossovers-bent-over",
+          "pb_2_bsy": "incline-dumbbell-bench-press",
+          "pb_3_a2": "cable-crossovers-bent-over",
+          "pb_4_a1": "two-arm-cable-lateral-raise",
+          "pb_4_bsy": "dumbbell-lateral-raise",
+          "plb_1_std": "machine-t-bar-row",
+          "plb_1_shf": "chest-supported-dumbbell-row",
+          "plb_1_bsy": "tripod-dumbbell-row",
+          "plb_1_a2": "seated-cable-row",
+          "plb_1_a3": "pendlay-row",
+          "plb_2_std": "v-bar-pull-down",
+          "plb_2_shf": "reverse-grip-lat-pull-down",
+          "plb_2_a3": "chin-up",
+          "plb_3_std": "machine-reverse-fly",
+          "plb_3_a1": "cable-face-pull",
+          "plb_3_bsy": "dumbbell-reverse-fly-on-incline-bench",
+          "plb_3_shf": "bent-over-low-pulley-rear-delt-fly",
+          "plb_4_std": "dumbbell-shrug",
+          "plb_4_shf": "machine-shrug",
+          "plb_4_bsy": "cable-shrug",
+          "lb_1_std": "leg-press",
+          "lb_1_bsy": "machine-hack-squat",
+          "lb_1_a2": "leg-press",
+          "lb_1_a3": "front-squat",
+          "lb_2_a0": "barbell-hip-thrust",
+          "lb_2_a1": "barbell-hip-thrust",
+          "lb_2_a3": "dumbbell-romanian-deadlift",
+          "lb_2_a4": "hyperextension",
+          "lb_3_std": "leg-extension",
+          "lb_3_a1": "leg-extension",
+          "lb_3_shf": "leg-extension",
+          "lb_4_std": "hip-adduction-machine",
+          "lb_4_a1": "hip-adduction-machine",
+          "lb_4_shf": "cable-hip-adduction",
+          "lb_4_bsy": "dumbbell-goblet-squat"
+      };
+      // The clips live on the site, not in the phone bundle: relative when the page is served from
+      // Pages (preview or production), absolute when the app runs from its own local files.
+      var EXERCISE_CLIP_BASE = (function () {
+        try {
+          var h = String((window.location && window.location.hostname) || "");
+          if (h && h.indexOf("atlasfit.pages.dev") >= 0) return "media/exercise-videos/";
+        } catch (e) {}
+        return "https://atlasfit.pages.dev/media/exercise-videos/";
+      })();
+
+      function coachClipSlugFor(exerciseId, exerciseName) {
+        try {
+          var id = baseAddedVariantId(String(exerciseId || ""));
+          if (id && EXERCISE_CLIPS[id]) return EXERCISE_CLIPS[id];
+          if (id && EXERCISE_CLIPS[String(exerciseId || "")]) return EXERCISE_CLIPS[String(exerciseId || "")];
+        } catch (e) {}
+        return "";
+      }
+
       function buildVisualInstructionMedia(exCtx) {
         if (!exCtx || (!exCtx.exerciseId && !exCtx.exerciseName)) return null;
         var rawLookupId = baseAddedVariantId(exCtx.exerciseId || "");
@@ -27576,6 +27673,22 @@
           }
         }
         var copy = buildInstructionCopyForMovement(displayName, equipForCopy, cls.pattern, seedCue);
+        var clipSlug = coachClipSlugFor(exCtx.exerciseId || (meta && meta.id) || "", displayName);
+        if (clipSlug) {
+          return {
+            type: "clip",
+            url: EXERCISE_CLIP_BASE + clipSlug + ".mp4",
+            exerciseId: String(exCtx.exerciseId || (meta && meta.id) || ""),
+            exerciseName: displayName,
+            title: displayName,
+            muscle: muscleLabel,
+            equipment: cardEquip,
+            pattern: cls.pattern,
+            setup: copy.setup,
+            cues: copy.cues,
+            source: "Workout Free Videos (CC0 1.0)"
+          };
+        }
         return {
           type: "instruction",
           exerciseId: String(exCtx.exerciseId || (meta && meta.id) || ""),
@@ -27717,9 +27830,39 @@
       function renderCoachMediaCardHTML(media, opts) {
         if (!media) return "";
         var hideCaption = !!(opts && opts.hideCaption);
+        if (media.type === "clip") {
+          var clipCues = (Array.isArray(media.cues) ? media.cues : []).slice(0, 3).map(function (c) {
+            return "<li>" + esc(c) + "</li>";
+          }).join("");
+          return (
+            '<div class="coach-inst-card coach-clip-card" data-pattern="' + esc(media.pattern || '') + '">' +
+              '<div class="coach-inst-notice">' +
+                '<span>Demo</span>' +
+                '<span class="coach-inst-notice-sub">' + esc(media.source || "Free clip") + '</span>' +
+              '</div>' +
+              '<div class="coach-clip-stage">' +
+                '<video class="coach-clip-video" src="' + esc(media.url) + '" autoplay muted loop playsinline preload="metadata" aria-label="' + esc(media.title || "Exercise demonstration") + '"></video>' +
+              '</div>' +
+              '<div class="coach-inst-body">' +
+                '<div class="coach-inst-title">' + esc(media.title) + '</div>' +
+                ((media.muscle || media.equipment)
+                  ? ('<div class="coach-inst-pills">' +
+                      (media.muscle ? ('<span class="coach-inst-pill is-muscle">' + esc(media.muscle) + '</span>') : '') +
+                      (media.equipment ? ('<span class="coach-inst-pill">' + esc(media.equipment) + '</span>') : '') +
+                    '</div>')
+                  : '') +
+                (media.setup ? ('<div class="coach-inst-sec"><span class="coach-inst-lbl">Setup:</span>' + esc(media.setup) + '</div>') : '') +
+                (clipCues ? ('<ul class="coach-inst-cues">' + clipCues + '</ul>') : '') +
+              '</div>' +
+            '</div>'
+          );
+        }
         if (media.type === "instruction") {
-          var hasPattern = !!(media.pattern && String(media.pattern).trim());
-          var cueItems = (Array.isArray(media.cues) ? media.cues : []).slice(0, hasPattern ? 3 : 1).map(function (c) {
+          // The pattern line drawing is for the camera flow only; the teaching card leads with the
+          // clip when there is one, then a still, then the words.
+          var showPattern = !!(opts && opts.forIdentify);
+          var hasPattern = !!(showPattern && media.pattern && String(media.pattern).trim());
+          var cueItems = (Array.isArray(media.cues) ? media.cues : []).slice(0, 3).map(function (c) {
             return "<li>" + esc(c) + "</li>";
           }).join("");
           return (
@@ -27733,7 +27876,7 @@
                     renderMovementPatternSVG(media.pattern) +
                     '<span class="coach-inst-pattern-tag">' + esc(media.pattern) + '</span>' +
                   '</div>')
-                : '<div class="coach-inst-no-pattern">No pattern guide for this movement</div>') +
+                : (showPattern ? '<div class="coach-inst-no-pattern">No pattern guide for this movement</div>' : '')) +
               '<div class="coach-inst-body">' +
                 '<div class="coach-inst-title">' + esc(media.title) + '</div>' +
                 ((media.muscle || media.equipment)
@@ -28241,7 +28384,14 @@
           } catch (eCard) { card = null; }
           if (!card || !card.title) return "";
           var out = [];
-          out.push("Form card the app shows for " + sanitizeSnapshotField(card.title, 44) + " (quote this, do not add steps it does not contain):");
+          if (card.type === "clip" && card.url) {
+            out.push("Form card the app shows for " + sanitizeSnapshotField(card.title, 44) + ": it plays a real demonstration clip, and the app attaches it to your answer itself.");
+            out.push("  clip: " + sanitizeSnapshotField(card.url, 120));
+            out.push("  If he asks to see the movement, point him at that clip and keep the words short. Do not describe the clip's camera or the athlete. If he asks for a video of a lift with no clip, say the app has no clip for it and tell him what the card does have.");
+          } else {
+            out.push("Form card the app shows for " + sanitizeSnapshotField(card.title, 44) + " (quote this, do not add steps it does not contain):");
+            out.push("  clip: none for this lift. Never claim a video exists. If he asks to see the movement, say there is no clip and describe what the card has: the setup line and the cues below, plus a still image when one exists.");
+          }
           if (card.pattern) out.push("  pattern: " + sanitizeSnapshotField(card.pattern, 40));
           if (card.muscle) out.push("  muscle: " + sanitizeSnapshotField(card.muscle, 44));
           if (card.equipment) out.push("  equipment: " + sanitizeSnapshotField(card.equipment, 30));
