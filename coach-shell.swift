@@ -277,6 +277,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        CoachBridgeViewController.splashArmed = false
         view.backgroundColor = CoachBridgeViewController.splashBackgroundColor
         UNUserNotificationCenter.current().delegate = self
         NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive),
@@ -431,6 +432,9 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
         if message.name == CoachBridgeViewController.splashReadyHandlerName {
+            // A new page load: arm again for this load, not just the first one in the process.
+            CoachBridgeViewController.splashArmed = false
+            splashArmAttempts = 0
             armSplashTimelineOnce()
             return
         }
