@@ -892,6 +892,10 @@ struct RestAttributes: ActivityAttributes {
         var iconId: String
         var accentHex: String
         var startedAt: Date?
+        // 1.15.9: when the workout itself started. The App target and the widget extension each
+        // carry a copy of this shape and they must stay identical, or the activity fails to
+        // decode in the extension. Optional so an older activity still decodes.
+        var workoutStartedAt: Date?
     }
     var id: String
 }
