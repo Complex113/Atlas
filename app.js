@@ -269,6 +269,9 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.15.11", date: "December 31, 2026", fixes: [
+          "The welcome screen now starts when the app is actually on your screen, so the mark draws itself where you can see it instead of finishing behind the launch screen."
+        ] },
         { version: "1.15.10", date: "December 31, 2026", fixes: [
           "Atlas now opens straight away. The welcome screen is drawn on its own before the rest of the app loads behind it, so a cold start no longer sits on a dark screen while everything gets ready."
         ] },

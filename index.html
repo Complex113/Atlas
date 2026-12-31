@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.15.10" />
+  <meta id="meta-app-version" name="app-version" content="1.15.11" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -82,6 +82,17 @@
       animation: none !important;
       opacity: 0 !important;
       transition: opacity var(--mo-quick) var(--mo-ease) !important;
+    }
+    /* The iOS wrapper tells us when the web view is actually on screen. Until then the mark
+       waits in its first-frame state, so the animation is never spent behind the launch screen. */
+    html.splash-hold .welcome-aura,
+    html.splash-hold .welcome-arc-path,
+    html.splash-hold .welcome-arc-filament,
+    html.splash-hold .welcome-a-glyph,
+    html.splash-hold .welcome-wordmark,
+    html.splash-hold .welcome-horizon,
+    html.splash-hold .welcome-tagline {
+      animation-play-state: paused !important;
     }
     #welcome-splash.is-gone {
       display: none !important;
@@ -323,6 +334,27 @@
       var welcomeGoneAtMs = 0;
       var onWelcomeSplashFinished = null;
       var welcomeFirstPaintAt = 0;
+      // Inside the iOS wrapper the timeline waits for the web view to be on screen; on the web
+      // there is no wrapper and nothing changes.
+      var splashHoldActive = !!window.__atlasNativeShell;
+      var splashArmed = !splashHoldActive;
+      var welcomeDissolvePending = false;
+      var splashTiming = { firstPaint: 0, armedAt: 0, source: splashHoldActive ? "pending" : "web" };
+      window.__atlasSplashTiming = splashTiming;
+      if (splashHoldActive) document.documentElement.classList.add("splash-hold");
+      function armWelcomeTimeline(source) {
+        if (splashArmed) return;
+        splashArmed = true;
+        splashTiming.armedAt = Math.round(nowPerfMs());
+        splashTiming.source = source || "handshake";
+        document.documentElement.classList.remove("splash-hold");
+        if (!welcomeFirstPaintAt) welcomeFirstPaintAt = nowPerfMs();
+        try { localStorage.setItem("atlas_splash_timing_v1", JSON.stringify(splashTiming)); } catch (e) {}
+        if (welcomeDissolvePending) {
+          welcomeDissolvePending = false;
+          startWelcomeSplashDissolve();
+        }
+      }
       var welcomeDissolveStarted = false;
       var appLoadStarted = false;
       var appMounted = false;
@@ -401,6 +433,7 @@
         if (welcomeDissolveStarted) return;
         var sp = document.getElementById("welcome-splash");
         if (!sp || !sp.parentNode) return;
+        if (!splashArmed) { welcomeDissolvePending = true; return; }
         welcomeDissolveStarted = true;
         var now = nowPerfMs();
         var earliest = (welcomeFirstPaintAt || now) + 3360;
@@ -515,7 +548,8 @@
         isSwallowing: function () { return welcomeSwallowingGesture; },
         isUp: isWelcomeSplashCurrentlyUp,
         setOnFinished: function (fn) { onWelcomeSplashFinished = fn; },
-        startDissolve: startWelcomeSplashDissolve
+        startDissolve: startWelcomeSplashDissolve,
+        arm: armWelcomeTimeline
       };
       window.__atlasStartWelcomeSplashDissolve = startWelcomeSplashDissolve;
       window.__atlasArmWelcomeClear = function (ms) {
@@ -597,10 +631,18 @@
 
       if (window.requestAnimationFrame) {
         requestAnimationFrame(function () {
-          if (!welcomeFirstPaintAt) welcomeFirstPaintAt = nowPerfMs();
+          splashTiming.firstPaint = Math.round(nowPerfMs());
+          try { localStorage.setItem("atlas_splash_timing_v1", JSON.stringify(splashTiming)); } catch (e) {}
+          if (!splashHoldActive) {
+            if (!welcomeFirstPaintAt) welcomeFirstPaintAt = nowPerfMs();
+          }
           requestAnimationFrame(function () {
-            welcomeFirstPaintAt = welcomeFirstPaintAt || nowPerfMs();
+            if (!splashHoldActive) welcomeFirstPaintAt = welcomeFirstPaintAt || nowPerfMs();
           });
+          if (splashHoldActive) {
+            // never let a missing handshake hold the splash hostage
+            setTimeout(function () { armWelcomeTimeline("fallback"); }, 1500);
+          }
           setTimeout(mountAppAssets, 0);
         });
       } else {

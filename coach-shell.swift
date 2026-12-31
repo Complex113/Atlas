@@ -286,6 +286,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // The launch screen is gone by the time this runs, so this is the first moment the web
+        // view is really on screen. The page holds the welcome mark until the call lands.
+        becomeFirstResponder()
+        armSplashTimelineOnce()
         if let launchURL = ApplicationDelegateProxy.shared.lastURL {
             handleInboundOAuthURL(launchURL)
         }
@@ -293,6 +297,53 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         #if DEBUG
         runDebugSelfTestIfRequested()
         #endif
+    }
+
+    // MARK: - Splash handshake and timing
+
+    private static var splashArmed = false
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    /// Starts the page's welcome timeline from the moment the web view is actually visible.
+    /// The page holds the mark in its first-frame state until this arrives, and arms itself on a
+    /// 1.5s fallback if it never does, so a missing handshake can never freeze the splash.
+    private func armSplashTimelineOnce() {
+        if CoachBridgeViewController.splashArmed { return }
+        CoachBridgeViewController.splashArmed = true
+        let js = "if(window.__atlasSplash&&window.__atlasSplash.arm){window.__atlasSplash.arm('native');}true"
+        webView?.evaluateJavaScript(js) { [weak self] _, _ in
+            self?.captureSplashTiming()
+        }
+    }
+
+    private func captureSplashTiming() {
+        let js = "(function(){try{return JSON.stringify(window.__atlasSplashTiming||{});}catch(e){return '{}';}})()"
+        webView?.evaluateJavaScript(js) { [weak self] result, _ in
+            guard let self = self, let json = result as? String else { return }
+            let record: [String: Any] = [
+                "raw": json,
+                "at": ISO8601DateFormatter().string(from: Date())
+            ]
+            UserDefaults.standard.set(record, forKey: "atlas.splash.timing")
+            NSLog("Atlas splash timing: %@", json)
+        }
+    }
+
+    /// Shake the phone on the Train screen to read the last cold-start numbers without a debugger.
+    override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+        guard motion == .motionShake else {
+            super.motionEnded(motion, with: event)
+            return
+        }
+        let stored = UserDefaults.standard.dictionary(forKey: "atlas.splash.timing") ?? [:]
+        let raw = (stored["raw"] as? String) ?? "no splash timing recorded yet"
+        let when = (stored["at"] as? String) ?? ""
+        let alert = UIAlertController(title: "Atlas splash timing",
+                                      message: when.isEmpty ? raw : "\(raw)\n\(when)",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Done", style: .default))
+        present(alert, animated: true)
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter,
