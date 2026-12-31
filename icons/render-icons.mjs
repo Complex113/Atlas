@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Renders Atlas Home Screen app icons (1024x1024 RGB PNG, no alpha) and WidgetKit marks
-// (512x512 RGB PNG, no alpha) directly from ATLAS_ICON_SPECS and renderAtlasIconSVG in index.html.
+// (512x512 RGB PNG, no alpha) directly from ATLAS_ICON_SPECS and renderAtlasIconSVG, which live
+// in app.js since the 1.15.10 shell split (they were inline in index.html before it).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -11,26 +12,38 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, "..");
-const htmlPath = fs.existsSync(path.join(repoRoot, "index.html"))
-  ? path.join(repoRoot, "index.html")
-  : path.resolve(process.cwd(), "repo/index.html");
+// The specs live in app.js now; index.html keeps them only on a pre-split tree. Read whichever
+// file actually carries them, and fail the same way if neither does.
+const markerRegex = /\/\* ATLAS-ICON-SPEC:START \*\/([\s\S]*?)\/\* ATLAS-ICON-SPEC:END \*\//g;
+const sources = [
+  path.join(repoRoot, "app.js"),
+  path.join(repoRoot, "index.html"),
+  path.resolve(process.cwd(), "repo/app.js"),
+  path.resolve(process.cwd(), "repo/index.html")
+].filter((f) => fs.existsSync(f));
 
-if (!fs.existsSync(htmlPath)) {
-  throw new Error(`Cannot locate index.html at ${htmlPath}`);
+if (!sources.length) {
+  throw new Error(`Cannot locate app.js or index.html under ${repoRoot}`);
 }
 
-const html = fs.readFileSync(htmlPath, "utf8");
-const markerRegex = /\/\* ATLAS-ICON-SPEC:START \*\/([\s\S]*?)\/\* ATLAS-ICON-SPEC:END \*\//g;
-const blocks = [];
-let match;
-while ((match = markerRegex.exec(html)) !== null) {
-  const snippet = match[1].trim();
-  if (snippet) blocks.push(snippet);
+let blocks = [];
+let sourcePath = "";
+for (const file of sources) {
+  const text = fs.readFileSync(file, "utf8");
+  const found = [];
+  let match;
+  markerRegex.lastIndex = 0;
+  while ((match = markerRegex.exec(text)) !== null) {
+    const snippet = match[1].trim();
+    if (snippet) found.push(snippet);
+  }
+  if (found.length >= 2) { blocks = found; sourcePath = file; break; }
+  if (!blocks.length) { blocks = found; sourcePath = file; }
 }
 
 if (blocks.length < 2) {
   throw new Error(
-    `Expected 2 ATLAS-ICON-SPEC marker blocks in ${htmlPath} (ATLAS_ICON_SPECS and renderAtlasIconSVG), found ${blocks.length}.`
+    `Expected 2 ATLAS-ICON-SPEC marker blocks in app.js or index.html (ATLAS_ICON_SPECS and renderAtlasIconSVG), found ${blocks.length} in ${sourcePath}.`
   );
 }
 
