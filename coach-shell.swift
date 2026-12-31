@@ -170,6 +170,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
     static let coachHost = "api.atlasco.workers.dev"
     static let allowedOrigin = "https://atlasfit.pages.dev"
     static let oauthCallbackScheme = "atlasfit"
+    static let splashBackgroundColor = UIColor(red: 5.0 / 255.0, green: 9.0 / 255.0, blue: 18.0 / 255.0, alpha: 1.0)
     static let handlerName = "pplCoachProxy"
     static let restHandlerName = "atlasRest"
     static let cardioHandlerName = "atlasCardio"
@@ -275,6 +276,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.backgroundColor = CoachBridgeViewController.splashBackgroundColor
         UNUserNotificationCenter.current().delegate = self
         NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -343,7 +345,11 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
                                                   injectionTime: .atDocumentStart,
                                                   forMainFrameOnly: true))
         }
-        return super.webView(with: frame, configuration: configuration)
+        let wv = super.webView(with: frame, configuration: configuration)
+        wv.backgroundColor = CoachBridgeViewController.splashBackgroundColor
+        wv.scrollView.backgroundColor = CoachBridgeViewController.splashBackgroundColor
+        wv.isOpaque = true
+        return wv
     }
 
     func userContentController(_ userContentController: WKUserContentController,

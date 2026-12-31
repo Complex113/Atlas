@@ -366,7 +366,7 @@ test('[61] the newest What\'s New entry renders its release sentences verbatim',
   }
 
   // Every rendered sentence is the one the page carries, verbatim.
-  const source = await page.evaluate(() => fetch('index.html').then((r) => r.text()));
+  const source = await page.evaluate(() => fetch('app.js').then((r) => r.text()));
   const flatSource = source.replace(/\s+/g, ' ');
   for (const it of items) expect(flatSource).toContain(it);
 });

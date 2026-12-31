@@ -2,7 +2,7 @@
   "appId": "com.ahmedkassab.pplrecomp",
   "appName": "Atlas",
   "webDir": "www",
-  "backgroundColor": "#060b14",
+  "backgroundColor": "#050912",
   "ios": {
     "contentInset": "never",
     "scrollEnabled": true,

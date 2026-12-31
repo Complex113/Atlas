@@ -7,6 +7,10 @@ on:
     # A change under android/ (or to android.yml) never starts a macOS job.
     paths:
       - 'index.html'
+      - 'app.css'
+      - 'app-body.html'
+      - 'app.js'
+      - 'launch/**'
       - 'privacy.html'
       - 'coach-shell.swift'
       - 'capacitor.config.json'
@@ -75,6 +79,9 @@ jobs:
           fi
           mkdir -p www
           cp index.html www/index.html
+          cp app.css www/app.css
+          cp app-body.html www/app-body.html
+          cp app.js www/app.js
           cp privacy.html www/privacy.html
           cat capacitor.config.json
 
@@ -135,8 +142,39 @@ jobs:
           }
           JSON
           done
+          # Native iOS launch screen matching the first-paint splash background (#050912) and mark
+          cp launch/LaunchScreen.storyboard ios/App/App/Base.lproj/LaunchScreen.storyboard
+          MARK_DIR="$XCASSETS/AtlasLaunchMark.imageset"
+          mkdir -p "$MARK_DIR"
+          rm -f "$MARK_DIR"/*.png
+          cp launch/AtlasLaunchMark.png "$MARK_DIR/AtlasLaunchMark.png"
+          cp launch/AtlasLaunchMark@2x.png "$MARK_DIR/AtlasLaunchMark@2x.png"
+          cp launch/AtlasLaunchMark@3x.png "$MARK_DIR/AtlasLaunchMark@3x.png"
+          cat > "$MARK_DIR/Contents.json" <<'JSON'
+          {
+            "images": [
+              { "filename": "AtlasLaunchMark.png", "idiom": "universal", "scale": "1x" },
+              { "filename": "AtlasLaunchMark@2x.png", "idiom": "universal", "scale": "2x" },
+              { "filename": "AtlasLaunchMark@3x.png", "idiom": "universal", "scale": "3x" }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          JSON
+          GLOW_DIR="$XCASSETS/AtlasLaunchGlow.imageset"
+          mkdir -p "$GLOW_DIR"
+          rm -f "$GLOW_DIR"/*.png
+          cp launch/AtlasLaunchGlow.png "$GLOW_DIR/AtlasLaunchGlow.png"
+          cat > "$GLOW_DIR/Contents.json" <<'JSON'
+          {
+            "images": [
+              { "filename": "AtlasLaunchGlow.png", "idiom": "universal", "scale": "1x" }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          JSON
           ls -la "$XCASSETS"
           PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :UILaunchStoryboardName LaunchScreen" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :UILaunchStoryboardName string LaunchScreen" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Atlas" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleName Atlas" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleName string Atlas" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $APP_VERSION" "$PLIST"
@@ -251,8 +289,11 @@ jobs:
           ls -l /tmp/ipa-check/Payload/App.app/App
           file /tmp/ipa-check/Payload/App.app/App
           echo "--- bundled web assets ---"
-          find /tmp/ipa-check/Payload/App.app -name 'index.html' -exec ls -l {} \;
+          find /tmp/ipa-check/Payload/App.app \( -name 'index.html' -o -name 'app.css' -o -name 'app-body.html' -o -name 'app.js' \) -exec ls -l {} \;
           find /tmp/ipa-check/Payload/App.app -name 'index.html' -exec shasum -a 256 {} \;
+          echo "--- launch screen ---"
+          find /tmp/ipa-check/Payload/App.app -maxdepth 3 -name 'LaunchScreen.storyboardc' -exec ls -ld {} \;
+          /usr/libexec/PlistBuddy -c "Print :UILaunchStoryboardName" /tmp/ipa-check/Payload/App.app/Info.plist
           echo "--- live activities + extension + themed widget marks ---"
           /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" /tmp/ipa-check/Payload/App.app/Info.plist
           ls -l /tmp/ipa-check/Payload/App.app/PlugIns/

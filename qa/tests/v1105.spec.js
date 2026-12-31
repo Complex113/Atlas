@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { boot, cover, settingsPage, toolsPage, tab, typeInto, APP_STATE_KEY } from './helpers/atlas.js';
 
-const HTML = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const HTML = fs.readFileSync(new URL('../../app.js', import.meta.url), 'utf8');
 
 /** Read the quoted strings of the array that starts at `start` (an opening bracket). */
 function readStringArray(src, start) {

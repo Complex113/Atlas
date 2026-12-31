@@ -1,0 +1,267 @@
+  <!-- Ambient GPU Optical Refraction Stage -->
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+  </div>
+
+  <!-- Top & Bottom Edge Scrims -->
+  <div class="top-scrim" aria-hidden="true"></div>
+  <div class="bottom-scrim" aria-hidden="true"></div>
+
+  <!-- Silent-Mode Visual Edge Strobe -->
+  <div id="edge-strobe" aria-hidden="true"></div>
+
+  <!-- Dynamic Island Top Toast -->
+  <div id="island-toast" role="status" aria-live="polite" aria-hidden="true" inert>
+    <div class="toast-pill popover-glass">
+      <div class="toast-body" style="display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto;text-align:left;">
+        <span class="glass-btn-accent" style="width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4L12 3z"/></svg>
+        </span>
+        <span id="island-toast-text" class="truncate" style="font-size:12px;font-weight:700;color:#f8fafc;">Ready</span>
+      </div>
+      <button id="island-toast-action" type="button" data-action="toast-undo" class="toast-action-btn glass-btn-accent hidden">Undo</button>
+      <span class="toast-spacer" style="flex:1 1 auto;min-width:4px;" aria-hidden="true"></span>
+      <button id="island-toast-close" type="button" class="glass-close-btn toast-close-btn" data-action="close-overlay" data-close-kind="toast" aria-label="Dismiss notification" style="width:44px;height:44px;min-width:44px;min-height:44px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating Circular Glass Scroll-To-Top Button -->
+  <button id="scroll-top-btn" type="button" data-action="scroll-top" class="popover-glass" aria-label="Scroll to top" aria-hidden="true" inert>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+  </button>
+
+  <!-- VISIBLE STATIC-FIRST APP SHELL -->
+  <main id="app-shell">
+    <div id="js-boot-banner" class="quicklook-banner">
+      <strong>Preview Mode Detected:</strong> iOS Files Quick Look blocks interactive scripts. Open your hosted <strong>https://</strong> link in <strong>Safari → Add to Home Screen</strong> or the <strong>Atlas App</strong> for live logging, timers &amp; saved history.
+    </div>
+
+    <!-- Persistent Liquid Glass Brand Card -->
+    <header class="header-stack">
+      <div class="brand-card glass-panel">
+        <div class="brand-top">
+          <div class="brand-left">
+            <div id="hdr-brand-icon" class="brand-icon-squircle" aria-hidden="true"></div>
+            <div style="min-width:0;">
+              <div class="brand-title-row">
+                <h1 class="brand-title">Atlas</h1>
+                <span id="pwa-badge" class="pwa-pill">PWA</span>
+              </div>
+            </div>
+          </div>
+          <div class="brand-stats tabular">
+            <div class="brand-sets"><span id="hdr-sets">0 / 22 Sets</span> • <span id="hdr-vol" class="vol">0 kg</span></div>
+            <div id="hdr-clock-spacer" class="brand-live-timer tabular" aria-hidden="true">00:00</div>
+            <div id="hdr-stat-extra" class="brand-eta"></div>
+          </div>
+          <p id="hdr-brand-sub" class="brand-sub">Liquid Glass • Strength &amp; Conditioning</p>
+        </div>
+        <div class="prog-track glass-well">
+          <div id="hdr-bar" class="prog-bar"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- TAB 1: TRAIN (Live Workout Deck & LISS) -->
+    <section id="view-train" class="tab-view is-active" aria-label="Training Logger">
+      <section id="timer-hero" class="timer-hero glass-panel" aria-label="Session timer">
+        <div class="timer-hero-head">
+          <span class="timer-hero-cap">Elapsed</span>
+          <span id="timer-hero-planned" class="timer-hero-cap">Planned 56 min</span>
+        </div>
+        <div id="hdr-live-timer" class="brand-live-timer tabular timer-hero-clock">00:00</div>
+        <div id="timer-hero-rail" class="timer-hero-rail" aria-hidden="true"></div>
+        <div class="timer-hero-foot">
+          <span id="timer-hero-sets" class="timer-hero-sub">0 of 22 sets</span>
+          <span id="hdr-eta" class="brand-eta timer-hero-sub">~56m left</span>
+        </div>
+      </section>
+      <div class="train-command-stack">
+        <button id="cycle-switch-btn" type="button" data-action="open-cycle-switch" class="cycle-trigger cycle-switch-bar glass-panel" aria-label="Switch training programme">
+          <span id="cycle-switch-name" class="cycle-name">Push / Pull / Legs</span>
+          <span class="cycle-switch-right">
+            <span id="cycle-lap-pill" class="cycle-tag tabular">Lap 1</span>
+            <span id="cycle-switch-days" class="brand-sub tabular" style="margin:0;">6 days</span>
+            <span class="chev-circle glass-pill" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+          </span>
+        </button>
+
+        <button id="trig-workout" type="button" data-action="toggle-menu" data-menu="workout" class="cycle-trigger glass-panel">
+          <div style="min-width:0;flex:1;">
+            <div class="cycle-head-row">
+              <span id="hdr-cycle-tag" class="cycle-tag">CYCLE A</span>
+              <span id="hdr-workout-title" class="cycle-name">Push A</span>
+              <span id="hdr-next-badge" class="next-badge glass-btn-accent">NEXT UP</span>
+            </div>
+            <p id="hdr-workout-tracks" class="cycle-track-sub tabular"><span class="track-tally-active">Standard 0 sets</span><span class="track-tally-sep" aria-hidden="true"> • </span><span class="track-tally-other">Low-Fatigue 0 sets</span></p>
+            <p id="hdr-workout-sub" class="cycle-sub truncate">Upper/Mid Chest, Front/Side Delts, Triceps &amp; Upper Abs</p>
+          </div>
+          <span class="chev-circle glass-pill" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </button>
+
+        <div id="train-quick-strip" class="quick-strip"></div>
+      </div>
+
+      <div id="storage-full-slot"></div>
+      <div id="deload-session-slot"></div>
+      <div id="deload-note-slot"></div>
+      <div id="data-safety-slot"></div>
+      <div id="coach-note-slot"></div>
+      <div id="coach-review-slot"></div>
+      <div id="warmup-box-slot"></div>
+
+      <section id="exercise-deck" aria-label="Workout Exercises">
+        <article class="exercise-card glass-panel">
+          <div class="card-head">
+            <div class="card-head-left">
+              <span class="slot-badge glass-pill">1</span>
+              <div>
+                <h3 class="ex-title">Incline Dumbbell Press (30°)</h3>
+                <div class="ex-tags">
+                  <span class="target-label">Upper/Clavicular Pecs</span>
+                  <span class="mini-tag">Dumbbells</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-corner-actions">
+              <div class="card-corner-top">
+                <span class="swap-btn glass-pill" aria-label="Swap Incline Dumbbell Press (30°), 5 options">
+                  <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--accent-hex)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
+                  <span class="swap-count tabular" aria-hidden="true">5</span>
+                </span>
+                <span class="edit-ex-btn glass-pill" aria-label="Edit Incline Dumbbell Press (30°)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </span>
+              </div>
+              <span class="how-to-btn">Ask Atlas</span>
+            </div>
+          </div>
+          <div class="rx-row tabular">
+            <span class="rx-pill glass-well">4 × 6–8</span>
+            <span class="rx-pill glass-well is-rest">150s rest</span>
+            <span class="rx-pill glass-well">1–2 RIR</span>
+          </div>
+          <p class="cue-line">30° bench; 2s lower into deep clavicular stretch, drive smoothly without clanging weights.</p>
+        </article>
+      </section>
+
+      <section id="liss-deck" aria-label="Zone 2 LISS and Session Completion"></section>
+      <div id="finish-storage-full-slot"></div>
+    </section>
+
+    <!-- TAB 2: CARDIO (Compendium Catalogue, Search, Session Logger & History) -->
+    <section id="view-cardio" class="tab-view" aria-label="Cardio Training"></section>
+
+    <!-- TAB 3: TOOLS (Menu: Statistics, Plate Calculator, 1RM Matrix, Check-In, Body & Profile) -->
+    <section id="view-tools" class="tab-view" aria-label="Gym Floor Tools"></section>
+
+    <!-- TAB 4: SETTINGS (Menu + Sub-Screens) -->
+    <section id="view-settings" class="tab-view" aria-label="Atlas Settings"></section>
+  </main>
+
+  <!-- Floating Dynamic Island Rest Timer Capsule (Sits cleanly above Bottom Bar) -->
+  <aside id="rest-dock" class="popover-glass is-compact" aria-label="Rest Timer">
+    <span class="idle-dot"></span>
+    <span style="font-size:12px;font-weight:700;color:#e2e8f0;">Rest</span>
+    <button type="button" data-action="quick-rest" data-sec="90" class="glass-btn-accent tabular" style="height:44px;min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:800;">90s</button>
+  </aside>
+
+  <!-- Floating Liquid Glass Bottom Bar: Train | Cardio | Atlas | Tools | Settings -->
+  <nav id="bottom-bar" class="popover-glass" aria-label="Primary Navigation">
+    <div id="bottom-bar-lens" style="--tab-idx:0;"></div>
+    <button type="button" data-action="switch-tab" data-tab="train" class="nav-tab-btn is-active" aria-label="Train">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-train" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><path d="M10.1 7.6v8.8M13.9 7.6v8.8" fill="none" stroke="#000" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></mask><g mask="url(#atlas-knock-train)"><rect x="1.9" y="9.2" width="2.8" height="5.6" rx="1.2"/><rect x="5.4" y="6.4" width="3.4" height="11.2" rx="1.5"/><rect x="15.2" y="6.4" width="3.4" height="11.2" rx="1.5"/><rect x="19.3" y="9.2" width="2.8" height="5.6" rx="1.2"/><rect x="6.4" y="10.9" width="11.2" height="2.2" rx="1.1"/></g></svg>
+      <span>Train</span>
+    </button>
+    <button type="button" data-action="switch-tab" data-tab="cardio" class="nav-tab-btn" aria-label="Cardio">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-cardio" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><path d="M6.4 12.4h2.3l1.2-2.6 2 5 1.3-2.4h2.4" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></mask><g mask="url(#atlas-knock-cardio)"><path d="M12 20.9c-.6-.4-8.9-5.9-8.9-11.6 0-3.1 2.4-5.6 5.4-5.6 1.6 0 2.9.8 3.5 2 .6-1.2 1.9-2 3.5-2 3 0 5.4 2.5 5.4 5.6 0 5.7-8.3 11.2-8.9 11.6z"/></g></svg>
+      <span>Cardio</span>
+    </button>
+    <button id="nav-coach-btn" type="button" data-action="coach-open" class="nav-tab-btn" aria-label="Atlas">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-atlas" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><path d="M12 7.4c.5 3.1 1.1 3.7 4.2 4.2-3.1.5-3.7 1.1-4.2 4.2-.5-3.1-1.1-3.7-4.2-4.2 3.1-.5 3.7-1.1 4.2-4.2z" fill="#000"/></mask><g mask="url(#atlas-knock-atlas)"><path d="M12 3.6c.85 6.1 1.9 7.15 8 8-6.1.85-7.15 1.9-8 8-.85-6.1-1.9-7.15-8-8 6.1-.85 7.15-1.9 8-8z"/><path d="M18.4 14.4c.35 2.5.75 2.9 3.25 3.25-2.5.35-2.9.75-3.25 3.25-.35-2.5-.75-2.9-3.25-3.25 2.5-.35 2.9-.75 3.25-3.25z"/></g></svg>
+      <span>Atlas</span>
+    </button>
+    <button type="button" data-action="switch-tab" data-tab="tools" class="nav-tab-btn" aria-label="Tools">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-tools" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><circle cx="12" cy="12" r="3.9" fill="none" stroke="#000" stroke-width="1.6"/></mask><g mask="url(#atlas-knock-tools)"><path d="M12 3.1 19.7 7.6 19.7 16.4 12 20.9 4.3 16.4 4.3 7.6z"/></g></svg>
+      <span>Tools</span>
+    </button>
+    <button type="button" data-action="switch-tab" data-tab="settings" class="nav-tab-btn" aria-label="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><mask id="atlas-knock-settings" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="#000" stroke-width="1.6"/><path d="M12 6.6v-2M12 19.4v-2" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></mask><g mask="url(#atlas-knock-settings)"><path fill-rule="evenodd" d="M12 4.4a7.6 7.6 0 1 0 0 15.2 7.6 7.6 0 0 0 0-15.2zM12 9.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8z"/><rect x="10.9" y="1.9" width="2.2" height="3.1" rx="1.05"/><rect x="10.9" y="19" width="2.2" height="3.1" rx="1.05"/><rect x="1.9" y="10.9" width="3.1" height="2.2" rx="1.05"/><rect x="19" y="10.9" width="3.1" height="2.2" rx="1.05"/><rect x="10.9" y="1.9" width="2.2" height="3.1" rx="1.05" transform="rotate(45 12 12)"/><rect x="10.9" y="19" width="2.2" height="3.1" rx="1.05" transform="rotate(45 12 12)"/><rect x="1.9" y="10.9" width="3.1" height="2.2" rx="1.05" transform="rotate(45 12 12)"/><rect x="19" y="10.9" width="3.1" height="2.2" rx="1.05" transform="rotate(45 12 12)"/></g></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <!-- Unified Atlas Liquid Glass Coach Drawer (Identical across Web, iPhone & Android) -->
+  <div id="coach-backdrop" data-action="coach-close" aria-hidden="true"></div>
+  <div id="coach-drawer" aria-hidden="true" inert>
+    <div id="coach-panel" class="popover-glass" role="dialog" aria-modal="true" aria-label="Atlas chat">
+      <div class="coach-grip" aria-hidden="true"></div>
+      <div class="coach-head">
+        <div style="min-width:0;">
+          <div class="coach-title">Atlas</div>
+          <div id="coach-sub" class="coach-sub">Reads your live log</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" data-action="coach-clear" class="glass-pill" style="height:44px;min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;color:#e2e8f0;">Clear</button>
+          <button id="coach-close" type="button" class="glass-close-btn" aria-label="Close Atlas">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="coach-messages" class="coach-messages" aria-live="polite"></div>
+      <div class="coach-inputbar">
+        <input id="coach-input" type="text" class="coach-input" placeholder="Ask Atlas" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Message Atlas" />
+        <button id="coach-send" type="button" class="glass-btn-accent coach-send" aria-label="Send message">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-Level Popover Backdrop Scrim & Workout Cycle Popover -->
+  <div id="popover-scrim" aria-hidden="true"></div>
+  <div id="popover-portal">
+    <div id="sheet-workout" class="popover-sheet popover-glass" role="dialog" aria-label="Select Workout Cycle" aria-hidden="true" inert>
+      <div class="popover-hdr">
+        <h3 class="popover-hdr-title">Workout Cycle (A &amp; B)</h3>
+        <button type="button" class="glass-close-btn" data-action="close-overlay" data-close-kind="popover" aria-label="Close Workout Cycle Menu">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="cycle-grid-wrap" id="workout-grid-wrap">
+        <div id="workout-grid-body" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+      <div class="sheet-deload-row">
+        <div class="sheet-deload-copy">
+          <div class="sheet-deload-title">Deload</div>
+          <p class="sheet-deload-sub">Light sets across the whole cycle</p>
+        </div>
+        <button id="sheet-deload-btn" type="button" data-action="toggle-session-deload" role="switch" aria-checked="false" aria-label="Toggle Deload" class="feat-switch-hit">
+          <span class="ios-switch"><span class="ios-knob"></span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Restore & CSV Import File Pickers -->
+  <input id="restore-file-input" type="file" accept=".json,application/json" class="hidden" />
+  <input id="import-csv-input" type="file" accept=".csv,text/csv,text/plain,.tsv" class="hidden" />
+
+  <!-- Full-Screen Guided Onboarding Overlay -->
+  <div id="onboarding-screen" class="onboarding-screen" role="dialog" aria-modal="true" aria-label="Programme Setup" aria-hidden="true" inert></div>
+
+  <!-- Top-Level Modal Portal -->
+  <div id="modal-portal" role="dialog" aria-modal="true" aria-hidden="true" inert>
+    <div class="modal-card popover-glass">
+      <div id="modal-header" class="modal-hdr"></div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>

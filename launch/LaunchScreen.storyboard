@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23094" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="01J-lp-oVM">
+    <device id="retina6_12" orientation="portrait" appearance="dark"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23084"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--View Controller-->
+        <scene sceneID="EHf-IW-A2E">
+            <objects>
+                <viewController id="01J-lp-oVM" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView clipsSubviews="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="AtlasLaunchGlow" translatesAutoresizingMaskIntoConstraints="NO" id="glw-01-atl">
+                                <rect key="frame" x="-103.5" y="-14.75" width="600" height="800"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="600" id="glw-w-600"/>
+                                    <constraint firstAttribute="height" constant="800" id="glw-h-800"/>
+                                </constraints>
+                            </imageView>
+                            <imageView clipsSubviews="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="AtlasLaunchMark" translatesAutoresizingMaskIntoConstraints="NO" id="mrk-01-atl">
+                                <rect key="frame" x="86.5" y="275.25" width="220" height="220"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="220" id="mrk-w-220"/>
+                                    <constraint firstAttribute="height" constant="220" id="mrk-h-220"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" red="0.019607843137254902" green="0.035294117647058823" blue="0.070588235294117649" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="glw-01-atl" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="glw-cx"/>
+                            <constraint firstItem="glw-01-atl" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-40.75" id="glw-cy"/>
+                            <constraint firstItem="mrk-01-atl" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="mrk-cx"/>
+                            <constraint firstItem="mrk-01-atl" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-40.75" id="mrk-cy"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="iYj-Kq-Ea1" userLabel="First Responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="53" y="375"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="AtlasLaunchGlow" width="600" height="800"/>
+        <image name="AtlasLaunchMark" width="220" height="220"/>
+    </resources>
+</document>
