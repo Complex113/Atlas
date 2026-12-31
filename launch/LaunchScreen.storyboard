@@ -22,20 +22,11 @@
                                     <constraint firstAttribute="height" constant="800" id="glw-h-800"/>
                                 </constraints>
                             </imageView>
-                            <imageView clipsSubviews="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="AtlasLaunchMark" translatesAutoresizingMaskIntoConstraints="NO" id="mrk-01-atl">
-                                <rect key="frame" x="86.5" y="275.25" width="220" height="220"/>
-                                <constraints>
-                                    <constraint firstAttribute="width" constant="220" id="mrk-w-220"/>
-                                    <constraint firstAttribute="height" constant="220" id="mrk-h-220"/>
-                                </constraints>
-                            </imageView>
                         </subviews>
                         <color key="backgroundColor" red="0.019607843137254902" green="0.035294117647058823" blue="0.070588235294117649" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="glw-01-atl" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="glw-cx"/>
                             <constraint firstItem="glw-01-atl" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-40.75" id="glw-cy"/>
-                            <constraint firstItem="mrk-01-atl" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="mrk-cx"/>
-                            <constraint firstItem="mrk-01-atl" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-40.75" id="mrk-cy"/>
                         </constraints>
                     </view>
                 </viewController>
@@ -46,6 +37,5 @@
     </scenes>
     <resources>
         <image name="AtlasLaunchGlow" width="600" height="800"/>
-        <image name="AtlasLaunchMark" width="220" height="220"/>
     </resources>
 </document>
