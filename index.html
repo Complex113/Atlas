@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas" />
-  <meta id="meta-app-version" name="app-version" content="1.15.7" />
+  <meta id="meta-app-version" name="app-version" content="1.15.8" />
   <meta id="meta-theme-color" name="theme-color" content="#050912" />
   <title>Atlas</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23181c24'/%3E%3Cstop offset='100%25' stop-color='%2307090e'/%3E%3C/linearGradient%3E%3ClinearGradient id='arc' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2394a3b8'/%3E%3Cstop offset='50%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M44 104 A52 52 0 1 1 136 104' fill='none' stroke='url(%23arc)' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M90 54 L134 140 H113 L103 119 H77 L67 140 H46 Z M90 79 L82 103 H98 Z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -406,7 +406,7 @@
        before. The panel is held at full opacity, and the approved dissolve only starts once
        the app has rendered its first real frame, and never before 2.92s after first paint. */
     #welcome-splash.is-dissolving {
-      animation: welcomeDissolve 1.08s linear forwards !important;
+      animation: welcomeDissolve 0.52s linear forwards !important;
       animation-play-state: running !important;
     }
     #welcome-splash.is-fast-exit {
@@ -5684,38 +5684,74 @@
         if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(mark); });
       })();
       var welcomeDissolveStarted = false;
+      /* 1.15.8: the mark may not start leaving until the home has painted a frame.
+         renderAll() builds the home synchronously, but the app keeps working after it
+         (coach init, account, widget snapshot, media hydration), so on a slow phone the
+         first painted frame of the home can land most of a second after the boot report.
+         Fading the mark on the report alone left a near-blank beat between the mark
+         leaving and the cards arriving. This waits for that frame, and for the cards'
+         own entrance to settle, before the dissolve is allowed to start. */
+      function whenHomePainted(cb) {
+        var tries = 0;
+        function attempt() {
+          tries++;
+          var cards = document.querySelectorAll(".exercise-card");
+          var first = cards[0];
+          var ok = cards.length > 0 && first && first.getBoundingClientRect().height > 0;
+          if (ok) {
+            try {
+              if (parseFloat(getComputedStyle(first).opacity) < 0.98) ok = false;
+            } catch (e) {}
+          }
+          if (ok || tries > 40) { cb(); return; }
+          if (window.requestAnimationFrame) requestAnimationFrame(attempt);
+          else setTimeout(attempt, 16);
+        }
+        setTimeout(function () {
+          if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(attempt); });
+          else setTimeout(attempt, 32);
+        }, 0);
+      }
       function startWelcomeSplashDissolve() {
         if (welcomeDissolveStarted) return;
         var sp = document.getElementById("welcome-splash");
         if (!sp || !sp.parentNode) return;
         welcomeDissolveStarted = true;
         var now = performance.now();
-        var earliest = (welcomeFirstPaintAt || now) + 2920;
+        var earliest = (welcomeFirstPaintAt || now) + 3360;
         var wait = Math.max(0, earliest - now);
         setTimeout(function () {
           if (!sp.parentNode) return;
-          var kids = [].slice.call(sp.querySelectorAll(".welcome-mark-stage, .welcome-wordmark, .welcome-horizon, .welcome-tagline, .welcome-aura"));
-          var held = kids.map(function (el) {
-            var cs = getComputedStyle(el);
-            var rec = { el: el, op: cs.opacity, tr: cs.transform };
-            el.style.animation = "none";
-            el.style.opacity = rec.op;
-            el.style.transform = rec.tr;
-            return rec;
-          });
-          var fadeFor = function (el) {
-            var cls = el.className || "";
-            if (cls.indexOf("welcome-mark-stage") >= 0) return 330;
-            if (cls.indexOf("welcome-aura") >= 0) return 500;
-            return 120;
-          };
-          requestAnimationFrame(function () {
-            held.forEach(function (rec) {
-              rec.el.style.transition = "opacity " + fadeFor(rec.el) + "ms linear";
-              rec.el.style.opacity = "0";
+          whenHomePainted(function () {
+            if (!sp.parentNode) return;
+            var kids = [].slice.call(sp.querySelectorAll(".welcome-mark-stage, .welcome-wordmark, .welcome-horizon, .welcome-tagline, .welcome-aura"));
+            var held = kids.map(function (el) {
+              var cs = getComputedStyle(el);
+              var rec = { el: el, op: cs.opacity, tr: cs.transform };
+              el.style.animation = "none";
+              el.style.opacity = rec.op;
+              el.style.transform = rec.tr;
+              return rec;
             });
-            sp.classList.add("is-dissolving");
-            if (typeof window.__atlasArmWelcomeClear === "function") window.__atlasArmWelcomeClear(prefersReduced ? 1420 : 1140);
+            var fadeFor = function (el) {
+              var cls = el.className || "";
+              if (cls.indexOf("welcome-mark-stage") >= 0) return 330;
+              if (cls.indexOf("welcome-aura") >= 0) return 320;
+              return 120;
+            };
+            var delayFor = function (el) {
+              var cls = el.className || "";
+              if (cls.indexOf("welcome-mark-stage") >= 0) return 190;
+              return 0;
+            };
+            requestAnimationFrame(function () {
+              held.forEach(function (rec) {
+                rec.el.style.transition = "opacity " + fadeFor(rec.el) + "ms linear " + delayFor(rec.el) + "ms";
+                rec.el.style.opacity = "0";
+              });
+              sp.classList.add("is-dissolving");
+              if (typeof window.__atlasArmWelcomeClear === "function") window.__atlasArmWelcomeClear(prefersReduced ? 900 : 620);
+            });
           });
         }, wait);
       }
@@ -5969,14 +6005,10 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
-        { version: "1.15.7", date: "December 31, 2026", fixes: [
-          "The splash now starts when the screen draws instead of when the page finishes loading, so on a slow phone you see the mark from the first frame and it stays lit until the app is ready. It still runs for four seconds, and the dissolve into the home is the same."
-        ] },
-        { version: "1.15.6", date: "December 31, 2026", fixes: [
-          "The splash now dissolves into the home instead of clearing in one step. The wordmark and tagline go almost at once, the mark follows a third of a second later, and the panel keeps fading over the screen you are about to use, so nothing sits as a ghost over your cards. The splash still lasts four seconds."
+        { version: "1.15.8", date: "December 31, 2026", fixes: [
+          "The splash now waits for the app: the mark is on screen from the first frame, it stays lit while Atlas boots, and it only leaves once the home has actually drawn, so there is no dark screen between the mark and your cards."
         ] },
         { version: "1.15.5", date: "December 30, 2026", fixes: [
-          "The splash now dissolves into the home screen instead of holding a solid panel over it and then cutting. The mark fades away over the screen you are about to use, so the handoff has no black beat, and the splash still lasts the same four seconds.",
           "Ticking a set no longer nudges the row you tapped. The row keeps its size as it fills in, so nothing moves under your finger, and the tick still pops."
         ] },
         { version: "1.15.4", date: "December 30, 2026", features: [
