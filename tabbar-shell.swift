@@ -1,0 +1,237 @@
+//
+//  AtlasTabBarShell.swift
+//  Atlas - native bar glue: the page shim, the state handler, the hosting view.
+//
+//  Appended to CapacitorView.swift after coach-shell.swift by .github/workflows/ios.yml.
+//  Needs three one-line patches in coach-shell.swift (see SCOPE.md, "The patch").
+//
+//  Direction of control:
+//    page -> native : a MutationObserver in the shim posts {tabs, hidden, accent}
+//                     to the "atlasShell" message handler whenever the bar's state changes.
+//    native -> page : a tap runs window.__atlasTabSelect(id), which clicks the page's own
+//                     tab button. switchTab() lives inside app.js's IIFE and is not
+//                     reachable from outside, so clicking its button is the only way in -
+//                     and it keeps every behaviour already in switchTab (feature-flag
+//                     fallback, sub-screen reset, coach close, haptics, scroll to top).
+//
+
+import SwiftUI
+import UIKit
+import WebKit
+
+// MARK: - Bridge
+
+enum AtlasTabBarBridge {
+    static let handlerName = "atlasShell"
+    static let selectFunction = "__atlasTabSelect"
+
+    /// Injected at document start, before the page paints, so the web bar never flashes.
+    static let shimScript = """
+    (function () {
+      if (window.__atlasNativeTabBar) { return; }
+      window.__atlasNativeTabBar = true;
+
+      function paintStyle() {
+        if (document.getElementById('atlas-native-tabbar-style')) { return; }
+        var s = document.createElement('style');
+        s.id = 'atlas-native-tabbar-style';
+        s.appendChild(document.createTextNode('#bottom-bar{display:none !important}'));
+        (document.head || document.documentElement).appendChild(s);
+      }
+      paintStyle();
+      document.addEventListener('DOMContentLoaded', paintStyle);
+
+      var lastSignature = '';
+      var pending = 0;
+
+      function readState() {
+        var bar = document.getElementById('bottom-bar');
+        if (!bar) { return null; }
+        var tabs = [];
+        var btns = bar.querySelectorAll('.nav-tab-btn');
+        for (var i = 0; i < btns.length; i++) {
+          var b = btns[i];
+          var id = b.id === 'nav-coach-btn' ? 'coach' : (b.getAttribute('data-tab') || '');
+          if (!id) { continue; }
+          var cs = window.getComputedStyle(b);
+          tabs.push({
+            id: id,
+            visible: !b.hidden && cs.display !== 'none' && cs.visibility !== 'hidden',
+            active: b.classList.contains('is-active'),
+            unread: b.classList.contains('has-unread')
+          });
+        }
+        var html = document.documentElement;
+        var drawer = document.getElementById('coach-drawer');
+        var hidden = html.classList.contains('first-run-pending')
+          || html.classList.contains('is-overlay-locked')
+          || !!(drawer && drawer.classList.contains('is-open'));
+        var accent = window.getComputedStyle(html).getPropertyValue('--accent-rgb') || '';
+        return { tabs: tabs, hidden: hidden, accent: accent.split(' ').join('') };
+      }
+
+      function publish(force) {
+        var state = readState();
+        if (!state) { return; }
+        var signature = JSON.stringify(state);
+        if (!force && signature === lastSignature) { return; }
+        lastSignature = signature;
+        try { window.webkit.messageHandlers.atlasShell.postMessage(state); } catch (e) {}
+      }
+
+      function schedule() {
+        if (pending) { return; }
+        pending = window.setTimeout(function () { pending = 0; publish(false); }, 60);
+      }
+
+      function watch() {
+        var bar = document.getElementById('bottom-bar');
+        if (!bar) { window.setTimeout(watch, 250); return; }
+        var mo = new MutationObserver(schedule);
+        mo.observe(bar, { attributes: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
+        mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        if (document.body) { mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+        var drawer = document.getElementById('coach-drawer');
+        if (drawer) { mo.observe(drawer, { attributes: true, attributeFilter: ['class'] }); }
+        window.addEventListener('resize', schedule);
+        publish(true);
+      }
+
+      window.__atlasTabSelect = function (id) {
+        var bar = document.getElementById('bottom-bar');
+        if (!bar) { return; }
+        var btn = id === 'coach' ? document.getElementById('nav-coach-btn')
+                                 : bar.querySelector('[data-tab="' + id + '"]');
+        if (btn) { btn.click(); }
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', watch);
+      } else {
+        watch();
+      }
+    })();
+    """
+}
+
+// MARK: - Hosting
+
+final class AtlasTabBarHostingController: UIHostingController<AtlasTabBarView> {
+    let model: AtlasTabBarModel
+
+    init(model: AtlasTabBarModel, onSelect: @escaping (String) -> Void) {
+        self.model = model
+        super.init(rootView: AtlasTabBarView(model: model, onSelect: onSelect))
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used by Atlas") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.isUserInteractionEnabled = true
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        let bottom = view.safeAreaInsets.bottom
+        if abs(bottom - model.safeBottom) > 0.5 { model.safeBottom = bottom }
+    }
+}
+
+// MARK: - Shell
+
+private var atlasTabBarHostKey: UInt8 = 0
+
+extension CoachBridgeViewController {
+
+    var atlasTabBarHost: AtlasTabBarHostingController? {
+        get { objc_getAssociatedObject(self, &atlasTabBarHostKey) as? AtlasTabBarHostingController }
+        set { objc_setAssociatedObject(self, &atlasTabBarHostKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+    }
+
+    /// Builds the bar over the web view. Idempotent: safe to call on every appearance.
+    func installAtlasNativeTabBar() {
+        if let existing = atlasTabBarHost {
+            view.bringSubviewToFront(existing.view)
+            return
+        }
+        let model = AtlasTabBarModel()
+        let host = AtlasTabBarHostingController(model: model) { [weak self] id in
+            self?.selectAtlasTab(id)
+        }
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        addChild(host)
+        view.addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        host.didMove(toParent: self)
+        atlasTabBarHost = host
+        view.bringSubviewToFront(host.view)
+        startAtlasTabShotHarnessIfRequested()
+    }
+
+    /// CI only. Launch with "-AtlasTabShot <train|cardio|coach|tools|settings|mid>" and the bar
+    /// selects that tab once the page has published its state, so the workflow can photograph
+    /// each one without a Mac. Absent the argument this does nothing.
+    private func startAtlasTabShotHarnessIfRequested() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "-AtlasTabShot"), index + 1 < args.count else { return }
+        let wanted = args[index + 1]
+        let started = Date()
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            let elapsed = Date().timeIntervalSince(started)
+            let ready = self.atlasTabBarHost?.model.hidden == false
+            if ready && elapsed >= 6.0 {
+                timer.invalidate()
+                self.selectAtlasTab(wanted == "mid" ? "tools" : wanted)
+            } else if elapsed > 14.0 {
+                timer.invalidate()
+            }
+        }
+    }
+
+    /// Native tap -> the page's own tab button.
+    func selectAtlasTab(_ id: String) {
+        let clean = id.replacingOccurrences(of: "'", with: "")
+        let call = AtlasTabBarBridge.selectFunction
+        let js = "window.\(call) && window.\(call)('\(clean)');"
+        webView?.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    /// Page state -> the bar.
+    func applyAtlasShellState(_ body: Any) {
+        guard let host = atlasTabBarHost, let dict = body as? [String: Any] else { return }
+        let model = host.model
+
+        if let rows = dict["tabs"] as? [[String: Any]] {
+            var state: [String: (visible: Bool, active: Bool, unread: Bool)] = [:]
+            for row in rows {
+                guard let id = row["id"] as? String else { continue }
+                state[id] = ((row["visible"] as? Bool) ?? true,
+                             (row["active"] as? Bool) ?? false,
+                             (row["unread"] as? Bool) ?? false)
+            }
+            var items = AtlasTabBarItem.standard
+            for index in items.indices {
+                let entry = state[items[index].id]
+                items[index].visible = entry?.visible ?? false
+                items[index].active = entry?.active ?? false
+                items[index].unread = entry?.unread ?? false
+            }
+            if items != model.items { model.items = items }
+        }
+
+        let hidden = (dict["hidden"] as? Bool) ?? false
+        if hidden != model.hidden { model.hidden = hidden }
+
+        if let accent = dict["accent"] as? String, !accent.isEmpty { model.applyAccent(accent) }
+    }
+}

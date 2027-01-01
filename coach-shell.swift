@@ -290,6 +290,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             handleInboundOAuthURL(launchURL)
         }
         flushPendingInboundAuthPayload(retriesRemaining: 20)
+        installAtlasNativeTabBar()
         #if DEBUG
         runDebugSelfTestIfRequested()
         #endif
@@ -344,6 +345,11 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             controller.addUserScript(WKUserScript(source: CoachBridgeViewController.buildShimScript(),
                                                   injectionTime: .atDocumentStart,
                                                   forMainFrameOnly: true))
+            // Native bottom bar: the state channel and the shim that hides the page's own bar.
+            controller.add(self, name: AtlasTabBarBridge.handlerName)
+            controller.addUserScript(WKUserScript(source: AtlasTabBarBridge.shimScript,
+                                                  injectionTime: .atDocumentStart,
+                                                  forMainFrameOnly: true))
         }
         let wv = super.webView(with: frame, configuration: configuration)
         wv.backgroundColor = CoachBridgeViewController.splashBackgroundColor
@@ -354,6 +360,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
+        if message.name == AtlasTabBarBridge.handlerName {
+            applyAtlasShellState(message.body)
+            return
+        }
         if message.name == CoachBridgeViewController.restHandlerName {
             handleRest(message.body)
             return

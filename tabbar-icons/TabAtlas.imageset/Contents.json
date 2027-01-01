@@ -1,0 +1,26 @@
+{
+  "images": [
+    {
+      "filename": "TabAtlas.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "filename": "TabAtlas@2x.png",
+      "idiom": "universal",
+      "scale": "2x"
+    },
+    {
+      "filename": "TabAtlas@3x.png",
+      "idiom": "universal",
+      "scale": "3x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "properties": {
+    "template-rendering-intent": "template"
+  }
+}

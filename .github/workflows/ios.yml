@@ -13,6 +13,9 @@ on:
       - 'launch/**'
       - 'privacy.html'
       - 'coach-shell.swift'
+      - 'tabbar.swift'
+      - 'tabbar-shell.swift'
+      - 'tabbar-icons/**'
       - 'capacitor.config.json'
       - 'App.entitlements'
       - 'icon.png'
@@ -99,6 +102,7 @@ jobs:
           grep -q 'CAPBridgeViewController()' "$CV"
           perl -0pi -e 's/^import Capacitor$/import Capacitor\nimport WebKit/m' "$CV"
           cat coach-shell.swift >> "$CV"
+          cat tabbar-shell.swift >> "$CV"
           perl -0pi -e 's/CAPBridgeViewController\(\)/CoachBridgeViewController()/' "$CV"
           echo "--- bridge instantiation ---"
           grep -n 'BridgeViewController' "$CV"
@@ -191,6 +195,17 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string atlasfit" "$PLIST"
           plutil -p "$PLIST"
+
+      - name: Native tab bar icons
+        run: |
+          set -euo pipefail
+          XCASSETS=ios/App/App/Assets.xcassets
+          for NAME in TabTrain TabCardio TabAtlas TabTools TabSettings; do
+            test -d "tabbar-icons/${NAME}.imageset"
+            rm -rf "$XCASSETS/${NAME}.imageset"
+            cp -R "tabbar-icons/${NAME}.imageset" "$XCASSETS/${NAME}.imageset"
+          done
+          ls -d "$XCASSETS"/Tab*.imageset
 
       - name: Ensure shared scheme
         run: |
@@ -309,6 +324,8 @@ jobs:
           if-no-files-found: error
 
       - name: Publish release asset
+        # Sample branches must never overwrite the shipped build's release asset.
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -352,6 +369,45 @@ jobs:
           cat "$CONT/Documents/coach-selftest.json" || echo "(no self-test file)"
           xcrun simctl io "$UDID" screenshot sim-shot.png || echo "screenshot failed"
           ls -l sim-shot.png || true
+
+      - name: Native tab bar screenshots
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          cd ios/App
+          UDID=$(xcrun simctl list devices available | sed -nE 's/^ +iPhone [^(]*\(([0-9A-F-]{36})\) \(.*$/\1/p' | head -1)
+          echo "simulator: $UDID"
+          test -n "$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          APP=build-sim/Build/Products/Debug-iphonesimulator/App.app
+          test -d "$APP"
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p shots
+          for STATE in train cardio coach tools settings; do
+            xcrun simctl terminate "$UDID" com.ahmedkassab.pplrecomp > /dev/null 2>&1 || true
+            sleep 1
+            xcrun simctl launch "$UDID" com.ahmedkassab.pplrecomp -AtlasTabShot "$STATE" > /dev/null
+            sleep 8
+            xcrun simctl io "$UDID" screenshot "shots/tab-$STATE.png"
+            echo "shot tab-$STATE.png $(wc -c < "shots/tab-$STATE.png") bytes"
+          done
+          xcrun simctl terminate "$UDID" com.ahmedkassab.pplrecomp > /dev/null 2>&1 || true
+          sleep 1
+          xcrun simctl launch "$UDID" com.ahmedkassab.pplrecomp -AtlasTabShot mid > /dev/null
+          sleep 6
+          for N in 1 2 3 4 5; do
+            xcrun simctl io "$UDID" screenshot "shots/switch-$N.png"
+          done
+          ls -l shots
+
+      - name: Upload native tab bar screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-tabbar-screenshots
+          path: ios/App/shots
+          if-no-files-found: ignore
 
       - name: Upload simulator screenshot
         if: always()
