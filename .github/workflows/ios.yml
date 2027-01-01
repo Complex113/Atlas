@@ -400,7 +400,7 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant all "$BUNDLE_ID" || true
           mkdir -p shots
-          for STATE in train cardio coach tools settings rest restpaused restmin; do
+          for STATE in train cardio coach tools settings rest restpaused restmin bright; do
             xcrun simctl terminate "$UDID" "$BUNDLE_ID" > /dev/null 2>&1 || true
             sleep 1
             xcrun simctl launch "$UDID" "$BUNDLE_ID" -AtlasTabShot "$STATE" > /dev/null

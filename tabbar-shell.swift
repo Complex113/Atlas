@@ -221,7 +221,13 @@ extension CoachBridgeViewController {
             let ready = self.atlasTabBarHost?.model.hidden == false
             if ready && elapsed >= 6.0 {
                 timer.invalidate()
-                self.selectAtlasTab(wanted == "mid" ? "tools" : wanted)
+                if wanted == "bright" {
+                    // Scroll the deck so bright card content sits under the bar: that is the only
+                    // way to see the material refract anything on a page this dark.
+                    self.webView?.evaluateJavaScript("window.scrollTo(0, 560);", completionHandler: nil)
+                } else {
+                    self.selectAtlasTab(wanted == "mid" ? "tools" : wanted)
+                }
             } else if elapsed > 14.0 {
                 timer.invalidate()
             }
@@ -266,12 +272,13 @@ extension CoachBridgeViewController {
         let model = host.model
 
         if let rows = dict["tabs"] as? [[String: Any]] {
-            var state: [String: (visible: Bool, active: Bool, unread: Bool)] = [:]
+            var state: [String: (visible: Bool, active: Bool, unread: Bool, count: Int)] = [:]
             for row in rows {
                 guard let id = row["id"] as? String else { continue }
                 state[id] = ((row["visible"] as? Bool) ?? true,
                              (row["active"] as? Bool) ?? false,
-                             (row["unread"] as? Bool) ?? false)
+                             (row["unread"] as? Bool) ?? false,
+                             (row["unreadCount"] as? NSNumber)?.intValue ?? 0)
             }
             var items = AtlasTabBarItem.standard
             for index in items.indices {
@@ -279,6 +286,7 @@ extension CoachBridgeViewController {
                 items[index].visible = entry?.visible ?? false
                 items[index].active = entry?.active ?? false
                 items[index].unread = entry?.unread ?? false
+                items[index].unreadCount = entry?.count ?? 0
             }
             if items != model.items { model.items = items }
         }

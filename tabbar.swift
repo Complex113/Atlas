@@ -23,6 +23,7 @@ struct AtlasTabBarItem: Identifiable, Equatable {
     var visible: Bool = true
     var active: Bool = false
     var unread: Bool = false
+    var unreadCount: Int = 0
 }
 
 extension AtlasTabBarItem {
@@ -153,37 +154,74 @@ struct AtlasTabBarView: View {
 
     @ViewBuilder
     private func plate(height: CGFloat) -> some View {
-        if #available(iOS 26.0, *) {
+        // WhatsApp's bar is glass you can see through: a light veil, not a slab, so the page behind
+        // stays visible and blurred, with a sheen across the top where the material catches light.
+        ZStack {
             Capsule(style: .continuous)
-                .fill(Color.clear)
-                .frame(height: height)
-                .glassEffect(.regular, in: .capsule)
-        } else {
+                .fill(Color(red: 0.10, green: 0.12, blue: 0.16).opacity(0.28))
+            if #available(iOS 26.0, *) {
+                Capsule(style: .continuous)
+                    .fill(Color.white.opacity(0.02))
+                    .glassEffect(.regular, in: .capsule)
+            } else {
+                Capsule(style: .continuous).fill(.ultraThinMaterial)
+            }
             Capsule(style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    Capsule(style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.34), lineWidth: 0.5)
+                .fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.white.opacity(0.22), location: 0.0),
+                            .init(color: Color.white.opacity(0.05), location: 0.42),
+                            .init(color: Color.white.opacity(0.0), location: 1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
                 )
-                .frame(height: height)
-                .shadow(color: Color.black.opacity(0.45), radius: 16, x: 0, y: 10)
+                .allowsHitTesting(false)
         }
+        .frame(height: height)
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.white.opacity(0.78), location: 0.0),
+                            .init(color: Color.white.opacity(0.18), location: 0.5),
+                            .init(color: Color.white.opacity(0.34), location: 1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+        )
+        .shadow(color: Color.black.opacity(0.35), radius: 16, x: 0, y: 8)
     }
 
     @ViewBuilder
     private func chip() -> some View {
-        if #available(iOS 26.0, *) {
-            Capsule(style: .continuous)
-                .fill(Color.clear)
-                .glassEffect(.regular.interactive(), in: .capsule)
-        } else {
-            Capsule(style: .continuous)
-                .fill(Color.white.opacity(0.14))
-                .overlay(
-                    Capsule(style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.30), lineWidth: 0.5)
+        // The selected item is a filled soft panel, clearly lighter than the bar, with a subtle
+        // edge and its own material, so it reads as a second piece of glass rather than a ring.
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        ZStack {
+            shape.fill(Color.white.opacity(0.17))
+            if #available(iOS 26.0, *) {
+                shape
+                    .fill(Color.white.opacity(0.04))
+                    .glassEffect(.regular.interactive(), in: shape)
+            } else {
+                shape.fill(.ultraThinMaterial)
+            }
+            shape
+                .fill(
+                    LinearGradient(colors: [Color.white.opacity(0.10), Color.white.opacity(0.0)],
+                                   startPoint: .top, endPoint: .bottom)
                 )
+                .allowsHitTesting(false)
         }
+        .overlay(shape.strokeBorder(Color.white.opacity(0.30), lineWidth: 1))
+        .shadow(color: Color.black.opacity(0.28), radius: 7, x: 0, y: 2)
     }
 
     // MARK: Item
@@ -198,10 +236,23 @@ struct AtlasTabBarView: View {
                     .scaledToFit()
                     .frame(width: 22, height: 22)
                 if item.unread {
-                    Circle()
-                        .fill(model.accent)
-                        .frame(width: 6, height: 6)
-                        .offset(x: 3, y: -1)
+                    // WhatsApp's badge: a filled accent disc with the count. The page reports only
+                    // an unread flag today, so it falls back to a plain disc until it sends a count.
+                    Group {
+                        if item.unreadCount > 0 {
+                            Text("\(item.unreadCount)")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 5)
+                                .frame(minWidth: 17, minHeight: 17)
+                                .background(Capsule().fill(model.accent))
+                        } else {
+                            Circle()
+                                .fill(model.accent)
+                                .frame(width: 8, height: 8)
+                        }
+                    }
+                    .offset(x: 6, y: -4)
                 }
             }
             Text(item.title)
@@ -209,7 +260,7 @@ struct AtlasTabBarView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .foregroundStyle(item.active ? model.accent : Color.white.opacity(0.62))
+        .foregroundStyle(item.active ? model.accent : Color.white.opacity(0.90))
         .padding(.vertical, 4)
     }
 }
