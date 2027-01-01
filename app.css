@@ -1091,6 +1091,9 @@
       background: rgba(var(--accent-rgb), 0.25);
     }
     .warmup-box-foot { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+    /* The floating scroll-to-top button owns the top-right lane; while it is showing, the
+       warm-up card's Reset keeps clear of it so the tap never lands on the arrow. */
+    body.has-scroll-top .warmup-box-foot { padding-right: 54px; }
     .warmup-box-reset { height:44px; min-height:44px; padding:0 14px; border-radius:999px; font-size:11px; font-weight:700; color:#cbd5e1; }
     .quick-pill.is-start-pill {
       padding:0 6px;
@@ -3445,6 +3448,16 @@
       .set-num-btn { width: 24px; min-width: 24px; }
       .set-num-btn::after { left: -19px; right: -7px; }
       .check-btn { width: 44px; height: 44px; }
+      /* Below 390 the clock row has ~75px beside the controls; 19px of clock plus the set
+         counter overran it by 5px onto the -15s button. */
+      #rest-dock #rest-clock-txt { font-size: 17px !important; }
+      #rest-dock .rest-set-tag { font-size: 10px !important; }
+      #rest-dock .rest-adj-btn { width: 44px !important; min-width: 44px !important; }
+      #rest-dock .rest-sub-lbl { font-size: 9px !important; }
+      /* Under 390 the four controls leave the name ~73px, which three-lines the exercise and
+         crowds the pill's bottom curve. The minimise button gives way instead, so the name and
+         the set counter both fit on two lines. */
+      #rest-dock .rest-min-btn { display: none !important; }
     }
 
     @media (max-width: 359px) {
@@ -3522,10 +3535,12 @@
         gap:6px;
       }
       #rest-dock .rest-ring-btn { width: 44px !important; height: 44px !important; }
-      #rest-dock .rest-ring-btn svg { width: 40px; height: 40px; }
       #rest-dock #rest-clock-txt { font-size:15px !important; }
       #rest-dock .rest-sub-lbl { max-width: 78px !important; font-size:9px !important; }
-      #rest-dock .rest-adj-btn { height: 44px !important; min-height: 44px !important; min-width: 44px !important; padding:0 6px !important; font-size:10px !important; }
+      #rest-dock .rest-adj-btn { height: 44px !important; min-height: 44px !important; width: 44px !important; min-width: 44px !important; padding:0 !important; font-size:10px !important; }
+      /* At 320 the four controls leave ~28px for the clock, so the minimise button gives way;
+         the close button still ends the rest. */
+      #rest-dock .rest-min-btn { display: none !important; }
       #rest-dock .rest-min-btn { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
       #rest-dock .glass-close-btn { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
       #island-toast { left: 10px; right: 10px; }
@@ -4556,6 +4571,39 @@
     }
     #rest-dock .rest-ring-btn {
       position: relative;
+    }
+    /* The ring and its pause/play glyph are drawn in one 44x44 viewBox so the glyph is
+       centred on the circle by geometry, not by a text baseline. */
+    #rest-dock .rest-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 44px;
+      height: 44px;
+      display: block;
+    }
+    /* The name gets ~84px beside the ring and the four controls, so it wraps to two lines
+       instead of ellipsising the exercise away after ten characters. */
+    #rest-dock .rest-sub-lbl {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+      font-size: 9.5px;
+      line-height: 1.18;
+      color: rgba(203, 213, 225, 0.80);
+      word-break: break-word;
+      /* #rest-dock sets white-space: nowrap; the name has to be allowed to wrap. */
+      white-space: normal;
+    }
+    /* Plain text, not a pill: the clock row is only ~84px wide beside the controls, and a
+       bordered tag overflowed it by 2px onto the -15s button. */
+    #rest-dock .rest-set-tag {
+      flex: 0 0 auto;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: rgba(203, 213, 225, 0.85);
     }
     #rest-dock .rest-ring-btn::after {
       content: "";

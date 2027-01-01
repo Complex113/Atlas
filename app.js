@@ -270,7 +270,8 @@
 
       var WHATS_NEW = [
         { version: "1.15.11", date: "January 1, 2027", fixes: [
-          "The lock screen timer now reads the same as the Train screen even when you pause: it no longer keeps counting through a pause, so the two clocks agree."
+          "The lock screen timer now reads the same as the Train screen even when you pause: it no longer keeps counting through a pause, so the two clocks agree.",
+          "The rest timer's pause and play glyphs sit dead centre in the ring, the PAUSED badge is gone, the exercise name and its S1/4 set counter both fit, -15s and +15s are the same width, and the scroll-to-top arrow no longer sits on the warm-up card's Reset."
         ] },
         { version: "1.15.10", date: "December 31, 2026", fixes: [
           "Atlas now opens straight away. The welcome screen is drawn on its own before the rest of the app loads behind it, so a cold start no longer sits on a dark screen while everything gets ready."
@@ -16784,27 +16785,40 @@
         var dashOffset = (REST_RING_CIRC * (1 - ratio)).toFixed(1);
         var ringTrans = restPaused ? "none" : "stroke-dashoffset 0.95s linear";
 
+        // 1.15.11: the auto-rest label is "Exercise • S1/4". Split it so the exercise name
+        // truncates on its own line while the set counter always renders, and so neither can
+        // print over the buttons on the right.
+        var subName = String(restLabel || "");
+        var setTag = "";
+        var mSet = subName.match(/^(.*?)\s*[•·]\s*(S\d+\s*\/\s*\d+)\s*$/);
+        if (mSet) { subName = mSet[1]; setTag = mSet[2].replace(/\s+/g, ""); }
+
         dock.className = "popover-glass is-expanded";
         dock.innerHTML =
           '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
-            '<button type="button" data-action="rest-pause" class="rest-ring-btn" aria-label="Pause or Resume Rest" style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
-              '<svg width="42" height="42" viewBox="0 0 42 42" style="transform:rotate(-90deg);position:absolute;inset:0;">' +
-                '<circle cx="21" cy="21" r="' + REST_RING_RADIUS + '" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.2"/>' +
-                '<circle id="rest-ring-prog" cx="21" cy="21" r="' + REST_RING_RADIUS + '" fill="none" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="' + REST_RING_CIRC.toFixed(1) + '" stroke-dashoffset="' + dashOffset + '" style="transition:' + ringTrans + ';"/>' +
+            // The ring and the glyph share one 44x44 viewBox centred on the button, so the
+            // bars sit on the circle's centre instead of on a text baseline, and the progress
+            // arc is rotated about its own centre rather than the whole svg.
+            '<button type="button" data-action="rest-pause" class="rest-ring-btn" aria-label="' + (restPaused ? "Resume Rest" : "Pause Rest") + '" style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+              '<svg class="rest-ring-svg" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">' +
+                '<circle cx="22" cy="22" r="' + REST_RING_RADIUS + '" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.2"/>' +
+                '<circle id="rest-ring-prog" cx="22" cy="22" r="' + REST_RING_RADIUS + '" fill="none" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="' + REST_RING_CIRC.toFixed(1) + '" stroke-dashoffset="' + dashOffset + '" style="transform:rotate(-90deg);transform-origin:22px 22px;transition:' + ringTrans + ';"/>' +
+                (restPaused
+                  ? '<path d="M16.25 14.5L27.75 22L16.25 29.5Z" fill="#ffffff" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>'
+                  : '<rect x="15.6" y="15" width="4.4" height="14" rx="1.4" fill="#ffffff"/><rect x="24" y="15" width="4.4" height="14" rx="1.4" fill="#ffffff"/>') +
               '</svg>' +
-              '<span style="font-size:11px;font-weight:900;color:#ffffff;">' + (restPaused ? "▶" : "❚❚") + '</span>' +
             '</button>' +
             '<div style="min-width:0;flex:1;">' +
-              '<div style="display:flex;align-items:center;gap:5px;">' +
+              '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
                 '<span id="rest-clock-txt" class="tabular" style="font-size:19px;font-weight:800;color:#ffffff;">' + timeStr + '</span>' +
-                (restPaused ? '<span class="mini-tag is-alt">PAUSED</span>' : '') +
+                (setTag ? '<span class="rest-set-tag tabular">' + esc(setTag) + '</span>' : '') +
               '</div>' +
-              '<div class="truncate rest-sub-lbl" style="font-size:10.5px;color:rgba(203,213,225,0.80);max-width:145px;">' + esc(restLabel) + '</div>' +
+              '<div class="rest-sub-lbl">' + esc(subName) + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="tabular" style="display:flex;align-items:center;gap:4px;flex-shrink:0;">' +
-            '<button type="button" data-action="rest-adj" data-sec="-15" class="glass-pill rest-adj-btn" style="height:44px;min-height:44px;min-width:44px;padding:0 8px;border-radius:12px;font-size:11px;font-weight:700;">-15s</button>' +
-            '<button type="button" data-action="rest-adj" data-sec="15" class="glass-pill rest-adj-btn" style="height:44px;min-height:44px;min-width:44px;padding:0 8px;border-radius:12px;font-size:11px;font-weight:700;">+15s</button>' +
+            '<button type="button" data-action="rest-adj" data-sec="-15" class="glass-pill rest-adj-btn" style="height:44px;min-height:44px;width:48px;min-width:48px;padding:0;border-radius:12px;font-size:11px;font-weight:700;">-15s</button>' +
+            '<button type="button" data-action="rest-adj" data-sec="15" class="glass-pill rest-adj-btn" style="height:44px;min-height:44px;width:48px;min-width:48px;padding:0;border-radius:12px;font-size:11px;font-weight:700;">+15s</button>' +
             '<button type="button" data-action="rest-collapse" aria-label="Minimize Timer" class="glass-pill rest-min-btn" style="width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;">↙</button>' +
             closeBtnHTML("rest", "Stop and Close Rest Timer", true) +
           '</div>';
@@ -26649,6 +26663,7 @@
             setElementInertHidden(sbLocked, !showLocked);
             var toastLocked = document.getElementById("island-toast");
             if (toastLocked) toastLocked.classList.toggle("has-scroll-top", showLocked);
+            document.body.classList.toggle("has-scroll-top", showLocked);
           }
           return;
         }
@@ -26659,6 +26674,7 @@
           setElementInertHidden(sb, !showSb);
           var toastLive = document.getElementById("island-toast");
           if (toastLive) toastLive.classList.toggle("has-scroll-top", showSb);
+          document.body.classList.toggle("has-scroll-top", showSb);
         }
         if (openMenu) positionPopover(openMenu);
       }
