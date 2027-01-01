@@ -35,8 +35,8 @@ env:
   APP_VERSION: '1.15.11'
   BUILD_NUMBER: '103'
   # Beta identity for the native-glass work: installs alongside Atlas, never replaces it.
-  BUNDLE_ID: 'com.ahmedkassab.pplrecomp.beta'
-  WIDGET_BUNDLE_ID: 'com.ahmedkassab.pplrecomp.beta.AtlasWidget'
+  BUNDLE_ID: 'com.atlasfit.app.beta'
+  WIDGET_BUNDLE_ID: 'com.atlasfit.app.beta.AtlasWidget'
   APP_NAME: 'Atlas Beta'
   IPA_NAME: 'Atlas-Beta.ipa'
 
@@ -271,6 +271,9 @@ jobs:
         run: |
           set -euo pipefail
           cp App.entitlements ios/App/App.entitlements
+          # The beta gets its own app group so it never shares the live app's container.
+          sed -i '' "s/group\.com\.ahmedkassab\.pplrecomp/group.com.atlasfit.app.beta/" ios/App/App.entitlements
+          cat ios/App/App.entitlements
           cd ios/App
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build" \
