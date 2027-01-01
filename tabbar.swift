@@ -81,7 +81,7 @@ struct AtlasTabBarView: View {
                 Spacer(minLength: 0)
                 bar(compact: compact)
                     .frame(maxWidth: 516)
-                    .padding(.horizontal, compact ? 8 : 12)
+                    .padding(.horizontal, compact ? 16 : 20)
                     .padding(.bottom, max(model.safeBottom, 10) + 4)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -115,9 +115,14 @@ struct AtlasTabBarView: View {
             if let activeIndex {
                 GeometryReader { geo in
                     let slot = (geo.size.width - 8) / CGFloat(count)
+                    // The clip's panel is narrower than its slot: ~0.65 of the bar's height wide,
+                    // and inset from the bar's top and bottom edges.
+                    let chipWidth = min(slot - 8, height * 0.65)
+                    let chipHeight = height - 14
                     chip()
-                        .frame(width: slot, height: height - 8)
-                        .offset(x: 4 + CGFloat(activeIndex) * slot, y: 4)
+                        .frame(width: chipWidth, height: chipHeight)
+                        .offset(x: 4 + CGFloat(activeIndex) * slot + (slot - chipWidth) / 2,
+                                y: (height - chipHeight) / 2)
                         .animation(motion, value: activeIndex)
                         .animation(motion, value: count)
                 }
@@ -147,24 +152,25 @@ struct AtlasTabBarView: View {
 
     @ViewBuilder
     private func plate(height: CGFloat) -> some View {
-        // WhatsApp's bar is glass you can see through: a light veil, not a slab, so the page behind
-        // stays visible and blurred, with a sheen across the top where the material catches light.
+        // Measured off the WhatsApp clip: a rounded rectangle with a ~16pt radius (not a capsule),
+        // a plate that sits around 45-55 luma over a near-black page rather than reading black,
+        // and a one-pixel rim that is clearly brighter than the plate but not a hard white line.
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         ZStack {
-            Capsule(style: .continuous)
-                .fill(Color(red: 0.10, green: 0.12, blue: 0.16).opacity(0.28))
+            shape.fill(Color(white: 0.62).opacity(0.20))
             if #available(iOS 26.0, *) {
-                Capsule(style: .continuous)
+                shape
                     .fill(Color.white.opacity(0.02))
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(.regular, in: shape)
             } else {
-                Capsule(style: .continuous).fill(.ultraThinMaterial)
+                shape.fill(.ultraThinMaterial)
             }
-            Capsule(style: .continuous)
+            shape
                 .fill(
                     LinearGradient(
                         stops: [
-                            .init(color: Color.white.opacity(0.22), location: 0.0),
-                            .init(color: Color.white.opacity(0.05), location: 0.42),
+                            .init(color: Color.white.opacity(0.16), location: 0.0),
+                            .init(color: Color.white.opacity(0.04), location: 0.45),
                             .init(color: Color.white.opacity(0.0), location: 1.0)
                         ],
                         startPoint: .top,
@@ -175,59 +181,59 @@ struct AtlasTabBarView: View {
         }
         .frame(height: height)
         .overlay(
-            Capsule(style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.white.opacity(0.78), location: 0.0),
-                            .init(color: Color.white.opacity(0.18), location: 0.5),
-                            .init(color: Color.white.opacity(0.34), location: 1.0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 1
-                )
+            shape.strokeBorder(
+                LinearGradient(
+                    stops: [
+                        .init(color: Color.white.opacity(0.55), location: 0.0),
+                        .init(color: Color.white.opacity(0.16), location: 0.5),
+                        .init(color: Color.white.opacity(0.26), location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 1
+            )
         )
-        .shadow(color: Color.black.opacity(0.35), radius: 16, x: 0, y: 8)
+        .shadow(color: Color.black.opacity(0.35), radius: 14, x: 0, y: 8)
     }
 
     @ViewBuilder
     private func chip() -> some View {
-        // The selected item is a filled soft panel, clearly lighter than the bar, with a subtle
-        // edge and its own material, so it reads as a second piece of glass rather than a ring.
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        // Measured: the clip's selected panel is ~15 luma darker than the plate around it, i.e. a
+        // denser piece of the same material, roughly 0.65 of the bar's height wide with a ~10pt
+        // radius. No hard outline.
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         ZStack {
-            shape.fill(Color.white.opacity(0.17))
+            shape.fill(Color.black.opacity(0.28))
             if #available(iOS 26.0, *) {
                 shape
-                    .fill(Color.white.opacity(0.04))
+                    .fill(Color.white.opacity(0.03))
                     .glassEffect(.regular.interactive(), in: shape)
             } else {
                 shape.fill(.ultraThinMaterial)
             }
-            shape
-                .fill(
-                    LinearGradient(colors: [Color.white.opacity(0.10), Color.white.opacity(0.0)],
-                                   startPoint: .top, endPoint: .bottom)
-                )
-                .allowsHitTesting(false)
         }
-        .overlay(shape.strokeBorder(Color.white.opacity(0.30), lineWidth: 1))
-        .shadow(color: Color.black.opacity(0.28), radius: 7, x: 0, y: 2)
+        .overlay(
+            shape.strokeBorder(
+                LinearGradient(colors: [Color.white.opacity(0.30), Color.white.opacity(0.10)],
+                               startPoint: .top, endPoint: .bottom),
+                lineWidth: 1
+            )
+        )
+        .shadow(color: Color.black.opacity(0.30), radius: 6, x: 0, y: 2)
     }
 
     // MARK: Item
 
     private func label(_ item: AtlasTabBarItem, compact: Bool) -> some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 8) {
             ZStack(alignment: .topTrailing) {
                 Image(item.icon)
                     .renderingMode(.template)
                     .resizable()
                     .interpolation(.high)
                     .scaledToFit()
-                    .frame(width: 22, height: 22)
+                    .frame(width: 17, height: 17)
                 if item.unread {
                     // WhatsApp's badge: a filled accent disc with the count. The page reports only
                     // an unread flag today, so it falls back to a plain disc until it sends a count.
@@ -249,7 +255,7 @@ struct AtlasTabBarView: View {
                 }
             }
             Text(item.title)
-                .font(.system(size: compact ? 9 : 11, weight: .bold))
+                .font(.system(size: compact ? 9 : 10, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
