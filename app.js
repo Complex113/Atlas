@@ -269,6 +269,9 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.15.12", date: "January 1, 2027", fixes: [
+          "The tab bar is the clear one: near-clear glass under a bright hairline rim, and the selected tab is a thin ring with an emerald label instead of a filled pill."
+        ] },
         { version: "1.15.11", date: "January 1, 2027", fixes: [
           "The lock screen timer now reads the same as the Train screen even when you pause: it no longer keeps counting through a pause, so the two clocks agree.",
           "The rest timer's pause and play glyphs sit dead centre in the ring, the PAUSED badge is gone, the exercise name and its S1/4 set counter both fit, -15s and +15s are the same width, and the scroll-to-top arrow no longer sits on the warm-up card's Reset."
