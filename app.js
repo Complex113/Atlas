@@ -16685,6 +16685,7 @@
           var ratio = restTotal > 0 ? Math.max(0, Math.min(1, restRem / restTotal)) : 0;
           var dashOffset = (REST_RING_CIRC * (1 - ratio)).toFixed(1);
           ringEl.setAttribute("stroke-dashoffset", dashOffset);
+          ringEl.setAttribute("stroke-dasharray", (ratio >= 0.98 ? REST_RING_CIRC + 4 : REST_RING_CIRC).toFixed(1));
         }
       }
 
@@ -16783,6 +16784,10 @@
 
         var ratio = restTotal > 0 ? Math.max(0, Math.min(1, restRem / restTotal)) : 0;
         var dashOffset = (REST_RING_CIRC * (1 - ratio)).toFixed(1);
+        // 1.15.11: the dash seam sits at 12 o'clock, so with only a sliver of rest left the
+        // remaining gap read as a circle cut off at the top. While the gap is under ~2% of the
+        // circle the ring draws closed; the seam only opens once there is a real gap to show.
+        var dashLen = (ratio >= 0.98 ? REST_RING_CIRC + 4 : REST_RING_CIRC).toFixed(1);
         var ringTrans = restPaused ? "none" : "stroke-dashoffset 0.95s linear";
 
         // 1.15.11: the auto-rest label is "Exercise • S1/4". Split it so the exercise name
@@ -16802,9 +16807,9 @@
             '<button type="button" data-action="rest-pause" class="rest-ring-btn" aria-label="' + (restPaused ? "Resume Rest" : "Pause Rest") + '" style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
               '<svg class="rest-ring-svg" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">' +
                 '<circle cx="22" cy="22" r="' + REST_RING_RADIUS + '" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.2"/>' +
-                '<circle id="rest-ring-prog" cx="22" cy="22" r="' + REST_RING_RADIUS + '" fill="none" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="' + REST_RING_CIRC.toFixed(1) + '" stroke-dashoffset="' + dashOffset + '" style="transform:rotate(-90deg);transform-origin:22px 22px;transition:' + ringTrans + ';"/>' +
+                '<circle id="rest-ring-prog" cx="22" cy="22" r="' + REST_RING_RADIUS + '" fill="none" stroke="var(--accent-hex)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="' + dashLen + '" stroke-dashoffset="' + dashOffset + '" style="transform:rotate(-90deg);transform-origin:22px 22px;transition:' + ringTrans + ';"/>' +
                 (restPaused
-                  ? '<path d="M16.25 14.5L27.75 22L16.25 29.5Z" fill="#ffffff" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>'
+                  ? '<path d="M17.95 14.5L29.45 22L17.95 29.5Z" fill="#ffffff" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>'
                   : '<rect x="15.6" y="15" width="4.4" height="14" rx="1.4" fill="#ffffff"/><rect x="24" y="15" width="4.4" height="14" rx="1.4" fill="#ffffff"/>') +
               '</svg>' +
             '</button>' +
