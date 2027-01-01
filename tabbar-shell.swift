@@ -184,6 +184,21 @@ extension CoachBridgeViewController {
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "-AtlasTabShot"), index + 1 < args.count else { return }
         let wanted = args[index + 1]
+        // A fresh simulator install opens on the welcome screen, where the page keeps its own bar
+        // hidden - so the native bar stays hidden too and there is nothing to photograph. Seed the
+        // page's saved state the way a returning user's would be, then reload once.
+        let seed = """
+        try {
+          var k = 'ppl_ab_recomp_state_v8';
+          var s = JSON.parse(localStorage.getItem(k) || '{}');
+          s.onboardingSeen = true;
+          s.history = s.history || [];
+          s.activeWorkoutId = s.activeWorkoutId || 'pushA';
+          localStorage.setItem(k, JSON.stringify(s));
+          if (!window.__atlasShotSeeded) { window.__atlasShotSeeded = 1; location.reload(); }
+        } catch (e) {}
+        """
+        webView?.evaluateJavaScript(seed, completionHandler: nil)
         let started = Date()
         Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] timer in
             guard let self else { timer.invalidate(); return }
