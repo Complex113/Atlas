@@ -269,6 +269,9 @@
       if (bootBanner && bootBanner.parentNode) bootBanner.parentNode.removeChild(bootBanner);
 
       var WHATS_NEW = [
+        { version: "1.15.11", date: "January 1, 2027", fixes: [
+          "The lock screen timer now reads the same as the Train screen even when you pause: it no longer keeps counting through a pause, so the two clocks agree."
+        ] },
         { version: "1.15.10", date: "December 31, 2026", fixes: [
           "Atlas now opens straight away. The welcome screen is drawn on its own before the rest of the app loads behind it, so a cold start no longer sits on a dark screen while everything gets ready."
         ] },
@@ -9741,7 +9744,16 @@
               setLabel: String(restLabel || ""),
               endsAt: restEndMs,
               startedAt: restEndMs - Math.max(1, Number(restTotal) || 0) * 1000,
-              workoutStartedAt: (state && state.sessionStartedAt) ? state.sessionStartedAt : 0,
+              // 1.15.11: the lock screen's elapsed clock is a plain count-up from this
+              // instant, so it cannot subtract pauses the way the Train screen's clock does.
+              // Shift the anchor forward by the time already spent paused (banked plus the
+              // pause that is still open) so both clocks read the same number.
+              workoutStartedAt: (function () {
+                if (!state || !state.sessionStartedAt) return 0;
+                var banked = Number(state.sessionPausedMs) > 0 ? Number(state.sessionPausedMs) : 0;
+                var open = state.sessionPausedAt ? Math.max(0, Date.now() - state.sessionPausedAt) : 0;
+                return state.sessionStartedAt + banked + open;
+              })(),
               workoutPausedMs: (state && Number(state.sessionPausedMs) > 0) ? Number(state.sessionPausedMs) : 0,
               workout: wkName,
               progress: (wkStats && wkStats.done != null ? wkStats.done : 0) + "/" + (wkStats && wkStats.total != null ? wkStats.total : 0) + " sets",
