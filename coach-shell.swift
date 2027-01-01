@@ -52,8 +52,11 @@ enum RestAlerts {
     static let identifier = "atlas.rest.end"
 
     static func schedule(at date: Date, exercise: String) {
-        // The CI screenshot run must not put a permission alert over the bar it is photographing.
+        // CI runs must not put a permission alert over the app they are photographing. The
+        // simulator smoke test launches first with its self-test flag, and its alert then sits
+        // over every screenshot taken afterwards, so both flags skip the request.
         if ProcessInfo.processInfo.arguments.contains("-AtlasTabShot") { return }
+        if ProcessInfo.processInfo.environment["PPL_COACH_SELFTEST"] != nil { return }
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
