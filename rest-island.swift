@@ -413,18 +413,34 @@ extension CoachBridgeViewController {
             onCollapse: { [weak self] in self?.restAct("[data-action=\"rest-collapse\"]") },
             onClose: { [weak self] in self?.restAct("[data-action=\"close-overlay\"][data-close-kind=\"rest\"]") }
         )
+        let container = AtlasPassthroughView()
+        container.backgroundColor = .clear
+        container.translatesAutoresizingMaskIntoConstraints = false
+        container.isPointInteractive = { [weak model] point in
+            guard let model, model.visible else { return false }
+            let height: CGFloat = model.compact ? 44 : 64
+            let rect = container.atlasCapsuleRect(maxWidth: 512,
+                                                  height: height,
+                                                  sideInset: 14,
+                                                  bottomOffset: max(model.safeBottom, 10) + 76)
+            return rect.insetBy(dx: -2, dy: -2).contains(point)
+        }
         host.view.translatesAutoresizingMaskIntoConstraints = false
         addChild(host)
-        view.addSubview(host.view)
+        view.addSubview(container)
+        container.addSubview(host.view)
         NSLayoutConstraint.activate([
-            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            host.view.topAnchor.constraint(equalTo: view.topAnchor),
-            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            container.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            container.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            container.topAnchor.constraint(equalTo: view.topAnchor),
+            container.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            host.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            host.view.topAnchor.constraint(equalTo: container.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: container.bottomAnchor)
         ])
         host.didMove(toParent: self)
         atlasRestIslandHost = host
-        view.bringSubviewToFront(host.view)
         startAtlasRestShotHarnessIfRequested()
     }
 

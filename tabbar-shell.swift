@@ -149,12 +149,18 @@ final class AtlasTabBarHostingController: UIHostingController<AtlasTabBarView> {
 // MARK: - Shell
 
 private var atlasTabBarHostKey: UInt8 = 0
+private var atlasTabBarContainerKey: UInt8 = 0
 
 extension CoachBridgeViewController {
 
     var atlasTabBarHost: AtlasTabBarHostingController? {
         get { objc_getAssociatedObject(self, &atlasTabBarHostKey) as? AtlasTabBarHostingController }
         set { objc_setAssociatedObject(self, &atlasTabBarHostKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+    }
+
+    var atlasTabBarContainer: AtlasPassthroughView? {
+        get { objc_getAssociatedObject(self, &atlasTabBarContainerKey) as? AtlasPassthroughView }
+        set { objc_setAssociatedObject(self, &atlasTabBarContainerKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
     }
 
     /// Builds the bar over the web view. Idempotent: safe to call on every appearance.
@@ -167,18 +173,37 @@ extension CoachBridgeViewController {
         let host = AtlasTabBarHostingController(model: model) { [weak self] id in
             self?.selectAtlasTab(id)
         }
+        let container = AtlasPassthroughView()
+        container.backgroundColor = .clear
+        container.translatesAutoresizingMaskIntoConstraints = false
+        // Only the pill takes touches; everything else falls through to the web view.
+        container.isPointInteractive = { [weak model] point in
+            guard let model, !model.hidden else { return false }
+            let height: CGFloat = container.bounds.width <= 360 ? 60 : 64
+            let rect = container.atlasCapsuleRect(maxWidth: 516,
+                                                  height: height,
+                                                  sideInset: 12,
+                                                  bottomOffset: max(model.safeBottom, 10) + 4)
+            return rect.insetBy(dx: -2, dy: -2).contains(point)
+        }
         host.view.translatesAutoresizingMaskIntoConstraints = false
         addChild(host)
-        view.addSubview(host.view)
+        view.addSubview(container)
+        container.addSubview(host.view)
         NSLayoutConstraint.activate([
-            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            host.view.topAnchor.constraint(equalTo: view.topAnchor),
-            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            container.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            container.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            container.topAnchor.constraint(equalTo: view.topAnchor),
+            container.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            host.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            host.view.topAnchor.constraint(equalTo: container.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: container.bottomAnchor)
         ])
         host.didMove(toParent: self)
         atlasTabBarHost = host
-        view.bringSubviewToFront(host.view)
+        atlasTabBarContainer = container
+        view.bringSubviewToFront(container)
         startAtlasTabShotHarnessIfRequested()
     }
 

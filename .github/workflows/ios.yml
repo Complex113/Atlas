@@ -107,6 +107,7 @@ jobs:
           grep -q 'CAPBridgeViewController()' "$CV"
           perl -0pi -e 's/^import Capacitor$/import Capacitor\nimport WebKit/m' "$CV"
           cat coach-shell.swift >> "$CV"
+          cat passthrough.swift >> "$CV"
           cat tabbar.swift >> "$CV"
           cat tabbar-shell.swift >> "$CV"
           cat rest-island.swift >> "$CV"
