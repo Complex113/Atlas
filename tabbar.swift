@@ -6,8 +6,8 @@
 //  shell (AtlasTabBarShell.swift) and, unchanged, by the standalone sample project.
 //
 //  Geometry is the web bar's, so nothing behind it moves when it takes over:
-//    12pt side inset (8pt at 360pt wide and under), 64pt tall (60pt compact)
-//    4pt inner padding, pill radius, max width 516, centred
+//    20pt side inset (16pt at 360pt wide and under), 64pt tall (60pt compact)
+//    4pt inner padding, 16pt corner radius (measured off his clip), max width 516, centred
 //    bottom edge = max(safeAreaBottom, 10) + 4
 //    11pt bold labels (9pt compact), 22pt icons from the set-05 asset catalog
 //
@@ -157,10 +157,9 @@ struct AtlasTabBarView: View {
         // and a one-pixel rim that is clearly brighter than the plate but not a hard white line.
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         ZStack {
-            shape.fill(Color(white: 0.62).opacity(0.20))
+            shape.fill(Color(white: 0.62).opacity(0.12))
             if #available(iOS 26.0, *) {
                 shape
-                    .fill(Color.white.opacity(0.02))
                     .glassEffect(.regular, in: shape)
             } else {
                 shape.fill(.ultraThinMaterial)
@@ -169,8 +168,8 @@ struct AtlasTabBarView: View {
                 .fill(
                     LinearGradient(
                         stops: [
-                            .init(color: Color.white.opacity(0.16), location: 0.0),
-                            .init(color: Color.white.opacity(0.04), location: 0.45),
+                            .init(color: Color.white.opacity(0.10), location: 0.0),
+                            .init(color: Color.white.opacity(0.03), location: 0.45),
                             .init(color: Color.white.opacity(0.0), location: 1.0)
                         ],
                         startPoint: .top,
@@ -184,9 +183,9 @@ struct AtlasTabBarView: View {
             shape.strokeBorder(
                 LinearGradient(
                     stops: [
-                        .init(color: Color.white.opacity(0.55), location: 0.0),
-                        .init(color: Color.white.opacity(0.16), location: 0.5),
-                        .init(color: Color.white.opacity(0.26), location: 1.0)
+                        .init(color: Color.white.opacity(0.20), location: 0.0),
+                        .init(color: Color.white.opacity(0.10), location: 0.5),
+                        .init(color: Color.white.opacity(0.16), location: 1.0)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
