@@ -97,17 +97,10 @@ struct AtlasTabBarView: View {
 
     @ViewBuilder
     private func bar(compact: Bool) -> some View {
-        // One glass container for the plate and the chip. On iOS 26 the two shapes then share a
-        // single material, so the chip reads as glass sliding inside glass rather than two blur
-        // layers stacked on each other; below 26 the container does not exist and the same content
-        // draws with its material fallbacks.
-        if #available(iOS 26.0, *) {
-            GlassEffectContainer(spacing: 8) {
-                barContent(compact: compact)
-            }
-        } else {
-            barContent(compact: compact)
-        }
+        // No GlassEffectContainer here: it treats everything inside it as glass material, which
+        // blurred the icons and labels along with the plate. The plate and the chip each carry
+        // their own glass, and the content draws normally on top.
+        barContent(compact: compact)
     }
 
     private func barContent(compact: Bool) -> some View {
