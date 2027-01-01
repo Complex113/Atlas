@@ -52,6 +52,8 @@ enum RestAlerts {
     static let identifier = "atlas.rest.end"
 
     static func schedule(at date: Date, exercise: String) {
+        // The CI screenshot run must not put a permission alert over the bar it is photographing.
+        if ProcessInfo.processInfo.arguments.contains("-AtlasTabShot") { return }
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }

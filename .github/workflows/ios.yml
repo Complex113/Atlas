@@ -384,6 +384,7 @@ jobs:
           APP=build-sim/Build/Products/Debug-iphonesimulator/App.app
           test -d "$APP"
           xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant all com.ahmedkassab.pplrecomp || true
           mkdir -p shots
           for STATE in train cardio coach tools settings; do
             xcrun simctl terminate "$UDID" com.ahmedkassab.pplrecomp > /dev/null 2>&1 || true
