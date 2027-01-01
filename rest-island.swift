@@ -377,6 +377,29 @@ extension CoachBridgeViewController {
         set { objc_setAssociatedObject(self, &atlasRestIslandHostKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
     }
 
+    /// CI only, same rule as the bar: "-AtlasTabShot rest|restpaused|restmin" starts a rest from
+    /// the page's own quick-rest button and then optionally pauses or minimises it, so the
+    /// workflow can photograph the island without a Mac.
+    func startAtlasRestShotHarnessIfRequested() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "-AtlasTabShot"), index + 1 < args.count else { return }
+        let wanted = args[index + 1]
+        guard wanted.hasPrefix("rest") else { return }
+        let started = Date()
+        Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            let elapsed = Date().timeIntervalSince(started)
+            if elapsed < 6.0 { return }
+            timer.invalidate()
+            self.restAct("[data-action=\"quick-rest\"]")
+            guard wanted != "rest" else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                if wanted == "restpaused" { self.restAct("[data-action=\"rest-pause\"]") }
+                if wanted == "restmin" { self.restAct("[data-action=\"rest-collapse\"]") }
+            }
+        }
+    }
+
     func installAtlasNativeRestIsland() {
         if let existing = atlasRestIslandHost {
             view.bringSubviewToFront(existing.view)
@@ -402,6 +425,7 @@ extension CoachBridgeViewController {
         host.didMove(toParent: self)
         atlasRestIslandHost = host
         view.bringSubviewToFront(host.view)
+        startAtlasRestShotHarnessIfRequested()
     }
 
     /// Native tap -> the page's own island button, so every behaviour stays in one place.

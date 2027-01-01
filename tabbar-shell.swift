@@ -97,6 +97,11 @@ enum AtlasTabBarBridge {
         publish(true);
       }
 
+      window.__atlasShotClick = function (selector) {
+        var el = document.querySelector(selector);
+        if (el) { el.click(); }
+      };
+
       window.__atlasTabSelect = function (id) {
         var bar = document.getElementById('bottom-bar');
         if (!bar) { return; }

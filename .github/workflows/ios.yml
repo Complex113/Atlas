@@ -387,11 +387,11 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant all com.ahmedkassab.pplrecomp || true
           mkdir -p shots
-          for STATE in train cardio coach tools settings; do
+          for STATE in train cardio coach tools settings rest restpaused restmin; do
             xcrun simctl terminate "$UDID" com.ahmedkassab.pplrecomp > /dev/null 2>&1 || true
             sleep 1
             xcrun simctl launch "$UDID" com.ahmedkassab.pplrecomp -AtlasTabShot "$STATE" > /dev/null
-            sleep 8
+            if [ "$STATE" = "rest" ] || [ "$STATE" = "restpaused" ] || [ "$STATE" = "restmin" ]; then sleep 9; else sleep 8; fi
             xcrun simctl io "$UDID" screenshot "shots/tab-$STATE.png"
             echo "shot tab-$STATE.png $(wc -c < "shots/tab-$STATE.png") bytes"
           done
