@@ -110,6 +110,7 @@ jobs:
           cat tabbar.swift >> "$CV"
           cat tabbar-shell.swift >> "$CV"
           cat rest-island.swift >> "$CV"
+          cat toast.swift >> "$CV"
           perl -0pi -e 's/CAPBridgeViewController\(\)/CoachBridgeViewController()/' "$CV"
           echo "--- bridge instantiation ---"
           grep -n 'BridgeViewController' "$CV"

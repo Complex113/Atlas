@@ -294,6 +294,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         flushPendingInboundAuthPayload(retriesRemaining: 20)
         installAtlasNativeTabBar()
         installAtlasNativeRestIsland()
+        installAtlasNativeToast()
         #if DEBUG
         runDebugSelfTestIfRequested()
         #endif
@@ -358,6 +359,11 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             controller.addUserScript(WKUserScript(source: AtlasRestIslandBridge.shimScript,
                                                   injectionTime: .atDocumentStart,
                                                   forMainFrameOnly: true))
+            // Native toast: its state channel and the shim that hides the page's toast.
+            controller.add(self, name: AtlasToastBridge.handlerName)
+            controller.addUserScript(WKUserScript(source: AtlasToastBridge.shimScript,
+                                                  injectionTime: .atDocumentStart,
+                                                  forMainFrameOnly: true))
         }
         let wv = super.webView(with: frame, configuration: configuration)
         wv.backgroundColor = CoachBridgeViewController.splashBackgroundColor
@@ -374,6 +380,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }
         if message.name == AtlasRestIslandBridge.handlerName {
             applyAtlasRestIslandState(message.body)
+            return
+        }
+        if message.name == AtlasToastBridge.handlerName {
+            applyAtlasToastState(message.body)
             return
         }
         if message.name == CoachBridgeViewController.restHandlerName {
