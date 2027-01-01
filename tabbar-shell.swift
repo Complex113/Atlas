@@ -192,15 +192,20 @@ extension CoachBridgeViewController {
         // A fresh simulator install opens on the welcome screen, where the page keeps its own bar
         // hidden - so the native bar stays hidden too and there is nothing to photograph. Seed the
         // page's saved state the way a returning user's would be, then reload once.
+        // The flag lives in localStorage, not on window: a window flag would be gone after the
+        // reload and the page would reload itself forever.
         let seed = """
         try {
-          var k = 'ppl_ab_recomp_state_v8';
-          var s = JSON.parse(localStorage.getItem(k) || '{}');
-          s.onboardingSeen = true;
-          s.history = s.history || [];
-          s.activeWorkoutId = s.activeWorkoutId || 'pushA';
-          localStorage.setItem(k, JSON.stringify(s));
-          if (!window.__atlasShotSeeded) { window.__atlasShotSeeded = 1; location.reload(); }
+          if (!localStorage.getItem('__atlasShotSeeded')) {
+            var k = 'ppl_ab_recomp_state_v8';
+            var s = JSON.parse(localStorage.getItem(k) || '{}');
+            s.onboardingSeen = true;
+            s.history = s.history || [];
+            s.activeWorkoutId = s.activeWorkoutId || 'pushA';
+            localStorage.setItem(k, JSON.stringify(s));
+            localStorage.setItem('__atlasShotSeeded', '1');
+            location.reload();
+          }
         } catch (e) {}
         """
         webView?.evaluateJavaScript(seed, completionHandler: nil)
