@@ -214,26 +214,6 @@ extension CoachBridgeViewController {
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "-AtlasTabShot"), index + 1 < args.count else { return }
         let wanted = args[index + 1]
-        // A fresh simulator install opens on the welcome screen, where the page keeps its own bar
-        // hidden - so the native bar stays hidden too and there is nothing to photograph. Seed the
-        // page's saved state the way a returning user's would be, then reload once.
-        // The flag lives in localStorage, not on window: a window flag would be gone after the
-        // reload and the page would reload itself forever.
-        let seed = """
-        try {
-          if (!localStorage.getItem('__atlasShotSeeded')) {
-            var k = 'ppl_ab_recomp_state_v8';
-            var s = JSON.parse(localStorage.getItem(k) || '{}');
-            s.onboardingSeen = true;
-            s.history = s.history || [];
-            s.activeWorkoutId = s.activeWorkoutId || 'pushA';
-            localStorage.setItem(k, JSON.stringify(s));
-            localStorage.setItem('__atlasShotSeeded', '1');
-            location.reload();
-          }
-        } catch (e) {}
-        """
-        webView?.evaluateJavaScript(seed, completionHandler: nil)
         let started = Date()
         Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] timer in
             guard let self else { timer.invalidate(); return }
@@ -256,8 +236,32 @@ extension CoachBridgeViewController {
         webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
+    /// CI only. A fresh simulator install opens on the welcome screen, where the page hides its
+    /// own bar and the shim therefore hides the native one, so there is nothing to photograph.
+    /// This runs on the page's first state report - by then the document is the app's own, so
+    /// localStorage belongs to the right origin - seeds the saved state and reloads once.
+    private func seedAtlasShotStateIfNeeded() {
+        guard ProcessInfo.processInfo.arguments.contains("-AtlasTabShot") else { return }
+        let seed = """
+        try {
+          if (!localStorage.getItem('__atlasShotSeeded')) {
+            var k = 'ppl_ab_recomp_state_v8';
+            var s = JSON.parse(localStorage.getItem(k) || '{}');
+            s.onboardingSeen = true;
+            s.history = s.history || [];
+            s.activeWorkoutId = s.activeWorkoutId || 'pushA';
+            localStorage.setItem(k, JSON.stringify(s));
+            localStorage.setItem('__atlasShotSeeded', '1');
+            location.reload();
+          }
+        } catch (e) {}
+        """
+        webView?.evaluateJavaScript(seed, completionHandler: nil)
+    }
+
     /// Page state -> the bar.
     func applyAtlasShellState(_ body: Any) {
+        seedAtlasShotStateIfNeeded()
         guard let host = atlasTabBarHost, let dict = body as? [String: Any] else { return }
         let model = host.model
 
