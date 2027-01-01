@@ -2885,6 +2885,16 @@
       width: 148px;
       padding:0 12px;
     }
+    /* The dock floats over the deck, so its glass carries an extra dark layer: at the popover's
+       own opacity the exercise card behind it stayed legible through the clock and the name.
+       The sheen gradients and the blur are unchanged, so it still reads as the same glass. */
+    #rest-dock.popover-glass {
+      background:
+        radial-gradient(120% 90% at 50% -15%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 52%, transparent 78%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.02) 100%),
+        linear-gradient(180deg, rgba(8, 13, 22, 0.72), rgba(8, 13, 22, 0.72)),
+        var(--popover-bg);
+    }
     #rest-dock.is-expanded {
       width: min(512px, calc(100vw - 28px));
       height: 64px;
