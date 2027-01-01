@@ -5244,9 +5244,10 @@
 
       function sanitizeProgramVariantEntry(rawV) {
         if (!rawV || typeof rawV !== "object") return null;
-        var vid = String(rawV.id || "").trim().slice(0, 80);
         var vname = truncateCueCardTitle(rawV.name || "");
-        if (!vid || !vname) return null;
+        if (!vname) return null;
+        var rawVid = String(rawV.id || "").trim().slice(0, 80);
+        var vid = isSafeImportedId(rawVid) ? rawVid : importedIdFallback(rawVid, vname);
         var vequip = VALID_ADDED_EQUIP.indexOf(rawV.equipment) >= 0 ? rawV.equipment : "Dumbbells";
         var vreps = normalizeRepRangeText(rawV.repsText !== undefined ? rawV.repsText : rawV.repRange);
         var cleanV = {
@@ -5282,7 +5283,7 @@
           }
         }
         var rawSlotId = String(rawEx.slotId !== undefined ? rawEx.slotId : (rawEx.slot || "")).trim().slice(0, 40);
-        if (!rawSlotId || usedSlotIds[rawSlotId]) {
+        if (!isSafeImportedId(rawSlotId) || usedSlotIds[rawSlotId]) {
           var candNum = idx + 1;
           while (usedSlotIds[String(candNum)]) candNum++;
           rawSlotId = String(candNum);
@@ -6036,7 +6037,7 @@
         var exName = truncateCueCardTitle(raw.name || "");
         if (!exName) return null;
         var exId = String(raw.id || "").trim();
-        if (!exId || /^(?:pa|pb|pla|plb|la|lb|upa|upb|loa|lob|fba|fbb|fbc|aca|acb|ala|alb|asa|asb|bra|brb|brc|brl|brs|ftb|ftd|ftp|fts|phh|phl|phu|phx|ptb|ptc|pth|ptl|ptu|sla|slb|ssa|ssb)_/.test(exId)) {
+        if (!isSafeImportedId(exId) || /^(?:pa|pb|pla|plb|la|lb|upa|upb|loa|lob|fba|fbb|fbc|aca|acb|ala|alb|asa|asb|bra|brb|brc|brl|brs|ftb|ftd|ftp|fts|phh|phl|phu|phx|ptb|ptc|pth|ptl|ptu|sla|slb|ssa|ssb)_/.test(exId)) {
           exId = "add_" + workoutId + "_" + Date.now().toString(36) + "_" + (idx + 1) + "_" + Math.random().toString(36).slice(2, 6);
         }
         var equip = VALID_ADDED_EQUIP.indexOf(raw.equipment) >= 0 ? raw.equipment : "Dumbbells";
@@ -6527,7 +6528,7 @@
       function sanitizeLastInput(raw) {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
         var variantId = typeof raw.variantId === "string" ? raw.variantId.trim().slice(0, 64) : "";
-        if (!variantId) return null;
+        if (!isSafeImportedId(variantId)) return null;
         var idx = Number(raw.idx);
         if (!isFinite(idx) || idx < 0 || idx > 99 || Math.floor(idx) !== idx) return null;
         var kind = (raw.kind === "typed" || raw.kind === "ticked") ? raw.kind : "";
@@ -6567,6 +6568,190 @@
           cycleId: normalizeCycleId(state.activeCycle),
           dateKey: getLocalDateKeyFromDate(new Date(nowMs))
         };
+      }
+
+      // Imported/synced state is untrusted input: ids are allowlisted and every
+      // collection hydrateState used to pass through raw is rebuilt field by field,
+      // so a crafted backup cannot smuggle markup into an innerHTML sink.
+      var SAFE_IMPORTED_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+
+      function isSafeImportedId(v) {
+        return typeof v === "string" && SAFE_IMPORTED_ID_RE.test(v);
+      }
+
+      function importedIdFallback(rawId, nameHint) {
+        var slug = String(nameHint || "exercise").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32) || "exercise";
+        var raw = String(rawId || "");
+        var hash = 0;
+        for (var i = 0; i < raw.length; i++) {
+          hash = ((hash << 5) - hash + raw.charCodeAt(i)) | 0;
+        }
+        return "custom_" + slug + "_" + (hash >>> 0).toString(36);
+      }
+
+      function cleanImportedNumber(v, min, max) {
+        if (v === null || v === undefined || v === "") return null;
+        var n = Number(v);
+        if (!isFinite(n)) return null;
+        return Math.min(max, Math.max(min, n));
+      }
+
+      function sanitizeImportedSetRows(rawRows, keepDone) {
+        if (!Array.isArray(rawRows)) return null;
+        var out = [];
+        for (var i = 0; i < rawRows.length && out.length < 12; i++) {
+          var r = rawRows[i];
+          if (!r || typeof r !== "object" || Array.isArray(r)) {
+            out.push(keepDone ? { kg: "", reps: "", done: false } : { kg: "", reps: "" });
+            continue;
+          }
+          var row = {
+            kg: (r.kg === "" || r.kg === null || r.kg === undefined) ? "" : sanitizeKg(r.kg),
+            reps: (r.reps === "" || r.reps === null || r.reps === undefined) ? "" : sanitizeReps(r.reps)
+          };
+          if (keepDone) row.done = r.done === true;
+          out.push(row);
+        }
+        return out;
+      }
+
+      function sanitizeImportedSetMap(rawMap, keepDone) {
+        var out = {};
+        if (!rawMap || typeof rawMap !== "object" || Array.isArray(rawMap)) return out;
+        var keys = Object.keys(rawMap);
+        for (var i = 0; i < keys.length && Object.keys(out).length < 500; i++) {
+          var k = keys[i];
+          if (!isSafeImportedId(k)) continue;
+          var rows = sanitizeImportedSetRows(rawMap[k], keepDone);
+          if (rows) out[k] = rows;
+        }
+        return out;
+      }
+
+      function sanitizeImportedExerciseNotes(rawNotes) {
+        var out = {};
+        if (!rawNotes || typeof rawNotes !== "object" || Array.isArray(rawNotes)) return out;
+        var keys = Object.keys(rawNotes);
+        for (var i = 0; i < keys.length && Object.keys(out).length < 500; i++) {
+          var k = keys[i];
+          if (!isSafeImportedId(k)) continue;
+          if (typeof rawNotes[k] !== "string") continue;
+          var note = rawNotes[k].trim().slice(0, 180);
+          if (note) out[k] = note;
+        }
+        return out;
+      }
+
+      function sanitizeImportedSetTags(rawTags) {
+        var out = {};
+        if (!rawTags || typeof rawTags !== "object" || Array.isArray(rawTags)) return out;
+        var keys = Object.keys(rawTags);
+        for (var i = 0; i < keys.length && Object.keys(out).length < 1000; i++) {
+          var k = keys[i];
+          var m = /^([A-Za-z0-9_-]{1,80})_(\d{1,2})$/.exec(k);
+          if (!m) continue;
+          var tag = rawTags[k];
+          if (tag === "WARM" || tag === "DROP" || tag === "FAIL") out[k] = tag;
+        }
+        return out;
+      }
+
+      function sanitizeImportedWarmupChecks(rawChecks) {
+        var out = {};
+        if (!rawChecks || typeof rawChecks !== "object" || Array.isArray(rawChecks)) return out;
+        var keys = Object.keys(rawChecks);
+        for (var i = 0; i < keys.length && Object.keys(out).length < 500; i++) {
+          var k = keys[i];
+          if (!/^[A-Za-z0-9_-]{1,80}_\d{1,2}$/.test(k)) continue;
+          if (rawChecks[k]) out[k] = true;
+        }
+        return out;
+      }
+
+      function sanitizeImportedHistoryEntry(raw) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+        var completed = cleanImportedNumber(raw.completedSets, 0, 1000);
+        var total = cleanImportedNumber(raw.totalSets, 0, 1000);
+        var duration = cleanImportedNumber(raw.durationMin, 0, 1440);
+        var tonnage = cleanImportedNumber(raw.tonnageKg, 0, 10000000);
+        var entry = {
+          id: (typeof raw.id === "number" && isFinite(raw.id))
+            ? raw.id
+            : (isSafeImportedId(raw.id) ? raw.id : importedIdFallback(raw.id, raw.workoutName)),
+          timestamp: (typeof raw.timestamp === "number" && isFinite(raw.timestamp))
+            ? raw.timestamp
+            : String(raw.timestamp || "").slice(0, 40),
+          workoutId: String(raw.workoutId || "").trim().slice(0, 40),
+          workoutName: String(raw.workoutName || "").trim().slice(0, 80),
+          workoutTheme: String(raw.workoutTheme || "").trim().slice(0, 40),
+          shiftMode: raw.shiftMode === true,
+          // -1 keeps backup validation rejecting entries it cannot read, as before,
+          // instead of silently importing them as zero-set sessions.
+          completedSets: completed === null ? -1 : Math.round(completed),
+          totalSets: total === null ? -1 : Math.round(total),
+          tonnageKg: tonnage === null ? 0 : Math.round(tonnage * 100) / 100,
+          durationMin: (duration === null || duration < 1) ? null : Math.round(duration),
+          overloads: [],
+          setDetails: [],
+          lissCompleted: raw.lissCompleted === true,
+          deload: raw.deload === true
+        };
+        if (typeof raw.cycleId === "string" && raw.cycleId) entry.cycleId = normalizeCycleId(raw.cycleId);
+        if (Array.isArray(raw.overloads)) {
+          for (var oi = 0; oi < raw.overloads.length && entry.overloads.length < 30; oi++) {
+            if (typeof raw.overloads[oi] === "string" && raw.overloads[oi].trim()) {
+              entry.overloads.push(raw.overloads[oi].trim().slice(0, 80));
+            }
+          }
+        }
+        if (isSafeImportedId(raw.lissModeId)) entry.lissModeId = raw.lissModeId;
+        if (typeof raw.lissModeName === "string" && raw.lissModeName.trim()) {
+          entry.lissModeName = raw.lissModeName.trim().slice(0, 80);
+        }
+        if (Array.isArray(raw.setDetails)) {
+          for (var di = 0; di < raw.setDetails.length && entry.setDetails.length < 60; di++) {
+            var d = raw.setDetails[di];
+            if (!d || typeof d !== "object" || Array.isArray(d)) continue;
+            var dName = String(d.name || "").trim().slice(0, 80);
+            var setsDone = cleanImportedNumber(d.setsDone, 0, 100);
+            var setsPrescribed = cleanImportedNumber(d.setsPrescribed, 0, 100);
+            var dTonnage = cleanImportedNumber(d.tonnageKg, 0, 10000000);
+            var bestKg = cleanImportedNumber(d.bestKg, 0, MAX_LOAD_KG);
+            var bestReps = cleanImportedNumber(d.bestReps, 0, MAX_REPS);
+            var e1rm = cleanImportedNumber(d.e1rm, 0, MAX_LOAD_KG);
+            var muscleIdx = cleanImportedNumber(d.muscleIdx, 0, 20);
+            var rxKg = cleanImportedNumber(d.rxKg, 0, MAX_LOAD_KG);
+            var rxReps = cleanImportedNumber(d.rxReps, 0, MAX_REPS);
+            entry.setDetails.push({
+              variantId: isSafeImportedId(d.variantId) ? d.variantId : importedIdFallback(d.variantId, dName),
+              name: dName,
+              equipment: VALID_ADDED_EQUIP.indexOf(d.equipment) >= 0 ? d.equipment : "Dumbbells",
+              muscleIdx: muscleIdx === null ? 0 : Math.round(muscleIdx),
+              setsDone: setsDone === null ? 0 : Math.round(setsDone),
+              setsPrescribed: setsPrescribed === null ? 0 : Math.round(setsPrescribed),
+              tonnageKg: dTonnage === null ? 0 : Math.round(dTonnage * 100) / 100,
+              bestKg: bestKg === null ? 0 : Math.round(bestKg * 100) / 100,
+              bestReps: bestReps === null ? 0 : Math.round(bestReps),
+              e1rm: e1rm === null ? 0 : Math.round(e1rm * 100) / 100,
+              rxKg: rxKg === null ? null : Math.round(rxKg * 100) / 100,
+              rxReps: rxReps === null ? null : Math.round(rxReps),
+              rxCleared: d.rxCleared === true,
+              rxMissed: d.rxMissed === true,
+              sets: sanitizeImportedSetRows(d.sets, false) || []
+            });
+          }
+        }
+        return entry;
+      }
+
+      function sanitizeImportedHistory(rawHistory) {
+        var out = [];
+        if (!Array.isArray(rawHistory)) return out;
+        for (var i = 0; i < rawHistory.length && out.length < 5000; i++) {
+          var entry = sanitizeImportedHistoryEntry(rawHistory[i]);
+          if (entry) out.push(entry);
+        }
+        return out;
       }
 
       function hydrateState(p) {
@@ -6640,6 +6825,7 @@
         if (p.slotModes && typeof p.slotModes === "object") {
           var hasShiftOverrideKey = Object.keys(p.slotModes).some(function (k) { return /__shift$/.test(k); });
           Object.keys(p.slotModes).forEach(function (k) {
+            if (!/^[A-Za-z0-9_-]{1,80}(__shift)?$/.test(k)) return;
             var val = p.slotModes[k] === "busy" ? "alt1" : p.slotModes[k];
             if (VARIANT_KEYS.indexOf(val) >= 0) {
               if (p.shiftMode && !hasShiftOverrideKey && !/__shift$/.test(k)) {
@@ -6652,17 +6838,17 @@
         }
         if (p.variantTracks && typeof p.variantTracks === "object" && !Array.isArray(p.variantTracks)) {
           Object.keys(p.variantTracks).forEach(function (vkId) {
+            if (!isSafeImportedId(vkId)) return;
             if (p.variantTracks[vkId] === "fresh" || p.variantTracks[vkId] === "shift") {
               base.variantTracks[vkId] = p.variantTracks[vkId];
             }
           });
         }
-        if (p.warmupChecks && typeof p.warmupChecks === "object") base.warmupChecks = p.warmupChecks;
-        if (p.logs && typeof p.logs === "object") base.logs = p.logs;
-        var bm = p.benchmarks || p.previousBests;
-        if (bm && typeof bm === "object") base.benchmarks = bm;
-        if (p.exerciseNotes && typeof p.exerciseNotes === "object") base.exerciseNotes = p.exerciseNotes;
-        if (p.setTags && typeof p.setTags === "object") base.setTags = p.setTags;
+        base.warmupChecks = sanitizeImportedWarmupChecks(p.warmupChecks);
+        base.logs = sanitizeImportedSetMap(p.logs, true);
+        base.benchmarks = sanitizeImportedSetMap(p.benchmarks || p.previousBests, false);
+        base.exerciseNotes = sanitizeImportedExerciseNotes(p.exerciseNotes);
+        base.setTags = sanitizeImportedSetTags(p.setTags);
         if (Array.isArray(p.bodyLog)) {
           var cleanBodyLog = [];
           for (var bli0 = 0; bli0 < p.bodyLog.length && cleanBodyLog.length < 120; bli0++) {
@@ -6757,8 +6943,7 @@
           base.liss.doneByDay = cleanDoneByDay;
           base.liss.doneModeByDay = cleanDoneModeByDay;
         }
-        var hist = p.history || p.sessionHistory;
-        base.history = Array.isArray(hist) ? hist : [];
+        base.history = sanitizeImportedHistory(p.history || p.sessionHistory);
         base.profile = sanitizeProfileObject(p.profile);
         if (Array.isArray(p.cardio)) {
           var cleanCardio = [];
@@ -9655,6 +9840,7 @@
           kind === "onboard-days-confirm" ||
           kind === "account-signout-confirm" ||
           kind === "account-delete-confirm" ||
+          kind === "account-unlink-confirm" ||
           kind === "account-conflict-confirm" ||
           kind === "account-restored-backup-confirm" ||
           kind === "edit-confirm" ||
@@ -12590,14 +12776,14 @@
               rows +=
                 '<div class="set-row glass-well tabular ' + (s.done ? "is-done" : "") + '" data-set-row-key="' + esc(tagKey) + '">' +
                   (isFeatureVisible("setTags")
-                    ? ('<button type="button" data-action="cycle-set-tag" data-var-id="' + v.id + '" data-idx="' + i + '" class="set-num-btn" title="Tap to tag set (Warm/Drop/Fail)">' +
+                    ? ('<button type="button" data-action="cycle-set-tag" data-var-id="' + esc(v.id) + '" data-idx="' + i + '" class="set-num-btn" title="Tap to tag set (Warm/Drop/Fail)">' +
                         '<span>' + (i + 1) + '</span>' +
                         (sTag ? '<span class="set-tag-micro">' + esc(sTag) + '</span>' : '') +
                       '</button>')
                     : ('<span class="set-num-btn" style="cursor:default;"><span>' + (i + 1) + '</span></span>')) +
                   (hasPrev ? '<button type="button" data-action="copy-prev" data-slot="' + esc(ex.slotId) + '" data-idx="' + i + '" class="prev-btn truncate has-prev" title="Tap to fill previous">' + esc(prevTxt) + '</button>' : '<span class="prev-btn truncate">' + esc(prevTxt) + '</span>') +
-                  '<input type="text" inputmode="decimal" aria-label="Set ' + (i + 1) + ' Load ' + effUnit + '" data-unit="' + effUnit + '" data-input-field="kg" data-var-id="' + v.id + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(kgPh) + '" value="' + esc(dispLoadVal) + '" class="glass-input" />' +
-                  '<input type="text" inputmode="numeric" aria-label="Set ' + (i + 1) + ' Reps" data-input-field="reps" data-var-id="' + v.id + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(rpPh) + '" value="' + esc(s.reps) + '" class="glass-input" />' +
+                  '<input type="text" inputmode="decimal" aria-label="Set ' + (i + 1) + ' Load ' + effUnit + '" data-unit="' + effUnit + '" data-input-field="kg" data-var-id="' + esc(v.id) + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(kgPh) + '" value="' + esc(dispLoadVal) + '" class="glass-input" />' +
+                  '<input type="text" inputmode="numeric" aria-label="Set ' + (i + 1) + ' Reps" data-input-field="reps" data-var-id="' + esc(v.id) + '" data-sets="' + ex.sets + '" data-idx="' + i + '" placeholder="' + esc(rpPh) + '" value="' + esc(s.reps) + '" class="glass-input" />' +
                   '<button type="button" data-action="toggle-set" data-slot="' + esc(ex.slotId) + '" data-idx="' + i + '" aria-label="Complete Set ' + (i + 1) + '" class="check-btn ' + (s.done ? "glass-btn-accent is-done" : "glass-pill") + '">' +
                     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
                   '</button>' +
@@ -14858,16 +15044,16 @@
                               ? '<span class="mini-tag logbook-cycle-tag">' + esc(getCycleMeta(resolveHistoryCycleId(h)).short) + '</span>'
                               : '') +
                             (h.shiftMode ? '<span class="mini-tag is-shift">Low-Fatigue Day</span>' : '') +
-                            (h.durationMin ? '<span class="mini-tag">' + h.durationMin + 'm</span>' : '') +
+                            (Number(h.durationMin) > 0 ? '<span class="mini-tag">' + Math.round(Number(h.durationMin)) + 'm</span>' : '') +
                           '</div>' +
                           '<div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">' +
                             '<span style="font-size:11px;color:#94a3b8;">' + esc(formatShortDate(h.timestamp)) + '</span>' +
                             '<button type="button" data-action="delete-history" data-id="' + esc(String(h.id)) + '" aria-label="Delete ' + esc(h.workoutName || h.workoutId) + ' session" class="glass-pill cardio-del-btn">×</button>' +
                           '</div>' +
                         '</div>' +
-                        '<div style="font-size:11.5px;color:#e2e8f0;">Sets: <strong>' + h.completedSets + '/' + h.totalSets + '</strong> • Volume: <strong style="color:var(--accent-hex);">' + esc(formatSessionTonnage(h.tonnageKg || 0)) + '</strong> • ' + (h.lissCompleted ? (resolveHistoryLissName(h) ? ('Zone 2 LISS (' + esc(resolveHistoryLissName(h)) + ') ✓') : "Zone 2 LISS ✓") : "No LISS") + '</div>' +
+                        '<div style="font-size:11.5px;color:#e2e8f0;">Sets: <strong>' + Math.max(0, Math.round(Number(h.completedSets) || 0)) + '/' + Math.max(0, Math.round(Number(h.totalSets) || 0)) + '</strong> • Volume: <strong style="color:var(--accent-hex);">' + esc(formatSessionTonnage(h.tonnageKg || 0)) + '</strong> • ' + (h.lissCompleted ? (resolveHistoryLissName(h) ? ('Zone 2 LISS (' + esc(resolveHistoryLissName(h)) + ') ✓') : "Zone 2 LISS ✓") : "No LISS") + '</div>' +
                         (exSummary ? '<div class="logbook-ex-breakdown" style="font-size:10.5px;line-height:1.42;color:rgba(203,213,225,0.86);">' + esc(exSummary) + '</div>' : '') +
-                        (h.overloads && h.overloads.length ? '<div style="font-size:10.5px;color:#a7f3d0;">Overload Unlocked: ' + esc(h.overloads.join(", ")) + '</div>' : '') +
+                        (Array.isArray(h.overloads) && h.overloads.length ? '<div style="font-size:10.5px;color:#a7f3d0;">Overload Unlocked: ' + esc(h.overloads.join(", ")) + '</div>' : '') +
                       '</div>'
                     );
                   }).join("")
@@ -14961,7 +15147,7 @@
                             '<span style="font-size:12.5px;font-weight:800;color:var(--accent-hex);flex-shrink:0;">' + (l.e1rm > 0 ? esc(formatE1rmInUnit(l.e1rm, l.unit, false) + " e1RM") : "Bodyweight") + '</span>' +
                           '</div>' +
                           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#cbd5e1;">' +
-                            '<span>Best: <strong>' + (l.bestKg ? esc(formatKgAmountInUnit(l.bestKg, l.unit, false)) : "BW") + ' × ' + l.bestReps + '</strong> (' + esc(l.workoutTitle) + ')</span>' +
+                            '<span>Best: <strong>' + (l.bestKg ? esc(formatKgAmountInUnit(l.bestKg, l.unit, false)) : "BW") + ' × ' + Math.max(0, Math.round(Number(l.bestReps) || 0)) + '</strong> (' + esc(l.workoutTitle) + ')</span>' +
                             '<span style="color:' + (l.ready ? "#6ee7b7" : "#94a3b8") + ';font-weight:700;">' + esc(l.nextAction) + '</span>' +
                           '</div>' +
                           '<div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">' +
@@ -18349,7 +18535,8 @@
                     '<label class="account-field-label" for="account-delete-password-input">Password</label>' +
                     '<input id="account-delete-password-input" type="password" autocomplete="current-password" class="account-text-input" value="' + esc(accountModalDraft.deletePassword || "") + '" placeholder="Enter your password" />' +
                   '</div>'
-                : '<div class="account-field-group">' +
+                : '<div class="account-helper-line">For security this only works straight after signing in with Google or Apple. If it is refused, sign out, sign in again, and delete straight away.</div>' +
+                  '<div class="account-field-group">' +
                     '<label class="account-field-label" for="account-delete-confirm-input">Type DELETE to confirm</label>' +
                     '<input id="account-delete-confirm-input" type="text" autocomplete="off" autocapitalize="characters" class="account-text-input" value="' + esc(accountModalDraft.deleteWord || "") + '" placeholder="DELETE" />' +
                   '</div>') +
@@ -18357,6 +18544,42 @@
               '<div class="grid-2">' +
                 '<button id="cancel-account-delete-btn" type="button" data-action="cancel-account-modal" class="glass-btn-neutral" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
                 '<button id="confirm-account-delete-btn" type="button" data-action="confirm-account-delete" class="account-danger-btn" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:800;"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Deleting…' : 'Delete account') + '</button>' +
+              '</div>' +
+            '</div>';
+          bindCloseButtonsIn(document.getElementById("modal-portal"));
+          return;
+        }
+
+        if (activeModal === "account-unlink-confirm" && pendingUnlinkProvider) {
+          var unlinkLabel = pendingUnlinkProvider === "password"
+            ? "your password"
+            : (pendingUnlinkProvider === "apple" ? "Apple" : "Google");
+          var unlinkNeedsPw = !!(accountState && accountState.hasPassword);
+          hdr.innerHTML =
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="min-width:0;">' +
+                '<span class="mini-tag is-shift">Ways to sign in</span>' +
+                '<h2 id="account-unlink-confirm-title" style="font-size:15px;font-weight:800;color:#ffffff;margin:6px 0 0;">Unlink ' + esc(unlinkLabel) + '?</h2>' +
+              '</div>' +
+              closeBtnHTML("modal", "Cancel") +
+            '</div>';
+          body.innerHTML =
+            '<div style="display:flex;flex-direction:column;gap:11px;">' +
+              '<div class="glass-well" style="padding:13px;border-radius:16px;font-size:12.5px;line-height:1.5;color:#e2e8f0;">' +
+                (unlinkNeedsPw
+                  ? 'Enter your password to confirm this change.'
+                  : 'This only works straight after signing in. If it is refused, sign out, sign in again, and unlink straight away.') +
+              '</div>' +
+              (unlinkNeedsPw
+                ? '<div class="account-field-group">' +
+                    '<label class="account-field-label" for="account-current-pw-input">Password</label>' +
+                    '<input id="account-current-pw-input" type="password" autocomplete="current-password" class="account-text-input" value="' + esc(accountModalDraft.currentPassword || "") + '" placeholder="Enter your password" />' +
+                  '</div>'
+                : '') +
+              (accountModalError ? '<div id="account-modal-error" class="account-error-line" role="alert">' + esc(accountModalError) + '</div>' : '') +
+              '<div class="grid-2">' +
+                '<button id="cancel-account-unlink-btn" type="button" data-action="cancel-account-modal" class="glass-btn-neutral" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:700;">Cancel</button>' +
+                '<button id="confirm-account-unlink-btn" type="button" data-action="confirm-account-unlink" class="account-danger-btn" style="min-height:44px;border-radius:999px;font-size:12.5px;font-weight:800;"' + (accountBusy ? ' disabled' : '') + '>' + (accountBusy ? 'Unlinking…' : 'Unlink') + '</button>' +
               '</div>' +
             '</div>';
           bindCloseButtonsIn(document.getElementById("modal-portal"));
@@ -18429,7 +18652,7 @@
                     '<label class="account-field-label" for="account-current-pw-input">Current password</label>' +
                     '<input id="account-current-pw-input" type="password" autocomplete="current-password" class="account-text-input" value="' + esc(accountModalDraft.currentPassword || "") + '" />' +
                   '</div>'
-                : '') +
+                : '<div class="account-helper-line">For security this only works straight after signing in with Google or Apple. If it is refused, sign out, sign in again, and set your password straight away.</div>') +
               '<div class="account-field-group">' +
                 '<label class="account-field-label" for="account-new-pw-input">' + (pwHasExisting ? "New password" : "Password") + '</label>' +
                 '<input id="account-new-pw-input" type="password" autocomplete="new-password" class="account-text-input" value="' + esc(accountModalDraft.newPassword || "") + '" />' +
@@ -31588,6 +31811,7 @@
       var accountBannerMessage = "";
       var accountBannerTone = ""; // "" | "warn" | "error"
       var pendingAccountConflict = null;
+      var pendingUnlinkProvider = "";
       var pendingRestoredBackupSyncPrompt = null;
       var providerAvailability = { password: true, google: false, apple: false, verificationRequired: false, mailDelivery: "", loaded: false, loading: false };
       var PROVIDER_CACHE_KEY = "atlas_provider_avail_v1";
@@ -33398,6 +33622,11 @@
           // Inside the shell the return leg comes back through the app's own scheme, and this nonce is
           // what proves the returning code belongs to this attempt. It is sent again at redemption.
           pendingNativeOAuthNonce = nativeFlow ? makeNativeOAuthNonce() : "";
+          // On the web the same binding uses a per-attempt secret kept in
+          // sessionStorage: the returning handoff code only redeems in this tab,
+          // so a handoff link opened elsewhere cannot sign that browser in.
+          var webOAuthSecret = nativeFlow ? "" : makeNativeOAuthNonce();
+          if (!nativeFlow) storeWebOAuthSecret(webOAuthSecret);
           refreshAccountUiIfVisible();
           accountApiFetch("/auth/start", {
             method: "POST",
@@ -33407,7 +33636,8 @@
               mode: mode,
               returnOrigin: resolveAppReturnOrigin(),
               nativeReturn: nativeFlow,
-              nativeNonce: nativeFlow ? pendingNativeOAuthNonce : ""
+              nativeNonce: nativeFlow ? pendingNativeOAuthNonce : "",
+              webNonce: webOAuthSecret
             }
           }).then(function (res) {
             if (res.status === 401) {
@@ -33598,22 +33828,38 @@
 
         if (act === "account-unlink-provider") {
           if (accountBusy) return true;
-          var unlinkProv = btn.getAttribute("data-provider") || "";
+          pendingUnlinkProvider = btn.getAttribute("data-provider") || "";
+          accountModalError = "";
+          accountModalDraft = { currentPassword: "", newPassword: "", deletePassword: "", deleteWord: "" };
+          openModal("account-unlink-confirm");
+          return true;
+        }
+
+        if (act === "confirm-account-unlink") {
+          if (accountBusy || !pendingUnlinkProvider) return true;
+          readAccountFormInputsFromDom();
+          var unlinkProv = pendingUnlinkProvider;
+          if (accountState.hasPassword && !accountModalDraft.currentPassword) {
+            accountModalError = "Email or password is wrong.";
+            renderModal();
+            return true;
+          }
           accountBusy = true;
-          accountFormError = "";
-          refreshAccountUiIfVisible();
+          accountModalError = "";
+          renderModal();
           accountApiFetch("/account/unlink", {
             method: "POST",
-            jsonBody: { provider: unlinkProv }
+            jsonBody: { provider: unlinkProv, currentPassword: accountModalDraft.currentPassword || "" }
           }).then(function (res) {
             accountBusy = false;
-            if (res.status === 401) {
+            if (res.status === 401 && res.data && res.data.error === "unauthenticated") {
+              closeModal();
               handleAccountSessionUnauthorized();
               return;
             }
             if (!res.ok) {
-              accountFormError = (res.data && res.data.message) ? res.data.message : "That is the only way you can sign in.";
-              refreshAccountUiIfVisible();
+              accountModalError = (res.data && res.data.message) ? res.data.message : "That is the only way you can sign in.";
+              renderModal();
               return;
             }
             if (unlinkProv === "password") {
@@ -33621,12 +33867,15 @@
             } else {
               accountState.identities = accountState.identities.filter(function (it) { return it && it.provider !== unlinkProv; });
             }
+            pendingUnlinkProvider = "";
+            accountModalDraft = { currentPassword: "", newPassword: "", deletePassword: "", deleteWord: "" };
             persistAccountState();
+            closeModal();
             refreshAccountUiIfVisible();
           }).catch(function () {
             accountBusy = false;
-            accountFormError = "Can't reach your account right now.";
-            refreshAccountUiIfVisible();
+            accountModalError = "Can't reach your account right now.";
+            renderModal();
           });
           return true;
         }
@@ -33813,6 +34062,19 @@
       });
 
       var pendingNativeOAuthNonce = "";
+      var OAUTH_WEB_SECRET_KEY = "atlas_oauth_handoff_secret";
+
+      function storeWebOAuthSecret(secret) {
+        try { sessionStorage.setItem(OAUTH_WEB_SECRET_KEY, secret); } catch (e) {}
+      }
+
+      function readWebOAuthSecret() {
+        try { return sessionStorage.getItem(OAUTH_WEB_SECRET_KEY) || ""; } catch (e) { return ""; }
+      }
+
+      function clearWebOAuthSecret() {
+        try { sessionStorage.removeItem(OAUTH_WEB_SECRET_KEY); } catch (e) {}
+      }
 
       function makeNativeOAuthNonce() {
         try {
@@ -33876,8 +34138,13 @@
         return accountApiFetch("/auth/handoff", {
           method: "POST",
           auth: false,
-          jsonBody: { code: cleanCode, nativeNonce: pendingNativeOAuthNonce || "" }
+          jsonBody: {
+            code: cleanCode,
+            nativeNonce: pendingNativeOAuthNonce || "",
+            webNonce: pendingNativeOAuthNonce ? "" : readWebOAuthSecret()
+          }
         }).then(function (res) {
+          clearWebOAuthSecret();
           accountBusy = false;
           if (!res.ok || !res.data || !res.data.token) {
             setAccountOAuthFeedbackMessage(

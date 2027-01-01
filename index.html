@@ -2,6 +2,11 @@
 <html lang="en" data-glass="balanced" data-preset="dynamic">
 <head>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
+  <!-- Minimal CSP: inline boot script/styles and style attributes need unsafe-inline,
+       but object/base/form targets are locked down and only the app origin, the
+       account/coach Worker and the live media host may be contacted. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://atlasfit.pages.dev; media-src 'self' blob: https://atlasfit.pages.dev; font-src 'self' data:; connect-src 'self' https://api.atlasco.workers.dev https://atlasfit.pages.dev; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

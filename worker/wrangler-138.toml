@@ -16,6 +16,8 @@ id = "2b784896c1a9458ebe26f227c6774193"
 
 [vars]
 APP_ORIGIN = "https://atlasfit.pages.dev"
-ERRORS_READ_KEY = "L0HmUrrjxcqzWHPHLzkW5JMkhz6r9MEb60KmRVYfJbA"
+# ERRORS_READ_KEY is a Worker secret, never a committed var: set it with
+#   wrangler secret put ERRORS_READ_KEY --config worker/wrangler-138.toml
+# (rotate it: the previous value is in git history and must be treated as compromised)
 REQUIRE_VERIFIED_EMAIL = "1"
 VERIFY_EXISTING_ACCOUNTS = "1"
