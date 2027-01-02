@@ -6628,7 +6628,21 @@
         return out;
       }
 
-      function sanitizeImportedExerciseNotes(rawNotes) {
+      var exerciseNoteShortenedNoticeQueued = false;
+      function queueExerciseNoteShortenedNotice() {
+        if (exerciseNoteShortenedNoticeQueued) return;
+        exerciseNoteShortenedNoticeQueued = true;
+        // Sanitising runs during hydrate/boot, before the toast can be seen, so the
+        // notice is deferred and shown once rather than on every render.
+        setTimeout(function () {
+          exerciseNoteShortenedNoticeQueued = false;
+          if (typeof showToast === "function") {
+            showToast("A long exercise note was shortened to 20,000 characters.", false, { durationMs: 6000 });
+          }
+        }, 1200);
+      }
+
+      function sanitizeImportedExerciseNotes(rawNotes, preserveOversizedNotes) {
         var out = {};
         if (!rawNotes || typeof rawNotes !== "object" || Array.isArray(rawNotes)) return out;
         var keys = Object.keys(rawNotes);
@@ -6636,7 +6650,11 @@
           var k = keys[i];
           if (!isSafeImportedId(k)) continue;
           if (typeof rawNotes[k] !== "string") continue;
-          var note = rawNotes[k].trim().slice(0, 180);
+          var note = rawNotes[k].trim();
+          if (!preserveOversizedNotes && note.length > 20000) {
+            note = note.slice(0, 20000);
+            queueExerciseNoteShortenedNotice();
+          }
           if (note) out[k] = note;
         }
         return out;
@@ -6757,6 +6775,14 @@
       function hydrateState(p) {
         var base = createDefaultState();
         if (!p || typeof p !== "object") return base;
+        // The 1.9 MB upload guard must see the log as it is, before any note-level
+        // trimming: if the raw log is already over the guard, notes are kept whole
+        // below so the sync push is refused with the too-big warning instead of
+        // silently uploading a shortened log.
+        var rawLogTooLargeToUpload = false;
+        try {
+          rawLogTooLargeToUpload = measureJsonBytes(JSON.stringify(p)) > 1900000;
+        } catch (e) {}
         base.greyHintDismissed = p.greyHintDismissed === true;
         var nxt = p.nextWorkoutId || p.nextUpWorkoutId;
         base.nextWorkoutId = ALL_KNOWN_DAY_IDS.indexOf(nxt) >= 0 ? nxt : "pushA";
@@ -6847,7 +6873,7 @@
         base.warmupChecks = sanitizeImportedWarmupChecks(p.warmupChecks);
         base.logs = sanitizeImportedSetMap(p.logs, true);
         base.benchmarks = sanitizeImportedSetMap(p.benchmarks || p.previousBests, false);
-        base.exerciseNotes = sanitizeImportedExerciseNotes(p.exerciseNotes);
+        base.exerciseNotes = sanitizeImportedExerciseNotes(p.exerciseNotes, rawLogTooLargeToUpload);
         base.setTags = sanitizeImportedSetTags(p.setTags);
         if (Array.isArray(p.bodyLog)) {
           var cleanBodyLog = [];
