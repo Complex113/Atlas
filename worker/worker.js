@@ -5648,9 +5648,43 @@ const ERRORS_MAX_SCAN = 5000;
 
 // Read path for the scheduled error check. Called by a server, never by the page, so it
 // sits ahead of the browser-origin guard and authenticates with a shared key instead.
+// The key lives only as a Worker secret (wrangler secret put ERRORS_READ_KEY); it must
+// never be committed as a [vars] value. Comparison is over SHA-256 digests so neither
+// length nor prefix leaks through timing, and reads are rate-limited per address
+// (per-isolate, like the error-report limiter above) to blunt key guessing.
+const ERRORS_READ_RATE_WINDOW_MS = 3600000;
+const ERRORS_READ_RATE_MAX = 30;
+const errorsReadHitsByIp = new Map();
+
+function overErrorsReadRateLimit(ip) {
+  const now = Date.now();
+  const key = ip || "unknown";
+  const list = errorsReadHitsByIp.get(key) || [];
+  while (list.length && now - list[0] > ERRORS_READ_RATE_WINDOW_MS) list.shift();
+  if (errorsReadHitsByIp.size > 256) {
+    for (const [k, arr] of errorsReadHitsByIp.entries()) {
+      while (arr.length && now - arr[0] > ERRORS_READ_RATE_WINDOW_MS) arr.shift();
+      if (!arr.length) errorsReadHitsByIp.delete(k);
+    }
+  }
+  if (list.length >= ERRORS_READ_RATE_MAX) {
+    errorsReadHitsByIp.set(key, list);
+    return true;
+  }
+  list.push(now);
+  errorsReadHitsByIp.set(key, list);
+  return false;
+}
+
 async function handleErrorsRead(request, env) {
+  if (overErrorsReadRateLimit(extractClientIp(request))) {
+    return jsonResponse({ error: "rate_limited" }, 429, null);
+  }
   const provided = request.headers.get("x-atlas-errors-key") || "";
-  if (!env.ERRORS_READ_KEY || provided !== env.ERRORS_READ_KEY) {
+  const expected = typeof env.ERRORS_READ_KEY === "string" ? env.ERRORS_READ_KEY : "";
+  const providedHash = base64UrlToBytes(await sha256Base64Url(provided));
+  const expectedHash = base64UrlToBytes(await sha256Base64Url(expected));
+  if (!expected || !timingSafeEqualBytes(providedHash, expectedHash)) {
     return jsonResponse({ error: "unauthorized" }, 401, null);
   }
   if (!env.ERRORS || typeof env.ERRORS.list !== "function") {
@@ -6737,6 +6771,13 @@ const PBKDF2_SALT_BYTES = 16;
 const PBKDF2_HASH_BYTES = 32;
 const SESSION_TOKEN_BYTES = 32;
 const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+// Rolling renewal is capped: no session lives past 180 days from creation, however
+// often it is used, so a stolen token has a hard expiry and the owner signs in again.
+const SESSION_ABSOLUTE_TTL_MS = 180 * 24 * 60 * 60 * 1000;
+// Social-only accounts have no password to re-enter, so sensitive changes instead
+// require a session minted by a provider sign-in within this window.
+const REAUTH_FRESH_SESSION_MS = 10 * 60 * 1000;
+const REAUTH_LIMIT_PER_HOUR = 10;
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const HANDOFF_CODE_TTL_MS = 60 * 1000;
 const THROTTLE_WINDOW_MS = 60 * 60 * 1000;
@@ -7307,7 +7348,7 @@ async function authenticateBearerSession(request, db) {
   if (!m) return null;
   const tokenHash = await sha256Base64Url(m[1]);
   const row = await db.prepare(
-    "SELECT s.id AS session_id, s.user_id AS session_user_id, s.last_seen_at, s.expires_at, s.revoked_at, " +
+    "SELECT s.id AS session_id, s.user_id AS session_user_id, s.created_at AS session_created_at, s.last_seen_at, s.expires_at, s.revoked_at, " +
     "u.id AS id, u.email AS email, u.email_proven AS email_proven, u.password_hash AS password_hash, " +
     "u.created_at AS created_at, u.updated_at AS updated_at " +
     "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
@@ -7317,20 +7358,27 @@ async function authenticateBearerSession(request, db) {
   const nowMs = Date.now();
   const expMs = Date.parse(row.expires_at);
   if (Number.isNaN(expMs) || expMs <= nowMs) return null;
+  const createdMs = Date.parse(row.session_created_at);
+  const absoluteExpMs = Number.isNaN(createdMs) ? NaN : createdMs + SESSION_ABSOLUTE_TTL_MS;
+  if (Number.isNaN(absoluteExpMs) || absoluteExpMs <= nowMs) return null;
 
   const nowIso = new Date(nowMs).toISOString();
-  const newExpiresIso = new Date(nowMs + SESSION_TTL_MS).toISOString();
+  const newExpiresMs = Math.min(nowMs + SESSION_TTL_MS, absoluteExpMs);
+  const newExpiresIso = new Date(newExpiresMs).toISOString();
   const lastSeenDay = typeof row.last_seen_at === "string" ? row.last_seen_at.slice(0, 10) : "";
   const todayDay = nowIso.slice(0, 10);
+  let effectiveExpiresIso = row.expires_at;
   if (lastSeenDay !== todayDay) {
     await db.prepare(
       "UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?"
     ).bind(nowIso, newExpiresIso, row.session_id).run();
+    effectiveExpiresIso = newExpiresIso;
   }
 
   return {
     sessionId: row.session_id,
-    expiresAt: newExpiresIso,
+    sessionCreatedAt: row.session_created_at,
+    expiresAt: effectiveExpiresIso,
     user: {
       id: row.id,
       email: row.email,
@@ -7342,6 +7390,59 @@ async function authenticateBearerSession(request, db) {
   };
 }
 
+// Per-attempt OAuth binding secrets (native nonce / web sessionStorage secret) are
+// stored only as a marked hash, in the existing native_nonce columns.
+async function hashAttemptSecret(secret) {
+  return "sha256:" + (await sha256Base64Url(secret));
+}
+
+async function attemptSecretMatches(provided, stored) {
+  if (!provided || !stored) return false;
+  if (stored.startsWith("sha256:")) {
+    const providedHash = base64UrlToBytes(await sha256Base64Url(provided));
+    const storedHash = base64UrlToBytes(stored.slice("sha256:".length));
+    return Boolean(providedHash && storedHash && timingSafeEqualBytes(providedHash, storedHash));
+  }
+  // Rows minted before hashing was introduced (60-second handoffs, 10-minute states)
+  // hold the secret itself; compare in constant time and let them age out.
+  const a = base64UrlToBytes(await sha256Base64Url(provided));
+  const b = base64UrlToBytes(await sha256Base64Url(stored));
+  return Boolean(a && b && timingSafeEqualBytes(a, b));
+}
+
+// Sensitive account changes need more than a bearer token: the current password when
+// the account has one (throttled per account), otherwise a session fresh from a
+// provider sign-in. Returns an error Response, or null when re-authenticated.
+async function requireReauthentication(db, auth, body, origin) {
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  if (auth.user.passwordHash !== null && auth.user.passwordHash !== undefined) {
+    const key = await throttleKeyFor("reauth_user", auth.user.id);
+    if (await isAuthThrottled(db, key, REAUTH_LIMIT_PER_HOUR, nowMs)) {
+      return accountError("rate_limited", "Too many attempts. Try again in up to an hour.", 429, origin);
+    }
+    const candidate = body && typeof body.currentPassword === "string" && body.currentPassword
+      ? body.currentPassword
+      : (body && typeof body.password === "string" ? body.password : "");
+    const check = await verifyPasswordConstantTime(candidate, auth.user.passwordHash);
+    if (!candidate || !check.ok) {
+      await recordAuthThrottleFailure(db, key, nowIso, nowMs);
+      return accountError("bad_credentials", "Email or password is wrong.", 401, origin);
+    }
+    return null;
+  }
+  const createdMs = Date.parse(auth.sessionCreatedAt || "");
+  if (Number.isNaN(createdMs) || (nowMs - createdMs) > REAUTH_FRESH_SESSION_MS) {
+    return accountError(
+      "reauth_required",
+      "For security, sign in again with Google or Apple, then make this change straight away.",
+      403,
+      origin
+    );
+  }
+  return null;
+}
+
 const NATIVE_RETURN_ORIGIN = "atlasfit://oauth";
 const NATIVE_NONCE_RE = /^[A-Za-z0-9_-]{16,128}$/;
 
@@ -7350,9 +7451,13 @@ async function createHandoffRedirectResponse(db, returnOrigin, userId, nativeNon
   const nowIso = new Date(nowMs).toISOString();
   const expIso = new Date(nowMs + HANDOFF_CODE_TTL_MS).toISOString();
   const code = randomBase64Url(32);
+  // Only the hash is stored, like session and email tokens, so reading the table
+  // does not hand out redeemable codes. native_nonce likewise holds a hash of the
+  // per-attempt browser/app secret (see /auth/start), never the secret itself.
+  const codeHash = await sha256Base64Url(code);
   await db.prepare(
     "INSERT INTO handoff_codes (code, user_id, created_at, expires_at, used_at, native_nonce) VALUES (?, ?, ?, ?, NULL, ?)"
-  ).bind(code, userId, nowIso, expIso, nativeNonce || null).run();
+  ).bind(codeHash, userId, nowIso, expIso, nativeNonce || null).run();
   // The app's return leg carries the code in its own scheme, and the code only redeems with the
   // same nonce this attempt started with, so a link somebody else builds cannot sign a phone in.
   const target = (returnOrigin === NATIVE_RETURN_ORIGIN)
@@ -7362,7 +7467,8 @@ async function createHandoffRedirectResponse(db, returnOrigin, userId, nativeNon
     status: 303,
     headers: {
       "Location": target,
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer"
     }
   });
 }
@@ -7489,12 +7595,12 @@ async function handleGoogleCallback(request, env, reqUrl) {
   const errParam = (reqUrl.searchParams.get("error") || "").trim();
   if (!stateParam) return new Response("Invalid OAuth state", { status: 400 });
 
+  // States are stored hashed and consumed with a single DELETE ... RETURNING, so a
+  // replayed or raced callback can never resolve the same state twice.
+  const stateHash = await sha256Base64Url(stateParam);
   const stateRow = await env.DB.prepare(
-    "SELECT state, provider, mode, user_id, return_origin, code_verifier, expires_at, native_nonce FROM oauth_states WHERE state = ?"
-  ).bind(stateParam).first();
-  if (stateRow) {
-    await env.DB.prepare("DELETE FROM oauth_states WHERE state = ?").bind(stateParam).run();
-  }
+    "DELETE FROM oauth_states WHERE state = ? RETURNING state, provider, mode, user_id, return_origin, code_verifier, expires_at, native_nonce"
+  ).bind(stateHash).first();
   if (!stateRow || stateRow.provider !== "google" || !isAllowedAppOrigin(stateRow.return_origin, env)) {
     return new Response("Invalid or expired OAuth state", { status: 400 });
   }
@@ -7685,12 +7791,12 @@ async function handleAppleCallback(request, env, reqUrl) {
   const userRaw = params.get("user") || "";
 
   if (!stateParam) return new Response("Invalid OAuth state", { status: 400 });
+  // States are stored hashed and consumed with a single DELETE ... RETURNING, so a
+  // replayed or raced callback can never resolve the same state twice.
+  const stateHash = await sha256Base64Url(stateParam);
   const stateRow = await env.DB.prepare(
-    "SELECT state, provider, mode, user_id, return_origin, code_verifier, expires_at, native_nonce FROM oauth_states WHERE state = ?"
-  ).bind(stateParam).first();
-  if (stateRow) {
-    await env.DB.prepare("DELETE FROM oauth_states WHERE state = ?").bind(stateParam).run();
-  }
+    "DELETE FROM oauth_states WHERE state = ? RETURNING state, provider, mode, user_id, return_origin, code_verifier, expires_at, native_nonce"
+  ).bind(stateHash).first();
   if (!stateRow || stateRow.provider !== "apple" || !isAllowedAppOrigin(stateRow.return_origin, env)) {
     return new Response("Invalid or expired OAuth state", { status: 400 });
   }
@@ -7872,6 +7978,28 @@ async function readJsonBodySafe(request) {
   }
 }
 
+// One confirmation mail per address per minute and five a day, whichever endpoint
+// asked for it, so signup cannot be used to mail-bomb an address around the caps
+// /auth/verify/request already enforces. The token is only issued (retiring any
+// previous link) when a mail is actually going out.
+async function sendVerificationMailCapped(db, env, reqUrl, userId, email, nowMs, nowIso) {
+  const sendCooldownKey = await throttleKeyFor("email_send_cooldown", email);
+  const sendDayKey = await throttleKeyFor("email_send_day", email);
+  const coolingDown = await isAuthThrottled(db, sendCooldownKey, 1, nowMs, EMAIL_SEND_COOLDOWN_MS);
+  const dayCapped = await isAuthThrottled(db, sendDayKey, EMAIL_SEND_PER_ADDRESS_PER_DAY, nowMs, EMAIL_SEND_DAY_MS);
+  if (coolingDown || dayCapped) return false;
+  try {
+    const verifyToken = await issueEmailToken(db, userId, email, "verify", VERIFY_TOKEN_TTL_MS, nowMs);
+    const verifyLink = reqUrl.origin + "/auth/verify/confirm?token=" + encodeURIComponent(verifyToken);
+    const mail = await sendTransactionalEmail(env, buildVerificationMail(email, verifyLink));
+    await recordAuthThrottleFailure(db, sendCooldownKey, nowIso, nowMs, EMAIL_SEND_COOLDOWN_MS);
+    await recordAuthThrottleFailure(db, sendDayKey, nowIso, nowMs, EMAIL_SEND_DAY_MS);
+    return Boolean(mail && mail.ok && !mail.stubbed);
+  } catch (mailErr) {
+    return false;
+  }
+}
+
 async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
   const pathname = reqUrl.pathname;
   const method = request.method;
@@ -7922,15 +8050,36 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         const expired = existingState === EMAIL_PENDING && !Number.isNaN(createdMs) &&
           (nowMs - createdMs) >= PENDING_ACCOUNT_TTL_MS;
         // A confirmed address, and an unconfirmed one from before the gate (which may be in daily
-        // use), are both taken. Only a sign-up made under the gate, which was never usable, can be
-        // registered again: that way a typo or a lost mail cannot squat an address, and a stranger
-        // cannot reset the password of an account somebody already signs in to.
+        // use), are both taken.
         if (existingState !== EMAIL_PENDING) {
           await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
           return accountError("email_taken", "That email already has an account. Sign in instead.", 409, origin);
         }
-        if (expired) await purgeExpiredPendingAccount(db, emailCheck.email, nowMs);
-        else await deletePendingAccountRows(db, existing.id);
+        if (expired) {
+          await purgeExpiredPendingAccount(db, emailCheck.email, nowMs);
+        } else {
+          // A still-pending address is never re-registered over: replacing its password
+          // would let a stranger pre-hijack the account, because the confirmation link
+          // goes to the real owner while the password would be the stranger's. Signing
+          // up again only resends the confirmation mail (under the same per-address
+          // caps); the original password stands, and a forgotten one goes through reset.
+          await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
+          const mailSettings = getMailSettings(env);
+          const verificationSent = await sendVerificationMailCapped(
+            db, env, reqUrl, existing.id, emailCheck.email, nowMs, nowIso
+          );
+          if (gateOn) {
+            return jsonResponse({
+              verificationRequired: true,
+              verificationSent: verificationSent,
+              proofRequired: true,
+              delivery: mailSettings.transport,
+              email: emailCheck.email,
+              message: "Confirm your email to finish creating your account."
+            }, 202, origin);
+          }
+          return accountError("email_taken", "That email already has an account. Sign in instead.", 409, origin);
+        }
       }
 
       const pwHash = await hashPasswordVersioned(body.password);
@@ -7949,18 +8098,15 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         throw insErr;
       }
 
-      // A successful signup is not a failure and does not count against the ceiling.
+      // Successes count against the same per-address ceiling as failures: otherwise
+      // one address could mint unlimited accounts (and verification mails) by simply
+      // never failing.
+      await recordAuthThrottleFailure(db, signupIpKey, nowIso, nowMs);
 
       const mailSettings = getMailSettings(env);
-      let verificationSent = false;
-      try {
-        const verifyToken = await issueEmailToken(db, userId, emailCheck.email, "verify", VERIFY_TOKEN_TTL_MS, nowMs);
-        const verifyLink = reqUrl.origin + "/auth/verify/confirm?token=" + encodeURIComponent(verifyToken);
-        const mail = await sendTransactionalEmail(env, buildVerificationMail(emailCheck.email, verifyLink));
-        verificationSent = Boolean(mail && mail.ok && !mail.stubbed);
-      } catch (mailErr) {
-        verificationSent = false;
-      }
+      const verificationSent = await sendVerificationMailCapped(
+        db, env, reqUrl, userId, emailCheck.email, nowMs, nowIso
+      );
 
       // Until the sender is approved the server keeps letting people in unproven, so a signup is
       // never stranded waiting for a mail that cannot arrive. One secret turns the gate on.
@@ -8064,13 +8210,11 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       const body = await readJsonBodySafe(request);
       if (!body) return accountError("invalid_input", "Use at least 8 characters.", 400, origin);
 
-      if (auth.user.passwordHash !== null) {
-        const curPw = typeof body.currentPassword === "string" ? body.currentPassword : "";
-        const curCheck = await verifyPasswordConstantTime(curPw, auth.user.passwordHash);
-        if (!curPw || !curCheck.ok) {
-          return accountError("bad_credentials", "Email or password is wrong.", 401, origin);
-        }
-      }
+      // Changing a password needs the current one; setting the first password on a
+      // social-only account needs a session fresh from the provider, so a stolen
+      // token alone cannot add a credential the owner does not know.
+      const reauthError = await requireReauthentication(db, auth, body, origin);
+      if (reauthError) return reauthError;
 
       const pwCheck = validateNewPassword(body.newPassword, auth.user.email);
       if (!pwCheck.ok) {
@@ -8245,17 +8389,25 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       const mode = body.mode === "signin" || body.mode === "link" ? body.mode : "";
       let returnOrigin = typeof body.returnOrigin === "string" ? body.returnOrigin.trim().replace(/\/+$/, "") : "";
 
-      // The iPhone shell asks for its own scheme as the return target and proves the attempt with a
-      // nonce it generated. Without that nonce the native target is refused, so the app's return leg
-      // cannot be opened by anything that simply asks for it.
+      // Every attempt proves itself with a secret only the initiator holds: the iPhone
+      // shell's nonce, or on the web a per-attempt secret the page keeps in
+      // sessionStorage. The handoff code at the end only redeems with that secret, so
+      // a handoff link opened in another browser cannot sign that browser in (login
+      // CSRF). Only the hash is stored.
       let nativeNonce = null;
       if (body.nativeReturn === true) {
         const candidate = typeof body.nativeNonce === "string" ? body.nativeNonce.trim() : "";
         if (!NATIVE_NONCE_RE.test(candidate)) {
           return accountError("invalid_input", "Invalid sign-in request.", 400, origin);
         }
-        nativeNonce = candidate;
+        nativeNonce = await hashAttemptSecret(candidate);
         returnOrigin = NATIVE_RETURN_ORIGIN;
+      } else {
+        const candidate = typeof body.webNonce === "string" ? body.webNonce.trim() : "";
+        if (!NATIVE_NONCE_RE.test(candidate)) {
+          return accountError("invalid_input", "Invalid sign-in request.", 400, origin);
+        }
+        nativeNonce = await hashAttemptSecret(candidate);
       }
 
       if (!provider || !mode || !isAllowedAppOrigin(returnOrigin, env)) {
@@ -8278,13 +8430,14 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       const nowIso = new Date(nowMs).toISOString();
       const expIso = new Date(nowMs + OAUTH_STATE_TTL_MS).toISOString();
       const stateToken = randomBase64Url(32);
+      const stateHash = await sha256Base64Url(stateToken);
 
       if (provider === "google") {
         const codeVerifier = randomBase64Url(32);
         const codeChallenge = await sha256Base64Url(codeVerifier);
         await db.prepare(
           "INSERT INTO oauth_states (state, provider, mode, user_id, return_origin, code_verifier, created_at, expires_at, native_nonce) VALUES (?, 'google', ?, ?, ?, ?, ?, ?, ?)"
-        ).bind(stateToken, mode, linkUserId, returnOrigin, codeVerifier, nowIso, expIso, nativeNonce).run();
+        ).bind(stateHash, mode, linkUserId, returnOrigin, codeVerifier, nowIso, expIso, nativeNonce).run();
 
         const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
         authUrl.searchParams.set("client_id", String(env.GOOGLE_CLIENT_ID));
@@ -8302,7 +8455,7 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       const appleNonce = randomBase64Url(24);
       await db.prepare(
         "INSERT INTO oauth_states (state, provider, mode, user_id, return_origin, code_verifier, created_at, expires_at, native_nonce) VALUES (?, 'apple', ?, ?, ?, ?, ?, ?, ?)"
-      ).bind(stateToken, mode, linkUserId, returnOrigin, appleNonce, nowIso, expIso, nativeNonce).run();
+      ).bind(stateHash, mode, linkUserId, returnOrigin, appleNonce, nowIso, expIso, nativeNonce).run();
 
       const appleUrl = new URL("https://appleid.apple.com/auth/authorize");
       appleUrl.searchParams.set("client_id", String(env.APPLE_SERVICES_ID));
@@ -8322,21 +8475,22 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       if (!code || !/^[A-Za-z0-9_-]{20,128}$/.test(code)) {
         return accountError("invalid_input", "Sign-in code is invalid or expired.", 400, origin);
       }
+      const codeHash = await sha256Base64Url(code);
       const row = await db.prepare(
         "SELECT code, user_id, expires_at, used_at, native_nonce FROM handoff_codes WHERE code = ?"
-      ).bind(code).first();
+      ).bind(codeHash).first();
       if (!row) {
         return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
       }
-      // A code minted for the app's return leg only redeems with the nonce that attempt started with.
-      if (row.native_nonce) {
-        const providedNonce = body && typeof body.nativeNonce === "string" ? body.nativeNonce.trim() : "";
-        if (!providedNonce || providedNonce !== row.native_nonce) {
-          return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
-        }
+      // A code only redeems in the browser/app that started the attempt: it must
+      // present the per-attempt secret whose hash was bound at /auth/start. Unbound
+      // codes (minted before this binding existed) are refused outright.
+      const providedNonce = body && typeof body.nativeNonce === "string" && body.nativeNonce.trim()
+        ? body.nativeNonce.trim()
+        : (body && typeof body.webNonce === "string" ? body.webNonce.trim() : "");
+      if (!row.native_nonce || !(await attemptSecretMatches(providedNonce, row.native_nonce))) {
+        return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
       }
-      // Single use, deleted immediately on use.
-      await db.prepare("DELETE FROM handoff_codes WHERE code = ?").bind(code).run();
 
       const nowMs = Date.now();
       const expMs = Date.parse(row.expires_at);
@@ -8344,6 +8498,13 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
         return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
       }
       if (Number.isNaN(expMs) || expMs <= nowMs) {
+        return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
+      }
+      // Single use, consumed atomically: a raced second redemption gets no row back.
+      const consumed = await db.prepare(
+        "DELETE FROM handoff_codes WHERE code = ? RETURNING code"
+      ).bind(codeHash).first();
+      if (!consumed) {
         return accountError("unauthenticated", "Sign-in code is invalid or expired.", 401, origin);
       }
 
@@ -8425,6 +8586,8 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       if (provider !== "google" && provider !== "apple" && provider !== "password") {
         return accountError("invalid_input", "Invalid sign-in method.", 400, origin);
       }
+      const reauthError = await requireReauthentication(db, auth, body, origin);
+      if (reauthError) return reauthError;
 
       const identRes = await db.prepare(
         "SELECT id, provider FROM identities WHERE user_id = ?"
@@ -8463,16 +8626,10 @@ async function handleAccountAndSyncRoute(request, env, reqUrl, origin) {
       const body = await readJsonBodySafe(request);
       if (!body) return accountError("invalid_input", "Confirmation is required.", 400, origin);
 
-      if (auth.user.passwordHash !== null) {
-        const pw = typeof body.password === "string" ? body.password : "";
-        const verifyRes = await verifyPasswordConstantTime(pw, auth.user.passwordHash);
-        if (!pw || !verifyRes.ok) {
-          return accountError("bad_credentials", "Email or password is wrong.", 401, origin);
-        }
-      } else {
-        if (body.confirm !== "DELETE") {
-          return accountError("invalid_input", "Type DELETE to confirm.", 400, origin);
-        }
+      const reauthError = await requireReauthentication(db, auth, body, origin);
+      if (reauthError) return reauthError;
+      if (auth.user.passwordHash === null && body.confirm !== "DELETE") {
+        return accountError("invalid_input", "Type DELETE to confirm.", 400, origin);
       }
 
       const uid = auth.user.id;

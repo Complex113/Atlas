@@ -268,20 +268,31 @@ test('[168] a week-old unconfirmed account can be registered again, and a confir
   const first = await callWorker(env, '/auth/signup', { method: 'POST', body: { email: 'gate168@example.com', password: PASSWORD }, customFetch: captured.fn });
   expect(first.status).toBe(202);
 
-  // Inside the week, the same address can already be registered again: the pending row is replaced.
-  const again = await callWorker(env, '/auth/signup', { method: 'POST', body: { email: 'gate168@example.com', password: PASSWORD }, customFetch: captured.fn, ip: '203.0.113.31' });
+  // Inside the week, signing up again only resends (here the per-address minute
+  // cooldown holds the mail) and never replaces the pending password: a stranger
+  // must not be able to pre-hijack the address with a password only they know.
+  const again = await callWorker(env, '/auth/signup', { method: 'POST', body: { email: 'gate168@example.com', password: 'attacker-password-168' }, customFetch: captured.fn, ip: '203.0.113.31' });
   expect(again.status).toBe(202);
-  expect(captured.mails.length).toBe(2);
+  expect(captured.mails.length).toBe(1);
 
   // A week later the pending row is gone and a fresh sign-up starts a new account.
+  const eightDaysAgo = new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString();
   await db.prepare('UPDATE users SET created_at = ? WHERE email = ?')
-    .bind(new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString(), 'gate168@example.com').run();
+    .bind(eightDaysAgo, 'gate168@example.com').run();
+  await db.prepare('UPDATE auth_throttle SET window_start = ?').bind(eightDaysAgo).run();
   const stale = await callWorker(env, '/auth/signup', { method: 'POST', body: { email: 'gate168@example.com', password: PASSWORD }, customFetch: captured.fn, ip: '203.0.113.32' });
   expect(stale.status).toBe(202);
+  expect(captured.mails.length).toBe(2);
 
   // Confirming the address makes it permanent: a later sign-up is refused with the plain sentence.
   const token = tokenFromMail(captured.mails[captured.mails.length - 1]);
   await callWorker(env, `/auth/verify/confirm?token=${encodeURIComponent(token)}`);
+  // The second attempt's password was never stored on the pending account.
+  const attackerLogin = await callWorker(env, '/auth/login', { method: 'POST', body: { email: 'gate168@example.com', password: 'attacker-password-168' }, ip: '203.0.113.34' });
+  expect(attackerLogin.status).toBe(401);
+  const ownerLogin = await callWorker(env, '/auth/login', { method: 'POST', body: { email: 'gate168@example.com', password: PASSWORD }, ip: '203.0.113.35' });
+  expect(ownerLogin.status).toBe(200);
+
   const taken = await callWorker(env, '/auth/signup', { method: 'POST', body: { email: 'gate168@example.com', password: PASSWORD }, ip: '203.0.113.33' });
   expect(taken.status).toBe(409);
   expect(taken.json.message).toBe('That email already has an account. Sign in instead.');
@@ -297,12 +308,13 @@ test('[175] two confirmation requests in a row send one mail, and the answer nev
   expect(signup.status).toBe(202);
   expect(captured.mails.length).toBe(1);
 
-  // Two requests back to back: the server cooldown means the second one sends nothing.
+  // The sign-up mail already used this minute's slot, so resend requests right
+  // after it send nothing: the per-address cooldown is shared across endpoints.
   const first = await callWorker(env, '/auth/verify/request', { method: 'POST', body: { email }, customFetch: captured.fn, ip: '203.0.113.41' });
   const second = await callWorker(env, '/auth/verify/request', { method: 'POST', body: { email }, customFetch: captured.fn, ip: '203.0.113.42' });
   expect(first.status).toBe(200);
   expect(second.status).toBe(200);
-  expect(captured.mails.length).toBe(2);
+  expect(captured.mails.length).toBe(1);
   // Same sentence, same shape, whether or not a mail went out: no enumeration oracle.
   expect(second.json).toEqual(first.json);
 
@@ -310,6 +322,6 @@ test('[175] two confirmation requests in a row send one mail, and the answer nev
   const stranger = await callWorker(env, '/auth/verify/request', { method: 'POST', body: { email: 'nobody175@example.com' }, customFetch: captured.fn, ip: '203.0.113.43' });
   expect(stranger.status).toBe(200);
   expect(stranger.json).toEqual(first.json);
-  expect(captured.mails.length).toBe(2);
+  expect(captured.mails.length).toBe(1);
   await db.close();
 });

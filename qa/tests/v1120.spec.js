@@ -479,9 +479,10 @@ test('[138] Google OAuth PKCE callback issues a 60-second single-use handoff cod
   const db = await createInMemoryD1();
   const env = { DB: db, GOOGLE_CLIENT_ID: 'gid-138', GOOGLE_CLIENT_SECRET: 'gsec-138' };
 
+  const webNonce138 = 'web-nonce-138-abcdefghij';
   const startRes = await callWorkerDirect(env, '/auth/start', {
     method: 'POST',
-    body: { provider: 'google', mode: 'signin', returnOrigin: PAGES_ORIGIN },
+    body: { provider: 'google', mode: 'signin', returnOrigin: PAGES_ORIGIN, webNonce: webNonce138 },
   });
   expect(startRes.status).toBe(200);
   const authUrl = new URL(startRes.json.url);
@@ -522,9 +523,10 @@ test('[138] Google OAuth PKCE callback issues a 60-second single-use handoff cod
   expect(Boolean(handoffCode)).toBe(true);
 
   await attachWorkerBridge(page, env);
-  await page.addInitScript(() => {
+  await page.addInitScript((secret) => {
     localStorage.setItem('ppl_ab_recomp_state_v8', JSON.stringify({ onboardingSeen: true, history: [] }));
-  });
+    sessionStorage.setItem('atlas_oauth_handoff_secret', secret);
+  }, webNonce138);
   await page.goto(`${BASE_URL}/index.html?handoff=${encodeURIComponent(handoffCode)}`, { waitUntil: 'load' });
   await page.waitForTimeout(900);
   await page.evaluate(() => { const s = document.getElementById('welcome-splash'); if (s) s.remove(); });
@@ -534,7 +536,7 @@ test('[138] Google OAuth PKCE callback issues a 60-second single-use handoff cod
 
   const replay = await callWorkerDirect(env, '/auth/handoff', {
     method: 'POST',
-    body: { code: handoffCode },
+    body: { code: handoffCode, webNonce: webNonce138 },
   });
   expect(replay.status).toBe(401);
   await db.close();
@@ -550,9 +552,10 @@ test('[139] Ways to sign in blocks unlinking the last credential, allows Set a p
     method: 'POST',
     body: { email: 'claim139@example.com', password: 'unproven-password-1' },
   });
+  const webNonce139 = 'web-nonce-139-abcdefghij';
   const s1 = await callWorkerDirect(env, '/auth/start', {
     method: 'POST',
-    body: { provider: 'google', mode: 'signin', returnOrigin: PAGES_ORIGIN },
+    body: { provider: 'google', mode: 'signin', returnOrigin: PAGES_ORIGIN, webNonce: webNonce139 },
   });
   const st1 = new URL(s1.json.url).searchParams.get('state');
   const b64u = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
@@ -586,9 +589,10 @@ test('[139] Ways to sign in blocks unlinking the last credential, allows Set a p
   expect(oldLogin.status).toBe(401);
 
   await attachWorkerBridge(page, env);
-  await page.addInitScript(() => {
+  await page.addInitScript((secret) => {
     localStorage.setItem('ppl_ab_recomp_state_v8', JSON.stringify({ onboardingSeen: true, history: [] }));
-  });
+    sessionStorage.setItem('atlas_oauth_handoff_secret', secret);
+  }, webNonce139);
   await page.goto(`${BASE_URL}/index.html?handoff=${encodeURIComponent(hCode)}`, { waitUntil: 'load' });
   await page.waitForTimeout(800);
   await page.evaluate(() => { const s = document.getElementById('welcome-splash'); if (s) s.remove(); });
@@ -612,6 +616,9 @@ test('[139] Ways to sign in blocks unlinking the last credential, allows Set a p
   await page.waitForTimeout(400);
 
   await page.click('[data-action="account-unlink-provider"][data-provider="google"]');
+  await page.waitForTimeout(200);
+  await typeInto(page.locator('#account-current-pw-input'), 'newly-set-pass-139');
+  await page.click('#confirm-account-unlink-btn');
   await page.waitForTimeout(400);
   const waysTxt = await page.locator('#view-settings').innerText();
   expect(waysTxt).toContain('Change password');
@@ -790,12 +797,13 @@ test('[143] offline pushes keep training safe locally, surface the 5-failure off
   await db.close();
 });
 
-test('[144] auth rate limits count only failures: five failed signups/hr per IP and 10 failed logins/hr per email, successes never count, SHA-256 hashed auth_throttle keys', async () => {
+test('[144] auth rate limits: five signups/hr per IP with successes counting, 10 failed logins/hr per email, SHA-256 hashed auth_throttle keys', async () => {
   const db = await createInMemoryD1();
   const env = { DB: db, GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsec' };
 
-  // Successful signups from one address are not failures and must not trip the ceiling.
-  for (let i = 1; i <= 6; i++) {
+  // Successes count too, so one address cannot mint unlimited accounts: five
+  // signups from one IP succeed and the sixth attempt is refused outright.
+  for (let i = 1; i <= 5; i++) {
     const r = await callWorkerDirect(env, '/auth/signup', {
       method: 'POST',
       ip: '198.51.100.44',
@@ -803,24 +811,30 @@ test('[144] auth rate limits count only failures: five failed signups/hr per IP 
     });
     expect(r.status).toBe(201);
   }
+  const sixth = await callWorkerDirect(env, '/auth/signup', {
+    method: 'POST',
+    ip: '198.51.100.44',
+    body: { email: 'rl6@example.com', password: 'rate-limit-pass' },
+  });
+  expect(sixth.status).toBe(429);
+  expect(sixth.json.message).toBe('Too many attempts. Try again in up to an hour.');
 
-  // Real failures do count: five email_taken refusals, then the sixth attempt is refused outright.
+  // Failures count as well: five email_taken refusals from a fresh IP, then 429.
   for (let i = 1; i <= 5; i++) {
     const r = await callWorkerDirect(env, '/auth/signup', {
       method: 'POST',
-      ip: '198.51.100.44',
+      ip: '198.51.100.45',
       body: { email: 'rl1@example.com', password: 'rate-limit-pass' },
     });
     expect(r.status).toBe(409);
     expect(r.json.error).toBe('email_taken');
   }
-  const sixth = await callWorkerDirect(env, '/auth/signup', {
+  const afterFailures = await callWorkerDirect(env, '/auth/signup', {
     method: 'POST',
-    ip: '198.51.100.44',
+    ip: '198.51.100.45',
     body: { email: 'rl7@example.com', password: 'rate-limit-pass' },
   });
-  expect(sixth.status).toBe(429);
-  expect(sixth.json.message).toBe('Too many attempts. Try again in up to an hour.');
+  expect(afterFailures.status).toBe(429);
 
   // Login keeps the per-email ceiling and no longer has a per-address one: ten wrong passwords
   // from ten different addresses still lock the account, which the address ceiling could not do alone.
