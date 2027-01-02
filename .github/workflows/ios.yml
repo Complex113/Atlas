@@ -380,46 +380,39 @@ jobs:
             echo "::error::$BUNDLE_ID is not installed on the simulator; the smoke test must run first"
             exit 1
           fi
-          # The app asks for notification permission on first launch, and the alert dims the whole
-          # frame. Pre-answer it if this simctl knows the service; otherwise say so and let the
-          # per-frame check below decide whether the frame is usable.
-          if ! xcrun simctl privacy "$UDID" grant notifications "$BUNDLE_ID"; then
-            echo "::warning::simctl privacy could not grant notifications; frames will be checked for dimming"
+          # One bounded attempt to pre-answer the notification prompt. simctl privacy does not
+          # support the notifications service on this runner, so write the TCC row directly.
+          # If the schema has moved this fails harmlessly and the frame check decides.
+          TCC="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/TCC/TCC.db"
+          if [ -f "$TCC" ]; then
+            if sqlite3 "$TCC" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, policy_id, indirect_object_identifier_type, indirect_object_identifier, flags) VALUES ('kTCCServiceUserNotifications', '$BUNDLE_ID', 0, 2, 4, 1, NULL, 0, 'UNUSED', 0);" 2>/dev/null; then
+              echo "tcc: notifications pre-allowed for $BUNDLE_ID"
+            else
+              echo "::warning::tcc pre-seed failed (schema differs?); the frame check will decide"
+            fi
+          else
+            echo "::warning::no TCC database at $TCC; the frame check will decide"
           fi
           mkdir -p bar-shots
-          # tabbar-shell.swift's -AtlasTabShot harness switches tab at 6.0s after the view appears.
-          # 22s leaves room for launch, first paint and the splash to clear, so the bar is shot over
-          # the loaded page rather than the splash.
-          shoot () {
-            name="$1"; shift
-            echo "--- $name: launching $BUNDLE_ID with $*"
-            if ! xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" "$@"; then
-              echo "::error::launch failed for $name ($BUNDLE_ID $*)"
-              exit 1
-            fi
-            sleep 22
-            xcrun simctl io "$UDID" screenshot "bar-shots/$name.png"
-            xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
-            # Fail loudly on a splash or a dimmed-by-alert frame instead of uploading a grey screen.
-            sips -z 8 8 "bar-shots/$name.png" --out "/tmp/$name-tiny.png" >/dev/null
-            python3 - "/tmp/$name-tiny.png" "$name" <<'PYCHECK'
+          cat > /tmp/check-frame.py <<'PYCHECK'
           import sys, zlib, struct
           path, name = sys.argv[1], sys.argv[2]
           data = open(path, 'rb').read()
-          assert data[:8] == b'\x89PNG\r\n\x1a\n', 'not a png'
-          pos, idat, w, h, bit, color = 8, b'', 0, 0, 8, 6
+          if data[:8] != b'\x89PNG\r\n\x1a\n':
+              print('%-18s not a png' % name); sys.exit(1)
+          pos, idat, w, h, color = 8, b'', 0, 0, 6
           while pos < len(data):
               ln = struct.unpack('>I', data[pos:pos+4])[0]
               typ = data[pos+4:pos+8]
               body = data[pos+8:pos+8+ln]
               if typ == b'IHDR':
-                  w, h, bit, color = struct.unpack('>IIBB', body[:10])
+                  w, h, _bit, color = struct.unpack('>IIBB', body[:10])
               elif typ == b'IDAT':
                   idat += body
               elif typ == b'IEND':
                   break
               pos += 12 + ln
-          ch = {0:1, 2:3, 4:2, 6:4}[color]
+          ch = {0: 1, 2: 3, 4: 2, 6: 4}[color]
           raw = zlib.decompress(idat)
           stride = w * ch
           rows, prev = [], bytearray(stride)
@@ -442,25 +435,46 @@ jobs:
                   line[i] = x
               rows.append(line); prev = line
           def luma(line, i):
-              r, g, b = line[i*ch], line[i*ch+1], line[i*ch+2]
-              return 0.2126*r + 0.7152*g + 0.0722*b
+              return 0.2126*line[i*ch] + 0.7152*line[i*ch+1] + 0.0722*line[i*ch+2]
           top = [luma(rows[y], x) for y in range(h//2) for x in range(w)]
           allv = [luma(rows[y], x) for y in range(h) for x in range(w)]
           centre = [luma(rows[y], x) for y in (3, 4) for x in range(2, 6)]
           top_mean = sum(top)/len(top)
           centre_mean = sum(centre)/len(centre)
           spread = max(allv) - min(allv)
-          print('%-18s top-half luma %5.1f  centre luma %5.1f  spread %5.1f' % (name, top_mean, centre_mean, spread))
-          if top_mean > 90:
-              print('::error::%s looks like the splash or a dimmed alert (top-half luma %.1f); not uploading it' % (name, top_mean))
-              sys.exit(1)
-          if centre_mean > 110:
-              print('::error::%s has something light covering the middle of the screen, most likely the notification alert (centre luma %.1f)' % (name, centre_mean))
-              sys.exit(1)
-          if spread < 8:
-              print('::error::%s is a flat colour (spread %.1f); the page is not on screen' % (name, spread))
-              sys.exit(1)
+          verdict = 'ok'
+          if top_mean > 90: verdict = 'splash or dimmed'
+          elif centre_mean > 110: verdict = 'alert over the middle'
+          elif spread < 8: verdict = 'flat colour'
+          print('%-18s top-half %5.1f  centre %5.1f  spread %5.1f  -> %s' % (name, top_mean, centre_mean, spread, verdict))
+          sys.exit(0 if verdict == 'ok' else 1)
           PYCHECK
+          # Launch, then poll instead of guessing: from 8s, a frame every 5s up to 60s,
+          # keeping the first that is the loaded page with no alert over it.
+          shoot () {
+            name="$1"; shift
+            echo "--- $name: launching $BUNDLE_ID with $*"
+            if ! xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" "$@"; then
+              echo "::error::launch failed for $name ($BUNDLE_ID $*)"
+              exit 1
+            fi
+            sleep 8
+            kept=0
+            for try in 1 2 3 4 5 6 7 8 9 10 11; do
+              xcrun simctl io "$UDID" screenshot "/tmp/$name-try.png" >/dev/null
+              sips -z 8 8 "/tmp/$name-try.png" --out "/tmp/$name-tiny.png" >/dev/null
+              if python3 /tmp/check-frame.py "/tmp/$name-tiny.png" "$name"; then
+                cp "/tmp/$name-try.png" "bar-shots/$name.png"
+                kept=1
+                break
+              fi
+              sleep 5
+            done
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+            if [ "$kept" != 1 ]; then
+              echo "::error::no usable frame for $name within 60s"
+              exit 1
+            fi
           }
           shoot system-train    -AtlasTabShot train
           shoot system-cardio   -AtlasTabShot cardio
