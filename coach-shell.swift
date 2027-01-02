@@ -290,6 +290,7 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             handleInboundOAuthURL(launchURL)
         }
         flushPendingInboundAuthPayload(retriesRemaining: 20)
+        installAtlasNativeTabBar() // Atlas tab bar (tabbar-shell.swift)
         #if DEBUG
         runDebugSelfTestIfRequested()
         #endif
@@ -338,10 +339,15 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
             controller.add(self, name: CoachBridgeViewController.hapticsHandlerName)
             controller.add(self, name: CoachBridgeViewController.widgetHandlerName)
             controller.add(self, name: CoachBridgeViewController.authHandlerName)
+            controller.add(self, name: AtlasTabBarBridge.handlerName) // Atlas tab bar
             #if DEBUG
             controller.add(self, name: CoachBridgeViewController.selfTestHandlerName)
             #endif
             controller.addUserScript(WKUserScript(source: CoachBridgeViewController.buildShimScript(),
+                                                  injectionTime: .atDocumentStart,
+                                                  forMainFrameOnly: true))
+            // Atlas tab bar: page shim at document start, before first paint.
+            controller.addUserScript(WKUserScript(source: AtlasTabBarBridge.shimScript,
                                                   injectionTime: .atDocumentStart,
                                                   forMainFrameOnly: true))
         }
@@ -380,6 +386,10 @@ class CoachBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler
         }
         if message.name == CoachBridgeViewController.authHandlerName {
             handleNativeAuth(message.body)
+            return
+        }
+        if message.name == AtlasTabBarBridge.handlerName { // Atlas tab bar
+            applyAtlasShellState(message.body)
             return
         }
         #if DEBUG
